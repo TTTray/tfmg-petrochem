@@ -1,0 +1,25 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "minecraft:water",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmg:hydrogen",
+      "amount": 250
+    },
+    {
+      "id": "tfmgpetro:oxygen",
+      "amount": 125
+    }
+  ],
+  "processing_time": 100,
+  "machines": [
+    "tfmg:electrode",
+    "tfmg:electrode"
+  ]
+}

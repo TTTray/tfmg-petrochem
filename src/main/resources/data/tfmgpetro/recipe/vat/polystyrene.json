@@ -1,0 +1,21 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:styrene",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmg:molten_plastic",
+      "amount": 250
+    }
+  ],
+  "processing_time": 30,
+  "heat_level": 2,
+  "machines": [
+    "tfmg:mixer"
+  ]
+}

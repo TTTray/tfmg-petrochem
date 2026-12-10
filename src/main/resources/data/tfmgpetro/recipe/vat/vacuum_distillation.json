@@ -1,0 +1,23 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "type": "neoforge:tag",
+      "tag": "c:heavy_oil",
+      "amount": 1000
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:vacuum_gas_oil",
+      "amount": 600
+    },
+    {
+      "id": "tfmgpetro:vacuum_residue",
+      "amount": 400
+    }
+  ],
+  "processing_time": 200,
+  "heat_level": 2,
+  "pressure": -1
+}

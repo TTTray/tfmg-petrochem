@@ -1,0 +1,29 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:vacuum_gas_oil",
+      "amount": 500
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:paraffin_wax",
+      "count": 2
+    },
+    {
+      "id": "tfmg:lubrication_oil",
+      "amount": 350
+    },
+    {
+      "id": "tfmg:diesel",
+      "amount": 100
+    }
+  ],
+  "processing_time": 120,
+  "heat_level": -1,
+  "machines": [
+    "tfmg:freezer"
+  ]
+}

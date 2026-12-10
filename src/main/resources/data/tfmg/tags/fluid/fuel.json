@@ -1,0 +1,23 @@
+{
+  "replace": false,
+  "values": [
+    "tfmgpetro:methane",
+    "tfmgpetro:flowing_methane",
+    "tfmgpetro:ethane",
+    "tfmgpetro:flowing_ethane",
+    "tfmgpetro:associated_gas",
+    "tfmgpetro:flowing_associated_gas",
+    "tfmgpetro:tail_gas",
+    "tfmgpetro:flowing_tail_gas",
+    "tfmgpetro:methanol",
+    "tfmgpetro:flowing_methanol",
+    "tfmgpetro:ultra_low_sulfur_diesel",
+    "tfmgpetro:flowing_ultra_low_sulfur_diesel",
+    "tfmgpetro:jet_fuel",
+    "tfmgpetro:flowing_jet_fuel",
+    "tfmgpetro:premium_gasoline",
+    "tfmgpetro:flowing_premium_gasoline",
+    "tfmgpetro:reformate",
+    "tfmgpetro:flowing_reformate"
+  ]
+}

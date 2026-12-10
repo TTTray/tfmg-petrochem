@@ -1,0 +1,29 @@
+{
+  "type": "tfmg:distillation",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:reformate",
+      "amount": 400
+    }
+  ],
+  "processing_time": 600,
+  "results": [
+    {
+      "id": "tfmgpetro:benzene",
+      "amount": 60
+    },
+    {
+      "id": "tfmgpetro:toluene",
+      "amount": 100
+    },
+    {
+      "id": "tfmgpetro:xylene",
+      "amount": 100
+    },
+    {
+      "id": "tfmg:gasoline",
+      "amount": 140
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:xylene",
+      "amount": 250
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:ethylene_glycol",
+      "amount": 250
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:oxygen",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmg:molten_plastic",
+      "amount": 500
+    }
+  ],
+  "processing_time": 60,
+  "heat_level": 2,
+  "machines": [
+    "tfmg:mixer"
+  ]
+}

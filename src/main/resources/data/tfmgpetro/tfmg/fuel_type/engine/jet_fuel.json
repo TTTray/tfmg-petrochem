@@ -1,0 +1,7 @@
+{
+  "efficiency": 0.9,
+  "speed": 0.9,
+  "torque": 1.6,
+  "exhaust": "tfmg:carbon_dioxide",
+  "fluids": "#c:jet_fuel"
+}

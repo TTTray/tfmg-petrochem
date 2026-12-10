@@ -1,0 +1,29 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:nitric_acid",
+      "amount": 250
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:ammonia",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmg:nitrate_dust",
+      "count": 3
+    }
+  ],
+  "processing_time": 60,
+  "machines": [
+    "tfmg:mixer"
+  ],
+  "allowed_vat_types": [
+    "tfmg:steel",
+    "tfmg:fireproof"
+  ]
+}

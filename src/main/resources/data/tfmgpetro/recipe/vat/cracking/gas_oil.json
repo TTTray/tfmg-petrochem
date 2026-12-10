@@ -1,0 +1,34 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "type": "neoforge:tag",
+      "tag": "c:diesel",
+      "amount": 250
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:steam",
+      "amount": 125
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:petroleum_coke",
+      "chance": 0.1
+    },
+    {
+      "id": "tfmgpetro:heavy_charge_gas",
+      "amount": 200
+    },
+    {
+      "id": "tfmgpetro:pyrolysis_fuel_oil",
+      "amount": 75
+    }
+  ],
+  "processing_time": 60,
+  "heat_level": 2,
+  "allowed_vat_types": [
+    "tfmg:fireproof"
+  ]
+}

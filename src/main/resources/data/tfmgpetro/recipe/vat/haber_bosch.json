@@ -1,0 +1,33 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:nitrogen",
+      "amount": 250
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmg:hydrogen",
+      "amount": 750
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:iron_ingot"
+    },
+    {
+      "id": "tfmgpetro:ammonia",
+      "amount": 500
+    }
+  ],
+  "processing_time": 100,
+  "heat_level": 2,
+  "pressure": 2,
+  "allowed_vat_types": [
+    "tfmg:steel"
+  ]
+}

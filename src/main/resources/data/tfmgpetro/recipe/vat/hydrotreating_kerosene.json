@@ -1,0 +1,34 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "item": "tfmg:nickel_ingot"
+    },
+    {
+      "type": "neoforge:tag",
+      "tag": "c:kerosene",
+      "amount": 500
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmg:hydrogen",
+      "amount": 50
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmg:nickel_ingot"
+    },
+    {
+      "id": "tfmgpetro:jet_fuel",
+      "amount": 500
+    },
+    {
+      "id": "tfmgpetro:hydrogen_sulfide",
+      "amount": 50
+    }
+  ],
+  "processing_time": 80,
+  "heat_level": 1,
+  "pressure": 1
+}

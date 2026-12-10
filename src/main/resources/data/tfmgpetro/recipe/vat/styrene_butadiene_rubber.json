@@ -1,0 +1,29 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "item": "tfmgpetro:carbon_black"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:butadiene",
+      "amount": 300
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:styrene",
+      "amount": 100
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmg:rubber_sheet",
+      "count": 4
+    }
+  ],
+  "processing_time": 80,
+  "heat_level": 1,
+  "machines": [
+    "tfmg:mixer"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "item": "tfmg:bauxite_powder"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:hydrogen_sulfide",
+      "amount": 300
+    },
+    {
+      "type": "neoforge:tag",
+      "tag": "c:air",
+      "amount": 300
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmg:sulfur_dust"
+    },
+    {
+      "id": "tfmg:bauxite_powder"
+    },
+    {
+      "id": "minecraft:water",
+      "amount": 100
+    }
+  ],
+  "processing_time": 60,
+  "heat_level": 1
+}

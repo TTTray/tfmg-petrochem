@@ -1,0 +1,29 @@
+{
+  "type": "tfmg:distillation",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:heavy_charge_gas",
+      "amount": 300
+    }
+  ],
+  "processing_time": 500,
+  "results": [
+    {
+      "id": "tfmgpetro:tail_gas",
+      "amount": 50
+    },
+    {
+      "id": "tfmg:ethylene",
+      "amount": 100
+    },
+    {
+      "id": "tfmg:propylene",
+      "amount": 60
+    },
+    {
+      "id": "tfmgpetro:pyrolysis_gasoline",
+      "amount": 90
+    }
+  ]
+}

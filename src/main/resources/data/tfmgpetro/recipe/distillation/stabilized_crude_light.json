@@ -1,0 +1,25 @@
+{
+  "type": "tfmg:distillation",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:stabilized_crude",
+      "amount": 200
+    }
+  ],
+  "processing_time": 600,
+  "results": [
+    {
+      "id": "tfmg:heavy_oil",
+      "amount": 145
+    },
+    {
+      "id": "tfmg:diesel",
+      "amount": 50
+    },
+    {
+      "id": "tfmg:gasoline",
+      "amount": 5
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "type": "neoforge:tag",
+      "tag": "c:ethylene",
+      "amount": 250
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:oxygen",
+      "amount": 125
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:steam",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:ethylene_glycol",
+      "amount": 250
+    }
+  ],
+  "processing_time": 80,
+  "heat_level": 1
+}

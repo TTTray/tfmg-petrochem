@@ -1,0 +1,38 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:ammonia",
+      "amount": 250
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:oxygen",
+      "amount": 500
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:steam",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:gold_ingot"
+    },
+    {
+      "id": "tfmgpetro:nitric_acid",
+      "amount": 250
+    }
+  ],
+  "processing_time": 100,
+  "heat_level": 2,
+  "allowed_vat_types": [
+    "tfmg:steel",
+    "tfmg:fireproof"
+  ]
+}

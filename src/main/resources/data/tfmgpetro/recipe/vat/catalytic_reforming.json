@@ -1,0 +1,33 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "type": "neoforge:tag",
+      "tag": "c:naphtha",
+      "amount": 500
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:gold_ingot"
+    },
+    {
+      "id": "tfmgpetro:reformate",
+      "amount": 400
+    },
+    {
+      "id": "tfmg:hydrogen",
+      "amount": 150
+    },
+    {
+      "id": "tfmg:lpg",
+      "amount": 50
+    }
+  ],
+  "processing_time": 100,
+  "heat_level": 2,
+  "pressure": 1
+}

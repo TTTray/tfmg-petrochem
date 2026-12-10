@@ -1,0 +1,29 @@
+{
+  "type": "tfmg:distillation",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:light_charge_gas",
+      "amount": 300
+    }
+  ],
+  "processing_time": 500,
+  "results": [
+    {
+      "id": "tfmgpetro:tail_gas",
+      "amount": 55
+    },
+    {
+      "id": "tfmg:ethylene",
+      "amount": 160
+    },
+    {
+      "id": "tfmgpetro:ethane",
+      "amount": 75
+    },
+    {
+      "id": "tfmg:propylene",
+      "amount": 10
+    }
+  ]
+}

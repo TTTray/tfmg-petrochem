@@ -1,0 +1,10 @@
+{
+  "values": {
+    "tfmgpetro:petroleum_coke": {
+      "burn_time": 3200
+    },
+    "tfmgpetro:paraffin_wax": {
+      "burn_time": 400
+    }
+  }
+}

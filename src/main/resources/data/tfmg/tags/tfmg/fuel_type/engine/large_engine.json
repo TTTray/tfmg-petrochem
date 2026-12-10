@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "tfmgpetro:ultra_low_sulfur_diesel",
+    "tfmgpetro:jet_fuel"
+  ]
+}

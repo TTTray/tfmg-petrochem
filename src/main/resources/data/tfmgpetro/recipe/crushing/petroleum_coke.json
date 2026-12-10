@@ -1,0 +1,18 @@
+{
+  "type": "create:crushing",
+  "ingredients": [
+    {
+      "item": "tfmgpetro:petroleum_coke"
+    }
+  ],
+  "processing_time": 150,
+  "results": [
+    {
+      "id": "tfmg:coal_coke_dust"
+    },
+    {
+      "id": "tfmg:coal_coke_dust",
+      "chance": 0.5
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "type": "neoforge:tag",
+      "tag": "c:air",
+      "amount": 1000
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:nitrogen",
+      "amount": 780
+    },
+    {
+      "id": "tfmgpetro:oxygen",
+      "amount": 210
+    },
+    {
+      "id": "tfmg:neon",
+      "amount": 2
+    }
+  ],
+  "processing_time": 100,
+  "heat_level": -2,
+  "pressure": 1,
+  "machines": [
+    "tfmg:freezer",
+    "tfmg:freezer"
+  ]
+}

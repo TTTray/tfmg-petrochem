@@ -1,0 +1,7 @@
+{
+  "efficiency": 1.0,
+  "speed": 0.9,
+  "torque": 1.6,
+  "exhaust": "tfmg:carbon_dioxide",
+  "fluids": "#c:ultra_low_sulfur_diesel"
+}

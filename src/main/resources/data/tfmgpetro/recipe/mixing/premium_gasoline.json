@@ -1,0 +1,21 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "type": "neoforge:tag",
+      "tag": "c:gasoline",
+      "amount": 500
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:reformate",
+      "amount": 500
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:premium_gasoline",
+      "amount": 1000
+    }
+  ]
+}

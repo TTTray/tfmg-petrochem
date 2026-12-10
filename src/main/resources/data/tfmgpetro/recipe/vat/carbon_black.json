@@ -1,0 +1,30 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:pyrolysis_fuel_oil",
+      "amount": 250
+    },
+    {
+      "type": "neoforge:tag",
+      "tag": "c:air",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:carbon_black",
+      "count": 2
+    },
+    {
+      "id": "tfmg:carbon_dioxide",
+      "amount": 200
+    }
+  ],
+  "processing_time": 80,
+  "heat_level": 3,
+  "allowed_vat_types": [
+    "tfmg:fireproof"
+  ]
+}

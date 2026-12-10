@@ -1,0 +1,45 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "item": "minecraft:lapis_lazuli"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:vacuum_gas_oil",
+      "amount": 500
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmg:hydrogen",
+      "amount": 150
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:lapis_lazuli"
+    },
+    {
+      "id": "tfmg:diesel",
+      "amount": 200
+    },
+    {
+      "id": "tfmg:kerosene",
+      "amount": 150
+    },
+    {
+      "id": "tfmg:naphtha",
+      "amount": 100
+    },
+    {
+      "id": "tfmg:lpg",
+      "amount": 50
+    }
+  ],
+  "processing_time": 120,
+  "heat_level": 2,
+  "pressure": 2,
+  "allowed_vat_types": [
+    "tfmg:steel"
+  ]
+}

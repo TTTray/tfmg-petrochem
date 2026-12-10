@@ -1,0 +1,42 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "item": "tfmg:nickel_ingot"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:pyrolysis_gasoline",
+      "amount": 500
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmg:hydrogen",
+      "amount": 100
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmg:nickel_ingot"
+    },
+    {
+      "id": "tfmgpetro:benzene",
+      "amount": 175
+    },
+    {
+      "id": "tfmgpetro:toluene",
+      "amount": 125
+    },
+    {
+      "id": "tfmgpetro:xylene",
+      "amount": 75
+    },
+    {
+      "id": "tfmg:gasoline",
+      "amount": 125
+    }
+  ],
+  "processing_time": 100,
+  "heat_level": 1,
+  "pressure": 1
+}

@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "tfmgpetro:stabilized_crude_bucket",
+    "tfmgpetro:pyrolysis_gasoline_bucket",
+    "tfmgpetro:pyrolysis_fuel_oil_bucket",
+    "tfmgpetro:vacuum_gas_oil_bucket",
+    "tfmgpetro:vacuum_residue_bucket",
+    "tfmgpetro:reformate_bucket",
+    "tfmgpetro:benzene_bucket",
+    "tfmgpetro:toluene_bucket",
+    "tfmgpetro:xylene_bucket",
+    "tfmgpetro:styrene_bucket",
+    "tfmgpetro:ethylene_glycol_bucket",
+    "tfmgpetro:methanol_bucket",
+    "tfmgpetro:nitric_acid_bucket",
+    "tfmgpetro:ultra_low_sulfur_diesel_bucket",
+    "tfmgpetro:jet_fuel_bucket",
+    "tfmgpetro:premium_gasoline_bucket"
+  ]
+}

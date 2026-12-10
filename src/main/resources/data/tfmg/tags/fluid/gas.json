@@ -1,0 +1,29 @@
+{
+  "replace": false,
+  "values": [
+    "tfmgpetro:methane",
+    "tfmgpetro:flowing_methane",
+    "tfmgpetro:ethane",
+    "tfmgpetro:flowing_ethane",
+    "tfmgpetro:associated_gas",
+    "tfmgpetro:flowing_associated_gas",
+    "tfmgpetro:tail_gas",
+    "tfmgpetro:flowing_tail_gas",
+    "tfmgpetro:steam",
+    "tfmgpetro:flowing_steam",
+    "tfmgpetro:light_charge_gas",
+    "tfmgpetro:flowing_light_charge_gas",
+    "tfmgpetro:heavy_charge_gas",
+    "tfmgpetro:flowing_heavy_charge_gas",
+    "tfmgpetro:butadiene",
+    "tfmgpetro:flowing_butadiene",
+    "tfmgpetro:hydrogen_sulfide",
+    "tfmgpetro:flowing_hydrogen_sulfide",
+    "tfmgpetro:nitrogen",
+    "tfmgpetro:flowing_nitrogen",
+    "tfmgpetro:oxygen",
+    "tfmgpetro:flowing_oxygen",
+    "tfmgpetro:ammonia",
+    "tfmgpetro:flowing_ammonia"
+  ]
+}

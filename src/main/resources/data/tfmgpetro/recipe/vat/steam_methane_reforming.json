@@ -1,0 +1,36 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "item": "tfmg:nickel_ingot"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:methane",
+      "amount": 250
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:steam",
+      "amount": 500
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmg:nickel_ingot"
+    },
+    {
+      "id": "tfmg:hydrogen",
+      "amount": 750
+    },
+    {
+      "id": "tfmg:carbon_dioxide",
+      "amount": 250
+    }
+  ],
+  "processing_time": 100,
+  "heat_level": 2,
+  "machines": [
+    "tfmg:mixer"
+  ]
+}

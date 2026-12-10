@@ -1,0 +1,28 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "item": "minecraft:lapis_lazuli"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:tail_gas",
+      "amount": 500
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:lapis_lazuli"
+    },
+    {
+      "id": "tfmg:hydrogen",
+      "amount": 300
+    },
+    {
+      "id": "tfmgpetro:methane",
+      "amount": 200
+    }
+  ],
+  "processing_time": 60,
+  "pressure": 1
+}

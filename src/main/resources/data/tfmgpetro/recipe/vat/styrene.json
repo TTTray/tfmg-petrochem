@@ -1,0 +1,33 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:benzene",
+      "amount": 250
+    },
+    {
+      "type": "neoforge:tag",
+      "tag": "c:ethylene",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:iron_ingot"
+    },
+    {
+      "id": "tfmgpetro:styrene",
+      "amount": 250
+    },
+    {
+      "id": "tfmg:hydrogen",
+      "amount": 250
+    }
+  ],
+  "processing_time": 100,
+  "heat_level": 2
+}

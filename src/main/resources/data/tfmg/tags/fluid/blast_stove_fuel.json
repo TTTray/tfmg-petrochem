@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "tfmgpetro:methane",
+    "tfmgpetro:flowing_methane",
+    "tfmgpetro:tail_gas",
+    "tfmgpetro:flowing_tail_gas",
+    "tfmgpetro:associated_gas",
+    "tfmgpetro:flowing_associated_gas"
+  ]
+}

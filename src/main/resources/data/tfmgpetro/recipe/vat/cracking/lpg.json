@@ -1,0 +1,30 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "type": "neoforge:tag",
+      "tag": "c:lpg",
+      "amount": 250
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:steam",
+      "amount": 125
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:light_charge_gas",
+      "amount": 100
+    },
+    {
+      "id": "tfmgpetro:heavy_charge_gas",
+      "amount": 150
+    }
+  ],
+  "processing_time": 60,
+  "heat_level": 2,
+  "allowed_vat_types": [
+    "tfmg:fireproof"
+  ]
+}
