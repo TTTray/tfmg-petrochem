@@ -1,0 +1,19 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "createaddition"
+    }
+  ],
+  "type": "createaddition:liquid_burning",
+  "burn_time": 20000,
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:ultra_low_sulfur_diesel",
+      "amount": 1000
+    }
+  ],
+  "results": [],
+  "superheated": true
+}

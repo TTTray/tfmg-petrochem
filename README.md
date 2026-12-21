@@ -8,7 +8,8 @@ A refining and petrochemical add-on for **Create: The Factory Must Grow** (NeoFo
 - **Fully automatable.** Pipes in, pipes out. Catalysts sit inside the vat and are never used up.
 - Finally gives TFMG's **propane, butane and hydrogen** a real source.
 
-Requires Create 6.0.6+ and TFMG 1.3.0+ (built against TFMG 1.3.3a community).
+Requires Create 6.0.6+ and TFMG 1.3.0+ (built against TFMG 1.3.3a community). Optional support for Create Crafts &
+Additions, Create: Massive Turbines, Create: Propulsion and Create: Flight Control.
 
 ## How the vat rules work
 
@@ -37,10 +38,16 @@ Requires Create 6.0.6+ and TFMG 1.3.0+ (built against TFMG 1.3.3a community).
 ### 2. Steam and hydrogen
 | Unit | Inputs | Outputs | Where |
 |---|---|---|---|
-| Boiling | 250 water | 500 steam | vat, heat 1 |
+| Boiling | 250 water | 500 steam (20 mB/t) | vat, heat 1 |
 | Steam methane reforming | 250 methane, 500 steam | 750 hydrogen, 250 CO2 | vat, heat 2, mixer, **nickel ingot** |
 | Electrolysis | 250 water | 250 hydrogen, 125 oxygen | vat, 2 electrodes |
 | Pressure-swing adsorption | 500 tail gas | 300 hydrogen, 200 methane | vat, pressure 1, **lapis** |
+
+#### Steam power
+Pipe steam into a Create boiler (a fluid tank with a steam engine or a Massive Turbines **Steam Export Pipe** on it).
+No water or burners needed: every **20 mB/t of steam is one boiler level**, up to what the tank's size allows (one level
+per 4 tanks, 18 at most). From there Massive Turbines' steam pipes carry it to the turbines. One boiling vat makes
+20 mB/t, so one level. Steam doesn't go into the steam pipes directly, because those pipes hold no fluid.
 
 ### 3. Steam cracking (the "furnace": a hot fireproof vat)
 Feed (250) + 125 steam at heat 2, fireproof vat:
@@ -110,6 +117,43 @@ New TFMG engine fuels: **ultra-low sulfur diesel** and **jet fuel** (large engin
 **methanol**. Methane, ethane, tail gas, associated gas and methanol burn in **fireboxes**; tail gas and methane in
 **blast stoves**. Petroleum coke burns in furnaces and blast furnaces and crushes into coal coke dust.
 
+**Straw burner** (Crafts & Additions), burn time per bucket, balanced against lava:
+
+| Fuel | Minutes | vs lava | Superheats |
+|---|---|---|---|
+| Jet fuel | 25 | 3x | yes |
+| Premium gasoline | 21 | 2.5x | yes |
+| Diesel, biodiesel, ultra-low sulfur diesel, kerosene | 17 | 2x | yes |
+| Gasoline | 17 | 2x | no |
+| Lava | 8.3 | 1x | no |
+| Reformate, stabilized crude | 8 | | no |
+| Naphtha, pyrolysis gasoline | 7 | | no |
+| Vacuum gas oil, LPG, propane, butane | 6 | | no |
+| Pyrolysis fuel oil | 5 | | no |
+| Ethane | 4 | | no |
+| Methane, associated gas, methanol | 3 | | no |
+| Tail gas | 2.5 | | no |
+
+This replaces Crafts & Additions' own recipes for lava (was 16.7 minutes), gasoline, diesel and biodiesel (were 20, no
+superheat). Only the straw burner's lava changes; furnaces are untouched.
+
+**Thrusters.** Each thruster mod decides for itself which fuels it takes:
+
+| Fuel | Create: Flight Control (mB per minute, full thrust) | Create: Propulsion (thrust / consumption) |
+|---|---|---|
+| Lava | 1000 | 1.0 / 1.0 |
+| Diesel | 500 | 1.1 / 1.0 |
+| Ultra-low sulfur diesel | 500 | 1.1 / 1.0 |
+| Kerosene | 500 | 1.05 / 0.9 |
+| Gasoline | 250 | 1.2 / 0.8 |
+| Premium gasoline | 225 | 1.25 / 0.7 |
+| Jet fuel | 200 | 1.3 / 0.65 |
+
+- Flight Control has a fixed list in its code where the fuel only sets consumption, not thrust. This mod adds its fuels
+  with a small optional mixin.
+- Propulsion reads `data/<mod>/thruster_fuels/*.json`, and its config can override those. Its liquid burner uses the
+  same numbers. Methanol works there too (0.85 / 1.1).
+
 ## Building
 
 ```
@@ -124,7 +168,8 @@ jar to `dist/`:
 
 ```
 sh tools/build.sh                 # build
-sh tools/build.sh runSelftest     # self-test (put create + tfmg jars in run/mods first)
+sh tools/build.sh runSelftest     # self-test (put create + tfmg in run/mods; add createaddition and
+                                  # create_massive_turbines to test the burner and steam too)
 ```
 
 All content lives in **`tools/content.py`**. Edit that, not the generated JSON.

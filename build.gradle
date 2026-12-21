@@ -33,9 +33,15 @@ neoForge {
     }
 }
 
-// No compile-time dependency on TFMG or Create: the mod registers fluids/items with plain NeoForge
-// and talks to TFMG only through data (recipes, tags, engine fuel types). TFMG + Create are runtime
-// dependencies, dropped into run/mods for testing.
+// Create is compile-only, for the boiler mixins that let piped steam run a boiler. Everything else goes through data
+// (recipes, tags, fuel types), so TFMG and the optional mods are only dropped into run/mods for testing.
+repositories {
+    maven { url = 'https://maven.createmod.net' }
+}
+dependencies {
+    compileOnly("com.simibubi.create:create-1.21.1:${create_version}:slim") { transitive = false }
+    compileOnly("net.createmod.ponder:ponder-neoforge:${ponder_version}") { transitive = false }
+}
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     var replaceProperties = [

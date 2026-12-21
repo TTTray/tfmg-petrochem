@@ -1,0 +1,18 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "createaddition"
+    }
+  ],
+  "type": "createaddition:liquid_burning",
+  "burn_time": 20000,
+  "ingredients": [
+    {
+      "type": "neoforge:tag",
+      "tag": "c:gasoline",
+      "amount": 1000
+    }
+  ],
+  "results": []
+}

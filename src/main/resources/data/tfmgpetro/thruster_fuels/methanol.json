@@ -1,0 +1,6 @@
+{
+  "fluid": "tfmgpetro:methanol",
+  "thrust_multiplier": 0.85,
+  "consumption_multiplier": 1.1,
+  "required_mod": "tfmgpetro"
+}

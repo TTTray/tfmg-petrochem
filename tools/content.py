@@ -58,6 +58,13 @@ FLUIDS = [
     ("premium_gasoline",        "Premium Gasoline",          0xF08040, False, 300, 740, 700),
 ]
 
+# Gas items are TFMG's own gas tank with this colour as its band (TFMG's tanks differ only in that band too).
+TANK_BANDS = {
+    "methane": 0x3F86C8, "ethane": 0x4FA85A, "associated_gas": 0x9A8240, "tail_gas": 0x5C6670,
+    "steam": 0xB9D6E6, "light_charge_gas": 0xE08A3C, "heavy_charge_gas": 0x8A4A22, "butadiene": 0xC8C03A,
+    "hydrogen_sulfide": 0xE6D81E, "nitrogen": 0x3A4FC0, "oxygen": 0x35C4E8, "ammonia": 0x2FA79A,
+}
+
 ITEMS = [
     ("petroleum_coke", "Petroleum Coke"),
     ("carbon_black",   "Carbon Black"),
@@ -74,7 +81,7 @@ FLUID_TAGS = {
                        "butadiene", "hydrogen_sulfide", "ammonia", "stabilized_crude", "pyrolysis_gasoline",
                        "pyrolysis_fuel_oil", "vacuum_gas_oil", "reformate", "benzene", "toluene", "xylene",
                        "styrene", "methanol", "ultra_low_sulfur_diesel", "jet_fuel", "premium_gasoline"],
-    "tfmg:fuel": ["methane", "ethane", "associated_gas", "tail_gas", "methanol", "ultra_low_sulfur_diesel",
+    "c:fuel": ["methane", "ethane", "associated_gas", "tail_gas", "methanol", "ultra_low_sulfur_diesel",
                   "jet_fuel", "premium_gasoline", "reformate"],
     # Tail gas back into the fireboxes that heat the cracking vats closes the loop.
     "tfmg:firebox_fuel": ["methane", "ethane", "associated_gas", "tail_gas", "methanol", "ultra_low_sulfur_diesel",
@@ -102,6 +109,58 @@ ENGINE_FUELS = {
 }
 # Large engines only accept fuel types listed in these TFMG tags.
 LARGE_ENGINE_FUELS = ["ultra_low_sulfur_diesel", "jet_fuel"]
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Create Crafts & Additions "Blaze Burner with Straw" (createaddition:liquid_burning).
+# fluid -> (ticks per 1000 mB, superheats?). Everything is balanced against lava: ordinary fuels last twice as long,
+# jet fuel three times. Lava itself is halved to 10000 (8.3 min) below so that no bucket lasts absurdly long.
+# ---------------------------------------------------------------------------------------------------------------------
+BURNER_FUELS = {
+    "jet_fuel":                (30000, True),
+    "premium_gasoline":        (25000, True),
+    "ultra_low_sulfur_diesel": (20000, True),   # same as diesel on purpose
+    "#c:kerosene":             (20000, True),
+    # intermediates: plain heat, worth refining further
+    "reformate":               (10000, False),
+    "stabilized_crude":        (9600, False),   # same as Crafts & Additions' crude oil
+    "#c:naphtha":              (8000, False),
+    "pyrolysis_gasoline":      (8000, False),
+    "vacuum_gas_oil":          (7000, False),
+    "#c:lpg":                  (7000, False),
+    "#c:propane":              (7000, False),
+    "#c:butane":               (7000, False),
+    "pyrolysis_fuel_oil":      (6000, False),
+    "ethane":                  (5000, False),
+    "methane":                 (4000, False),
+    "associated_gas":          (4000, False),
+    "methanol":                (4000, False),
+    "tail_gas":                (3000, False),
+}
+# Replace Crafts & Additions' own files of the same name: name -> (fluid tag, ticks, superheats?)
+BURNER_OVERRIDES = {
+    "lava":      ("#minecraft:lava", 10000, False),  # was 20000
+    "gasoline":  ("#c:gasoline", 20000, False),      # was 24000
+    "diesel":    ("#c:diesel", 20000, True),         # was 24000, no superheat
+    "biodiesel": ("#c:biodiesel", 20000, True),      # was 24000, no superheat
+}
+
+# Create: Propulsion thrusters and liquid burner: (thrust multiplier, consumption multiplier).
+# Its liquid burner runs 20 * thrust / consumption ticks per 2 mB. In game (its config overrides
+# its data files) TFMG diesel is (1.1, 1.0), kerosene (1.05, 0.9), gasoline (1.2, 0.8).
+THRUSTER_FUELS = {
+    "jet_fuel":                (1.30, 0.65),
+    "premium_gasoline":        (1.25, 0.70),
+    "ultra_low_sulfur_diesel": (1.10, 1.00),
+    "methanol":                (0.85, 1.10),
+}
+
+# Create: Flight Control smart vector thrusters: mB per minute at full thrust. That mod hardcodes its list
+# (lava 1000, diesel/biodiesel/kerosene 500, gasoline 250), so FlightControlFuelsMixin adds ours.
+FLIGHT_CONTROL_FUELS = {
+    "jet_fuel": 200,
+    "premium_gasoline": 225,
+    "ultra_low_sulfur_diesel": 500,
+}
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Recipe helpers
@@ -215,8 +274,10 @@ tower("stabilized_crude_light", "stabilized_crude", 200,
 # ---------------------------------------------------------------------------------------------------------------------
 # 2. Steam and hydrogen
 # ---------------------------------------------------------------------------------------------------------------------
+# 20 mB/t of steam = one boiler level when piped into a Create boiler (see SteamBoiler.java), so one vat on one
+# burner feeds one level: the same as heating a boiler directly, no free energy.
 # Water appears as an input ONLY here and in electrolysis (unheated), so no other heated recipe can be a superset.
-vat("steam", fluids_in=[(WATER, 250)], fluids_out=[("steam", 500)], heat=1, time=40)
+vat("steam", fluids_in=[(WATER, 250)], fluids_out=[("steam", 500)], heat=1, time=25)
 
 # CH4 + 2 H2O -> CO2 + 4 H2 on nickel.
 vat("steam_methane_reforming", fluids_in=[("methane", 250), ("steam", 500)],

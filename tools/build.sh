@@ -5,11 +5,18 @@ set -e
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="${TFMGPETRO_BUILD_DIR:-$HOME/.cache/tfmgpetro-build}"
 export JAVA_HOME="${JAVA_HOME:-$HOME/.local/jdks/jdk-21.0.13.1+2}"
-python3 "$SRC/tools/gen_data.py"
 mkdir -p "$WORK"
 rsync -a --delete --exclude build --exclude .gradle --exclude .git --exclude dist --exclude 'run/*' "$SRC/" "$WORK/"
 mkdir -p "$WORK/run/mods" && rsync -a "$SRC/run/mods/" "$WORK/run/mods/" 2>/dev/null || true
+# Generate on local disk, then copy back only what changed.
+touch "$WORK/.stamp" && sleep 0.1
+python3 "$WORK/tools/gen_data.py"
+(cd "$WORK/src/main" && find . -type f -newer "$WORK/.stamp") > "$WORK/.changed"
+rsync -r --inplace --files-from="$WORK/.changed" "$WORK/src/main/" "$SRC/src/main/"
+rsync -r --delete --existing --ignore-existing "$WORK/src/main/" "$SRC/src/main/"   # stale files only
 chmod +x "$WORK/gradlew"
 cd "$WORK" && ./gradlew "${@:-build}" --console=plain
-mkdir -p "$SRC/dist" && cp "$WORK"/build/libs/*.jar "$SRC/dist/"
-echo "jar -> $SRC/dist/"
+case " ${*:-build} " in *" build "*)
+  mkdir -p "$SRC/dist" && cp "$WORK"/build/libs/*"$(sed -n 's/^mod_version=//p' gradle.properties)".jar "$SRC/dist/"
+  echo "jar -> $SRC/dist/" ;;
+esac

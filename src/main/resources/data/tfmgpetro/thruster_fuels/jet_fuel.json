@@ -1,0 +1,6 @@
+{
+  "fluid": "tfmgpetro:jet_fuel",
+  "thrust_multiplier": 1.3,
+  "consumption_multiplier": 0.65,
+  "required_mod": "tfmgpetro"
+}

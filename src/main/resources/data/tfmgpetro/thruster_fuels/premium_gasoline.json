@@ -1,0 +1,6 @@
+{
+  "fluid": "tfmgpetro:premium_gasoline",
+  "thrust_multiplier": 1.25,
+  "consumption_multiplier": 0.7,
+  "required_mod": "tfmgpetro"
+}

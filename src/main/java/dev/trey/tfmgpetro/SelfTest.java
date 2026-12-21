@@ -45,6 +45,11 @@ public final class SelfTest {
         TfmgPetro.LOG.info("[tfmgpetro selftest] engine fuel types: {}", fuelRegistry
                 .map(r -> r.keySet().stream().filter(k -> k.getNamespace().equals(TfmgPetro.MODID)).sorted().toList().toString())
                 .orElse("registry not found"));
+        try {
+            SelfTestMachines.run(server.overworld());
+        } catch (Throwable t) {
+            TfmgPetro.LOG.error("[tfmgpetro selftest] machine checks FAILED to run", t);
+        }
         TfmgPetro.LOG.info("[tfmgpetro selftest] DONE");
         server.halt(false);
     }

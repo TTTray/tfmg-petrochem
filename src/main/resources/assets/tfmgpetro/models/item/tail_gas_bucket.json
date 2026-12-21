@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "minecraft:item/bucket",
+    "layer0": "tfmg:item/propane_bucket",
     "layer1": "tfmgpetro:item/bucket/tail_gas"
   }
 }
