@@ -95,7 +95,7 @@ final class FlareRenderer {
                 pose.scale(shrink, shrink, shrink);
                 float seed = Math.floorMod(p.hashCode(), 97);
                 if (pass == 0 && low) {
-                    if (distance < MODEL_VIEW) plain(pose.last(), out, at, tall, f.wide, (int) (time / 4 + seed));
+                    if (distance < MODEL_VIEW) plain(pose.last(), out, at, tall, f.wide, time, seed);
                 } else if (pass == 0) {
                     if (distance < MODEL_VIEW) FlameModel.draw(pose.last(), out, tall * 1.1F, f.wide ? 1.45F : 1.1F, time / 20, seed, 1, -at.x, -at.y, -at.z);
                 }
@@ -110,22 +110,43 @@ final class FlareRenderer {
         }
     }
 
-    /** Minecraft's own fire, a few flat pieces that get narrower upwards. Next to nothing to draw. */
-    private static void plain(PoseStack.Pose pose, VertexConsumer out, Vec3 at, float tall, boolean wide, int flicker) {
-        double flat = Math.max(0.01, Math.sqrt(at.x * at.x + at.z * at.z));
-        float rx = (float) (-at.z / flat), rz = (float) (at.x / flat), tx = (float) (-at.x / flat), tz = (float) (-at.z / flat); // right, and towards the eye
-        var atlas = Minecraft.getInstance().getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS);
-        for (int i = 0; i < 4; i++) {
-            var s = atlas.apply(ResourceLocation.withDefaultNamespace((flicker + i) % 2 == 0 ? "block/fire_0" : "block/fire_1"));
-            boolean flip = (flicker / 2 + i) % 2 == 0;
-            float u0 = flip ? s.getU0() : s.getU1(), u1 = flip ? s.getU1() : s.getU0();
-            float half = Math.max(tall * 0.3F, wide ? 1.2F : 0.4F) * (1 - 0.21F * i), y0 = tall * 0.2F * i - 0.1F, y1 = y0 + tall * 0.4F, near = 0.05F * i;
-            float x = tx * near, z = tz * near;
-            out.addVertex(pose, x - rx * half, y0, z - rz * half).setUv(u0, s.getV1()).setColor(-1);
-            out.addVertex(pose, x + rx * half, y0, z + rz * half).setUv(u1, s.getV1()).setColor(-1);
-            out.addVertex(pose, x + rx * half, y1, z + rz * half).setUv(u1, s.getV0()).setColor(-1);
-            out.addVertex(pose, x - rx * half, y1, z - rz * half).setUv(u0, s.getV0()).setColor(-1);
+    private static final ResourceLocation FIRE_TEXTURE = ResourceLocation.withDefaultNamespace("textures/block/fire_0.png");
+    private static int fireFrames = 32;
+
+    /** Resource packs may have a longer or shorter fire. */
+    static void countFrames(net.minecraft.server.packs.resources.ResourceManager resources) {
+        try (var in = resources.open(FIRE_TEXTURE); var image = com.mojang.blaze3d.platform.NativeImage.read(in)) {
+            fireFrames = Math.max(1, image.getHeight() / image.getWidth());
+        } catch (java.io.IOException e) {
+            fireFrames = 1;
         }
+    }
+
+    /** Minecraft's own fire as a cone standing on its tip: narrow at the nozzle, wide at the top. Five flat pieces, next to nothing to draw. */
+    private static void plain(PoseStack.Pose pose, VertexConsumer out, Vec3 at, float tall, boolean wide, float time, float seed) {
+        double flat = Math.max(0.01, Math.sqrt(at.x * at.x + at.z * at.z));
+        float rx = (float) (-at.z / flat), rz = (float) (at.x / flat), bx = (float) (at.x / flat), bz = (float) (at.z / flat); // right, and away from the eye
+        float nozzle = Math.min(wide ? 1.1F : 0.35F, tall * 0.2F), top = Math.max(nozzle, tall * 0.27F);
+        int pieces = 5;
+        for (int i = 0; i < pieces; i++) {
+            // The pieces overlap, the lower one in front, so its ragged top hides the straight foot of the next.
+            float a = i * 0.165F, b = a + 0.34F;
+            int frame = Math.floorMod((int) (time + seed) + i * 7, fireFrames);
+            float v0 = (float) frame / fireFrames, v1 = (frame + 1F) / fireFrames, u0 = i % 2, u1 = 1 - u0;
+            float lowHalf = nozzle + (top - nozzle) * a, highHalf = nozzle + (top - nozzle) * b;
+            float lowSway = sway(a, time, seed) * tall, highSway = sway(b, time, seed) * tall, back = 0.06F * i;
+            float y0 = a * tall - 0.1F, y1 = b * tall;
+            corner(pose, out, rx, rz, bx * back, bz * back, lowSway - lowHalf, y0, u0, v1);
+            corner(pose, out, rx, rz, bx * back, bz * back, lowSway + lowHalf, y0, u1, v1);
+            corner(pose, out, rx, rz, bx * back, bz * back, highSway + highHalf, y1, u1, v0);
+            corner(pose, out, rx, rz, bx * back, bz * back, highSway - highHalf, y1, u0, v0);
+        }
+    }
+
+    private static float sway(float up, float time, float seed) { return 0.05F * up * up * Mth.sin(time * 0.13F + seed - up * 3); }
+
+    private static void corner(PoseStack.Pose pose, VertexConsumer out, float rx, float rz, float x, float z, float side, float y, float u, float v) {
+        out.addVertex(pose, x + rx * side, y, z + rz * side).setUv(u, v).setColor(-1);
     }
 
     /** A hot core and a wide halo. Both keep a smallest size on screen, which is what makes it a landmark from miles off. */
@@ -155,7 +176,7 @@ final class FlareRenderer {
     /** Extends RenderType only to reach its protected building blocks. */
     private abstract static class Types extends RenderType {
         static final RenderType PLAIN = create("tfmgpetro_flare_plain", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 1536, false, false,
-                CompositeState.builder().setShaderState(new ShaderStateShard(GameRenderer::getPositionTexColorShader)).setTextureState(BLOCK_SHEET)
+                CompositeState.builder().setShaderState(new ShaderStateShard(GameRenderer::getPositionTexColorShader)).setTextureState(new TextureStateShard(FIRE_TEXTURE, false, false))
                         .setTransparencyState(NO_TRANSPARENCY).setCullState(NO_CULL).setDepthTestState(LEQUAL_DEPTH_TEST).createCompositeState(false));
         static final RenderType GLOW = make("glow", RenderStateShard.LIGHTNING_TRANSPARENCY);
 

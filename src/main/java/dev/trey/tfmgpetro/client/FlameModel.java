@@ -32,6 +32,7 @@ final class FlameModel {
     private static int[] argb = new int[0];
 
     static void load(ResourceManager resources) {
+        FlareRenderer.countFrames(resources);
         try (InputStream raw = resources.open(FILE); DataInputStream in = new DataInputStream(new GZIPInputStream(raw))) {
             if (in.readInt() != 0x464C414D) throw new java.io.IOException("not a flame file");
             int f = in.readUnsignedShort(), rate = in.readUnsignedShort(), v = in.readUnsignedShort(), n = in.readUnsignedShort();
