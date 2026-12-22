@@ -50,13 +50,13 @@ final class FlareSounds {
         }
     }
 
-    static void ignite(BlockPos pos, float target) {
+    static void ignite(BlockPos pos, float target, boolean wide) {
         Minecraft mc = Minecraft.getInstance();
         // Not for flares that were already burning when you joined.
         if (mc.player == null || mc.player.tickCount < 60 || !Config.flareSound()) return;
-        float volume = loudness(Math.sqrt(pos.distToCenterSqr(ear())), Math.max(0.5F, target)) * Config.flareIgniteVolume();
+        float volume = loudness(Math.sqrt(pos.distToCenterSqr(ear())), Math.max(0.5F, target)) * Config.flareIgniteVolume() * (wide ? 1 : 0.4F);
         if (volume <= 0.002F) return;
-        mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(IGNITE.getLocation(), SoundSource.BLOCKS, volume, 1.05F - 0.2F * target,
+        mc.getSoundManager().play(new net.minecraft.client.resources.sounds.SimpleSoundInstance(IGNITE.getLocation(), SoundSource.BLOCKS, volume, (wide ? 1.05F : 1.35F) - 0.2F * target,
                 RandomSource.create(), false, 0, SoundInstance.Attenuation.NONE, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5, false));
     }
 

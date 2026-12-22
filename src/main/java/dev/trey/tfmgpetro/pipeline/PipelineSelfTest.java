@@ -115,6 +115,8 @@ public final class PipelineSelfTest {
         for (int i = 0; i < 2000; i++) copy.step(level, now += 20);
         TfmgPetro.LOG.info("[tfmgpetro selftest] pipeline: {} us per second of game time for this line", String.format("%.1f", (System.nanoTime() - t) / 2e6));
 
+        clicks(level, data, check);
+
         // corners, dye and a wrong way round
         BlockPos c = new BlockPos(600, 75, 130);
         for (BlockPos p : new BlockPos[]{c, c.east(), c.east(2)}) { level.setBlock(p, Pipelines.PIPE.get().defaultBlockState(), 3); PipelineBlock.connect(level, p, Direction.WEST); }
@@ -130,6 +132,89 @@ public final class PipelineSelfTest {
         TankBuilder.of(level).endOfTick();
         data.step(level, now += 20);
         check.accept("pipeline: nothing left after tearing it down", data.line(start) == null && data.line(end) == null && !data.isPipe(start.east(5)));
+    }
+
+    /** A whole line the way a player builds it: nothing but right clicks. */
+    private static void clicks(ServerLevel level, PipelineData data, BiConsumer<String, Boolean> check) {
+        var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        BlockPos o = new BlockPos(700, 80, 200);
+        for (BlockPos p : BlockPos.betweenClosed(o.offset(-3, -1, -6), o.offset(120, 40, 6))) level.setBlock(p, p.getY() == 79 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 18);
+        player.setPos(o.getX() - 2.5, 80, o.getZ() + 0.5);
+        player.setYRot(-90); // east
+        player.setXRot(30);
+        var terminal = new net.minecraft.world.item.ItemStack(Pipelines.TERMINAL_ITEM.get());
+        var pipe = new net.minecraft.world.item.ItemStack(Pipelines.PIPE_ITEM.get(), 64);
+        var pump = new net.minecraft.world.item.ItemStack(BigPumps.ITEM.get());
+        click(player, level, o.below(), Direction.UP, terminal.copy(), false);
+        check.accept("clicks: terminal on the ground looks away from you", level.getBlockState(o).getBlock() instanceof PipelineTerminalBlock
+                && level.getBlockState(o).getValue(PipelineTerminalBlock.FACING) == Direction.EAST);
+        var few = pipe.copyWithCount(10);
+        click(player, level, o, Direction.UP, few, false);
+        check.accept("clicks: pipe on the terminal lays the 10 you hold, all joined", data.joined(o.east(1), o.east(2)) && data.joined(o.east(9), o.east(10)) && few.isEmpty()
+                && level.getBlockState(o.east(5)).getValue(PipeBlock.EAST) && !data.isPipe(o.east(11)));
+        click(player, level, o.east(4), Direction.UP, pump.copy(), false);
+        check.accept("clicks: pump on top of a pipe goes on the end, pointing on", level.getBlockState(o.east(12)).is(BigPumps.CORE.get())
+                && level.getBlockState(o.east(12)).getValue(dev.trey.tfmgpetro.pump.BigPumpBlock.FACING) == Direction.EAST);
+        click(player, level, o.east(12), Direction.UP, pipe.copy(), false);
+        click(player, level, o.east(20), Direction.UP, pipe.copy(), false);
+        boolean sky = false;
+        for (int y = 1; y < 35; y++) for (int x = 0; x < 110; x++) sky |= level.getBlockState(o.offset(x, y, 0)).getBlock() instanceof PipelineBlock;
+        check.accept("clicks: two more clicks lay 64, none of it into the sky", data.isPipe(o.east(14)) && data.isPipe(o.east(77)) && !data.isPipe(o.east(78)) && !sky);
+        // a bend by sneaking, then on in the new direction
+        click(player, level, o.east(77), Direction.SOUTH, pipe.copyWithCount(1), true);
+        click(player, level, o.east(77).south(), Direction.UP, pipe.copyWithCount(3), false);
+        click(player, level, o.east(77).south(4), Direction.UP, terminal.copy(), false);
+        data.settle(level);
+        PipelineData.Line l = data.line(o);
+        check.accept("clicks: bend and second terminal make a finished line of " + (l == null ? "nothing" : l.length), l != null && l.whole && l.pumps.size() == 1 && l == data.line(o.offset(77, 0, 5)));
+
+        // the wrench turns it around, with the oil in it
+        var tool = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:wrench")));
+        BlockPos far = o.offset(77, 0, 5);
+        if (l != null) {
+            l.fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 50_000), true);
+            l.move(level.getGameTime(), 500);
+            int oil = l.atStart + l.inPipe() + l.atEnd;
+            click(player, level, o.offset(12, 1, 0), Direction.UP, tool.copy(), false); // on top of the pump, not its core
+            PipelineData.Line back = data.line(o);
+            check.accept("clicks: wrench on a pump reverses the line and keeps the oil", back != null && back.whole && back.start == far.asLong() && back.end == o.asLong()
+                    && oil == 50_000 && back.atStart + back.inPipe() + back.atEnd == oil && back.atEnd == 40_000 && l.kept.isEmpty());
+            click(player, level, far, Direction.UP, tool.copy(), false);
+            PipelineData.Line again = data.line(o);
+            check.accept("clicks: wrench on a terminal reverses it back", again != null && again.whole && again.start == o.asLong() && again.atStart + again.inPipe() + again.atEnd == oil);
+            l = again;
+            boolean parts = true;
+            for (BlockPos p : BlockPos.betweenClosed(o.offset(11, 0, -1), o.offset(13, 1, 1))) {
+                var s = level.getBlockState(p);
+                parts &= p.equals(o.east(12)) || s.getBlock() instanceof dev.trey.tfmgpetro.pump.BigPumpPartBlock && dev.trey.tfmgpetro.pump.BigPumpPartBlock.core(s, p).equals(o.east(12));
+            }
+            check.accept("clicks: the pump is still in one piece after reversing", parts);
+        }
+
+        // what 0.7.0 left behind: pipes in a row that were never joined
+        for (int i = 20; i < 40; i++) data.separate(o.east(i), o.east(i + 1));
+        data.settle(level);
+        boolean broken = l != null && !l.whole;
+        click(player, level, o, Direction.UP, net.minecraft.world.item.ItemStack.EMPTY, false);
+        check.accept("clicks: reading a terminal repairs loose pipes", broken && data.line(o) != null && data.line(o).whole);
+
+        var wrench = new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:wrench")));
+        for (int y = 5; y < 25; y++) level.setBlock(o.offset(5, y, 3), Pipelines.PIPE.get().defaultBlockState(), 3);
+        for (int y = 5; y < 24; y++) data.separate(o.offset(5, y, 3), o.offset(5, y + 1, 3));
+        player.getInventory().clearContent();
+        click(player, level, o.offset(5, 5, 3), Direction.WEST, wrench, true);
+        check.accept("clicks: sneak + wrench clears a loose pillar and gives it back", !data.isPipe(o.offset(5, 24, 3)) && player.getInventory().countItem(Pipelines.PIPE_ITEM.get()) == 20);
+        for (BlockPos p : BlockPos.betweenClosed(o.offset(-3, -1, -6), o.offset(120, 40, 6))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 18);
+        player.getInventory().clearContent();
+    }
+
+    private static void click(net.minecraft.server.level.ServerPlayer player, ServerLevel level, BlockPos pos, Direction side, net.minecraft.world.item.ItemStack stack, boolean sneak) {
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        player.setShiftKeyDown(sneak);
+        player.setItemInHand(hand, stack);
+        player.gameMode.useItemOn(player, level, stack, hand, new net.minecraft.world.phys.BlockHitResult(pos.getCenter().relative(side, 0.5), side, pos, false));
+        player.setShiftKeyDown(false);
     }
 
     /** Screenshot test only. */
@@ -155,6 +240,7 @@ public final class PipelineSelfTest {
             return;
         }
         build(level, p, Integer.parseInt(a[4]), Integer.parseInt(a[5]));
+        if (a[0].equals("@build")) return;
         PipelineData data = PipelineData.of(level);
         data.step(level, 0);
         TfmgPetro.LOG.info("[shots] pumps built: {} blocks, pumps at {}", data.line(p).length, data.line(p).pumps.stream().map(BlockPos::of).map(BlockPos::toShortString).toList());

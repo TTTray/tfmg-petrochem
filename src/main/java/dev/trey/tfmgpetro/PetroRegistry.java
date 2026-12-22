@@ -72,7 +72,7 @@ public final class PetroRegistry {
                     for (PetroFluid f : FLUID_MAP.values()) out.accept(f.bucket.get());
                     for (var i : List.of(dev.trey.tfmgpetro.tank.LargeTanks.TANK_ITEM, dev.trey.tfmgpetro.tank.LargeTanks.GAUGE_ITEM,
                             dev.trey.tfmgpetro.tank.LargeTanks.LADDER_ITEM, dev.trey.tfmgpetro.tank.LargeTanks.CATWALK_ITEM,
-                            dev.trey.tfmgpetro.flare.Flares.CAP_ITEM, dev.trey.tfmgpetro.flare.Flares.HULL_ITEM, dev.trey.tfmgpetro.flare.Flares.STACK_ITEM,
+                            dev.trey.tfmgpetro.flare.Flares.CAP_ITEM, dev.trey.tfmgpetro.flare.Flares.HULL_ITEM, dev.trey.tfmgpetro.flare.Flares.STACK_ITEM, dev.trey.tfmgpetro.flare.Flares.BASE_ITEM,
                             dev.trey.tfmgpetro.pump.BigPumps.ITEM,
                             dev.trey.tfmgpetro.pipeline.Pipelines.PIPE_ITEM, dev.trey.tfmgpetro.pipeline.Pipelines.TERMINAL_ITEM)) out.accept(i.get());
                     for (DeferredItem<Item> i : PLAIN_ITEMS) out.accept(i.get());

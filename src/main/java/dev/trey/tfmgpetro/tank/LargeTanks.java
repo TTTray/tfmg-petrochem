@@ -130,7 +130,7 @@ public final class LargeTanks {
                     ((x + z) % 2 == 0 ? net.minecraft.world.level.block.Blocks.SNOW_BLOCK : net.minecraft.world.level.block.Blocks.WHITE_CONCRETE).defaultBlockState(), 2);
             return;
         }
-        if (a[0].equals("@line") || a[0].equals("@line-state") || a[0].equals("@bend")) {
+        if (a[0].equals("@line") || a[0].equals("@line-state") || a[0].equals("@bend") || a[0].equals("@build")) {
             dev.trey.tfmgpetro.pipeline.PipelineSelfTest.command(level, a);
             return;
         }

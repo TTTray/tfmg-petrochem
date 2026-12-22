@@ -15,6 +15,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
 import dev.trey.tfmgpetro.Config;
+import dev.trey.tfmgpetro.pipeline.LineEnd;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +28,15 @@ public class BigPumpItem extends BlockItem {
 
     @Override
     public InteractionResult place(BlockPlaceContext c) {
+        if (LineEnd.wants(c)) {
+            if (!(c.getLevel() instanceof ServerLevel server)) return InteractionResult.SUCCESS;
+            LineEnd end = LineEnd.find(server, c);
+            if (end == null || end.ahead().getAxis().isVertical()) {
+                LineEnd.sayBlocked(server, c.getPlayer());
+                return InteractionResult.FAIL;
+            }
+            return placeAt(server, c, end.next().relative(end.ahead()), end.ahead());
+        }
         Direction side = c.getClickedFace();
         if (side.getAxis().isHorizontal() && !c.replacingClickedOnBlock()) c = BlockPlaceContext.at(c, c.getClickedPos().relative(side), side);
         else if (side == Direction.DOWN) c = BlockPlaceContext.at(c, c.getClickedPos().below(), side);
@@ -42,6 +54,28 @@ public class BigPumpItem extends BlockItem {
         }
         if (!level.isClientSide && c.getPlayer() != null && EventHooks.onMultiBlockPlace(c.getPlayer(), before, side)) return InteractionResult.FAIL;
         return super.place(c);
+    }
+
+    /** At the end of a pipeline, pumping away from it. */
+    private InteractionResult placeAt(ServerLevel level, BlockPlaceContext c, BlockPos core, Direction flow) {
+        Player player = c.getPlayer();
+        List<BlockSnapshot> before = new ArrayList<>(List.of(BlockSnapshot.create(level.dimension(), level, core)));
+        boolean room = level.getBlockState(core).canBeReplaced() && level.mayInteract(player, core);
+        for (BigPumpPartBlock.Spot spot : BigPumpPartBlock.SPOTS) {
+            BlockPos p = spot.at(core, flow);
+            room &= level.getBlockState(p).canBeReplaced() && !level.isOutsideBuildHeight(p) && level.mayInteract(player, p);
+            before.add(BlockSnapshot.create(level.dimension(), level, p));
+        }
+        if (!room) {
+            player.displayClientMessage(Component.translatable("tfmgpetro.big_pump.room").withStyle(ChatFormatting.YELLOW), true);
+            return InteractionResult.FAIL;
+        }
+        if (EventHooks.onMultiBlockPlace(player, before, flow)) return InteractionResult.FAIL;
+        level.setBlock(core, getBlock().defaultBlockState().setValue(BigPumpBlock.FACING, flow), Block.UPDATE_ALL);
+        addParts(level, core, flow);
+        level.playSound(null, core, net.minecraft.sounds.SoundEvents.NETHERITE_BLOCK_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 1, 0.7F);
+        c.getItemInHand().consume(1, player);
+        return InteractionResult.CONSUME;
     }
 
     @Override

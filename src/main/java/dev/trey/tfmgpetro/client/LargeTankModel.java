@@ -179,7 +179,7 @@ final class LargeTankModel extends BakedModelWrapper<BakedModel> {
     }
 
     /** Places quads on one face. Coordinates are pixels from the face's top left corner, depth is pixels into the block. */
-    private static final class Painter {
+    private final class Painter {
         final List<BakedQuad> out = new ArrayList<>();
         final Direction face;
         final Vector3f n, u, r;
@@ -198,7 +198,18 @@ final class LargeTankModel extends BakedModelWrapper<BakedModel> {
 
         void wall(Sheet sheet, int x0, int y0, int x1, int y1, int depth, boolean inward) {
             if (x0 >= x1 || y0 >= y1) return;
-            float tx = tileX * 16, ty = tileY * 16;
+            // TFMG's tanks are always square, so its lids have no pieces for a tank one block wide: put them together from two halves.
+            if (sheet != side && tileX == 0 && tileY != 3) {
+                piece(sheet, x0, y0, Math.min(x1, 8), y1, depth, inward, 1, tileY);
+                piece(sheet, Math.max(x0, 8), y0, x1, y1, depth, inward, 3, tileY);
+            } else if (sheet != side && tileY == 3 && tileX != 0) {
+                piece(sheet, x0, y0, x1, Math.min(y1, 8), depth, inward, tileX, 0);
+                piece(sheet, x0, Math.max(y0, 8), x1, y1, depth, inward, tileX, 2);
+            } else piece(sheet, x0, y0, x1, y1, depth, inward, tileX, tileY);
+        }
+
+        private void piece(Sheet sheet, int x0, int y0, int x1, int y1, int depth, boolean inward, int col, int row) {
+            float tx = col * 16, ty = row * 16;
             quad(sheet.steel, x0, y0, x1, y1, tx + x0, ty + y0, tx + x1, ty + y1, 64, depth, inward, -1, !inward);
             if (sheet.panel == null) return;
             if ((look & PANEL_DYED) != 0) quad(sheet.panel, x0, y0, x1, y1, tx + x0, ty + y0, tx + x1, ty + y1, 64, depth, inward, 0, !inward);

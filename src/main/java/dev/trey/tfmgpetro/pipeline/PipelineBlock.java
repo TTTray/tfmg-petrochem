@@ -25,8 +25,12 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Big-bore pipe. No block entity, no ticking, no fluid: it only tells {@link PipelineData} where it is. */
 public class PipelineBlock extends Block implements IWrenchable {
@@ -50,6 +54,9 @@ public class PipelineBlock extends Block implements IWrenchable {
         for (BooleanProperty side : PipeBlock.PROPERTY_BY_DIRECTION.values()) s = s.setValue(side, false);
         registerDefaultState(s);
     }
+
+    /** Which side a pipe about to be placed belongs to. */
+    static final Map<Long, Direction> PUT_AGAINST = new HashMap<>();
 
     static BooleanProperty side(Direction d) { return PipeBlock.PROPERTY_BY_DIRECTION.get(d); }
 
@@ -78,7 +85,7 @@ public class PipelineBlock extends Block implements IWrenchable {
     protected void onPlace(BlockState s, Level level, BlockPos pos, BlockState old, boolean moving) {
         if (!(level instanceof ServerLevel server) || old.is(this)) return;
         PipelineData.of(server).add(pos);
-        refresh(server, pos);
+        connect(server, pos, PUT_AGAINST.remove(pos.asLong()));
     }
 
     @Override
@@ -96,10 +103,10 @@ public class PipelineBlock extends Block implements IWrenchable {
     }
 
     /** Joins the pipe to the one it was put against and to one straight ahead of it; to any free end if it stands alone. */
-    static void connect(ServerLevel level, BlockPos pos, Direction back) {
+    static void connect(ServerLevel level, BlockPos pos, @Nullable Direction back) {
         PipelineData data = PipelineData.of(level);
-        List<Direction> order = new ArrayList<>(List.of(back, back.getOpposite()));
-        if (!data.canJoin(pos.relative(back))) for (Direction d : Direction.values()) if (!order.contains(d)) order.add(d);
+        List<Direction> order = new ArrayList<>(back == null ? List.of() : List.of(back, back.getOpposite()));
+        if (back == null || !data.canJoin(pos.relative(back)) && !data.joined(pos, pos.relative(back))) for (Direction d : Direction.values()) if (!order.contains(d)) order.add(d);
         for (Direction d : order) if (data.join(pos, pos.relative(d))) refresh(level, pos.relative(d));
         refresh(level, pos);
     }
@@ -135,6 +142,23 @@ public class PipelineBlock extends Block implements IWrenchable {
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         return Dyeable.dye(stack, s, level, pos, player) ? ItemInteractionResult.sidedSuccess(level.isClientSide)
                 : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    /** Takes back a stretch: up to 32 pipes from here to the open end, or a clump of loose ones. */
+    @Override
+    public InteractionResult onSneakWrenched(BlockState s, UseOnContext c) {
+        if (!(c.getLevel() instanceof ServerLevel level) || c.getPlayer() == null) return InteractionResult.SUCCESS;
+        int n = 0;
+        for (BlockPos p : PipelineData.of(level).stretch(c.getClickedPos(), 32)) {
+            BlockState at = level.getBlockState(p);
+            if (!(at.getBlock() instanceof PipelineBlock) || !level.mayInteract(c.getPlayer(), p)) continue;
+            if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, p, at, c.getPlayer())).isCanceled()) continue;
+            level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            n++;
+        }
+        for (; !c.getPlayer().isCreative() && n > 0; n -= 64) c.getPlayer().getInventory().placeItemBackInInventory(new ItemStack(this, Math.min(64, n)));
+        IWrenchable.playRemoveSound(level, c.getClickedPos());
+        return InteractionResult.SUCCESS;
     }
 
     /** Connects or disconnects the pipe next to the clicked side. */

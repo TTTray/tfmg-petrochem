@@ -221,7 +221,6 @@ public class LargeTankBlockEntity extends BlockEntity implements IFluidHandler, 
     /** Feeds flarestacks on the lid with whatever is over the limit. */
     void vent(ServerLevel server) {
         int limit = Config.flareOverflowPercent();
-        if (limit == 0) return;
         if (flareScan > 0 && --flareScan == 0) {
             flares.clear();
             for (BlockPos p : box.layerOutside(Direction.UP).cells()) {
@@ -231,11 +230,14 @@ public class LargeTankBlockEntity extends BlockEntity implements IFluidHandler, 
         }
         if (flares.isEmpty()) return;
         double percent = fillFraction() * 100.0;
-        venting = percent >= limit || venting && percent > limit - 5;
-        if (!venting) return;
+        venting = limit > 0 && (percent >= limit || venting && percent > limit - 5);
         for (long p : flares) {
+            // Our own flares have their own settings, TFMG's go by the config.
+            var cap = dev.trey.tfmgpetro.flare.Flares.capAbove(server, BlockPos.of(p));
+            if (!(cap == null ? venting : cap.wantsFrom(percent))) continue;
+            int most = 10 * (cap == null ? Config.flareMaxPerTick() : cap.limit());
             IFluidHandler flare = server.getCapability(Capabilities.FluidHandler.BLOCK, BlockPos.of(p), Direction.DOWN);
-            if (flare != null) drain(flare.fill(fluid.copyWithAmount(Math.min(10 * Config.flareMaxPerTick(), fluid.getAmount())), FluidAction.EXECUTE), FluidAction.EXECUTE);
+            if (flare != null) drain(flare.fill(fluid.copyWithAmount(Math.min(most, fluid.getAmount())), FluidAction.EXECUTE), FluidAction.EXECUTE);
         }
     }
 

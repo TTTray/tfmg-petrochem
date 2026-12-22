@@ -202,7 +202,7 @@ def write_tank_assets(lang):
     lang.update({f"{NS}.tower.ok": "Tall enough: %s blocks", f"{NS}.tower.short": "Too close together: %s industrial pipes between outputs, needs %s",
                  f"{NS}.tower.height": "Then the tower is %s blocks tall", f"{NS}.tower.tank": "The steel tank must reach the top output: %s blocks, is %s",
                  f"{NS}.tower.tip": "Needs a tall tower: %s industrial pipes between outputs"})
-    both = {"replace": False, "values": [f"{NS}:{b}" for b in (name, name + "_controller", "tank_level_gauge", "steel_catwalk", "dyeable_steel_ladder", "flare_stack", "flare_hull", "flare_cap", "big_pump",
+    both = {"replace": False, "values": [f"{NS}:{b}" for b in (name, name + "_controller", "tank_level_gauge", "steel_catwalk", "dyeable_steel_ladder", "flare_stack", "flare_hull", "flare_base", "flare_cap", "big_pump",
                                                                       "big_pump_part", "big_pump_nozzle", "big_pump_shaft", "pipeline", "pipeline_terminal")]}
     write_json(DATA / "minecraft/tags/block/climbable.json", {"replace": False, "values": [f"{NS}:dyeable_steel_ladder"]})
     write_json(DATA / "minecraft/tags/block/mineable/pickaxe.json", both)
@@ -327,8 +327,8 @@ def round_section(a, y0, y1, tex, tint, top=None, n=8):
 
 
 def write_flare_assets(lang):
-    lang.update({f"block.{NS}.flare_stack": "Flare Stack", f"block.{NS}.flare_hull": "Flare Stack Hull", f"block.{NS}.flare_cap": "Flare Cap"})
-    for b in ("flare_stack", "flare_hull", "flare_cap"):
+    lang.update({f"block.{NS}.flare_stack": "Flare Stack", f"block.{NS}.flare_hull": "Flare Stack Hull", f"block.{NS}.flare_cap": "Flare Cap", f"block.{NS}.flare_base": "Flare Base"})
+    for b in ("flare_stack", "flare_hull", "flare_base", "flare_cap"):
         simple_drop(b)
     d = ASSETS / "textures/block"
     rnd = random.Random(11)
@@ -356,7 +356,7 @@ def write_flare_assets(lang):
     write_png(d / "flare_lid.png", lid)
     write_png(d / "flare_grid.png", grid)
     t = {"plate": f"{NS}:block/flare_plate", "band": f"{NS}:block/flare_band", "lid": f"{NS}:block/flare_lid", "grid": f"{NS}:block/flare_grid",
-         "dark": "minecraft:block/black_concrete", "particle": f"{NS}:block/flare_plate"}
+         "dark": "minecraft:block/black_concrete", "red": "minecraft:block/red_concrete", "green": "minecraft:block/lime_concrete", "yellow": "minecraft:block/yellow_concrete", "particle": f"{NS}:block/flare_plate"}
     item = {"gui": {"rotation": [30, 225, 0], "scale": [0.62, 0.62, 0.62]}, "ground": {"translation": [0, 3, 0], "scale": [0.25, 0.25, 0.25]},
             "fixed": {"scale": [0.5, 0.5, 0.5]}, "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.375, 0.375, 0.375]},
             "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.4, 0.4, 0.4]}}
@@ -396,6 +396,46 @@ def write_flare_assets(lang):
         for g in range(4) for wide in (False, True)}})
     for b in ("flare_stack", "flare_hull"):
         write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": f"{NS}:block/{b}"}}})
+
+    def base(wide, is_open):
+        """Plinth, body, a flange on each side, and a valve on the front right corner. North is the front."""
+        body, reach = (20, 30) if wide else (5, 16)
+        e = round_section(body, 0, 16, "#plate", 0, "#lid") + round_section(min(body + 1.5, 21.5), 0, 3, "#band", 1, "#lid")
+        sides = ("north", "south", "east", "west", "up", "down")
+
+        def cube(x0, y0, z0, x1, y1, z1, tex, tint=None, turn=None):
+            face = {"texture": tex, "uv": [0, 0, min(16, max(1, round(x1 - x0 + z1 - z0) / 2)), min(16, max(1, round(y1 - y0)))]}
+            if tint is not None:
+                face["tintindex"] = tint
+            b = {"from": [x0, y0, z0], "to": [x1, y1, z1], "faces": {s: dict(face) for s in sides}}
+            if turn:
+                b["rotation"] = {"origin": turn, "axis": "y", "angle": 45}
+            e.append(b)
+        lo, hi = 16 - reach, reach                          # where the flanges end
+        for inner, half, tex, tint, a, b in ((8 - body + 1, 4.5, "#plate", 0, lo, None), (lo + 2, 6, "#band", 1, lo, None)):
+            cube(8 - half, 8 - half, lo, 8 + half, 8 + half, inner, tex, tint)
+            cube(8 - half, 8 - half, 16 - inner, 8 + half, 8 + half, hi, tex, tint)
+            cube(lo, 8 - half, 8 - half, inner, 8 + half, 8 + half, tex, tint)
+            cube(16 - inner, 8 - half, 8 - half, hi, 8 + half, 8 + half, tex, tint)
+        x, z, r = (26, -10, 5) if wide else (14, 2, 3.5)
+        cube(x - 1.5, 0, z - 1.5, x + 1.5, 9, z + 1.5, "#plate", 0)
+        cube(x - 2, 9, z - 2, x + 2, 10.5, z + 2, "#band", 1)
+        cube(x - 0.5, 10.5, z - 0.5, x + 0.5, 14, z + 0.5, "#lid")
+        turn = None if is_open else [x, 14, z]
+        for s in (-1, 1):                                   # rim of the wheel, then its spokes
+            cube(x - r, 13.5, z + s * r - 0.5, x + r, 14.5, z + s * r + 0.5, "#red", None, turn)
+            cube(x + s * r - 0.5, 13.5, z - r, x + s * r + 0.5, 14.5, z + r, "#red", None, turn)
+        cube(x - r, 13.6, z - 0.4, x + r, 14.4, z + 0.4, "#red", None, turn)
+        cube(x - 0.4, 13.6, z - r, x + 0.4, 14.4, z + r, "#red", None, turn)
+        cube(x - 1, 14.4, z - 1, x + 1, 16, z + 1, "#green" if is_open else "#yellow")
+        return e
+
+    for wide in (False, True):
+        for is_open in (False, True):
+            model(f"flare_base{'_wide' if wide else ''}{'' if is_open else '_closed'}", base(wide, is_open), small if wide else item)
+    write_json(ASSETS / "blockstates/flare_base.json", {"variants": {
+        f"facing={f},open={str(o).lower()},wide={str(w).lower()}": {"model": f"{NS}:block/flare_base{'_wide' if w else ''}{'' if o else '_closed'}", **({"y": y} if y else {})}
+        for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)) for o in (False, True) for w in (False, True)}})
 
     # the fire itself is a Blender model: tools/flame_blender.py
     glow = Image.new("RGBA", (64, 64))
@@ -450,9 +490,13 @@ def write_pipeline_assets(lang):
     p = f"{NS}.pipeline."
     lang.update({
         f"block.{NS}.pipeline": "Pipeline", f"block.{NS}.pipeline_terminal": "Pipeline Terminal",
-        p + "tip1": "Carries one fluid any distance, also through unloaded chunks", p + "tip2": "Click the end of a pipe to lay 32 at once, sneak for one",
+        p + "tip1": "Carries one fluid any distance, also through unloaded chunks", p + "tip2": "Click a terminal or any part of a line to add up to 32 to its end. Sneak: one pipe right there, for bends",
+        p + "blocked": "No room at the open end of this line, or both ends are taken",
         p + "tip3": "Needs a terminal at both ends and Between-Bearings Pumps along the way",
-        p + "none": "Not connected to another terminal", p + "none_how": "Connect two terminals with pipeline, with at least one Between-Bearings Pump in between that points the way it should flow",
+        p + "none": "Not connected to another terminal",
+        p + "no_pump": "Connected, but there is no Between-Bearings Pump on the line to push the oil",
+        p + "disagree": "Connected, but these pumps go against the others. Turn them around with a wrench:", p + "backwards": "  Pump at %s %s %s",
+        p + "reversed": "Line reversed, it now flows to %s %s %s", p + "unfinished": "This line is not finished, so there is nothing to reverse", p + "none_how": "Hold pipeline and click this terminal to lay it. Hold a Between-Bearings Pump or a second terminal and click the line to put it on the end",
         p + "sends": "Sends to %2$s %3$s %4$s, %1$s blocks of pipeline", p + "receives": "Receives from %2$s %3$s %4$s, %1$s blocks of pipeline",
         p + "broken": "Broken: a pipe or pump is missing. The oil in it is safe", p + "stopped": "Stopped: a pump on the line has no power",
         p + "pumps": "Too few pumps: has %s, needs %s, one for every %s blocks", p + "flow": "Moving %s mB per tick, the pumps allow %s",
@@ -486,6 +530,28 @@ def write_pipeline_assets(lang):
     states += [{"when": {"support": "true", a: "true", b: "true"}, "apply": m("support", 0, y)} for a, b, _, y in pairs[:2]]
     write_json(ASSETS / "blockstates/pipeline.json", {"multipart": states})
     write_json(ASSETS / "blockstates/pipeline_terminal.json", {"variants": {f"facing={d}": m("terminal", *turn[d]) for d in ("north", "east", "south", "west")}})
+
+
+def write_tooltips(lang):
+    p = f"{NS}.flare."
+    lang.update({p + "title": "Flare", p + "no_cap": "Needs a Flare Cap on top", p + "start": "On a tank: lights at %s%% full", p + "limit": "Burns at most %s mB per tick",
+                 p + "size": "Flame size: %s%%", p + "redstone": "Redstone", p + "redstone.0": "ignored", p + "redstone.1": "burns only with a signal", p + "redstone.2": "stops with a signal",
+                 p + "off": "Switched off by redstone", p + "shut": "The valve on the base is closed", p + "valve.open": "Valve open", p + "valve.closed": "Valve closed", p + "burning": "Burning %s mB per tick", p + "burning_tank": "Burning %s mB per tick, tank %s%% full",
+                 p + "waiting": "Waiting: tank is %s%% full, lights at %s%%", p + "refused": "%s does not burn", p + "no_fuel": "Not lit: no fuel is reaching it"})
+    tips = {
+        "flare_cap": ["On a hull: a big flare, up to 4000 mB per tick", "On a slim stack, pipe or tank lid: a small one, up to 500", "Click with an empty hand for settings"],
+        "flare_base": ["Bottom of a flare: fuel goes in on any side", "Click with an empty hand: open or close the valve"],
+        "flare_stack": ["Pipe fuel into any piece, it burns at the cap on top", "Dye: whole stack. Sneak + dye: one piece"],
+        "flare_hull": ["Pipe fuel into any piece, it burns at the cap on top", "Dye: whole stack. Sneak + dye: one piece"],
+        "tank_level_gauge": ["Goes on the side of a large steel tank", "Click: redstone level up by 10. Sneak + click: above or below"],
+        "dyeable_steel_ladder": ["Takes dye, one dye for everything connected"],
+        "steel_catwalk": ["Puts up its own railings. Wrench: open or close a side", "Takes dye, one dye for everything connected"],
+        "pipeline_terminal": ["Start against a tank, then click it with pipeline in hand", "Click the end of the line with a second one to finish", "The sending end keeps a pumpjack next to it running", "Click with an empty hand to read the line", "Wrench: reverse the whole line"],
+        "big_pump": ["Wrench: reverse the flow"],
+    }
+    for item, lines in tips.items():
+        for i, text in enumerate(lines, 1):
+            lang[f"tooltip.{NS}.{item}.{i}"] = text
 
 
 def write_ponder_lang(lang):
@@ -569,6 +635,7 @@ def gen_assets(fluids):
     write_sounds(lang)
     write_advancements(lang)
     write_ponder_lang(lang)
+    write_tooltips(lang)
     write_json(ASSETS / "lang/en_us.json", dict(sorted(lang.items())))
     write_fluid_textures(fluids)
     # The block atlas only picks up block/ and item/ by itself. Without this our fluids render as missing textures.

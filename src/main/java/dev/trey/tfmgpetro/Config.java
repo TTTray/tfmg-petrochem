@@ -136,13 +136,22 @@ public final class Config {
 
     static { B.comment("The big flare: a Flare Cap on a flare stack.").push("flare"); }
     private static final ModConfigSpec.IntValue FLARE_RATE = B
-            .comment("Most mB per tick one flare cap burns, all fluids together. A TFMG flarestack burns 100.")
+            .comment("Most mB per tick a wide flare cap (on a Flare Stack Hull) burns, all fluids together. A TFMG flarestack burns 100.")
             .defineInRange("maxPerTick", 4000, 1, 1000000);
+    private static final ModConfigSpec.IntValue SMALL_FLARE_RATE = B
+            .comment("The same for a small flare cap: on a slim Flare Stack, a pipe or straight on a tank.").defineInRange("smallMaxPerTick", 500, 1, 1000000);
+    private static final ModConfigSpec.IntValue SMALL_FLARE_START = B
+            .comment("How full (in percent) a large tank has to be before a small flare on it lights. A wide one uses flareOverflowPercent.",
+                    "Every flare can be set by itself: click it with an empty hand.").defineInRange("smallOverflowPercent", 80, 5, 100);
+    private static final ModConfigSpec.DoubleValue FLARE_TALL = B
+            .comment("Flame height in blocks of a wide flare at full burn.").defineInRange("flameHeight", 14.0, 1.0, 100.0);
+    private static final ModConfigSpec.DoubleValue SMALL_FLARE_TALL = B
+            .comment("Flame height in blocks of a small flare at full burn.").defineInRange("smallFlameHeight", 4.0, 0.5, 100.0);
     private static final ModConfigSpec.IntValue FLARE_VIEW = B
             .comment("From how many blocks away a burning flare can be seen, even past the render distance.")
             .defineInRange("visibleDistance", 8000, 64, 100000);
     private static final ModConfigSpec.DoubleValue FLARE_SIZE = B
-            .comment("Flame and glow size. It grows with the flow: 1 is a couple of blocks for a trickle, about 30 at full burn.").defineInRange("flameSize", 1.0, 0.1, 5.0);
+            .comment("Flame and glow size of all flares together, on top of the heights above.").defineInRange("flameSize", 1.0, 0.1, 5.0);
     private static final ModConfigSpec.BooleanValue FLARE_HURTS = B
             .comment("Standing in the flame sets you on fire.").define("flameHurts", true);
     private static final ModConfigSpec.DoubleValue FLARE_GLOW = B
@@ -159,6 +168,10 @@ public final class Config {
     static { B.pop(); }
 
     public static int flareMaxPerTick() { return FLARE_RATE.get(); }
+    public static int smallFlareMaxPerTick() { return SMALL_FLARE_RATE.get(); }
+    public static int smallFlareOverflowPercent() { return SMALL_FLARE_START.get(); }
+    public static float flareHeight() { return FLARE_TALL.get().floatValue(); }
+    public static float smallFlareHeight() { return SMALL_FLARE_TALL.get().floatValue(); }
     public static int flareVisibleDistance() { return FLARE_VIEW.get(); }
     public static float flareSize() { return FLARE_SIZE.get().floatValue(); }
     public static float flareGlow() { return FLARE_GLOW.get().floatValue(); }

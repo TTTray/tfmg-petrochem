@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PVP",
+    "ISI",
+    "PIP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "V": {
+      "item": "create:fluid_valve"
+    },
+    "I": {
+      "item": "create:fluid_pipe"
+    },
+    "S": {
+      "item": "tfmgpetro:flare_stack"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:flare_base",
+    "count": 1
+  }
+}

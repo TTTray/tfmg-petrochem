@@ -29,33 +29,38 @@ public class PipelineItem extends BlockItem {
 
     @Override
     public InteractionResult place(BlockPlaceContext c) {
-        Direction ahead = c.getClickedFace();
-        Level level = c.getLevel();
-        Player player = c.getPlayer();
-        BlockPos first = c.getClickedPos();
-        boolean on = !c.replacingClickedOnBlock() && level.getBlockState(first.relative(ahead.getOpposite())).getBlock() instanceof PipelineBlock;
-        if (player == null || player.isSecondaryUseActive() || !on) {
+        if (!LineEnd.wants(c)) {
+            BlockPos against = LineEnd.clicked(c);
+            // Block updates of an item click come after the click, so the pipe is told now what it was put against.
+            if (c.getLevel() instanceof ServerLevel && c.getLevel().getBlockState(against).getBlock() instanceof PipelineBlock)
+                PipelineBlock.PUT_AGAINST.put(c.getClickedPos().asLong(), c.getClickedFace().getOpposite());
             InteractionResult r = super.place(c);
-            if (r.consumesAction() && level instanceof ServerLevel server) PipelineBlock.connect(server, first, ahead.getOpposite());
+            if (!r.consumesAction()) PipelineBlock.PUT_AGAINST.remove(c.getClickedPos().asLong());
             return r;
         }
+        if (!(c.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
+        Player player = c.getPlayer();
+        LineEnd end = LineEnd.find(level, c);
+        if (end == null) {
+            LineEnd.sayBlocked(level, player);
+            return InteractionResult.FAIL;
+        }
+        Direction ahead = end.ahead();
         int most = player.isCreative() ? STRETCH : Math.min(STRETCH, c.getItemInHand().getCount());
         List<BlockPos> cells = new ArrayList<>();
-        for (BlockPos p = first; cells.size() < most && level.isLoaded(p) && !level.isOutsideBuildHeight(p)
+        for (BlockPos p = end.next(); cells.size() < most && level.isLoaded(p) && !level.isOutsideBuildHeight(p)
                 && level.getBlockState(p).canBeReplaced() && level.mayInteract(player, p); p = p.relative(ahead)) cells.add(p);
-        if (cells.isEmpty()) return InteractionResult.FAIL;
-        if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
         List<BlockSnapshot> before = new ArrayList<>();
         for (BlockPos p : cells) before.add(BlockSnapshot.create(level.dimension(), level, p));
-        if (EventHooks.onMultiBlockPlace(player, before, ahead)) return InteractionResult.FAIL;
+        if (cells.isEmpty() || EventHooks.onMultiBlockPlace(player, before, ahead)) return InteractionResult.FAIL;
         BlockState state = getBlock().getStateForPlacement(c);
         for (BlockPos p : cells) {
+            PipelineBlock.PUT_AGAINST.put(p.asLong(), ahead.getOpposite());
             level.setBlock(p, state, Block.UPDATE_ALL);
-            PipelineBlock.connect(server, p, ahead.getOpposite());
         }
         c.getItemInHand().consume(cells.size(), player);
         var sound = state.getSoundType();
-        level.playSound(null, first, sound.getPlaceSound(), SoundSource.BLOCKS, 1, sound.getPitch() * 0.8F);
+        level.playSound(null, end.next(), sound.getPlaceSound(), SoundSource.BLOCKS, 1, sound.getPitch() * 0.8F);
         return InteractionResult.CONSUME;
     }
 

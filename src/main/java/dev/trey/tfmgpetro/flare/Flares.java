@@ -35,6 +35,8 @@ public final class Flares {
     public static final DeferredBlock<FlareStackBlock> STACK = PetroRegistry.BLOCKS.registerBlock("flare_stack", p -> new FlareStackBlock(p, false), steel());
     public static final DeferredBlock<FlareStackBlock> HULL = PetroRegistry.BLOCKS.registerBlock("flare_hull", p -> new FlareStackBlock(p, true), steel());
     public static final DeferredBlock<FlareCapBlock> CAP = PetroRegistry.BLOCKS.registerBlock("flare_cap", FlareCapBlock::new, steel());
+    public static final DeferredBlock<FlareBaseBlock> BASE = PetroRegistry.BLOCKS.registerBlock("flare_base", FlareBaseBlock::new, steel());
+    public static final DeferredItem<BlockItem> BASE_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(BASE);
     public static final DeferredItem<BlockItem> STACK_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(STACK);
     public static final DeferredItem<BlockItem> HULL_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(HULL);
     public static final DeferredItem<BlockItem> CAP_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(CAP);
@@ -49,15 +51,30 @@ public final class Flares {
                 .noOcclusion().lightLevel(FlareStackBlock::light);
     }
 
+    /** The cap on top of the stack this piece is in. */
+    @org.jetbrains.annotations.Nullable
+    public static FlareCapBlockEntity capAbove(ServerLevel level, net.minecraft.core.BlockPos piece) { return FlareAccess.find(level, piece); }
+
+    /** Screenshot test only. */
+    public static void testTouch(ServerLevel level, String[] a) {
+        var at = new net.minecraft.core.BlockPos(Integer.parseInt(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3]));
+        FlareCapBlockEntity cap = FlareAccess.find(level, at);
+        if (cap != null && a[0].equals("@panel")) FlarePanel.open(level, at, level.players().getFirst());
+        TfmgPetro.LOG.info("[shots] pumps flare {}: {}", a[4], cap == null ? "no cap" : "intensity " + cap.intensity() + ", " + cap.status().getString());
+    }
+
     /** Any part of a flare: what pipes connect to, and what a large tank vents into. */
     public static boolean isFlare(BlockState s) { return s.getBlock() instanceof FlareStackBlock || s.getBlock() instanceof FlareCapBlock; }
 
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
         modBus.addListener((RegisterCapabilitiesEvent e) -> e.registerBlock(Capabilities.FluidHandler.BLOCK,
-                (level, pos, state, be, side) -> new FlareAccess(level, pos), STACK.get(), HULL.get(), CAP.get()));
-        modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional().playToClient(FlareLights.Update.TYPE, FlareLights.Update.CODEC,
-                (update, context) -> context.enqueueWork(() -> clientUpdate.accept(update.lights()))));
+                (level, pos, state, be, side) -> new FlareAccess(level, pos), STACK.get(), HULL.get(), BASE.get(), CAP.get()));
+        modBus.addListener((RegisterPayloadHandlersEvent e) -> {
+            var wire = e.registrar("2").optional();
+            wire.playToClient(FlareLights.Update.TYPE, FlareLights.Update.CODEC, (update, context) -> context.enqueueWork(() -> clientUpdate.accept(update.lights())));
+            FlarePanel.register(wire);
+        });
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> { if (e.getLevel() instanceof ServerLevel l) FlareLights.of(l).tick(l); });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> forget(e.getEntity()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> forget(e.getEntity()));

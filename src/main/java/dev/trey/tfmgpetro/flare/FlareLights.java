@@ -28,9 +28,15 @@ import java.util.UUID;
  * is nowhere near loaded. A far flare keeps looking the way it did when its chunk was last loaded.
  */
 public final class FlareLights extends SavedData {
-    /** @param power 1 to 15, plus 16 for a wide cap */
-    public record Light(BlockPos pos, byte power) {
-        static final StreamCodec<ByteBuf, Light> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Light::pos, ByteBufCodecs.BYTE, Light::power, Light::new);
+    /** Flame height in blocks. @param burn 0 to 1  @param size the flare's own setting in percent */
+    public static float height(float burn, boolean wide, int size) {
+        float small = wide ? 1.5F : 0.7F, full = Math.max(small, wide ? Config.flareHeight() : Config.smallFlareHeight());
+        return (small + (full - small) * (float) Math.pow(burn, 1.35)) * size / 100F * Config.flareSize();
+    }
+
+    /** @param power 1 to 15, plus 16 for a wide cap  @param size flame size in steps of 5 percent */
+    public record Light(BlockPos pos, byte power, byte size) {
+        static final StreamCodec<ByteBuf, Light> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Light::pos, ByteBufCodecs.BYTE, Light::power, ByteBufCodecs.BYTE, Light::size, Light::new);
         public int intensity() { return power & 15; }
         public boolean wide() { return (power & 16) != 0; }
     }
@@ -42,7 +48,7 @@ public final class FlareLights extends SavedData {
     }
 
     private static final int CHECK_TICKS = 20;
-    private final Map<BlockPos, Byte> lit = new HashMap<>();
+    private final Map<BlockPos, Light> lit = new HashMap<>();
     /** What each player was last told, so a steady flare sends nothing. */
     private final Map<UUID, List<Light>> told = new HashMap<>();
 
@@ -50,8 +56,9 @@ public final class FlareLights extends SavedData {
         return level.getDataStorage().computeIfAbsent(new Factory<>(FlareLights::new, FlareLights::load), "tfmgpetro_flares");
     }
 
-    public void set(BlockPos pos, int intensity, boolean wide) {
-        if (intensity <= 0 ? lit.remove(pos) != null : !Byte.valueOf(power(intensity, wide)).equals(lit.put(pos.immutable(), power(intensity, wide)))) setDirty();
+    public void set(BlockPos pos, int intensity, boolean wide, int size) {
+        Light l = new Light(pos.immutable(), power(intensity, wide), (byte) (size / 5));
+        if (intensity <= 0 ? lit.remove(pos) != null : !l.equals(lit.put(l.pos, l))) setDirty();
     }
 
     private static byte power(int intensity, boolean wide) { return (byte) (intensity | (wide ? 16 : 0)); }
@@ -64,7 +71,7 @@ public final class FlareLights extends SavedData {
         told.keySet().removeIf(id -> !(level.getPlayerByUUID(id) instanceof ServerPlayer));
         for (ServerPlayer player : level.players()) {
             List<Light> now = new ArrayList<>();
-            for (var e : lit.entrySet()) if (e.getKey().distToCenterSqr(player.position()) <= range * range) now.add(new Light(e.getKey(), e.getValue()));
+            for (Light l : lit.values()) if (l.pos.distToCenterSqr(player.position()) <= range * range) now.add(l);
             if (now.equals(told.getOrDefault(player.getUUID(), List.of()))) continue;
             if (now.isEmpty()) told.remove(player.getUUID()); else told.put(player.getUUID(), now);
             PacketDistributor.sendToPlayer(player, new Update(now));
@@ -76,17 +83,22 @@ public final class FlareLights extends SavedData {
 
     private static FlareLights load(CompoundTag tag, HolderLookup.Provider registries) {
         FlareLights f = new FlareLights();
-        for (Tag t : tag.getList("Lit", Tag.TAG_COMPOUND)) f.lit.put(BlockPos.of(((CompoundTag) t).getLong("Pos")), ((CompoundTag) t).getByte("Power"));
+        for (Tag t : tag.getList("Lit", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            Light l = new Light(BlockPos.of(c.getLong("Pos")), c.getByte("Power"), c.contains("Size") ? c.getByte("Size") : 20);
+            f.lit.put(l.pos, l);
+        }
         return f;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
-        lit.forEach((pos, power) -> {
+        lit.forEach((pos, l) -> {
             CompoundTag t = new CompoundTag();
             t.putLong("Pos", pos.asLong());
-            t.putByte("Power", power);
+            t.putByte("Power", l.power);
+            t.putByte("Size", l.size);
             list.add(t);
         });
         tag.put("Lit", list);

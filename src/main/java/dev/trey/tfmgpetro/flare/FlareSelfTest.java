@@ -35,13 +35,52 @@ public final class FlareSelfTest {
         cap.update(level, max);
         check.accept("full burn: intensity 15, wide cap, whole stack glows, on the long distance list", cap.intensity() == 15 && level.getBlockState(top).getValue(FlareCapBlock.WIDE)
                 && level.getBlockState(base).getValue(FlareStackBlock.GLOW) == 3 && FlareLights.of(level).count() == before + 1);
-        check.accept("intensity follows the flow: 40, 600, 4000 mB/t give " + FlareCapBlockEntity.intensityOf(400) + ", " + FlareCapBlockEntity.intensityOf(6000) + ", "
-                + FlareCapBlockEntity.intensityOf(40000), FlareCapBlockEntity.intensityOf(400) < FlareCapBlockEntity.intensityOf(6000) && FlareCapBlockEntity.intensityOf(40000) == 15);
+        check.accept("intensity follows the flow: 40, 600, 4000 mB/t give " + FlareCapBlockEntity.intensityOf(400, Config.flareMaxPerTick()) + ", " + FlareCapBlockEntity.intensityOf(6000, Config.flareMaxPerTick()) + ", "
+                + FlareCapBlockEntity.intensityOf(40000, Config.flareMaxPerTick()), FlareCapBlockEntity.intensityOf(400, Config.flareMaxPerTick()) < FlareCapBlockEntity.intensityOf(6000, Config.flareMaxPerTick()) && FlareCapBlockEntity.intensityOf(40000, Config.flareMaxPerTick()) == 15);
         for (int i = 0; i < 11; i++) cap.update(level, 0);
         check.accept("goes out after five seconds without fuel", cap.intensity() == 0 && level.getBlockState(base).getValue(FlareStackBlock.GLOW) == 0 && FlareLights.of(level).count() == before);
         cap.update(level, 100);
         level.setBlock(top, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         check.accept("breaking a lit cap clears it", FlareLights.of(level).count() == before && level.getBlockState(base).getValue(FlareStackBlock.GLOW) == 0);
+        // a pump that feeds it every tick, right before it looks: never lit in 0.7.0
+        level.setBlock(top, Flares.CAP.get().defaultBlockState().setValue(FlareCapBlock.WIDE, true), Block.UPDATE_ALL);
+        cap = (FlareCapBlockEntity) level.getBlockEntity(top);
+        for (int i = 0; i < 3; i++) {
+            foot.fill(stack("tfmgpetro:jet_fuel", 1024), FluidAction.EXECUTE);
+            cap.look(level);
+        }
+        check.accept("lights when fuel comes in right before it looks: " + cap.status().getString(), cap.intensity() > 0);
+        cap.apply(new FlarePanel.Settings(50, 200, 50, 1));
+        check.accept("settings: redstone only, no signal, takes nothing", foot.fill(stack("tfmgpetro:jet_fuel", 100), FluidAction.EXECUTE) == 0);
+        level.setBlock(base.west(2), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(base.west(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL);
+        cap.look(level);
+        check.accept("settings: signal at the foot turns it on", cap.getTankCapacity(0) == 2000 && cap.on());
+        check.accept("settings: lights at 50% and stops at 45%", !cap.wantsFrom(49) && cap.wantsFrom(50) && cap.wantsFrom(46) && !cap.wantsFrom(45));
+        var copy = (FlareCapBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(top, level.getBlockState(top), cap.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+        check.accept("settings are saved", copy != null && copy.limit() == 200 && copy.startPercent() == 50);
+        level.setBlock(base.west(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(base.west(2), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(top, Flares.CAP.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(base, Flares.BASE.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(base, Block.updateFromNeighbourShapes(level.getBlockState(base), level, base), Block.UPDATE_ALL);
+        cap = (FlareCapBlockEntity) level.getBlockEntity(top);
+        cap.apply(new FlarePanel.Settings(95, 4000, 100, 0));
+        cap.look(level);
+        boolean in = cap.on();
+        for (Direction d : Direction.Plane.HORIZONTAL) in &= level.getCapability(Capabilities.FluidHandler.BLOCK, base, d) != null;
+        cap.update(level, 20000);
+        boolean lit = cap.intensity() > 0;
+        var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        level.getBlockState(base).useWithoutItem(level, player, new net.minecraft.world.phys.BlockHitResult(base.getCenter(), Direction.NORTH, base, false));
+        cap.look(level);
+        check.accept("base: wide under a hull, fuel from four sides, closing the valve puts it out at once: " + cap.status().getString(), in && lit && cap.intensity() == 0 && !cap.on()
+                && level.getBlockState(base).getValue(FlareCapBlock.WIDE));
+        var mechanism = level.getRecipeManager().byKey(ResourceLocation.parse("tfmg:sequenced_assembly/steel_mechanism")).orElseThrow().value();
+        dev.trey.tfmgpetro.TfmgPetro.LOG.info("[selftest] steel mechanism is made by {} out of {}", mechanism.getClass().getSimpleName(), mechanism.getIngredients().stream().map(g -> g.getItems()[0].getItem().toString()).toList());
+        var small = new FlareCapBlockEntity(top, Flares.CAP.get().defaultBlockState());
+        check.accept("small cap: 500 mB/t, from 80% full, flame " + FlareLights.height(1, false, 100) + " against " + FlareLights.height(1, true, 100) + " blocks",
+                small.limit() == Config.smallFlareMaxPerTick() && small.startPercent() == 80 && FlareLights.height(1, false, 100) < 5 && FlareLights.height(1, true, 100) < 15);
         for (int i = 0; i < 41; i++) level.setBlock(base.above(i), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }
 

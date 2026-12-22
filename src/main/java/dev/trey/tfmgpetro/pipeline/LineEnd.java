@@ -1,0 +1,81 @@
+package dev.trey.tfmgpetro.pipeline;
+
+import dev.trey.tfmgpetro.pump.BigPumpBlock;
+import dev.trey.tfmgpetro.pump.BigPumpPartBlock;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Where a line goes on. Click any part of a line with a pipe, pump or terminal in hand and it is added here, so nobody has
+ * to hit the right face of the right block.
+ * @param next the free spot  @param ahead the direction the line runs there
+ */
+public record LineEnd(BlockPos next, Direction ahead) {
+    static BlockPos clicked(BlockPlaceContext c) { return c.replacingClickedOnBlock() ? c.getClickedPos() : c.getClickedPos().relative(c.getClickedFace().getOpposite()); }
+
+    /** True if the click was meant for the line. Same answer on both sides. Sneaking places a block the ordinary way. */
+    public static boolean wants(BlockPlaceContext c) {
+        if (c.getPlayer() == null || c.getPlayer().isSecondaryUseActive() || c.replacingClickedOnBlock()) return false;
+        Block b = c.getLevel().getBlockState(clicked(c)).getBlock();
+        return b instanceof PipelineBlock || b instanceof PipelineTerminalBlock || b instanceof BigPumpBlock || b instanceof BigPumpPartBlock;
+    }
+
+    @Nullable
+    public static LineEnd find(ServerLevel level, BlockPlaceContext c) {
+        BlockPos p = clicked(c);
+        BlockState s = level.getBlockState(p);
+        PipelineData data = PipelineData.of(level);
+        Direction look = c.getHorizontalDirection();
+        if (s.getBlock() instanceof PipelineTerminalBlock) {
+            Direction d = s.getValue(PipelineTerminalBlock.FACING);
+            return follow(level, data, p.relative(d), d, look);
+        }
+        if (s.getBlock() instanceof BigPumpPartBlock) {
+            p = BigPumpPartBlock.core(s, p);
+            s = level.getBlockState(p);
+        }
+        if (s.getBlock() instanceof BigPumpBlock) {
+            Direction flow = s.getValue(BigPumpBlock.FACING);
+            var hit = c.getClickLocation().subtract(p.getCenter());
+            boolean front = hit.x * flow.getStepX() + hit.z * flow.getStepZ() >= 0;
+            for (Direction d : front ? new Direction[]{flow, flow.getOpposite()} : new Direction[]{flow.getOpposite(), flow}) {
+                LineEnd e = follow(level, data, p.relative(d, 2), d, look);
+                if (e != null) return e;
+            }
+            return null;
+        }
+        return follow(level, data, p, null, look);
+    }
+
+    /** Past whatever pipe already lies there to its open end. */
+    @Nullable
+    private static LineEnd follow(ServerLevel level, PipelineData data, BlockPos p, @Nullable Direction ahead, Direction look) {
+        if (!(level.getBlockState(p).getBlock() instanceof PipelineBlock)) return ahead != null && level.getBlockState(p).canBeReplaced() ? new LineEnd(p, ahead) : null;
+        PipelineData.repair(level, p);
+        for (BlockPos end : data.openEnds(p)) {
+            Direction d = null;
+            for (Direction x : Direction.values()) {
+                // Straight on from the pipe before it, or away from what it is bolted to.
+                if (data.joined(end, end.relative(x)) || Pipelines.jointAt(level, end.relative(x), x).kind() != 0) d = x.getOpposite();
+            }
+            if (d == null) d = look;
+            if (level.getBlockState(end.relative(d)).canBeReplaced()) return new LineEnd(end.relative(d), d);
+        }
+        return null;
+    }
+
+    static void say(Level level, @Nullable Player player, String key) {
+        if (!level.isClientSide && player != null) player.displayClientMessage(Component.translatable("tfmgpetro.pipeline." + key).withStyle(ChatFormatting.YELLOW), true);
+    }
+
+    public static void sayBlocked(Level level, @Nullable Player player) { say(level, player, "blocked"); }
+}

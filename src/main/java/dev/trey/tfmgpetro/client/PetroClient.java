@@ -44,11 +44,15 @@ public final class PetroClient {
         if (ShotTest.ENABLED) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ShotTest::frame);
         event.enqueueWork(() -> net.createmod.ponder.foundation.PonderIndex.addPlugin(new PonderScenes()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> {
+            var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItemStack().getItem());
+            if (id.getNamespace().equals(TfmgPetro.MODID)) for (int i = 1; net.minecraft.client.resources.language.I18n.exists("tooltip.tfmgpetro." + id.getPath() + "." + i); i++)
+                e.getToolTip().add(net.minecraft.network.chat.Component.translatable("tooltip.tfmgpetro." + id.getPath() + "." + i).withStyle(net.minecraft.ChatFormatting.GRAY));
             if (!(e.getItemStack().getItem() instanceof net.minecraft.world.item.BucketItem bucket)) return;
             int pipes = dev.trey.tfmgpetro.TowerRules.spacing(new net.neoforged.neoforge.fluids.FluidStack(bucket.content, 1));
             if (pipes > 1) e.getToolTip().add(net.minecraft.network.chat.Component.translatable("tfmgpetro.tower.tip", pipes).withStyle(net.minecraft.ChatFormatting.GRAY));
         });
         dev.trey.tfmgpetro.flare.Flares.clientUpdate = FlareRenderer::update;
+        dev.trey.tfmgpetro.flare.FlarePanel.show = FlareScreen::show;
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FlareRenderer::render);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> FlareRenderer.tickSounds());
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> {
@@ -68,6 +72,7 @@ public final class PetroClient {
     @SubscribeEvent
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(LargeTanks.BLOCK_ENTITY.get(), c -> new LargeTankRenderer());
+        event.registerBlockEntityRenderer(Flares.CAP_ENTITY.get(), c -> new FlareCapRenderer());
         event.registerBlockEntityRenderer(BigPumps.CORE_ENTITY.get(), c -> new BigPumpRenderer());
         event.registerBlockEntityRenderer(LargeTanks.GAUGE_ENTITY.get(), c -> new TankGaugeRenderer());
     }
@@ -96,7 +101,7 @@ public final class PetroClient {
         // The ladder keeps TFMG's own texture while undyed; the catwalk is drawn in grey and always tinted.
         event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), -1), LargeTanks.LADDER.get());
         event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), STEEL), LargeTanks.CATWALK.get());
-        event.register((state, level, pos, tint) -> tint == 0 ? dyed(state.getValue(Dyeable.COLOR), STEEL) : TRIM, Flares.STACK.get(), Flares.HULL.get());
+        event.register((state, level, pos, tint) -> tint == 0 ? dyed(state.getValue(Dyeable.COLOR), STEEL) : TRIM, Flares.STACK.get(), Flares.HULL.get(), Flares.BASE.get());
         event.register((state, level, pos, tint) -> TRIM, Flares.CAP.get());
         event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), PUMP_BLUE), BigPumps.CORE.get());
         event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), PIPELINE), Pipelines.PIPE.get(), Pipelines.TERMINAL.get());
@@ -116,7 +121,7 @@ public final class PetroClient {
     @SubscribeEvent
     static void itemColors(RegisterColorHandlersEvent.Item event) {
         event.register((stack, tint) -> STEEL, LargeTanks.CATWALK_ITEM.get());
-        event.register((stack, tint) -> tint == 0 ? STEEL : TRIM, Flares.STACK_ITEM.get(), Flares.HULL_ITEM.get());
+        event.register((stack, tint) -> tint == 0 ? STEEL : TRIM, Flares.STACK_ITEM.get(), Flares.HULL_ITEM.get(), Flares.BASE_ITEM.get());
         event.register((stack, tint) -> TRIM, Flares.CAP_ITEM.get());
         event.register((stack, tint) -> tint == 0 ? PUMP_BLUE : -1, BigPumps.ITEM.get());
         event.register((stack, tint) -> tint == 0 ? PIPELINE : -1, Pipelines.PIPE_ITEM.get(), Pipelines.TERMINAL_ITEM.get());

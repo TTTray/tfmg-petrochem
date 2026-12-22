@@ -564,6 +564,9 @@ RECIPES["crafting/pipeline_terminal"] = {
 RECIPES["crafting/flare_stack"] = {
     "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["P", "P", "P"],
     "key": {"P": iin("tfmg:heavy_plate")}, "result": {"id": P + "flare_stack", "count": 6}}
+RECIPES["crafting/flare_base"] = {
+    "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PVP", "ISI", "PIP"],
+    "key": {"P": iin("tfmg:heavy_plate"), "V": iin("create:fluid_valve"), "I": iin("create:fluid_pipe"), "S": iin("flare_stack")}, "result": {"id": P + "flare_base", "count": 1}}
 RECIPES["crafting/flare_hull"] = {
     "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PSP", "PSP", "PSP"],
     "key": {"P": iin("tfmg:heavy_plate"), "S": iin("flare_stack")}, "result": {"id": P + "flare_hull", "count": 3}}

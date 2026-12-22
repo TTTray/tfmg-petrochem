@@ -230,16 +230,22 @@ tank, against about 50 for Create's largest (3x3x32).
 ## The big flare
 
 A **Flare Cap** on a stack of **Flare Stack** (slim) or **Flare Stack Hull** (wide and riveted, like a locomotive boiler stood
-on end). It burns up to 4000 mB per tick, 40 times a TFMG flarestack, and any mix of burnable fluids at once.
+on end). On a hull it is a **big flare**: up to 4000 mB per tick, a flame up to 14 blocks tall. On a slim stack, a pipe or straight on
+a tank it is a **small flare**: up to 500 mB per tick, 4 blocks. Both take any mix of burnable fluids at once.
+
+A **Flare Base** at the bottom has a fuel flange on all four sides and a hand valve: click it to shut off the flare.
+
+**Click any other piece with an empty hand** for its settings: how full a tank must be before it lights (95 % big, 80 % small), burn
+rate, flame size and redstone. The window also says what it is doing, or why it is not lit.
 
 - Pipes and pumps can feed **any piece** of the stack, several at a time. On the lid of a large tank it burns off the overflow.
-- The flame's **size, glow, light and sound follow the flow**, from a couple of blocks for a trickle to about 30 at full burn.
+- The flame's **size, glow, light and sound follow the flow**, from a small flicker for a trickle to the full height.
 - It can be seen from **8000 blocks**, far past the render distance. A flare whose chunk is unloaded keeps looking the way it
   did when it was last loaded.
 - One dye colours the whole stack, **sneak + dye** a single piece, for red and white bands.
 - The cap also works straight on a pipe, a pump or a tank, without a stack.
 
-Config, `[flare]`: `maxPerTick`, `visibleDistance`, `flameSize`, `glowStrength`, `flameHurts`, `sound`, `roarVolume`, `igniteVolume`,
+Config, `[flare]`: `maxPerTick`, `smallMaxPerTick`, `smallOverflowPercent`, `flameHeight`, `smallFlameHeight`, `visibleDistance`, `flameSize`, `glowStrength`, `flameHurts`, `sound`, `roarVolume`, `igniteVolume`,
 `soundDistance`.
 
 The fire is modelled and animated in Blender (`art/flame.blend`, made by `tools/flame_blender.py`), the sounds are made by
@@ -261,12 +267,15 @@ Moves one fluid over any distance, **also through unloaded chunks**, for next to
 oil is a few numbers saved with the world. A 3000 block line takes about 4 microseconds per second.
 
 1. Put a **Pipeline Terminal** against the tank or machine at the oil field.
-2. Lay **Pipeline** from its flange. Clicking the end of a pipe lays 32 at once, sneaking lays one. Bends in every direction, no
-   branches. A wrench connects or disconnects two pipes.
-3. Put a **Between-Bearings Pump** right after the start, and one for every **500 blocks**, with its flange against the pipe and
-   its arrow pointing the way the oil should go. The slowest pump sets the flow.
-4. End with a second terminal against the tank at home. Right-click a terminal to read the line.
+2. Hold **Pipeline** and click the terminal: up to 32 pipes are laid from its flange. Click any part of the line again to go on
+   from its end. **Sneak** to place one pipe exactly where you click, for bends.
+3. Hold a **Between-Bearings Pump** and click the line: it goes on the end, pumping away from the start. Give it power from the
+   side, then carry on with pipe. The line needs one near the start and one for every **500 blocks**; the slowest sets the flow.
+4. Hold a second terminal and click the line to finish it, against the tank at home. Right-click a terminal with an empty hand to
+   read the line; that also joins pipes that lie next to each other but never connected.
 
+- A wrench on a pump or terminal **reverses the whole line**, oil included. On an unfinished line it turns only that pump.
+- A wrench connects or disconnects two pipes, sneak + wrench takes back up to 32 from the open end.
 - Oil travels 40 blocks per second and each block holds one bucket. Create pipes can also feed or empty a terminal.
 - Pumps in unloaded chunks keep the state they were last seen in. Visit each one once so it is running.
 - If a pipe is broken the line stops and keeps its oil until it is repaired.

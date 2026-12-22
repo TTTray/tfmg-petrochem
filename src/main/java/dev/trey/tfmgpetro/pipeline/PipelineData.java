@@ -101,6 +101,15 @@ public final class PipelineData extends SavedData {
             return out;
         }
 
+        /** Takes over the oil of the same line running the other way: what had just left is now nearly there. */
+        void turnAround(Line old, long now, int length) {
+            fluid = old.fluid;
+            atStart = old.atEnd;
+            atEnd = old.atStart;
+            long travel = (long) (length * 20.0 / Config.pipelineSpeed());
+            for (Batch b : old.moving) moving.addFirst(new Batch(now + travel - Math.clamp(b.due - now, 0, travel), b.amount));
+        }
+
         /** One second of pumping at {@code flow} mB per tick. */
         void move(long now, int flow) {
             if (flow <= 0) {
@@ -132,6 +141,8 @@ public final class PipelineData extends SavedData {
     /** mB per tick each pump gave when its chunk was last loaded. */
     private final Map<Long, Integer> pumpFlow = new HashMap<>();
     private boolean changed = true;
+    /** Time of the last step. */
+    private long clock;
     /** The self-test runs in chunks that do not tick. */
     static boolean testing;
 
@@ -221,6 +232,100 @@ public final class PipelineData extends SavedData {
         if (!oldFirst.equals(r.first) || !oldLast.equals(r.last)) touch();
     }
 
+    /** The ends of the run this pipe is in that are not bolted to anything, nearest first. */
+    List<BlockPos> openEnds(BlockPos p) {
+        Run r = byPipe.get(p.asLong());
+        List<BlockPos> out = new ArrayList<>();
+        if (r == null) return out;
+        BlockPos a = BlockPos.of(r.pipes.getLong(0)), b = BlockPos.of(r.pipes.getLong(r.pipes.size() - 1));
+        if (canJoin(a)) out.add(a);
+        if (!a.equals(b) && canJoin(b)) out.add(b);
+        out.sort(java.util.Comparator.comparingDouble(e -> e.distSqr(p)));
+        return out;
+    }
+
+    /** What a sneaking wrench takes away. */
+    List<BlockPos> stretch(BlockPos p, int most) {
+        Run r = byPipe.get(p.asLong());
+        List<BlockPos> out = new ArrayList<>();
+        if (r == null) return List.of(p);
+        if (r.pipes.size() > 1) {
+            int i = r.pipes.indexOf(p.asLong()), last = r.pipes.size() - 1;
+            boolean up = r.last.kind == 0 && (r.first.kind != 0 || last - i <= i);
+            if (r.first.kind != 0 && r.last.kind != 0) return List.of(p); // in the middle of a finished line only the one you hit
+            for (int k = i; k >= 0 && k <= last && out.size() < most; k += up ? 1 : -1) out.add(BlockPos.of(r.pipes.getLong(k)));
+            java.util.Collections.reverse(out);
+            return out;
+        }
+        ArrayDeque<BlockPos> todo = new ArrayDeque<>(List.of(p));
+        Set<BlockPos> seen = new HashSet<>(todo);
+        while (!todo.isEmpty() && out.size() < 512) {
+            BlockPos at = todo.poll();
+            out.add(at);
+            for (Direction d : Direction.values()) {
+                Run n = byPipe.get(at.relative(d).asLong());
+                if (n != null && n.pipes.size() == 1 && n.first.kind == 0 && n.last.kind == 0 && seen.add(at.relative(d))) todo.add(at.relative(d));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Joins pipes that lie next to each other but were never connected: from version 0.7.0, a building wand or a schematic.
+     * Walks from a pipe both ways, straight on where it can, and only through loaded chunks.
+     */
+    static void repair(ServerLevel level, BlockPos from) {
+        PipelineData data = of(level);
+        for (Direction first : Direction.values()) {
+            BlockPos p = from;
+            Direction ahead = first;
+            for (int guard = 0; guard < 4096 && level.isLoaded(p) && level.getBlockState(p).getBlock() instanceof PipelineBlock; guard++) {
+                data.add(p);
+                Direction next = null;
+                List<Direction> order = new ArrayList<>(List.of(ahead));
+                if (guard > 0) for (Direction d : Direction.values()) if (d != ahead && d != ahead.getOpposite()) order.add(d);
+                for (Direction d : order) if (data.joined(p, p.relative(d))) next = d;
+                if (next == null) {
+                    PipelineBlock.refresh(level, p); // bolted to something?
+                    for (Direction d : order) {
+                        BlockPos n = p.relative(d);
+                        if (next != null || !level.isLoaded(n) || !(level.getBlockState(n).getBlock() instanceof PipelineBlock)) continue;
+                        data.add(n);
+                        if (!data.join(p, n)) continue;
+                        PipelineBlock.refresh(level, p);
+                        PipelineBlock.refresh(level, n);
+                        next = d;
+                    }
+                }
+                if (next == null) break;
+                ahead = next;
+                p = p.relative(next);
+            }
+        }
+    }
+
+    /** Repairs a whole line from its terminal, through its pumps. */
+    static void repairLine(ServerLevel level, BlockPos terminal, Direction ahead) {
+        BlockPos p = terminal.relative(ahead);
+        for (int guard = 0; guard < 200 && level.isLoaded(p) && level.getBlockState(p).getBlock() instanceof PipelineBlock; guard++) {
+            repair(level, p);
+            Run r = of(level).byPipe.get(p.asLong());
+            boolean here = r.pipes.getLong(0) == p.asLong();
+            BlockPos end = BlockPos.of(here ? r.pipes.getLong(r.pipes.size() - 1) : r.pipes.getLong(0));
+            PipelineBlock.refresh(level, p);
+            PipelineBlock.refresh(level, end);
+            BlockPos beyond = null;
+            for (Direction d : Direction.values()) {
+                Joint j = Pipelines.jointAt(level, end.relative(d), d);
+                if (j.kind < 2 || end.relative(d, 2).asLong() != j.pos || d == ahead.getOpposite() && r.pipes.size() == 1) continue;
+                beyond = BlockPos.of(j.pos).relative(d, 2);
+                ahead = d;
+            }
+            if (beyond == null) return;
+            p = beyond;
+        }
+    }
+
     void addTerminal(BlockPos p) { if (terminals.add(p.asLong())) touch(); }
 
     void removeTerminal(ServerLevel level, BlockPos p) {
@@ -259,7 +364,7 @@ public final class PipelineData extends SavedData {
                 Joint to = r.first.equals(from) ? r.last : r.first;
                 if (to.kind == 1 && to.pos != t) {
                     // The pumps say which way it flows; without one there is no telling, and no line.
-                    if (!pumps.isEmpty()) complete(t, to.pos, length, pumps);
+                    if (!pumps.isEmpty()) complete(level, t, to.pos, length, pumps);
                     break;
                 }
                 if (to.kind != 2) break; // nothing there, or a pump facing the wrong way
@@ -278,12 +383,17 @@ public final class PipelineData extends SavedData {
         lineAt.values().removeIf(l -> !lines.contains(l));
     }
 
-    private void complete(long start, long end, int length, List<Long> pumps) {
+    private void complete(ServerLevel level, long start, long end, int length, List<Long> pumps) {
         Line line = lines.stream().filter(l -> l.start == start && l.end == end).findFirst().orElse(null);
         if (line == null) {
             // Rebuilt to go elsewhere: an old broken line on either terminal gives way.
-            lines.removeIf(l -> !l.whole && (l.start == start || l.end == end || l.start == end || l.end == start));
             line = new Line(start, end);
+            for (Line l : List.copyOf(lines)) {
+                if (l.whole || l.start != start && l.end != end && l.start != end && l.end != start) continue;
+                if (l.start == end && l.end == start) line.turnAround(l, clock, length);
+                keepLoaded(level, l, false);
+                lines.remove(l);
+            }
             lines.add(line);
         }
         line.whole = true;
@@ -295,12 +405,46 @@ public final class PipelineData extends SavedData {
 
     @Nullable Line line(BlockPos terminal) { return lineAt.get(terminal.asLong()); }
 
+    @Nullable Line lineOfPump(BlockPos core) {
+        for (Line l : lines) if (l.whole && l.pumps.contains(core.asLong())) return l;
+        return null;
+    }
+
+    /**
+     * For a terminal that is joined to another one but has no working line: the pumps that go against the rest, empty if
+     * there are no pumps at all. Null if the pipe does not get to another terminal.
+     */
+    @Nullable
+    List<BlockPos> pumpsToOtherEnd(BlockPos terminal) {
+        Map<Joint, Run> at = new HashMap<>();
+        for (Run r : runs) {
+            if (r.first.kind != 0) at.put(r.first, r);
+            if (r.last.kind != 0) at.put(r.last, r);
+        }
+        List<BlockPos> away = new ArrayList<>(), back = new ArrayList<>();
+        Joint from = new Joint(1, terminal.asLong());
+        for (int guard = 0; guard < 1000; guard++) {
+            Run r = at.get(from);
+            if (r == null) return null;
+            Joint to = r.first.equals(from) ? r.last : r.first;
+            if (to.kind == 0) return null;
+            if (to.kind == 1) return to.pos == terminal.asLong() ? null : away.size() < back.size() ? away : back;
+            (to.kind == 2 ? away : back).add(BlockPos.of(to.pos));
+            from = new Joint(5 - to.kind, to.pos);
+        }
+        return null;
+    }
+
     // -- the oil -------------------------------------------------------------------------------------------------------
     void tick(ServerLevel level) {
         if (level.getGameTime() % PERIOD == 0) step(level, level.getGameTime());
     }
 
+    /** Works out the lines now rather than at the next second. */
+    void settle(ServerLevel level) { if (changed) solve(level); }
+
     void step(ServerLevel level, long now) {
+        clock = now;
         if (changed) solve(level);
         if (lines.isEmpty()) return;
         int keeping = 0;

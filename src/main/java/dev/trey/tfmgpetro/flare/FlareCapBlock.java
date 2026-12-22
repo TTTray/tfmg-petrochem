@@ -4,6 +4,11 @@ import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -16,6 +21,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -48,10 +54,22 @@ public class FlareCapBlock extends Block implements EntityBlock, IWrenchable {
     }
 
     @Override
+    protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        FlarePanel.open(level, pos, player);
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Only an empty hand opens the settings, so building against it works as usual. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return stack.isEmpty() ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    @Override
     protected void onRemove(BlockState s, Level level, BlockPos pos, BlockState next, boolean moving) {
         if (level instanceof ServerLevel server && !next.is(this)) {
             FlareCapBlockEntity.lightColumn(server, pos, 0);
-            FlareLights.of(server).set(pos, 0, false);
+            FlareLights.of(server).set(pos, 0, false, 100);
         }
         super.onRemove(s, level, pos, next, moving);
     }

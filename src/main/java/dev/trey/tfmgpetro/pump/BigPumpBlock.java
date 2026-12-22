@@ -2,9 +2,12 @@ package dev.trey.tfmgpetro.pump;
 
 import com.simibubi.create.content.fluids.pump.PumpBlock;
 import com.simibubi.create.content.fluids.pump.PumpBlockEntity;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import dev.trey.tfmgpetro.pipeline.PipelineTerminalBlock;
 import dev.trey.tfmgpetro.steel.Dyeable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -65,7 +68,28 @@ public class BigPumpBlock extends PumpBlock {
         return defaultBlockState().setValue(FACING, c.getHorizontalDirection());
     }
 
-    @Override public InteractionResult onWrenched(BlockState s, UseOnContext c) { return InteractionResult.PASS; }
+    /** Turns the flow around. A pump in a finished pipeline takes the whole line with it. */
+    @Override
+    public InteractionResult onWrenched(BlockState s, UseOnContext c) {
+        if (c.getLevel() instanceof ServerLevel level) PipelineTerminalBlock.reverseFromPump(level, c.getClickedPos(), c.getPlayer());
+        return InteractionResult.SUCCESS;
+    }
+
+    /** The blocks stay where they are; only the direction they were built for changes. */
+    public static boolean reverse(ServerLevel level, BlockPos core) {
+        BlockState s = level.getBlockState(core);
+        if (!(s.getBlock() instanceof BigPumpBlock)) return false;
+        Direction flow = s.getValue(FACING).getOpposite();
+        KineticBlockEntity.switchToBlockState(level, core, s.setValue(FACING, flow));
+        for (BigPumpPartBlock.Spot spot : BigPumpPartBlock.SPOTS) {
+            BlockPos p = spot.at(core, flow);
+            BlockState part = level.getBlockState(p);
+            if (part.getBlock() instanceof BigPumpPartBlock) level.setBlock(p, part.setValue(BigPumpPartBlock.FACING, flow).setValue(BigPumpPartBlock.PART, spot.index()),
+                    Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        }
+        for (Direction d : new Direction[]{flow, flow.getOpposite()}) level.updateNeighborsAt(core.relative(d), BigPumps.NOZZLE.get());
+        return true;
+    }
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {

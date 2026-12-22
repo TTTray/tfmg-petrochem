@@ -7,6 +7,9 @@
     "lid": "tfmgpetro:block/flare_lid",
     "grid": "tfmgpetro:block/flare_grid",
     "dark": "minecraft:block/black_concrete",
+    "red": "minecraft:block/red_concrete",
+    "green": "minecraft:block/lime_concrete",
+    "yellow": "minecraft:block/yellow_concrete",
     "particle": "tfmgpetro:block/flare_plate"
   },
   "elements": [

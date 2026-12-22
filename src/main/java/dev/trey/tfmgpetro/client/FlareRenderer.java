@@ -38,7 +38,9 @@ final class FlareRenderer {
     private static final class Flame implements java.util.function.Supplier<Float> {
         float target, shown;
         boolean wide;
-        @Override public Float get() { return shown; }
+        int size = 100;
+        /** How loud: a small flare at full burn is still a small flare. */
+        @Override public Float get() { return wide ? shown : shown * 0.35F; }
     }
 
     static void update(List<FlareLights.Light> lights) {
@@ -46,9 +48,10 @@ final class FlareRenderer {
         FLAMES.forEach((p, f) -> { before.put(p, f.target); f.target = 0; });
         for (FlareLights.Light l : lights) {
             Flame f = FLAMES.computeIfAbsent(l.pos(), p -> new Flame());
-            if (before.getOrDefault(l.pos(), 0F) == 0 && f.shown < 0.02F) FlareSounds.ignite(l.pos(), l.intensity() / 15F);
+            if (before.getOrDefault(l.pos(), 0F) == 0 && f.shown < 0.02F) FlareSounds.ignite(l.pos(), l.intensity() / 15F, l.wide());
             f.target = l.intensity() / 15F;
             f.wide = l.wide();
+            f.size = l.size() * 5;
         }
     }
 
@@ -83,7 +86,7 @@ final class FlareRenderer {
                 double distance = at.length();
                 if (distance > range || distance < 0.01) continue;
                 float shrink = distance > reach ? (float) (reach / distance) : 1;
-                float tall = (1.5F + 27 * (float) Math.pow(f.shown, 1.35)) * Math.min(1, f.shown * 20) * Config.flareSize();
+                float tall = FlareLights.height(f.shown, f.wide, f.size) * Math.min(1, f.shown * 20);
                 pose.pushPose();
                 pose.translate(at.x * shrink, at.y * shrink, at.z * shrink);
                 pose.scale(shrink, shrink, shrink);
@@ -91,7 +94,7 @@ final class FlareRenderer {
                 if (pass == 0) {
                     if (distance < MODEL_VIEW) FlameModel.draw(pose.last(), out, tall * 1.1F, f.wide ? 1.45F : 1.1F, time / 20, seed, 1, -at.x, -at.y, -at.z);
                 }
-                else glow(pose.last(), out, at, camera.rotation(), tall, f.shown, (float) distance, day, time, seed);
+                else glow(pose.last(), out, at, camera.rotation(), tall, f.shown, (float) distance * (f.wide ? 1 : 0.35F), day, time, seed);
                 pose.popPose();
             }
             buffers.endBatch(pass == 0 ? FlameModel.Type.FIRE : Types.GLOW);

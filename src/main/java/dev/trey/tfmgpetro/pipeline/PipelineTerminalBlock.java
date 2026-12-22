@@ -2,6 +2,7 @@ package dev.trey.tfmgpetro.pipeline;
 
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import dev.trey.tfmgpetro.Config;
+import dev.trey.tfmgpetro.pump.BigPumpBlock;
 import dev.trey.tfmgpetro.steel.Dyeable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -15,6 +16,7 @@ import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -26,6 +28,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,8 +73,9 @@ public class PipelineTerminalBlock extends Block implements IWrenchable {
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        return Dyeable.dyeOne(stack, s, level, pos, player) ? ItemInteractionResult.sidedSuccess(level.isClientSide)
-                : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (Dyeable.dyeOne(stack, s, level, pos, player)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        // The report is for an empty hand. Otherwise it would swallow the click of a pipe, pump or wrench.
+        return stack.isEmpty() ? ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
     }
 
     @Override
@@ -79,10 +84,84 @@ public class PipelineTerminalBlock extends Block implements IWrenchable {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /** Reverses the whole line; a terminal nothing is bolted to turns a quarter. */
+    @Override
+    public InteractionResult onWrenched(BlockState s, UseOnContext c) {
+        if (!(c.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
+        BlockPos pos = c.getClickedPos();
+        PipelineData data = PipelineData.of(level);
+        data.settle(level);
+        PipelineData.Line l = data.line(pos);
+        Block front = level.getBlockState(pos.relative(s.getValue(FACING))).getBlock();
+        if (l != null && l.whole) reverseLine(level, data, l, c.getPlayer());
+        else if (l == null && !(front instanceof PipelineBlock)) {
+            level.setBlock(pos, s.setValue(FACING, s.getValue(FACING).getClockWise()), Block.UPDATE_ALL);
+            IWrenchable.playRotateSound(level, pos);
+        } else LineEnd.say(level, c.getPlayer(), "unfinished");
+        return InteractionResult.SUCCESS;
+    }
+
+    public static void reverseFromPump(ServerLevel level, BlockPos core, @Nullable Player player) {
+        PipelineData data = PipelineData.of(level);
+        data.settle(level);
+        PipelineData.Line l = data.lineOfPump(core);
+        if (l != null) {
+            reverseLine(level, data, l, player);
+            return;
+        }
+        BigPumpBlock.reverse(level, core);
+        data.settle(level);
+        IWrenchable.playRotateSound(level, core);
+    }
+
+    private static void reverseLine(ServerLevel level, PipelineData data, PipelineData.Line l, @Nullable Player player) {
+        for (long p : l.pumps) BigPumpBlock.reverse(level, BlockPos.of(p)); // loads the few chunks they are in
+        data.settle(level);
+        if (player == null) return;
+        BlockPos to = BlockPos.of(l.start);
+        IWrenchable.playRotateSound(level, player.blockPosition());
+        player.displayClientMessage(line("reversed", to.getX(), to.getY(), to.getZ()).withStyle(ChatFormatting.GOLD), true);
+    }
+
+    /** Added to the open end of a line when you click one. */
+    public static class TerminalItem extends net.minecraft.world.item.BlockItem {
+        public TerminalItem(Block block, Properties p) { super(block, p); }
+
+        @Override
+        public InteractionResult place(BlockPlaceContext c) {
+            if (!LineEnd.wants(c)) return super.place(c);
+            if (!(c.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
+            LineEnd end = LineEnd.find(level, c);
+            if (end == null || end.ahead().getAxis().isVertical() || !level.mayInteract(c.getPlayer(), end.next())
+                    || net.neoforged.neoforge.event.EventHooks.onBlockPlace(c.getPlayer(), net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, end.next()), end.ahead())) {
+                LineEnd.sayBlocked(level, c.getPlayer());
+                return InteractionResult.FAIL;
+            }
+            level.setBlock(end.next(), getBlock().defaultBlockState().setValue(FACING, end.ahead().getOpposite()), Block.UPDATE_ALL);
+            level.playSound(null, end.next(), net.minecraft.sounds.SoundEvents.NETHERITE_BLOCK_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 1, 0.8F);
+            c.getItemInHand().consume(1, c.getPlayer());
+            return InteractionResult.CONSUME;
+        }
+    }
+
     static List<Component> report(ServerLevel level, BlockPos pos) {
         List<Component> out = new ArrayList<>();
-        PipelineData.Line l = PipelineData.of(level).line(pos);
+        PipelineData data = PipelineData.of(level);
+        PipelineData.Line l = data.line(pos);
+        if (l == null || !l.whole) {
+            data.addTerminal(pos);
+            PipelineData.repairLine(level, pos, level.getBlockState(pos).getValue(FACING));
+            data.settle(level);
+            l = data.line(pos);
+        }
         if (l == null) {
+            List<BlockPos> pumps = data.pumpsToOtherEnd(pos);
+            if (pumps != null) {
+                // Joined up, but the pumps do not agree, or there are none.
+                out.add(line(pumps.isEmpty() ? "no_pump" : "disagree").withStyle(ChatFormatting.YELLOW));
+                for (BlockPos p : pumps) out.add(line("backwards", p.getX(), p.getY(), p.getZ()).withStyle(ChatFormatting.GRAY));
+                return out;
+            }
             out.add(line("none").withStyle(ChatFormatting.YELLOW));
             out.add(line("none_how").withStyle(ChatFormatting.GRAY));
             return out;

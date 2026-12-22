@@ -43,26 +43,22 @@ final class ShotTest {
     };
 
     private static final Step[] STEPS = {
-            new Step(20, "gamerule sendCommandFeedback false", "gamerule logAdminCommands false", "gamerule doDaylightCycle false", "gamerule randomTickSpeed 0", "gamerule spawnChunkRadius 0",
-                    "gamerule doMobSpawning false", "time set 4000", "weather clear", "gamerule commandModificationBlockLimit 200000", "gamemode spectator @p", "tp @p 24 -50 -10 38 28",
-                    // a real TFMG pumpjack filling a large tank, and a line that starts at that tank
-                    "fill 0 -60 6 4 -56 10 " + T, "setblock 6 -64 8 tfmg:oil_deposit", "fill 6 -63 8 6 -61 8 tfmg:industrial_pipe", "setblock 6 -60 8 tfmg:pumpjack_base[facing=west]",
-                    "fill 9 -60 8 9 -59 8 tfmg:steel_truss[axis=y]", "setblock 12 -60 8 tfmg:machine_input[facing=north]", "setblock 12 -59 8 tfmg:pumpjack_crank[facing=west]",
-                    "setblock 12 -60 7 create:creative_motor[facing=south]{ScrollValue:256}", "setblock 6 -57 8 tfmg:pumpjack_hammer_head[facing=west]",
-                    "fill 7 -57 8 11 -57 8 tfmg:pumpjack_hammer_part[facing=east]", "setblock 12 -57 8 tfmg:pumpjack_hammer_connector[facing=east]",
-                    "summon create:super_glue 9.5 -57 8.5 {From:[-3.5d,0.0d,-0.5d],To:[3.5d,1.0d,0.5d]}", "setblock 9 -58 8 tfmg:pumpjack_hammer[facing=west]",
-                    "setblock 5 -60 8 create:mechanical_pump[facing=west]", "setblock 5 -60 9 create:cogwheel[axis=x]", "setblock 6 -60 9 create:creative_motor[facing=west]{ScrollValue:256}"),
-            new Step(24, "@line 4 -60 5 1200 450", "@look 0 -60 6 14 4"),
-            new Step(80, "tp @p 460 -50 0 0 40"),
-            new Step(150, "tp @p 910 -50 0 0 40"),
-            new Step(220, "tp @p 24 -50 -10 38 28"),
-            new Step(330, "@shot row", "@line-state at-home 4 -60 5", "@amount jack-tank 0 -60 6", "tp @p 14 -56.5 0 30 20"),
-            new Step(350, "@shot close", "tp @p 0 -50 6000"),
-            new Step(500, "@line-state away 4 -60 5"),
-            new Step(700, "@line-state away 4 -60 5"),
-            new Step(900, "@line-state away 4 -60 5"),
-            new Step(1100, "@line-state away 4 -60 5"),
-            new Step(1300, "@line-state away 4 -60 5", "@quit"),
+            // jet fuel from a tank through a big pump into the foot of a flare, big and small; two small ones straight on tanks
+            new Step(20, "gamerule sendCommandFeedback false", "gamerule logAdminCommands false", "gamerule doDaylightCycle false", "time set 13000", "gamemode spectator @p", "tp @p 9 -52 18 180 5",
+                    "fill -2 -60 -20 2 -56 -16 tfmgpetro:large_steel_tank", "fill 0 -60 -15 0 -60 -14 create:fluid_pipe", "@pump 0 -60 -12", "fill 0 -60 -10 0 -60 -5 create:fluid_pipe", "fill 0 -60 -4 0 -55 -4 tfmgpetro:flare_hull", "setblock 0 -60 -4 tfmgpetro:flare_base[facing=south,wide=true]", "setblock 0 -54 -4 tfmgpetro:flare_cap[wide=true]", "setblock 2 -60 -12 create:creative_motor[facing=west]{ScrollValue:256}",
+                    "fill 16 -60 -20 20 -56 -16 tfmgpetro:large_steel_tank", "fill 18 -60 -15 18 -60 -14 create:fluid_pipe", "@pump 18 -60 -12", "fill 18 -60 -10 18 -60 -5 create:fluid_pipe", "fill 18 -60 -4 18 -55 -4 tfmgpetro:flare_stack", "setblock 18 -60 -4 tfmgpetro:flare_base[facing=south]", "setblock 18 -54 -4 tfmgpetro:flare_cap[wide=false]", "setblock 20 -60 -12 create:creative_motor[facing=west]{ScrollValue:256}",
+                    "fill 30 -60 -6 32 -58 -4 " + T, "setblock 31 -57 -5 " + F + "cap", "fill 36 -60 -6 38 -58 -4 " + T, "setblock 37 -57 -5 " + F + "cap",
+                    "fill 100 -60 0 100 -58 5 " + T, "fill 103 -60 0 108 -58 0 " + T, "fill 103 -60 3 109 -58 4 " + T, "fill 112 -60 0 115 -58 8 " + T, "fill 118 -60 0 118 -58 0 " + T, "fill 118 -60 3 118 -58 8 " + T),
+            new Step(40, "@fill 0 -60 -18 tfmgpetro:jet_fuel 90", "@fill 18 -60 -18 tfmgpetro:jet_fuel 90", "@fill 31 -60 -5 tfmg:diesel 90", "@fill 37 -60 -5 tfmg:diesel 60", "@look 118 -60 5 14 0"),
+            new Step(300, "@flare 0 -60 -4 big", "@flare 18 -60 -4 small", "@flare 31 -57 -5 tank90", "@flare 37 -57 -5 tank60", "@shot row", "@panel 0 -60 -4 big"),
+            new Step(330, "@shot close"),
+            new Step(331, "@close", "time set 5000", "tp @p 109 -50 14 180 50"),
+            new Step(390, "@shot big"),
+            new Step(395, "@ponder tfmgpetro:big_pump"),
+            new Step(815, "@shot broken"),
+            new Step(820, "@ponder tfmgpetro:flare_cap"),
+            new Step(1485, "@shot p_steam"),
+            new Step(1490, "@quit"),
     };
 
     /** One take: from tick, to tick, camera at both ends (x y z), and what it looks at. */
@@ -140,7 +136,7 @@ final class ShotTest {
                     r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
         }
         if (mc.player == null || mc.getSingleplayerServer() == null) return;
-        if (mc.screen != null && !(mc.screen instanceof net.createmod.ponder.foundation.ui.PonderUI)) mc.setScreen(null);
+        if (mc.screen != null && !(mc.screen instanceof FlareScreen) && !(mc.screen instanceof net.createmod.ponder.foundation.ui.PonderUI)) mc.setScreen(null);
         ticks++;
         mc.options.hideGui = true;
         if (FILM) {
@@ -155,12 +151,14 @@ final class ShotTest {
         String[] a = c.split(" ");
         switch (a[0]) {
             case "@quit" -> mc.stop();
+            case "@close" -> mc.setScreen(null);
+            case "@flare", "@panel" -> server.execute(() -> dev.trey.tfmgpetro.flare.Flares.testTouch(server.overworld(), a));
             case "@shot" -> {
                 Screenshot.grab(mc.gameDirectory, a[1] + ".png", mc.getMainRenderTarget(), m -> TfmgPetro.LOG.info("[shots] {} fps {}", m.getString(), mc.getFps()));
             }
             case "@ponder" -> mc.setScreen(net.createmod.ponder.foundation.ui.PonderUI.of(net.minecraft.core.registries.BuiltInRegistries.ITEM
                     .get(net.minecraft.resources.ResourceLocation.parse(a[1])).getDefaultInstance()));
-            case "@look", "@fill", "@amount", "@label", "@ignite", "@plate", "@save", "@dye", "@feed", "@pump", "@pipe", "@line", "@line-state", "@bend" -> server.execute(() -> LargeTanks.testTouch(server.overworld(), a));
+            case "@look", "@fill", "@amount", "@label", "@ignite", "@plate", "@save", "@dye", "@feed", "@pump", "@pipe", "@line", "@line-state", "@bend", "@build" -> server.execute(() -> LargeTanks.testTouch(server.overworld(), a));
             default -> server.execute(() -> server.getCommands().performPrefixedCommand(
                     server.createCommandSourceStack().withPermission(Commands.LEVEL_OWNERS), c));
         }

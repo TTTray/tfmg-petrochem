@@ -102,15 +102,15 @@ public class BigPumpPartBlock extends Block implements IWrenchable, IProxyHoveri
                 ? ItemInteractionResult.sidedSuccess(level.isClientSide) : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
-    @Override public InteractionResult onWrenched(BlockState s, UseOnContext c) { return InteractionResult.PASS; }
+    @Override public InteractionResult onWrenched(BlockState s, UseOnContext c) { return onCore(s, c, false); }
+    @Override public InteractionResult onSneakWrenched(BlockState s, UseOnContext c) { return onCore(s, c, true); }
 
-    @Override
-    public InteractionResult onSneakWrenched(BlockState s, UseOnContext c) {
+    private static InteractionResult onCore(BlockState s, UseOnContext c, boolean sneak) {
         BlockPos core = core(s, c.getClickedPos());
         BlockState state = c.getLevel().getBlockState(core);
         if (!(state.getBlock() instanceof BigPumpBlock pump)) return InteractionResult.PASS;
-        return pump.onSneakWrenched(state, new UseOnContext(c.getLevel(), c.getPlayer(), c.getHand(), c.getItemInHand(),
-                new BlockHitResult(core.getCenter(), c.getClickedFace(), core, false)));
+        UseOnContext on = new UseOnContext(c.getLevel(), c.getPlayer(), c.getHand(), c.getItemInHand(), new BlockHitResult(core.getCenter(), c.getClickedFace(), core, false));
+        return sneak ? pump.onSneakWrenched(state, on) : pump.onWrenched(state, on);
     }
 
     @Override

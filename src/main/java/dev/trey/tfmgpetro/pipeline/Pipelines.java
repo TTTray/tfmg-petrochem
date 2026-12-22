@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -33,7 +32,8 @@ public final class Pipelines {
     public static final DeferredBlock<PipelineBlock> PIPE = PetroRegistry.BLOCKS.registerBlock("pipeline", PipelineBlock::new, steel());
     public static final DeferredBlock<PipelineTerminalBlock> TERMINAL = PetroRegistry.BLOCKS.registerBlock("pipeline_terminal", PipelineTerminalBlock::new, steel());
     public static final DeferredItem<PipelineItem> PIPE_ITEM = PetroRegistry.ITEMS.register("pipeline", () -> new PipelineItem(PIPE.get(), new Item.Properties()));
-    public static final DeferredItem<BlockItem> TERMINAL_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(TERMINAL);
+    public static final DeferredItem<PipelineTerminalBlock.TerminalItem> TERMINAL_ITEM =
+            PetroRegistry.ITEMS.register("pipeline_terminal", () -> new PipelineTerminalBlock.TerminalItem(TERMINAL.get(), new Item.Properties()));
     static final TicketController TICKETS = new TicketController(ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "pipelines"));
 
     private static BlockBehaviour.Properties steel() {
