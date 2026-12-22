@@ -74,7 +74,7 @@ public final class LargeTanks {
     public static boolean isTank(BlockState state) { return state.getBlock() instanceof LargeTankBlock; }
 
     /** Blocks without a block entity that pipes should still connect to. */
-    public static boolean takesPipes(BlockState state) { return isTank(state) || dev.trey.tfmgpetro.flare.Flares.isFlare(state) || state.getBlock() instanceof dev.trey.tfmgpetro.pipeline.PipelineTerminalBlock; }
+    public static boolean takesPipes(BlockState state) { return isTank(state) || state.getBlock() instanceof dev.trey.tfmgpetro.flare.FlareInletBlock || dev.trey.tfmgpetro.flare.Flares.isFlare(state) || state.getBlock() instanceof dev.trey.tfmgpetro.pipeline.PipelineTerminalBlock; }
 
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);

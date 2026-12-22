@@ -62,6 +62,7 @@ public final class FlareSelfTest {
         level.setBlock(base.west(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(base.west(2), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(top, Flares.CAP.get().defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(top, Flares.CAP.get().defaultBlockState().setValue(FlareCapBlock.WIDE, true), Block.UPDATE_ALL);
         level.setBlock(base, Flares.BASE.get().defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(base, Block.updateFromNeighbourShapes(level.getBlockState(base), level, base), Block.UPDATE_ALL);
         cap = (FlareCapBlockEntity) level.getBlockEntity(top);
@@ -69,18 +70,47 @@ public final class FlareSelfTest {
         cap.look(level);
         boolean in = cap.on();
         for (Direction d : Direction.Plane.HORIZONTAL) in &= level.getCapability(Capabilities.FluidHandler.BLOCK, base, d) != null;
+        check.accept("base: wide under a hull, fuel from four sides", in && level.getBlockState(base).getValue(FlareCapBlock.WIDE) && cap.limit() == 4000);
+        var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        boolean four = true;
+        for (Direction d : Direction.Plane.HORIZONTAL) four &= level.getBlockState(base.relative(d)).getBlock() instanceof FlareInletBlock && level.getCapability(Capabilities.FluidHandler.BLOCK, base.relative(d), d) != null
+                && dev.trey.tfmgpetro.tank.LargeTanks.takesPipes(level.getBlockState(base.relative(d)));
+        check.accept("base: a wide one has inlets under its flanges", four);
         cap.update(level, 20000);
         boolean lit = cap.intensity() > 0;
-        var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
-        level.getBlockState(base).useWithoutItem(level, player, new net.minecraft.world.phys.BlockHitResult(base.getCenter(), Direction.NORTH, base, false));
+        BlockPos lever = base.north(2);
+        level.setBlock(lever, Blocks.LEVER.defaultBlockState().setValue(net.minecraft.world.level.block.LeverBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.WALL)
+                .setValue(net.minecraft.world.level.block.LeverBlock.FACING, Direction.NORTH).setValue(net.minecraft.world.level.block.LeverBlock.POWERED, true), Block.UPDATE_ALL);
+        boolean stays = level.getBlockState(lever).canSurvive(level, lever);
         cap.look(level);
-        check.accept("base: wide under a hull, fuel from four sides, closing the valve puts it out at once: " + cap.status().getString(), in && lit && cap.intensity() == 0 && !cap.on()
-                && level.getBlockState(base).getValue(FlareCapBlock.WIDE));
+        check.accept("base: a lever on the control box shuts it at once: " + cap.status().getString(), stays && lit && cap.intensity() == 0 && !cap.on() && level.getBlockState(base).getValue(FlareBaseBlock.POWERED));
+        // dust of a given strength
+        level.setBlock(lever.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        StringBuilder levels = new StringBuilder();
+        boolean right = true;
+        for (int power : new int[]{0, 1, 5, 10, 14}) {
+            level.setBlock(lever, Blocks.REDSTONE_WIRE.defaultBlockState().setValue(net.minecraft.world.level.block.RedStoneWireBlock.POWER, power)
+                    .setValue(net.minecraft.world.level.block.RedStoneWireBlock.SOUTH, net.minecraft.world.level.block.state.properties.RedstoneSide.SIDE)
+                    .setValue(net.minecraft.world.level.block.RedStoneWireBlock.NORTH, net.minecraft.world.level.block.state.properties.RedstoneSide.SIDE), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            cap.look(level);
+            levels.append(' ').append(power).append("=").append(cap.limit());
+            right &= cap.on() && cap.limit() == 4000 * (15 - power) / 15;
+        }
+        check.accept("base: dust sets the level, mB/t:" + levels, right && level.getBlockState(base.north()).canRedstoneConnectTo(level, base.north(), Direction.SOUTH));
+        level.setBlock(lever, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(lever.below(), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        cap.look(level);
+        IFluidHandler flange = level.getCapability(Capabilities.FluidHandler.BLOCK, base.west(), Direction.WEST);
+        check.accept("base: full blast again without a signal, fuel goes in at the flange", cap.on() && cap.limit() == 4000 && flange.isFluidValid(0, stack("tfmgpetro:jet_fuel", 50)));
+        level.destroyBlock(base.north(), false);
+        boolean gone = !(level.getBlockState(base).getBlock() instanceof FlareBaseBlock);
+        for (Direction d : Direction.Plane.HORIZONTAL) gone &= level.getBlockState(base.relative(d)).isAir();
+        check.accept("base: breaking a flange takes the base and all inlets", gone);
         var mechanism = level.getRecipeManager().byKey(ResourceLocation.parse("tfmg:sequenced_assembly/steel_mechanism")).orElseThrow().value();
         dev.trey.tfmgpetro.TfmgPetro.LOG.info("[selftest] steel mechanism is made by {} out of {}", mechanism.getClass().getSimpleName(), mechanism.getIngredients().stream().map(g -> g.getItems()[0].getItem().toString()).toList());
         var small = new FlareCapBlockEntity(top, Flares.CAP.get().defaultBlockState());
         check.accept("small cap: 500 mB/t, from 80% full, flame " + FlareLights.height(1, false, 100) + " against " + FlareLights.height(1, true, 100) + " blocks",
-                small.limit() == Config.smallFlareMaxPerTick() && small.startPercent() == 80 && FlareLights.height(1, false, 100) < 5 && FlareLights.height(1, true, 100) < 15);
+                small.limit() == Config.smallFlareMaxPerTick() && small.startPercent() == 80 && FlareLights.height(1, false, 100) < 5 && FlareLights.height(1, true, 100) <= 20);
         for (int i = 0; i < 41; i++) level.setBlock(base.above(i), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }
 

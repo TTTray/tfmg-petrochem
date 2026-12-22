@@ -14,7 +14,7 @@ final class FlareCapRenderer implements BlockEntityRenderer<FlareCapBlockEntity>
     public void render(FlareCapBlockEntity cap, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         if (cap.getLevel() == Minecraft.getInstance().level || cap.intensity() == 0) return;
         boolean wide = cap.getBlockState().getValue(FlareCapBlock.WIDE);
-        float tall = dev.trey.tfmgpetro.flare.FlareLights.height(cap.intensity() / 15F, wide, 100) * 0.65F;
+        float tall = dev.trey.tfmgpetro.flare.FlareLights.height(cap.intensity() / 15F, wide, 100) * 0.45F;
         pose.pushPose();
         pose.translate(0.5, 0.8, 0.5);
         // Scenes are looked at from the north-west and above.

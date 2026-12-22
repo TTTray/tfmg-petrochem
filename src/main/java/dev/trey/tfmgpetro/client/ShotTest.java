@@ -43,22 +43,33 @@ final class ShotTest {
     };
 
     private static final Step[] STEPS = {
-            // jet fuel from a tank through a big pump into the foot of a flare, big and small; two small ones straight on tanks
-            new Step(20, "gamerule sendCommandFeedback false", "gamerule logAdminCommands false", "gamerule doDaylightCycle false", "time set 13000", "gamemode spectator @p", "tp @p 9 -52 18 180 5",
-                    "fill -2 -60 -20 2 -56 -16 tfmgpetro:large_steel_tank", "fill 0 -60 -15 0 -60 -14 create:fluid_pipe", "@pump 0 -60 -12", "fill 0 -60 -10 0 -60 -5 create:fluid_pipe", "fill 0 -60 -4 0 -55 -4 tfmgpetro:flare_hull", "setblock 0 -60 -4 tfmgpetro:flare_base[facing=south,wide=true]", "setblock 0 -54 -4 tfmgpetro:flare_cap[wide=true]", "setblock 2 -60 -12 create:creative_motor[facing=west]{ScrollValue:256}",
-                    "fill 16 -60 -20 20 -56 -16 tfmgpetro:large_steel_tank", "fill 18 -60 -15 18 -60 -14 create:fluid_pipe", "@pump 18 -60 -12", "fill 18 -60 -10 18 -60 -5 create:fluid_pipe", "fill 18 -60 -4 18 -55 -4 tfmgpetro:flare_stack", "setblock 18 -60 -4 tfmgpetro:flare_base[facing=south]", "setblock 18 -54 -4 tfmgpetro:flare_cap[wide=false]", "setblock 20 -60 -12 create:creative_motor[facing=west]{ScrollValue:256}",
-                    "fill 30 -60 -6 32 -58 -4 " + T, "setblock 31 -57 -5 " + F + "cap", "fill 36 -60 -6 38 -58 -4 " + T, "setblock 37 -57 -5 " + F + "cap",
-                    "fill 100 -60 0 100 -58 5 " + T, "fill 103 -60 0 108 -58 0 " + T, "fill 103 -60 3 109 -58 4 " + T, "fill 112 -60 0 115 -58 8 " + T, "fill 118 -60 0 118 -58 0 " + T, "fill 118 -60 3 118 -58 8 " + T),
-            new Step(40, "@fill 0 -60 -18 tfmgpetro:jet_fuel 90", "@fill 18 -60 -18 tfmgpetro:jet_fuel 90", "@fill 31 -60 -5 tfmg:diesel 90", "@fill 37 -60 -5 tfmg:diesel 60", "@look 118 -60 5 14 0"),
-            new Step(300, "@flare 0 -60 -4 big", "@flare 18 -60 -4 small", "@flare 31 -57 -5 tank90", "@flare 37 -57 -5 tank60", "@shot row", "@panel 0 -60 -4 big"),
-            new Step(330, "@shot close"),
-            new Step(331, "@close", "time set 5000", "tp @p 109 -50 14 180 50"),
-            new Step(390, "@shot big"),
-            new Step(395, "@ponder tfmgpetro:big_pump"),
-            new Step(815, "@shot broken"),
-            new Step(820, "@ponder tfmgpetro:flare_cap"),
-            new Step(1485, "@shot p_steam"),
-            new Step(1490, "@quit"),
+            // ten big flares at full burn, full and low graphics, then the menus
+            new Step(20, "gamerule sendCommandFeedback false", "gamerule doDaylightCycle false", "time set 13000", "gamemode spectator @p", "tp @p 0 -48 25 180 5",
+                    "fill -20 -60 -10 -20 -51 -10 " + F + "hull", "setblock -20 -50 -10 " + F + "cap[wide=true]", "fill -20 -60 -25 -20 -51 -25 " + F + "hull", "setblock -20 -50 -25 " + F + "cap[wide=true]", "fill -10 -60 -10 -10 -51 -10 " + F + "hull", "setblock -10 -50 -10 " + F + "cap[wide=true]", "fill -10 -60 -25 -10 -51 -25 " + F + "hull", "setblock -10 -50 -25 " + F + "cap[wide=true]", "fill 0 -60 -10 0 -51 -10 " + F + "hull", "setblock 0 -50 -10 " + F + "cap[wide=true]", "fill 0 -60 -25 0 -51 -25 " + F + "hull", "setblock 0 -50 -25 " + F + "cap[wide=true]", "fill 10 -60 -10 10 -51 -10 " + F + "hull", "setblock 10 -50 -10 " + F + "cap[wide=true]", "fill 10 -60 -25 10 -51 -25 " + F + "hull", "setblock 10 -50 -25 " + F + "cap[wide=true]", "fill 20 -60 -10 20 -51 -10 " + F + "hull", "setblock 20 -50 -10 " + F + "cap[wide=true]", "fill 20 -60 -25 20 -51 -25 " + F + "hull", "setblock 20 -50 -25 " + F + "cap[wide=true]"),
+            new Step(140, "@fps none"),
+            new Step(160, "@fps none"),
+            new Step(180, "@fps none"),
+            new Step(200, "@fps none"),
+            new Step(220, "@fps none"),
+            new Step(222, "@feed -20 -50 -10 40000", "@feed -20 -50 -25 40000", "@feed -10 -50 -10 40000", "@feed -10 -50 -25 40000", "@feed 0 -50 -10 40000", "@feed 0 -50 -25 40000", "@feed 10 -50 -10 40000", "@feed 10 -50 -25 40000", "@feed 20 -50 -10 40000", "@feed 20 -50 -25 40000"),
+            new Step(320, "@fps full"),
+            new Step(340, "@fps full"),
+            new Step(360, "@fps full"),
+            new Step(380, "@fps full"),
+            new Step(400, "@fps full"),
+            new Step(402, "@shot row", "@graphics LOW"),
+            new Step(450, "@fps low"),
+            new Step(470, "@fps low"),
+            new Step(490, "@fps low"),
+            new Step(510, "@fps low"),
+            new Step(530, "@fps low"),
+            new Step(532, "@shot close", "tp @p 0 -40 500 180 0"),
+            new Step(560, "@shot far", "tp @p 0 -48 25 180 5", "@panel 0 -50 -10 x"),
+            new Step(575, "@shot big", "@config"),
+            new Step(600, "@shot broken", "@config CLIENT"),
+            new Step(625, "@shot p_steam", "@config COMMON"),
+            new Step(650, "@shot p_crack", "@graphics FULL"),
+            new Step(655, "@quit"),
     };
 
     /** One take: from tick, to tick, camera at both ends (x y z), and what it looks at. */
@@ -136,7 +147,7 @@ final class ShotTest {
                     r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
         }
         if (mc.player == null || mc.getSingleplayerServer() == null) return;
-        if (mc.screen != null && !(mc.screen instanceof FlareScreen) && !(mc.screen instanceof net.createmod.ponder.foundation.ui.PonderUI)) mc.setScreen(null);
+        if (mc.screen != null && !(mc.screen instanceof FlareScreen) && !(mc.screen instanceof net.createmod.catnip.config.ui.ConfigScreen) && !(mc.screen instanceof net.createmod.ponder.foundation.ui.PonderUI)) mc.setScreen(null);
         ticks++;
         mc.options.hideGui = true;
         if (FILM) {
@@ -152,6 +163,14 @@ final class ShotTest {
         switch (a[0]) {
             case "@quit" -> mc.stop();
             case "@close" -> mc.setScreen(null);
+            case "@fps" -> TfmgPetro.LOG.info("[shots] pumps {} fps {} on {}", a[1], mc.getFps(), com.mojang.blaze3d.platform.GlUtil.getRenderer());
+            case "@graphics" -> dev.trey.tfmgpetro.ClientConfig.setFlames(dev.trey.tfmgpetro.ClientConfig.FlareGraphics.valueOf(a[1]));
+            case "@config" -> {
+                var menu = new net.createmod.catnip.config.ui.BaseConfigScreen(null, TfmgPetro.MODID);
+                boolean mine = c.endsWith("CLIENT");
+                mc.setScreen(a.length == 1 ? menu : new net.createmod.catnip.config.ui.SubMenuConfigScreen(menu, mine ? net.neoforged.fml.config.ModConfig.Type.CLIENT : net.neoforged.fml.config.ModConfig.Type.COMMON,
+                        mine ? dev.trey.tfmgpetro.ClientConfig.SPEC : dev.trey.tfmgpetro.Config.SPEC));
+            }
             case "@flare", "@panel" -> server.execute(() -> dev.trey.tfmgpetro.flare.Flares.testTouch(server.overworld(), a));
             case "@shot" -> {
                 Screenshot.grab(mc.gameDirectory, a[1] + ".png", mc.getMainRenderTarget(), m -> TfmgPetro.LOG.info("[shots] {} fps {}", m.getString(), mc.getFps()));

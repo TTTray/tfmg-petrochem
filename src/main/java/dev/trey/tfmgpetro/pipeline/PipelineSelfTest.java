@@ -1,5 +1,6 @@
 package dev.trey.tfmgpetro.pipeline;
 
+import dev.trey.tfmgpetro.Config;
 import dev.trey.tfmgpetro.TfmgPetro;
 import dev.trey.tfmgpetro.pump.BigPumpBlockEntity;
 import dev.trey.tfmgpetro.pump.BigPumps;
@@ -151,16 +152,18 @@ public final class PipelineSelfTest {
                 && level.getBlockState(o).getValue(PipelineTerminalBlock.FACING) == Direction.EAST);
         var few = pipe.copyWithCount(10);
         click(player, level, o, Direction.UP, few, false);
-        check.accept("clicks: pipe on the terminal lays the 10 you hold, all joined", data.joined(o.east(1), o.east(2)) && data.joined(o.east(9), o.east(10)) && few.isEmpty()
+        check.accept("clicks: one click adds " + Config.pipesPerClick() + " pipes, not more", data.isPipe(o.east(3)) && !data.isPipe(o.east(4)) && few.getCount() == 7);
+        while (!few.isEmpty()) click(player, level, o.east(1), Direction.UP, few, false);
+        check.accept("clicks: clicking on lays the 10 you hold, all joined", data.joined(o.east(1), o.east(2)) && data.joined(o.east(9), o.east(10)) && few.isEmpty()
                 && level.getBlockState(o.east(5)).getValue(PipeBlock.EAST) && !data.isPipe(o.east(11)));
         click(player, level, o.east(4), Direction.UP, pump.copy(), false);
         check.accept("clicks: pump on top of a pipe goes on the end, pointing on", level.getBlockState(o.east(12)).is(BigPumps.CORE.get())
                 && level.getBlockState(o.east(12)).getValue(dev.trey.tfmgpetro.pump.BigPumpBlock.FACING) == Direction.EAST);
-        click(player, level, o.east(12), Direction.UP, pipe.copy(), false);
-        click(player, level, o.east(20), Direction.UP, pipe.copy(), false);
+        var many = pipe.copy();
+        while (!many.isEmpty()) click(player, level, many.getCount() == 64 ? o.east(12) : o.east(14), Direction.UP, many, false);
         boolean sky = false;
         for (int y = 1; y < 35; y++) for (int x = 0; x < 110; x++) sky |= level.getBlockState(o.offset(x, y, 0)).getBlock() instanceof PipelineBlock;
-        check.accept("clicks: two more clicks lay 64, none of it into the sky", data.isPipe(o.east(14)) && data.isPipe(o.east(77)) && !data.isPipe(o.east(78)) && !sky);
+        check.accept("clicks: holding on lays 64, none of it into the sky", data.isPipe(o.east(14)) && data.isPipe(o.east(77)) && !data.isPipe(o.east(78)) && !sky);
         // a bend by sneaking, then on in the new direction
         click(player, level, o.east(77), Direction.SOUTH, pipe.copyWithCount(1), true);
         click(player, level, o.east(77).south(), Direction.UP, pipe.copyWithCount(3), false);
@@ -192,6 +195,19 @@ public final class PipelineSelfTest {
             check.accept("clicks: the pump is still in one piece after reversing", parts);
         }
 
+        PipelineData.Line loaded = data.line(o);
+        if (loaded != null) {
+            data.step(level, level.getGameTime());
+            int before = loaded.kept.size();
+            clickSneaking(player, level, o);
+            data.step(level, level.getGameTime());
+            int off = loaded.kept.size();
+            boolean saved = PipelineData.load(data.save(new CompoundTag(), level.registryAccess()), level.registryAccess()).toggleKeep(level, loaded);
+            clickSneaking(player, level, o);
+            data.step(level, level.getGameTime());
+            check.accept("clicks: sneaking on a terminal switches chunk loading, chunks: " + before + ", " + off + ", " + loaded.kept.size(), before == 9 && off == 0 && saved && loaded.kept.size() == 9);
+        }
+
         // what 0.7.0 left behind: pipes in a row that were never joined
         for (int i = 20; i < 40; i++) data.separate(o.east(i), o.east(i + 1));
         data.settle(level);
@@ -208,6 +224,8 @@ public final class PipelineSelfTest {
         for (BlockPos p : BlockPos.betweenClosed(o.offset(-3, -1, -6), o.offset(120, 40, 6))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 18);
         player.getInventory().clearContent();
     }
+
+    private static void clickSneaking(net.minecraft.server.level.ServerPlayer player, ServerLevel level, BlockPos pos) { click(player, level, pos, Direction.UP, net.minecraft.world.item.ItemStack.EMPTY, true); }
 
     private static void click(net.minecraft.server.level.ServerPlayer player, ServerLevel level, BlockPos pos, Direction side, net.minecraft.world.item.ItemStack stack, boolean sneak) {
         var hand = net.minecraft.world.InteractionHand.MAIN_HAND;

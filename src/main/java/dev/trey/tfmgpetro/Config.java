@@ -115,11 +115,16 @@ public final class Config {
     public static int bigPumpRange() { return PUMP_RANGE.get(); }
 
     static { B.comment("Overland pipelines. The oil is only numbers, so length and unloaded chunks cost nothing.").push("pipeline"); }
+    private static final ModConfigSpec.IntValue PIPES_PER_CLICK = B
+            .comment("How many pipes one click adds to the end of a line. Hold the button to keep going, sneak to place one.").defineInRange("pipesPerClick", 3, 1, 32);
     private static final ModConfigSpec.IntValue PL_PER_PUMP = B
             .comment("Blocks of pipeline one Between-Bearings Pump can push through. Longer lines need more pumps along the way.")
             .defineInRange("blocksPerPump", 500, 16, 1_000_000);
     private static final ModConfigSpec.IntValue PL_SPEED = B
             .comment("How fast the oil travels, in blocks per second.").defineInRange("blocksPerSecond", 40, 1, 10_000);
+    private static final ModConfigSpec.BooleanValue PL_KEEP = B
+            .comment("Let pipelines keep the chunks at their start loaded. Off = no pipeline ever does; the oil field then only works while someone is near.",
+                    "A single line can be switched in game: sneak and click its terminal with empty hands.").define("keepLoaded", true);
     private static final ModConfigSpec.IntValue PL_RADIUS = B
             .comment("The sending terminal keeps its surroundings loaded so the pumpjack there keeps working: 0 = its own chunk,",
                     "1 = 3 x 3 chunks, 2 = 5 x 5. This is the only part of a pipeline that costs anything. -1 = never.")
@@ -129,9 +134,10 @@ public final class Config {
             .defineInRange("keepLoadedLimit", 8, 0, 1000);
     static { B.pop(); }
 
+    public static int pipesPerClick() { return PIPES_PER_CLICK.get(); }
     public static int pipelineBlocksPerPump() { return PL_PER_PUMP.get(); }
     public static int pipelineSpeed() { return PL_SPEED.get(); }
-    public static int pipelineKeepRadius() { return PL_RADIUS.get(); }
+    public static int pipelineKeepRadius() { return PL_KEEP.get() ? PL_RADIUS.get() : -1; }
     public static int pipelineKeepLimit() { return PL_LIMIT.get(); }
 
     static { B.comment("The big flare: a Flare Cap on a flare stack.").push("flare"); }
@@ -144,7 +150,7 @@ public final class Config {
             .comment("How full (in percent) a large tank has to be before a small flare on it lights. A wide one uses flareOverflowPercent.",
                     "Every flare can be set by itself: click it with an empty hand.").defineInRange("smallOverflowPercent", 80, 5, 100);
     private static final ModConfigSpec.DoubleValue FLARE_TALL = B
-            .comment("Flame height in blocks of a wide flare at full burn.").defineInRange("flameHeight", 14.0, 1.0, 100.0);
+            .comment("Flame height in blocks of a wide flare at full burn.").defineInRange("flameHeight", 20.0, 1.0, 100.0);
     private static final ModConfigSpec.DoubleValue SMALL_FLARE_TALL = B
             .comment("Flame height in blocks of a small flare at full burn.").defineInRange("smallFlameHeight", 4.0, 0.5, 100.0);
     private static final ModConfigSpec.IntValue FLARE_VIEW = B

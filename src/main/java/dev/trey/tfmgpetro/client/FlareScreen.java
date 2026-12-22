@@ -1,5 +1,6 @@
 package dev.trey.tfmgpetro.client;
 
+import dev.trey.tfmgpetro.ClientConfig;
 import dev.trey.tfmgpetro.flare.FlarePanel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -16,7 +17,7 @@ import java.util.function.IntFunction;
 
 /** What you get for clicking a flare with an empty hand. Changes apply at once. */
 final class FlareScreen extends Screen {
-    private static final int W = 230, H = 172;
+    private static final int W = 230, H = 196;
     private final FlarePanel.View view;
     private Component status;
     private int start, limit, size, redstone, age;
@@ -46,10 +47,13 @@ final class FlareScreen extends Screen {
         int step = Math.max(1, view.most() / 20);
         addRenderableWidget(new Slider(x, y, w, 5, 100, 5, start, v -> text("start", v), v -> start = v));
         addRenderableWidget(new Slider(x, y + 24, w, step, step * 20, step, limit, v -> text("limit", v), v -> limit = v));
-        addRenderableWidget(new Slider(x, y + 48, w, 25, 200, 25, size, v -> text("size", v), v -> size = v));
+        addRenderableWidget(new Slider(x, y + 48, w, 25, view.largest(), 25, size, v -> text("size", v), v -> size = v));
         addRenderableWidget(CycleButton.<Integer>builder(v -> text("redstone." + v)).withValues(0, 1, 2).withInitialValue(redstone)
                 .create(x, y + 72, w, 20, text("redstone"), (b, v) -> { redstone = v; dirty = true; }));
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(x + w / 2 - 50, y + 100, 100, 20).build());
+        // Not a setting of this flare: how you see all of them.
+        addRenderableWidget(CycleButton.<ClientConfig.FlareGraphics>builder(v -> text("graphics." + v.name().toLowerCase(java.util.Locale.ROOT)))
+                .withValues(ClientConfig.FlareGraphics.values()).withInitialValue(ClientConfig.flames()).create(x, y + 96, w, 20, text("graphics"), (b, v) -> ClientConfig.setFlames(v)));
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(x + w / 2 - 50, y + 124, 100, 20).build());
     }
 
     @Override

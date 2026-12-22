@@ -42,6 +42,11 @@ public final class PetroClient {
     static void clientSetup(FMLClientSetupEvent event) {
         if (ShotTest.ENABLED) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ShotTest::tick);
         if (ShotTest.ENABLED) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ShotTest::frame);
+        // The same config screens Create uses.
+        net.createmod.catnip.config.ui.BaseConfigScreen.setDefaultActionFor(TfmgPetro.MODID, s -> s.withSpecs(dev.trey.tfmgpetro.ClientConfig.SPEC, dev.trey.tfmgpetro.Config.SPEC, null)
+                .withButtonLabels("My graphics", "Machines and recipes", null));
+        net.neoforged.fml.ModList.get().getModContainerById(TfmgPetro.MODID).orElseThrow().registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+                (mod, parent) -> new net.createmod.catnip.config.ui.BaseConfigScreen(parent, TfmgPetro.MODID));
         event.enqueueWork(() -> net.createmod.ponder.foundation.PonderIndex.addPlugin(new PonderScenes()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> {
             var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItemStack().getItem());

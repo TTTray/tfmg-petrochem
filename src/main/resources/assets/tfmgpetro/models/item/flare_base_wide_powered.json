@@ -1,5 +1,5 @@
 {
-  "parent": "tfmgpetro:block/flare_base_closed",
+  "parent": "tfmgpetro:block/flare_base_wide_powered",
   "display": {
     "gui": {
       "rotation": [
@@ -8,9 +8,9 @@
         0
       ],
       "scale": [
-        0.62,
-        0.62,
-        0.62
+        0.26,
+        0.26,
+        0.26
       ]
     },
     "ground": {
@@ -20,16 +20,16 @@
         0
       ],
       "scale": [
-        0.25,
-        0.25,
-        0.25
+        0.105,
+        0.105,
+        0.105
       ]
     },
     "fixed": {
       "scale": [
-        0.5,
-        0.5,
-        0.5
+        0.21,
+        0.21,
+        0.21
       ]
     },
     "thirdperson_righthand": {
@@ -44,9 +44,9 @@
         0
       ],
       "scale": [
-        0.375,
-        0.375,
-        0.375
+        0.158,
+        0.158,
+        0.158
       ]
     },
     "firstperson_righthand": {
@@ -56,9 +56,9 @@
         0
       ],
       "scale": [
-        0.4,
-        0.4,
-        0.4
+        0.168,
+        0.168,
+        0.168
       ]
     }
   }

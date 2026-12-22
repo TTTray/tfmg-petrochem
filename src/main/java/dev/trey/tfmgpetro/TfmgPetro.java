@@ -16,6 +16,7 @@ public final class TfmgPetro {
 
     public TfmgPetro(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         LargeTanks.init();
         dev.trey.tfmgpetro.flare.Flares.init();
         dev.trey.tfmgpetro.pump.BigPumps.init();

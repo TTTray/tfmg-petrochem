@@ -136,6 +136,8 @@ public final class PipelineData extends SavedData {
     private final List<Run> runs = new ArrayList<>();
     private final Long2ObjectOpenHashMap<Run> byPipe = new Long2ObjectOpenHashMap<>();
     private final Set<Long> terminals = new HashSet<>();
+    /** Sending terminals told not to keep their chunks loaded. */
+    private final Set<Long> asleep = new HashSet<>();
     private final Map<Long, Line> lineAt = new HashMap<>();
     private final List<Line> lines = new ArrayList<>();
     /** mB per tick each pump gave when its chunk was last loaded. */
@@ -329,6 +331,7 @@ public final class PipelineData extends SavedData {
     void addTerminal(BlockPos p) { if (terminals.add(p.asLong())) touch(); }
 
     void removeTerminal(ServerLevel level, BlockPos p) {
+        asleep.remove(p.asLong());
         if (!terminals.remove(p.asLong())) return;
         lines.removeIf(l -> {
             boolean mine = l.start == p.asLong() || l.end == p.asLong();
@@ -435,6 +438,17 @@ public final class PipelineData extends SavedData {
         return null;
     }
 
+    /** @return whether the line may keep its start loaded now */
+    boolean toggleKeep(ServerLevel level, Line l) {
+        boolean on = asleep.remove(l.start);
+        if (!on) {
+            asleep.add(l.start);
+            keepLoaded(level, l, false);
+        }
+        setDirty();
+        return on;
+    }
+
     // -- the oil -------------------------------------------------------------------------------------------------------
     void tick(ServerLevel level) {
         if (level.getGameTime() % PERIOD == 0) step(level, level.getGameTime());
@@ -449,7 +463,7 @@ public final class PipelineData extends SavedData {
         if (lines.isEmpty()) return;
         int keeping = 0;
         for (Line l : lines) {
-            boolean keep = l.whole && Config.pipelineKeepRadius() >= 0 && keeping < Config.pipelineKeepLimit();
+            boolean keep = l.whole && !asleep.contains(l.start) && Config.pipelineKeepRadius() >= 0 && keeping < Config.pipelineKeepLimit();
             if (keep) keeping++;
             if (keep == l.kept.isEmpty()) keepLoaded(level, l, keep);
             int flow = flow(level, l);
@@ -555,6 +569,7 @@ public final class PipelineData extends SavedData {
         tag.put("Runs", r);
         tag.put("Lines", l);
         tag.put("Pumps", f);
+        tag.put("Asleep", new LongArrayTag(asleep.stream().mapToLong(Long::longValue).toArray()));
         tag.put("Terminals", new LongArrayTag(terminals.stream().mapToLong(Long::longValue).toArray()));
         return tag;
     }
@@ -586,6 +601,7 @@ public final class PipelineData extends SavedData {
         }
         for (Tag x : tag.getList("Pumps", Tag.TAG_COMPOUND)) d.pumpFlow.put(((CompoundTag) x).getLong("Pos"), ((CompoundTag) x).getInt("Flow"));
         for (long p : tag.getLongArray("Terminals")) d.terminals.add(p);
+        for (long p : tag.getLongArray("Asleep")) d.asleep.add(p);
         return d;
     }
 }

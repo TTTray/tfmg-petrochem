@@ -1,5 +1,6 @@
 package dev.trey.tfmgpetro.pipeline;
 
+import dev.trey.tfmgpetro.Config;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,7 +24,6 @@ import java.util.List;
 
 /** Clicked against a pipe it lays a whole stretch straight on, until something is in the way or you run out. */
 public class PipelineItem extends BlockItem {
-    private static final int STRETCH = 32;
 
     public PipelineItem(Block block, Properties p) { super(block, p); }
 
@@ -46,7 +46,7 @@ public class PipelineItem extends BlockItem {
             return InteractionResult.FAIL;
         }
         Direction ahead = end.ahead();
-        int most = player.isCreative() ? STRETCH : Math.min(STRETCH, c.getItemInHand().getCount());
+        int most = player.isCreative() ? Config.pipesPerClick() : Math.min(Config.pipesPerClick(), c.getItemInHand().getCount());
         List<BlockPos> cells = new ArrayList<>();
         for (BlockPos p = end.next(); cells.size() < most && level.isLoaded(p) && !level.isOutsideBuildHeight(p)
                 && level.getBlockState(p).canBeReplaced() && level.mayInteract(player, p); p = p.relative(ahead)) cells.add(p);

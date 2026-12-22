@@ -139,12 +139,12 @@ final class PonderScenes implements PonderPlugin {
         burn(scene, cap, 4);
         scene.overlay().showText(80).text("Pump any burnable fluid into the Flare Base, on any side, or into any piece of the stack").pointAt(util.vector().centerOf(1, 1, 4)).placeNearTarget().attachKeyFrame();
         scene.idle(90);
-        scene.world().modifyBlock(util.grid().at(4, 1, 4), s -> s.trySetValue(FlareBaseBlock.OPEN, false), false);
-        burn(scene, cap, 0);
-        scene.overlay().showControls(util.vector().blockSurface(util.grid().at(4, 1, 3), Direction.NORTH), Pointing.RIGHT, 60).rightClick();
-        scene.overlay().showText(70).text("Click the base to turn its valve. Closed, the flare goes out").pointAt(util.vector().blockSurface(util.grid().at(4, 1, 3), Direction.NORTH)).placeNearTarget().attachKeyFrame();
-        scene.idle(80);
-        scene.world().modifyBlock(util.grid().at(4, 1, 4), s -> s.trySetValue(FlareBaseBlock.OPEN, true), false);
+        scene.world().modifyBlock(util.grid().at(4, 1, 4), s -> s.trySetValue(FlareBaseBlock.POWERED, true), false);
+        burn(scene, cap, 2);
+        scene.overlay().showControls(util.vector().blockSurface(util.grid().at(4, 1, 3), Direction.NORTH), Pointing.RIGHT, 80).withItem(Items.REDSTONE.getDefaultInstance());
+        scene.overlay().showText(90).text("Redstone at the control box turns it down. Signal 0 is full blast, 15 is shut, a wrench turns the box to another side").pointAt(util.vector().blockSurface(util.grid().at(4, 1, 3), Direction.NORTH)).placeNearTarget().attachKeyFrame();
+        scene.idle(100);
+        scene.world().modifyBlock(util.grid().at(4, 1, 4), s -> s.trySetValue(FlareBaseBlock.POWERED, false).trySetValue(FlareBaseBlock.FACING, Direction.EAST), false);
         burn(scene, cap, 4);
         scene.world().showSection(util.select().fromTo(4, 1, 0, 4, 1, 3), Direction.SOUTH);
         scene.idle(10);
@@ -232,7 +232,7 @@ final class PonderScenes implements PonderPlugin {
         scene.world().showSection(util.select().fromTo(2, 1, 6, 4, 1, 6), Direction.DOWN);
         scene.idle(10);
         scene.overlay().showControls(util.vector().centerOf(4, 1, 6), Pointing.DOWN, 60).rightClick().withItem(Pipelines.PIPE_ITEM.toStack());
-        scene.overlay().showText(80).text("Hold Pipeline and click the terminal or any pipe. Up to 32 are added to the end at once. Sneak to place a single one, for bends").pointAt(util.vector().centerOf(4, 1, 6)).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(80).text("Hold Pipeline and click the terminal or any pipe. A few are added to the end, hold the button to keep going. Sneak to place a single one, for bends").pointAt(util.vector().centerOf(4, 1, 6)).placeNearTarget().attachKeyFrame();
         scene.idle(90);
         scene.world().showSection(util.select().fromTo(5, 1, 5, 7, 2, 7), Direction.DOWN);
         scene.world().showSection(util.select().fromTo(6, 1, 0, 6, 1, 4), Direction.SOUTH);

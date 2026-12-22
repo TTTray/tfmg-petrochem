@@ -27,14 +27,14 @@ public final class FlarePanel {
     }
 
     /** @param open show the window; otherwise only the status of one already showing */
-    public record View(BlockPos cap, boolean open, int most, Settings settings, Component status) implements CustomPacketPayload {
+    public record View(BlockPos cap, boolean open, int most, int largest, Settings settings, Component status) implements CustomPacketPayload {
         public static final Type<View> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "flare_view"));
         static final StreamCodec<RegistryFriendlyByteBuf, View> CODEC = StreamCodec.of((b, v) -> {
             b.writeBlockPos(v.cap).writeBoolean(v.open);
-            b.writeVarInt(v.most);
+            b.writeVarInt(v.most).writeVarInt(v.largest);
             v.settings.write(b);
             ComponentSerialization.STREAM_CODEC.encode(b, v.status);
-        }, b -> new View(b.readBlockPos(), b.readBoolean(), b.readVarInt(), Settings.read(b), ComponentSerialization.STREAM_CODEC.decode(b)));
+        }, b -> new View(b.readBlockPos(), b.readBoolean(), b.readVarInt(), b.readVarInt(), Settings.read(b), ComponentSerialization.STREAM_CODEC.decode(b)));
         @Override public Type<View> type() { return TYPE; }
     }
 

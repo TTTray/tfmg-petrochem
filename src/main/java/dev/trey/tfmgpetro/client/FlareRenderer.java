@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.trey.tfmgpetro.ClientConfig;
 import dev.trey.tfmgpetro.Config;
 import dev.trey.tfmgpetro.TfmgPetro;
 import dev.trey.tfmgpetro.flare.FlareLights;
@@ -76,8 +77,10 @@ final class FlareRenderer {
         PoseStack pose = event.getPoseStack();
 
         FLAMES.values().removeIf(f -> f.target == 0 && f.shown < 0.01F);
+        boolean low = ClientConfig.flames() == ClientConfig.FlareGraphics.LOW;
+        RenderType fire = low ? Types.PLAIN : FlameModel.Type.FIRE;
         for (int pass = 0; pass < 2; pass++) {
-            VertexConsumer out = buffers.getBuffer(pass == 0 ? FlameModel.Type.FIRE : Types.GLOW);
+            VertexConsumer out = buffers.getBuffer(pass == 0 ? fire : Types.GLOW);
             for (var e : FLAMES.entrySet()) {
                 Flame f = e.getValue();
                 if (pass == 0) f.shown = Mth.lerp(step, f.shown, f.target);
@@ -91,21 +94,45 @@ final class FlareRenderer {
                 pose.translate(at.x * shrink, at.y * shrink, at.z * shrink);
                 pose.scale(shrink, shrink, shrink);
                 float seed = Math.floorMod(p.hashCode(), 97);
-                if (pass == 0) {
+                if (pass == 0 && low) {
+                    if (distance < MODEL_VIEW) plain(pose.last(), out, at, tall, f.wide, (int) (time / 4 + seed));
+                } else if (pass == 0) {
                     if (distance < MODEL_VIEW) FlameModel.draw(pose.last(), out, tall * 1.1F, f.wide ? 1.45F : 1.1F, time / 20, seed, 1, -at.x, -at.y, -at.z);
                 }
-                else glow(pose.last(), out, at, camera.rotation(), tall, f.shown, (float) distance * (f.wide ? 1 : 0.35F), day, time, seed);
+                else {
+                    // Low graphics: a glow close by fills the screen, far away it is a dot and what makes a flare a landmark.
+                    float strength = low ? Mth.clamp((float) (distance - 200) / 200, 0, 1) : 1;
+                    if (strength > 0 && Config.flareGlow() > 0) glow(pose.last(), out, at, camera.rotation(), tall, f.shown, (float) distance * (f.wide ? 1 : 0.35F), day, time, seed, strength);
+                }
                 pose.popPose();
             }
-            buffers.endBatch(pass == 0 ? FlameModel.Type.FIRE : Types.GLOW);
+            buffers.endBatch(pass == 0 ? fire : Types.GLOW);
+        }
+    }
+
+    /** Minecraft's own fire, a few flat pieces that get narrower upwards. Next to nothing to draw. */
+    private static void plain(PoseStack.Pose pose, VertexConsumer out, Vec3 at, float tall, boolean wide, int flicker) {
+        double flat = Math.max(0.01, Math.sqrt(at.x * at.x + at.z * at.z));
+        float rx = (float) (-at.z / flat), rz = (float) (at.x / flat), tx = (float) (-at.x / flat), tz = (float) (-at.z / flat); // right, and towards the eye
+        var atlas = Minecraft.getInstance().getTextureAtlas(net.minecraft.world.inventory.InventoryMenu.BLOCK_ATLAS);
+        for (int i = 0; i < 4; i++) {
+            var s = atlas.apply(ResourceLocation.withDefaultNamespace((flicker + i) % 2 == 0 ? "block/fire_0" : "block/fire_1"));
+            boolean flip = (flicker / 2 + i) % 2 == 0;
+            float u0 = flip ? s.getU0() : s.getU1(), u1 = flip ? s.getU1() : s.getU0();
+            float half = Math.max(tall * 0.3F, wide ? 1.2F : 0.4F) * (1 - 0.21F * i), y0 = tall * 0.2F * i - 0.1F, y1 = y0 + tall * 0.4F, near = 0.05F * i;
+            float x = tx * near, z = tz * near;
+            out.addVertex(pose, x - rx * half, y0, z - rz * half).setUv(u0, s.getV1()).setColor(-1);
+            out.addVertex(pose, x + rx * half, y0, z + rz * half).setUv(u1, s.getV1()).setColor(-1);
+            out.addVertex(pose, x + rx * half, y1, z + rz * half).setUv(u1, s.getV0()).setColor(-1);
+            out.addVertex(pose, x - rx * half, y1, z - rz * half).setUv(u0, s.getV0()).setColor(-1);
         }
     }
 
     /** A hot core and a wide halo. Both keep a smallest size on screen, which is what makes it a landmark from miles off. */
-    private static void glow(PoseStack.Pose pose, VertexConsumer out, Vec3 at, Quaternionf facing, float tall, float burn, float distance, float day, float time, float seed) {
+    private static void glow(PoseStack.Pose pose, VertexConsumer out, Vec3 at, Quaternionf facing, float tall, float burn, float distance, float day, float time, float seed, float fade) {
         float flicker = 1 + 0.05F * Mth.sin(time * 0.7F + seed) + 0.04F * Mth.sin(time * 1.9F + seed * 3);
         // The glow gets brighter as well as bigger with the flow.
-        float strength = (0.18F + 0.92F * burn) * Config.flareGlow(), dim = strength * (1 - 0.72F * day);
+        float strength = (0.18F + 0.92F * burn) * Config.flareGlow() * fade, dim = strength * (1 - 0.72F * day);
         disc(pose, out, at, facing, tall * 0.4F, Math.max(tall * 0.8F, distance * 0.008F) * flicker, 1F, 0.82F, 0.5F, 0.95F * dim);
         disc(pose, out, at, facing, tall * 0.45F, Math.max(tall * 2.4F, distance * 0.03F) * flicker, 1F, 0.5F, 0.14F, 0.6F * dim);
         if (day < 0.9F) disc(pose, out, at, facing, tall * 0.5F, Math.max(tall * 7F, distance * 0.05F), 1F, 0.4F, 0.1F, 0.3F * dim * (1 - day));
@@ -127,6 +154,9 @@ final class FlareRenderer {
 
     /** Extends RenderType only to reach its protected building blocks. */
     private abstract static class Types extends RenderType {
+        static final RenderType PLAIN = create("tfmgpetro_flare_plain", DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS, 1536, false, false,
+                CompositeState.builder().setShaderState(new ShaderStateShard(GameRenderer::getPositionTexColorShader)).setTextureState(BLOCK_SHEET)
+                        .setTransparencyState(NO_TRANSPARENCY).setCullState(NO_CULL).setDepthTestState(LEQUAL_DEPTH_TEST).createCompositeState(false));
         static final RenderType GLOW = make("glow", RenderStateShard.LIGHTNING_TRANSPARENCY);
 
         private static RenderType make(String name, TransparencyStateShard blend) {

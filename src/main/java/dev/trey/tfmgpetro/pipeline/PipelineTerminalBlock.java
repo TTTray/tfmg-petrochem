@@ -80,7 +80,15 @@ public class PipelineTerminalBlock extends Block implements IWrenchable {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (level instanceof ServerLevel server) report(server, pos).forEach(player::sendSystemMessage);
+        if (level instanceof ServerLevel server) {
+            PipelineData data = PipelineData.of(server);
+            PipelineData.Line l = data.line(pos);
+            if (player.isSecondaryUseActive() && l != null && l.whole) {
+                if (!player.mayBuild()) return InteractionResult.PASS;
+                String key = data.toggleKeep(server, l) ? Config.pipelineKeepRadius() < 0 ? "keep_config" : "keep_on" : "keep_off";
+                player.displayClientMessage(line(key).withStyle(key.equals("keep_on") ? ChatFormatting.GREEN : ChatFormatting.YELLOW), true);
+            } else report(server, pos).forEach(player::sendSystemMessage);
+        }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 

@@ -36,6 +36,8 @@ public final class Flares {
     public static final DeferredBlock<FlareStackBlock> HULL = PetroRegistry.BLOCKS.registerBlock("flare_hull", p -> new FlareStackBlock(p, true), steel());
     public static final DeferredBlock<FlareCapBlock> CAP = PetroRegistry.BLOCKS.registerBlock("flare_cap", FlareCapBlock::new, steel());
     public static final DeferredBlock<FlareBaseBlock> BASE = PetroRegistry.BLOCKS.registerBlock("flare_base", FlareBaseBlock::new, steel());
+    public static final DeferredBlock<FlareInletBlock> INLET = PetroRegistry.BLOCKS.registerBlock("flare_inlet", FlareInletBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 12).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops().noOcclusion().noLootTable());
     public static final DeferredItem<BlockItem> BASE_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(BASE);
     public static final DeferredItem<BlockItem> STACK_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(STACK);
     public static final DeferredItem<BlockItem> HULL_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(HULL);
@@ -70,8 +72,10 @@ public final class Flares {
         BLOCK_ENTITIES.register(modBus);
         modBus.addListener((RegisterCapabilitiesEvent e) -> e.registerBlock(Capabilities.FluidHandler.BLOCK,
                 (level, pos, state, be, side) -> new FlareAccess(level, pos), STACK.get(), HULL.get(), BASE.get(), CAP.get()));
+        modBus.addListener((RegisterCapabilitiesEvent e) -> e.registerBlock(Capabilities.FluidHandler.BLOCK,
+                (level, pos, state, be, side) -> new FlareAccess(level, FlareInletBlock.base(state, pos)), INLET.get()));
         modBus.addListener((RegisterPayloadHandlersEvent e) -> {
-            var wire = e.registrar("2").optional();
+            var wire = e.registrar("3").optional();
             wire.playToClient(FlareLights.Update.TYPE, FlareLights.Update.CODEC, (update, context) -> context.enqueueWork(() -> clientUpdate.accept(update.lights())));
             FlarePanel.register(wire);
         });

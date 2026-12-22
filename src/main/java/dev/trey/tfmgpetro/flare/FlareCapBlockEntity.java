@@ -36,7 +36,9 @@ public class FlareCapBlockEntity extends BlockEntity implements IFluidHandler {
     private int rate;
     // Settings. -1 = the default for this size of cap.
     private int start = -1, limit = -1, size = 100, redstone;
-    private boolean allowed = true, shut;
+    private boolean allowed = true;
+    /** Redstone at the base: 0 full blast, 15 shut. */
+    private int turnedDown;
     private boolean venting;
     private int tankPercent;
     private long tankSeen = Long.MIN_VALUE / 2, refusedAt = Long.MIN_VALUE / 2;
@@ -53,7 +55,12 @@ public class FlareCapBlockEntity extends BlockEntity implements IFluidHandler {
     public int intensity() { return intensity; }
     private boolean wide() { return getBlockState().getValue(FlareCapBlock.WIDE); }
     private int most() { return wide() ? Config.flareMaxPerTick() : Math.min(Config.smallFlareMaxPerTick(), Config.flareMaxPerTick()); }
-    public int limit() { return limit < 0 ? most() : Math.min(limit, most()); }
+    private int setLimit() { return limit < 0 ? most() : Math.min(limit, most()); }
+    /** What it burns at most right now, with redstone at the base taken into account. */
+    public int limit() { return turnedDown == 0 ? setLimit() : setLimit() * (15 - turnedDown) / 15; }
+    /** Big flares stop at the height in the config, small ones may be doubled. */
+    private int largest() { return wide() ? 100 : 200; }
+    private int size() { return Math.min(size, largest()); }
     /** How full a tank under it has to be; over 100 is never. */
     int startPercent() {
         if (start >= 0) return start;
@@ -72,18 +79,18 @@ public class FlareCapBlockEntity extends BlockEntity implements IFluidHandler {
     void apply(FlarePanel.Settings s) {
         start = Math.clamp(s.start(), 5, 100);
         limit = Math.clamp(s.limit(), 1, most());
-        size = Math.clamp(s.size(), 25, 200);
+        size = Math.clamp(s.size(), 25, largest());
         redstone = Math.clamp(s.redstone(), 0, 2);
         venting = false;
         setChanged();
         if (level instanceof ServerLevel server) {
             check(server);
-            FlareLights.of(server).set(worldPosition, intensity, wide(), size);
+            FlareLights.of(server).set(worldPosition, intensity, wide(), size());
         }
     }
 
     FlarePanel.View view(boolean open) {
-        return new FlarePanel.View(worldPosition, open, most(), new FlarePanel.Settings(Math.min(100, startPercent()), limit(), size, redstone), status());
+        return new FlarePanel.View(worldPosition, open, most(), largest(), new FlarePanel.Settings(Math.min(100, startPercent()), setLimit(), size(), redstone), status());
     }
 
     boolean on() { return allowed; }
@@ -92,7 +99,8 @@ public class FlareCapBlockEntity extends BlockEntity implements IFluidHandler {
     Component status() {
         long now = level == null ? 0 : level.getGameTime();
         boolean onTank = now - tankSeen < 40;
-        if (!allowed) return say(shut ? "shut" : "off", ChatFormatting.YELLOW);
+        if (!allowed) return say(turnedDown == 15 ? "shut" : "off", ChatFormatting.YELLOW);
+        if (rate > 0 && turnedDown > 0) return say("burning_less", ChatFormatting.GREEN, rate, turnedDown, (15 - turnedDown) * 100 / 15);
         if (rate > 0) return onTank ? say("burning_tank", ChatFormatting.GREEN, rate, tankPercent) : say("burning", ChatFormatting.GREEN, rate);
         if (onTank) return say("waiting", ChatFormatting.YELLOW, tankPercent, Math.min(100, startPercent()));
         if (now - refusedAt < 40) return say("refused", ChatFormatting.RED, refused.getHoverName());
@@ -101,18 +109,24 @@ public class FlareCapBlockEntity extends BlockEntity implements IFluidHandler {
 
     private static Component say(String key, ChatFormatting colour, Object... args) { return Component.translatable("tfmgpetro.flare." + key, args).withStyle(colour); }
 
-    /** A signal on any piece of the stack counts, and so does a closed valve on its base. */
+    /** Redstone: a level at the base turns the flare down, a signal on any other piece switches it if it is set to. */
     private void check(ServerLevel server) {
         boolean on = redstone != 0 && server.hasNeighborSignal(worldPosition);
-        shut = false;
+        turnedDown = 0;
         BlockPos.MutableBlockPos p = worldPosition.mutable();
         for (int i = 0; i < MAX_STACK; i++) {
             BlockState s = server.getBlockState(p.move(0, -1, 0));
             if (!(s.getBlock() instanceof FlareStackBlock)) break;
-            if (s.getBlock() instanceof FlareBaseBlock && !s.getValue(FlareBaseBlock.OPEN)) shut = true;
+            if (s.getBlock() instanceof FlareBaseBlock) {
+                BlockPos base = p.immutable();
+                if (s.getValue(FlareCapBlock.WIDE)) FlareInletBlock.arrange(server, base, true); // for bases from 0.7.1
+                turnedDown = Math.max(turnedDown, FlareBaseBlock.signal(server, base, s));
+                if (s.getValue(FlareBaseBlock.POWERED) != turnedDown > 0) server.setBlock(base, s.setValue(FlareBaseBlock.POWERED, turnedDown > 0), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                continue;
+            }
             if (redstone != 0 && !on) on = server.hasNeighborSignal(p);
         }
-        allowed = !shut && (redstone == 0 || on == (redstone == 1));
+        allowed = turnedDown < 15 && (redstone == 0 || on == (redstone == 1));
         if (!allowed) sinceFed = STAY_LIT; // out at once, no dying down
     }
 
@@ -175,7 +189,7 @@ public class FlareCapBlockEntity extends BlockEntity implements IFluidHandler {
         if (next != intensity) {
             intensity = next;
             setChanged();
-            FlareLights.of(server).set(worldPosition, intensity, wide(), size);
+            FlareLights.of(server).set(worldPosition, intensity, wide(), size());
             int glow = FlareStackBlock.glowOf(next);
             if (getBlockState().getValue(FlareStackBlock.GLOW) != glow) {
                 level.setBlock(worldPosition, getBlockState().setValue(FlareStackBlock.GLOW, glow), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
@@ -184,7 +198,7 @@ public class FlareCapBlockEntity extends BlockEntity implements IFluidHandler {
         }
         if (intensity == 0) return;
         if (Config.flareHurts()) {
-            double tall = FlareLights.height(intensity / 15F, wide(), size), r = 0.4 + tall / 9;
+            double tall = FlareLights.height(intensity / 15F, wide(), size()), r = 0.4 + tall / 9;
             AABB flame = new AABB(worldPosition.above()).inflate(r, 0, r).expandTowards(0, tall * 0.7, 0);
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, flame)) e.igniteForSeconds(5);
         }

@@ -1,14 +1,11 @@
 package dev.trey.tfmgpetro.flare;
 
-import net.minecraft.ChatFormatting;
+import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -18,25 +15,25 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 
-/** The foot of a stack: a fuel flange on every side and a hand valve that shuts off the whole flare. As wide as what stands on it. */
+/** The foot of a stack: fuel flanges, and a control box in front where redstone turns the flare down. As wide as what stands on it. */
 public class FlareBaseBlock extends FlareStackBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
+    public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
     private static final VoxelShape SLIM = box(0, 0, 0, 16, 16, 16), HULL = box(-14, 0, -14, 30, 16, 30);
 
     public FlareBaseBlock(Properties p) {
         super(p, false);
-        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(OPEN, true).setValue(FlareCapBlock.WIDE, false));
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(POWERED, false).setValue(FlareCapBlock.WIDE, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
         super.createBlockStateDefinition(b);
-        b.add(FACING, OPEN, FlareCapBlock.WIDE);
+        b.add(FACING, POWERED, FlareCapBlock.WIDE);
     }
 
     @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(FlareCapBlock.WIDE) ? HULL : SLIM; }
@@ -55,14 +52,38 @@ public class FlareBaseBlock extends FlareStackBlock {
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!player.mayBuild()) return InteractionResult.PASS;
-        if (!level.isClientSide) {
-            boolean open = !s.getValue(OPEN);
-            level.setBlock(pos, s.setValue(OPEN, open), Block.UPDATE_ALL);
-            level.playSound(null, pos, open ? SoundEvents.IRON_TRAPDOOR_OPEN : SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.8F, 0.7F);
-            player.displayClientMessage(Component.translatable("tfmgpetro.flare.valve." + (open ? "open" : "closed")).withStyle(open ? ChatFormatting.GREEN : ChatFormatting.RED), true);
+    protected void onPlace(BlockState s, Level level, BlockPos pos, BlockState old, boolean moving) {
+        super.onPlace(s, level, pos, old, moving);
+        if (!level.isClientSide) FlareInletBlock.arrange(level, pos, s.getValue(FlareCapBlock.WIDE));
+    }
+
+    @Override
+    protected void onRemove(BlockState s, Level level, BlockPos pos, BlockState next, boolean moving) {
+        super.onRemove(s, level, pos, next, moving);
+        if (!level.isClientSide && !next.is(this)) FlareInletBlock.arrange(level, pos, false);
+    }
+
+    /** How far redstone turns the flare down: 0 full blast, 15 shut. Read at the base and, if it is wide, at its flanges. */
+    static int signal(Level level, BlockPos pos, BlockState s) {
+        int most = level.getBestNeighborSignal(pos);
+        if (s.getValue(FlareCapBlock.WIDE)) for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos p = pos.relative(d);
+            if (level.getBlockState(p).getBlock() instanceof FlareInletBlock) most = Math.max(most, level.getBestNeighborSignal(p));
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return Math.min(15, most);
+    }
+
+    /** Dust runs up to the control box. */
+    @Override
+    public boolean canConnectRedstone(BlockState s, BlockGetter level, BlockPos pos, @Nullable Direction side) { return side == s.getValue(FACING).getOpposite(); }
+
+    /** Turns the control box to the next side. */
+    @Override
+    public InteractionResult onWrenched(BlockState s, UseOnContext c) {
+        if (!c.getLevel().isClientSide) {
+            c.getLevel().setBlock(c.getClickedPos(), s.setValue(FACING, s.getValue(FACING).getClockWise()), Block.UPDATE_ALL);
+            IWrenchable.playRotateSound(c.getLevel(), c.getClickedPos());
+        }
+        return InteractionResult.SUCCESS;
     }
 }

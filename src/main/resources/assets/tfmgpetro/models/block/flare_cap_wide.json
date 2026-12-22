@@ -7,9 +7,9 @@
     "lid": "tfmgpetro:block/flare_lid",
     "grid": "tfmgpetro:block/flare_grid",
     "dark": "minecraft:block/black_concrete",
-    "red": "minecraft:block/red_concrete",
-    "green": "minecraft:block/lime_concrete",
-    "yellow": "minecraft:block/yellow_concrete",
+    "socket": "minecraft:block/redstone_block",
+    "lamp": "minecraft:block/redstone_lamp",
+    "lamp_on": "minecraft:block/redstone_lamp_on",
     "particle": "tfmgpetro:block/flare_plate"
   },
   "elements": [
