@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:tank",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:tank_level_gauge"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.gauge"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.gauge.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:tank_level_gauge"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "tag": "c:dusts/saltpeter"
+    },
+    {
+      "tag": "c:dusts/saltpeter"
+    },
+    {
+      "tag": "c:dusts/sulfur"
+    },
+    {
+      "item": "tfmgpetro:carbon_black"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:gunpowder",
+      "count": 6
+    }
+  ]
+}

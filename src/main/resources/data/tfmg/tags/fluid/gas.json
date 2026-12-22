@@ -24,6 +24,14 @@
     "tfmgpetro:oxygen",
     "tfmgpetro:flowing_oxygen",
     "tfmgpetro:ammonia",
-    "tfmgpetro:flowing_ammonia"
+    "tfmgpetro:flowing_ammonia",
+    "tfmgpetro:c2_cut",
+    "tfmgpetro:flowing_c2_cut",
+    "tfmgpetro:c3_cut",
+    "tfmgpetro:flowing_c3_cut",
+    "tfmgpetro:syngas",
+    "tfmgpetro:flowing_syngas",
+    "tfmgpetro:ethylene_oxide",
+    "tfmgpetro:flowing_ethylene_oxide"
   ]
 }

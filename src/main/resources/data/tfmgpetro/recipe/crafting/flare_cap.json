@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FBF",
+    "PMP",
+    "PPP"
+  ],
+  "key": {
+    "F": {
+      "item": "tfmg:flarestack"
+    },
+    "B": {
+      "item": "create:blaze_burner"
+    },
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "M": {
+      "item": "tfmg:steel_mechanism"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:flare_cap",
+    "count": 1
+  }
+}

@@ -12,6 +12,162 @@ public final class Config {
                     "and fractionating it in a distillation tower. Takes effect on /reload or world load.")
             .define("forceCrackingRoute", true);
 
+    private static final ModConfigSpec.IntValue MAX_TANK_WIDTH = B
+            .comment("Longest side of a large steel tank's footprint, in blocks. Size does not affect pumping lag.",
+                    "Must be the same on server and clients.")
+            .defineInRange("maxLargeTankWidth", 48, 1, 64);
+    private static final ModConfigSpec.IntValue MAX_TANK_HEIGHT = B
+            .comment("Tallest large steel tank, in blocks.")
+            .defineInRange("maxLargeTankHeight", 48, 1, 64);
+
+    public static int maxTankWidth() { return MAX_TANK_WIDTH.get(); }
+    public static int maxTankHeight() { return MAX_TANK_HEIGHT.get(); }
+
+    private static final ModConfigSpec.IntValue FLARE_OVERFLOW = B
+            .comment("A TFMG flarestack standing on a large steel tank burns off what goes over this fill percentage.",
+                    "0 turns that off.")
+            .defineInRange("flareOverflowPercent", 95, 0, 100);
+    private static final ModConfigSpec.IntValue TANK_LIST_RANGE = B
+            .comment("How far (in blocks) a display link on a large tank looks for other large tanks to list.")
+            .defineInRange("displayBoardTankRange", 96, 0, 512);
+
+    /** OFF: tanks never burn. SAFE: flames, noise and lost fuel, but no block is ever damaged. FULL: the real thing. */
+    public enum TankFires { OFF, SAFE, FULL }
+
+    static { B.comment("Large steel tanks holding fuel can catch fire: from an explosion, a burning arrow, or flint and steel.",
+            "Oils and diesels only burn. Gases and light fuels like gasoline go up with a bang.").push("tankFires"); }
+    private static final ModConfigSpec.EnumValue<TankFires> FIRES = B
+            .comment("OFF = tanks never burn. SAFE = fire and bangs, hurts whoever stands close, never breaks or ignites blocks.",
+                    "FULL = explosions break blocks and fire spreads.")
+            .defineEnum("mode", TankFires.SAFE);
+    private static final ModConfigSpec.BooleanValue EXPLOSIONS = B
+            .comment("Let gases and light fuels explode. If false they only burn, like oil.").define("explosions", true);
+    private static final ModConfigSpec.BooleanValue IGNITE_BY_EXPLOSION = B
+            .comment("Explosions (creepers, TNT, shells) that hit a tank set it on fire.").define("explosionsIgniteTanks", true);
+    private static final ModConfigSpec.IntValue BURN_SECONDS = B
+            .comment("How long a tank burns before the fire dies by itself. A water bucket puts it out at once.")
+            .defineInRange("burnSeconds", 30, 1, 3600);
+    private static final ModConfigSpec.DoubleValue BURN_RATE = B
+            .comment("Percent of the tank's capacity a fire uses up per second.").defineInRange("burnPercentPerSecond", 0.25, 0, 100);
+    private static final ModConfigSpec.DoubleValue MAX_POWER = B
+            .comment("Strongest explosion a full tank can make. TNT is 4, a charged creeper 6.").defineInRange("maxExplosionPower", 8.0, 0, 64);
+    private static final ModConfigSpec.IntValue EXPLOSION_LOSS = B
+            .comment("Percent of its contents a tank loses when it explodes.").defineInRange("explosionFluidLossPercent", 20, 0, 100);
+    static { B.pop(); }
+
+    public static int flareOverflowPercent() { return FLARE_OVERFLOW.get(); }
+    public static int tankListRange() { return TANK_LIST_RANGE.get(); }
+    public static TankFires tankFires() { return FIRES.get(); }
+    public static boolean tankExplosions() { return EXPLOSIONS.get(); }
+    public static boolean explosionsIgniteTanks() { return IGNITE_BY_EXPLOSION.get(); }
+    public static int burnSeconds() { return BURN_SECONDS.get(); }
+    public static double burnPercentPerSecond() { return BURN_RATE.get(); }
+    public static double maxExplosionPower() { return MAX_POWER.get(); }
+    public static int explosionLossPercent() { return EXPLOSION_LOSS.get(); }
+    /** Self-test only. */
+    public static void setTankFires(TankFires mode) { FIRES.set(mode); }
+
+    static { B.comment("Distillation tower heights. TFMG only ever needs one industrial pipe between outputs.").push("towers"); }
+    private static final ModConfigSpec.BooleanValue TALL_TOWERS = B
+            .comment("Fluids that are hard to separate need more industrial pipes between the outputs, so a taller tower.",
+                    "Off = every tower works with one pipe between outputs, like stock TFMG.")
+            .define("tallTowers", true);
+    private static final ModConfigSpec.BooleanValue SPLITTERS = B
+            .comment("Charge gas gives ethylene-ethane and propylene-propane mixes that need their own splitter towers.",
+                    "Off = the charge gas tower gives pure ethylene and propylene. Takes effect on /reload or world load.")
+            .define("requireSplitters", true);
+    private static final java.util.Map<String, ModConfigSpec.IntValue> SPACING = new java.util.HashMap<>();
+
+    static {
+        B.comment("Industrial pipes needed between two outputs. Height = 1 + outputs + pipes x (outputs - 1), at most 32.").push("pipesBetweenOutputs");
+        for (PetroContent.Spacing s : PetroContent.TOWER_SPACING) {
+            if (!SPACING.containsKey(s.key())) SPACING.put(s.key(), B.comment(s.why()).defineInRange(s.key(), s.pipes(), 1, 29));
+        }
+        B.pop(2);
+    }
+
+    public static boolean requireSplitters() {
+        try {
+            return SPLITTERS.get();
+        } catch (IllegalStateException notLoadedYet) {
+            return SPLITTERS.getDefault();
+        }
+    }
+
+    /** Industrial pipes a tower needs between outputs for this fluid. */
+    public static int towerSpacing(String fluid) {
+        if (TALL_TOWERS.get()) for (PetroContent.Spacing s : PetroContent.TOWER_SPACING) if (s.fluid().equals(fluid)) return SPACING.get(s.key()).get();
+        return 1;
+    }
+
+    static { B.comment("The between-bearings pump.").push("bigPump"); }
+    private static final ModConfigSpec.IntValue PUMP_FLOW = B
+            .comment("How many times the flow of a mechanical pump at the same speed. A mechanical pump moves half its RPM in mB per tick.")
+            .defineInRange("flow", 8, 1, 64);
+    private static final ModConfigSpec.DoubleValue PUMP_STRESS = B
+            .comment("Stress impact in SU per RPM. A mechanical pump is 4.").defineInRange("stressImpact", 256.0, 0.0, 65536.0);
+    private static final ModConfigSpec.IntValue PUMP_RANGE = B
+            .comment("How many pipes it reaches on either side. A mechanical pump reaches 16.").defineInRange("range", 128, 1, 256);
+    static { B.pop(); }
+
+    public static int bigPumpFlow() { return PUMP_FLOW.get(); }
+    public static double bigPumpStress() { return PUMP_STRESS.get(); }
+    public static int bigPumpRange() { return PUMP_RANGE.get(); }
+
+    static { B.comment("Overland pipelines. The oil is only numbers, so length and unloaded chunks cost nothing.").push("pipeline"); }
+    private static final ModConfigSpec.IntValue PL_PER_PUMP = B
+            .comment("Blocks of pipeline one Between-Bearings Pump can push through. Longer lines need more pumps along the way.")
+            .defineInRange("blocksPerPump", 500, 16, 1_000_000);
+    private static final ModConfigSpec.IntValue PL_SPEED = B
+            .comment("How fast the oil travels, in blocks per second.").defineInRange("blocksPerSecond", 40, 1, 10_000);
+    private static final ModConfigSpec.IntValue PL_RADIUS = B
+            .comment("The sending terminal keeps its surroundings loaded so the pumpjack there keeps working: 0 = its own chunk,",
+                    "1 = 3 x 3 chunks, 2 = 5 x 5. This is the only part of a pipeline that costs anything. -1 = never.")
+            .defineInRange("keepLoadedRadius", 1, -1, 4);
+    private static final ModConfigSpec.IntValue PL_LIMIT = B
+            .comment("At most this many pipelines per dimension keep their start loaded. The rest only work with what is in their tank.")
+            .defineInRange("keepLoadedLimit", 8, 0, 1000);
+    static { B.pop(); }
+
+    public static int pipelineBlocksPerPump() { return PL_PER_PUMP.get(); }
+    public static int pipelineSpeed() { return PL_SPEED.get(); }
+    public static int pipelineKeepRadius() { return PL_RADIUS.get(); }
+    public static int pipelineKeepLimit() { return PL_LIMIT.get(); }
+
+    static { B.comment("The big flare: a Flare Cap on a flare stack.").push("flare"); }
+    private static final ModConfigSpec.IntValue FLARE_RATE = B
+            .comment("Most mB per tick one flare cap burns, all fluids together. A TFMG flarestack burns 100.")
+            .defineInRange("maxPerTick", 4000, 1, 1000000);
+    private static final ModConfigSpec.IntValue FLARE_VIEW = B
+            .comment("From how many blocks away a burning flare can be seen, even past the render distance.")
+            .defineInRange("visibleDistance", 8000, 64, 100000);
+    private static final ModConfigSpec.DoubleValue FLARE_SIZE = B
+            .comment("Flame and glow size. It grows with the flow: 1 is a couple of blocks for a trickle, about 30 at full burn.").defineInRange("flameSize", 1.0, 0.1, 5.0);
+    private static final ModConfigSpec.BooleanValue FLARE_HURTS = B
+            .comment("Standing in the flame sets you on fire.").define("flameHurts", true);
+    private static final ModConfigSpec.DoubleValue FLARE_GLOW = B
+            .comment("How strong the glow around the flame is. 0 = flame only.").defineInRange("glowStrength", 1.0, 0.0, 3.0);
+    private static final ModConfigSpec.BooleanValue FLARE_SOUND = B
+            .comment("Roar while burning and whoomp when lighting up.").define("sound", true);
+    private static final ModConfigSpec.DoubleValue FLARE_ROAR = B
+            .comment("Loudness of the roar at full burn. It gets quieter and higher with a smaller flame.").defineInRange("roarVolume", 0.8, 0.0, 1.0);
+    private static final ModConfigSpec.DoubleValue FLARE_WHOOMP = B
+            .comment("Loudness of the ignition whoomp.").defineInRange("igniteVolume", 1.0, 0.0, 1.0);
+    private static final ModConfigSpec.IntValue FLARE_HEAR = B
+            .comment("From how many blocks away a flare at full burn can be heard. Smaller flames carry less far.")
+            .defineInRange("soundDistance", 200, 8, 2000);
+    static { B.pop(); }
+
+    public static int flareMaxPerTick() { return FLARE_RATE.get(); }
+    public static int flareVisibleDistance() { return FLARE_VIEW.get(); }
+    public static float flareSize() { return FLARE_SIZE.get().floatValue(); }
+    public static float flareGlow() { return FLARE_GLOW.get().floatValue(); }
+    public static boolean flareSound() { return FLARE_SOUND.get(); }
+    public static float flareRoarVolume() { return FLARE_ROAR.get().floatValue(); }
+    public static float flareIgniteVolume() { return FLARE_WHOOMP.get().floatValue(); }
+    public static int flareSoundDistance() { return FLARE_HEAR.get(); }
+    public static boolean flareHurts() { return FLARE_HURTS.get(); }
+
     public static final ModConfigSpec SPEC = B.build();
 
     private Config() {}

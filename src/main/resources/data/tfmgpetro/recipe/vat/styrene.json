@@ -6,12 +6,12 @@
     },
     {
       "type": "neoforge:single",
-      "fluid": "tfmgpetro:benzene",
+      "fluid": "tfmgpetro:ethylbenzene",
       "amount": 250
     },
     {
-      "type": "neoforge:tag",
-      "tag": "c:ethylene",
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:steam",
       "amount": 250
     }
   ],

@@ -1,0 +1,49 @@
+{
+  "replace": false,
+  "values": [
+    "tfmg:crude_oil",
+    "tfmg:flowing_crude_oil",
+    "tfmg:heavy_oil",
+    "tfmg:flowing_heavy_oil",
+    "tfmg:diesel",
+    "tfmg:flowing_diesel",
+    "tfmg:kerosene",
+    "tfmg:flowing_kerosene",
+    "tfmg:creosote",
+    "tfmg:flowing_creosote",
+    "tfmg:lubrication_oil",
+    "tfmg:flowing_lubrication_oil",
+    "tfmgpetro:stabilized_crude",
+    "tfmgpetro:flowing_stabilized_crude",
+    "tfmgpetro:pyrolysis_fuel_oil",
+    "tfmgpetro:flowing_pyrolysis_fuel_oil",
+    "tfmgpetro:vacuum_gas_oil",
+    "tfmgpetro:flowing_vacuum_gas_oil",
+    "tfmgpetro:vacuum_residue",
+    "tfmgpetro:flowing_vacuum_residue",
+    "tfmgpetro:ultra_low_sulfur_diesel",
+    "tfmgpetro:flowing_ultra_low_sulfur_diesel",
+    "tfmgpetro:jet_fuel",
+    "tfmgpetro:flowing_jet_fuel",
+    "tfmgpetro:toluene",
+    "tfmgpetro:flowing_toluene",
+    "tfmgpetro:xylene",
+    "tfmgpetro:flowing_xylene",
+    "tfmgpetro:styrene",
+    "tfmgpetro:flowing_styrene",
+    "tfmgpetro:ethylbenzene",
+    "tfmgpetro:flowing_ethylbenzene",
+    {
+      "id": "#c:diesel",
+      "required": false
+    },
+    {
+      "id": "#c:biodiesel",
+      "required": false
+    },
+    {
+      "id": "#c:plantoil",
+      "required": false
+    }
+  ]
+}

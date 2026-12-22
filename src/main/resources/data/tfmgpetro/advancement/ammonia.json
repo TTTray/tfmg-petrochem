@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:hydrogen",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:ammonia_bucket"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.ammonia"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.ammonia.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:ammonia_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

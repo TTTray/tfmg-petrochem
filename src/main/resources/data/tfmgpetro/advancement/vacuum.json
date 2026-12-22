@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:gas",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:vacuum_gas_oil_bucket"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.vacuum"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.vacuum.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:vacuum_gas_oil_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

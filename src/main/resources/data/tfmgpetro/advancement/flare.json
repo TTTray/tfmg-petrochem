@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:tank",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:flare_cap"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.flare"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.flare.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:flare_cap"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

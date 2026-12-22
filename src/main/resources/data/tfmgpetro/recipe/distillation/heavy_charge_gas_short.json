@@ -1,4 +1,9 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "tfmgpetro:splitters_required"
+    }
+  ],
   "type": "tfmg:distillation",
   "ingredients": [
     {
@@ -10,20 +15,20 @@
   "processing_time": 500,
   "results": [
     {
-      "id": "tfmgpetro:tail_gas",
-      "amount": 50
-    },
-    {
-      "id": "tfmg:ethylene",
-      "amount": 100
-    },
-    {
-      "id": "tfmg:propylene",
-      "amount": 60
-    },
-    {
       "id": "tfmgpetro:pyrolysis_gasoline",
       "amount": 90
+    },
+    {
+      "id": "tfmgpetro:c3_cut",
+      "amount": 66
+    },
+    {
+      "id": "tfmgpetro:c2_cut",
+      "amount": 111
+    },
+    {
+      "id": "tfmgpetro:tail_gas",
+      "amount": 33
     }
   ]
 }

@@ -12,7 +12,7 @@
     {
       "type": "neoforge:single",
       "fluid": "tfmgpetro:steam",
-      "amount": 500
+      "amount": 250
     }
   ],
   "results": [
@@ -20,12 +20,8 @@
       "id": "tfmg:nickel_ingot"
     },
     {
-      "id": "tfmg:hydrogen",
-      "amount": 750
-    },
-    {
-      "id": "tfmg:carbon_dioxide",
-      "amount": 250
+      "id": "tfmgpetro:syngas",
+      "amount": 1000
     }
   ],
   "processing_time": 100,

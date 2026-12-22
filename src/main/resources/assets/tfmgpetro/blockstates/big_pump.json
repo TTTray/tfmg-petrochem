@@ -1,0 +1,25 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "tfmgpetro:block/big_pump"
+    },
+    "facing=west": {
+      "model": "tfmgpetro:block/big_pump",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "tfmgpetro:block/big_pump",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "tfmgpetro:block/big_pump",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "tfmgpetro:block/big_pump"
+    },
+    "facing=down": {
+      "model": "tfmgpetro:block/big_pump"
+    }
+  }
+}

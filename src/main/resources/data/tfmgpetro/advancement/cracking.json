@@ -1,0 +1,42 @@
+{
+  "parent": "tfmgpetro:steam",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:heavy_charge_gas_bucket"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.cracking"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.cracking.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:light_charge_gas_bucket"
+          }
+        ]
+      }
+    },
+    "has_1": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:heavy_charge_gas_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0",
+      "has_1"
+    ]
+  ]
+}

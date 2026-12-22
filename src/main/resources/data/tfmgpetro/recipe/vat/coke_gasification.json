@@ -1,0 +1,29 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "item": "tfmgpetro:petroleum_coke"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:steam",
+      "amount": 250
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:oxygen",
+      "amount": 125
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:syngas",
+      "amount": 500
+    }
+  ],
+  "processing_time": 80,
+  "heat_level": 3,
+  "allowed_vat_types": [
+    "tfmg:fireproof"
+  ]
+}

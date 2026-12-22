@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:tank",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:pipeline_terminal"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.pipeline"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.pipeline.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:pipeline_terminal"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

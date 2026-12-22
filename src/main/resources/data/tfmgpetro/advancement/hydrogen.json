@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:gas",
+  "display": {
+    "icon": {
+      "id": "tfmg:hydrogen_bucket"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.hydrogen"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.hydrogen.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmg:hydrogen_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

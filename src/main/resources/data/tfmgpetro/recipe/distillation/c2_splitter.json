@@ -1,0 +1,21 @@
+{
+  "type": "tfmg:distillation",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:c2_cut",
+      "amount": 200
+    }
+  ],
+  "processing_time": 300,
+  "results": [
+    {
+      "id": "tfmgpetro:ethane",
+      "amount": 50
+    },
+    {
+      "id": "tfmg:ethylene",
+      "amount": 150
+    }
+  ]
+}

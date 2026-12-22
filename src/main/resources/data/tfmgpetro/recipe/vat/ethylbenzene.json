@@ -1,0 +1,30 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "item": "minecraft:lapis_lazuli"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:benzene",
+      "amount": 250
+    },
+    {
+      "type": "neoforge:tag",
+      "tag": "c:ethylene",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:lapis_lazuli"
+    },
+    {
+      "id": "tfmgpetro:ethylbenzene",
+      "amount": 250
+    }
+  ],
+  "processing_time": 80,
+  "heat_level": 1,
+  "pressure": 1
+}

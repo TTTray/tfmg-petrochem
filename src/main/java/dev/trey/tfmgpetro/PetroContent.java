@@ -20,6 +20,11 @@ public final class PetroContent {
             new FluidDef("nitrogen", "Nitrogen", 0xA0B8FF, true, 300, -100, 200),
             new FluidDef("oxygen", "Oxygen", 0xA0E0FF, true, 300, -100, 200),
             new FluidDef("ammonia", "Ammonia", 0xD0F0F8, true, 300, -100, 200),
+            new FluidDef("c2_cut", "Ethylene-Ethane Mix", 0xB4DCC4, true, 250, -100, 200),
+            new FluidDef("c3_cut", "Propylene-Propane Mix", 0xE0C0D4, true, 280, -100, 200),
+            new FluidDef("syngas", "Syngas", 0xC8B8E0, true, 500, -100, 200),
+            new FluidDef("ethylene_oxide", "Ethylene Oxide", 0xF0C8C0, true, 300, -100, 200),
+            new FluidDef("ethylbenzene", "Ethylbenzene", 0xEEE6CC, false, 300, 870, 750),
             new FluidDef("stabilized_crude", "Stabilized Crude Oil", 0x2A2018, false, 300, 900, 4000),
             new FluidDef("pyrolysis_gasoline", "Pyrolysis Gasoline", 0xE0A030, false, 300, 750, 900),
             new FluidDef("pyrolysis_fuel_oil", "Pyrolysis Fuel Oil", 0x1A1410, false, 300, 1050, 5000),
@@ -40,6 +45,17 @@ public final class PetroContent {
 
     /** Create: Flight Control thrusters: fluid id -> mB per minute at full thrust. */
     public static final Map<String, Float> FLIGHT_CONTROL_FUELS = Map.of("tfmgpetro:jet_fuel", 200F, "tfmgpetro:premium_gasoline", 225F, "tfmgpetro:ultra_low_sulfur_diesel", 500F);
+
+    /** Distillation input -> config key, default pipes between outputs, reason. */
+    public record Spacing(String fluid, String key, int pipes, String why) {}
+    public static final List<Spacing> TOWER_SPACING = List.of(
+            new Spacing("tfmgpetro:light_charge_gas", "chargeGas", 4, "Charge gas: gases that boil far below zero"),
+            new Spacing("tfmgpetro:heavy_charge_gas", "chargeGas", 4, "Charge gas: gases that boil far below zero"),
+            new Spacing("tfmgpetro:c2_cut", "c2Splitter", 25, "Ethylene from ethane: 15 degrees apart"),
+            new Spacing("tfmgpetro:c3_cut", "c3Splitter", 29, "Propylene from propane: 6 degrees apart, the tallest tower in any refinery"),
+            new Spacing("tfmgpetro:associated_gas", "gasPlant", 2, "Methane, ethane, propane and butane from associated gas"),
+            new Spacing("tfmg:lpg", "lpgSplitter", 9, "Propane from butane"),
+            new Spacing("tfmgpetro:reformate", "aromatics", 3, "Benzene, toluene and xylene"));
 
     public static final List<String> ITEMS = List.of("petroleum_coke", "carbon_black", "paraffin_wax");
 

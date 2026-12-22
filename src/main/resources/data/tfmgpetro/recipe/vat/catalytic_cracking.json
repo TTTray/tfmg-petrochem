@@ -1,0 +1,48 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "item": "minecraft:lapis_lazuli"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:vacuum_gas_oil",
+      "amount": 500
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:steam",
+      "amount": 50
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:petroleum_coke",
+      "chance": 0.15
+    },
+    {
+      "id": "minecraft:lapis_lazuli"
+    },
+    {
+      "id": "tfmg:gasoline",
+      "amount": 250
+    },
+    {
+      "id": "tfmgpetro:c3_cut",
+      "amount": 75
+    },
+    {
+      "id": "tfmg:lpg",
+      "amount": 75
+    },
+    {
+      "id": "tfmg:diesel",
+      "amount": 75
+    }
+  ],
+  "processing_time": 80,
+  "heat_level": 2,
+  "allowed_vat_types": [
+    "tfmg:fireproof"
+  ]
+}

@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "tfmgpetro:syngas",
+    "tfmgpetro:flowing_syngas",
     "tfmgpetro:methane",
     "tfmgpetro:flowing_methane",
     "tfmgpetro:ethane",

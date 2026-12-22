@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:hydrogen",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:syngas_bucket"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.syngas"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.syngas.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:syngas_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

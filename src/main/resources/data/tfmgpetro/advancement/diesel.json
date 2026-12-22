@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:hydrogen",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:ultra_low_sulfur_diesel_bucket"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.diesel"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.diesel.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:ultra_low_sulfur_diesel_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

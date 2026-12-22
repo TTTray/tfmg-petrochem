@@ -1,0 +1,32 @@
+{
+  "parent": "tfmgpetro:diesel",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:jet_fuel_bucket"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.jet_fuel"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.jet_fuel.desc"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:jet_fuel_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

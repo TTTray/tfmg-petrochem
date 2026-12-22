@@ -1,0 +1,45 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "tfmgpetro:splitters_required"
+      }
+    }
+  ],
+  "type": "tfmg:distillation",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:heavy_charge_gas",
+      "amount": 300
+    }
+  ],
+  "processing_time": 600,
+  "results": [
+    {
+      "id": "tfmgpetro:pyrolysis_gasoline",
+      "amount": 66
+    },
+    {
+      "id": "tfmgpetro:butadiene",
+      "amount": 30
+    },
+    {
+      "id": "tfmg:propylene",
+      "amount": 54
+    },
+    {
+      "id": "tfmgpetro:ethane",
+      "amount": 15
+    },
+    {
+      "id": "tfmg:ethylene",
+      "amount": 90
+    },
+    {
+      "id": "tfmgpetro:tail_gas",
+      "amount": 45
+    }
+  ]
+}

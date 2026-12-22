@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "dev.trey.tfmgpetro.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["BoilerDataMixin", "BoilerFluidHandlerMixin"],
+  "mixins": ["BoilerDataMixin", "BoilerFluidHandlerMixin", "FluidPropagatorMixin", "FlowSourceMixin", "FlowSourceAccessor", "PumpBlockEntityMixin", "DistillationTowerMixin", "PumpRangeMixin"],
   "injectors": { "defaultRequire": 1 }
 }

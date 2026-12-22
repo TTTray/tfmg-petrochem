@@ -47,6 +47,7 @@ public final class SelfTest {
                 .orElse("registry not found"));
         try {
             SelfTestMachines.run(server.overworld());
+            dev.trey.tfmgpetro.tank.SelfTestTanks.run(server.overworld());
         } catch (Throwable t) {
             TfmgPetro.LOG.error("[tfmgpetro selftest] machine checks FAILED to run", t);
         }

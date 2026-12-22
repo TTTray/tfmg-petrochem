@@ -1,0 +1,18 @@
+{
+  "flare.roar": {
+    "subtitle": "tfmgpetro.subtitle.flare_roar",
+    "sounds": [
+      {
+        "name": "tfmgpetro:flare/roar"
+      }
+    ]
+  },
+  "flare.ignite": {
+    "subtitle": "tfmgpetro.subtitle.flare_ignite",
+    "sounds": [
+      {
+        "name": "tfmgpetro:flare/ignite"
+      }
+    ]
+  }
+}

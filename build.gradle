@@ -21,6 +21,13 @@ neoForge {
             client()
             gameDirectory = project.file('run')
         }
+        // Builds sample tanks in a throwaway world and films the flare into run/film.
+        shots {
+            client()
+            gameDirectory = project.file('run')
+            systemProperty 'tfmgpetro.shots', 'true'
+            programArguments.addAll('--width', '1280', '--height', '720')
+        }
         // Headless self-test. The GameTest server needs no eula.txt; SelfTest logs what loaded and halts it.
         selftest {
             type = 'gameTestServer'

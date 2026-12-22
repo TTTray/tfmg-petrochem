@@ -1,0 +1,291 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/methane_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/methane_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/ethane_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/ethane_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/associated_gas_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/associated_gas_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/tail_gas_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/tail_gas_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/steam_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/steam_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/light_charge_gas_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/light_charge_gas_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/heavy_charge_gas_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/heavy_charge_gas_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/butadiene_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/butadiene_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/hydrogen_sulfide_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/hydrogen_sulfide_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/nitrogen_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/nitrogen_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/oxygen_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/oxygen_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/ammonia_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/ammonia_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/c2_cut_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/c2_cut_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/c3_cut_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/c3_cut_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/syngas_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/syngas_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/ethylene_oxide_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/ethylene_oxide_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/ethylbenzene_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/ethylbenzene_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/stabilized_crude_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/stabilized_crude_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/pyrolysis_gasoline_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/pyrolysis_gasoline_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/pyrolysis_fuel_oil_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/pyrolysis_fuel_oil_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/vacuum_gas_oil_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/vacuum_gas_oil_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/vacuum_residue_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/vacuum_residue_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/reformate_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/reformate_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/benzene_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/benzene_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/toluene_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/toluene_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/xylene_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/xylene_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/styrene_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/styrene_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/ethylene_glycol_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/ethylene_glycol_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/methanol_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/methanol_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/nitric_acid_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/nitric_acid_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/ultra_low_sulfur_diesel_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/ultra_low_sulfur_diesel_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/jet_fuel_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/jet_fuel_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/premium_gasoline_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/premium_gasoline_flow"
+    },
+    {
+      "type": "tfmgpetro:dyeable_tank"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmg:block/steel_fluid_tank_connected"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmg:block/steel_fluid_tank_top_connected"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmg:block/steel_fluid_tank_inner_connected"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmg:block/steel_fluid_tank_window"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmg:block/steel_fluid_tank_window_single"
+    }
+  ]
+}

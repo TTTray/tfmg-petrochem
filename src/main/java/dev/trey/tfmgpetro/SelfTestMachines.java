@@ -29,6 +29,75 @@ final class SelfTestMachines {
         burners(level);
         steamBoiler(level);
         thrusterFuels();
+        towers(level);
+    }
+
+    private static int towerFails;
+
+    private static void towers(ServerLevel level) {
+        tower(level, "tfmg:crude_oil", 6, 1, 12, true);
+        tower(level, "tfmg:crude_oil", 6, 1, 11, false);          // TFMG's own rule still holds
+        tower(level, "tfmg:crude_oil", 3, 4, 12, true);           // stock recipes may be spaced out too
+        tower(level, "tfmgpetro:light_charge_gas", 5, 1, 12, false);
+        tower(level, "tfmgpetro:light_charge_gas", 5, 3, 22, false);
+        tower(level, "tfmgpetro:light_charge_gas", 5, 4, 22, true);
+        tower(level, "tfmgpetro:light_charge_gas", 5, 4, 20, false); // tank too short for the column
+        tower(level, "tfmgpetro:heavy_charge_gas", 5, 4, 22, true);
+        tower(level, "tfmgpetro:heavy_charge_gas", 4, 4, 17, true);
+        tower(level, "tfmgpetro:c2_cut", 2, 24, 28, false);
+        tower(level, "tfmgpetro:c2_cut", 2, 25, 28, true);
+        tower(level, "tfmgpetro:c3_cut", 2, 29, 32, true);
+        tower(level, "tfmgpetro:associated_gas", 4, 2, 11, true);
+        tower(level, "tfmg:lpg", 2, 9, 12, true);
+        tower(level, "tfmgpetro:reformate", 4, 3, 14, true);
+        log(towerFails == 0 ? "towers: ALL PASSED" : "towers: " + towerFails + " FAILED");
+    }
+
+    /** Builds a real tower over lit burners, feeds it and runs it. */
+    private static void tower(ServerLevel level, String fluid, int outputs, int pipes, int tankHeight, boolean works) {
+        BlockPos base = new BlockPos(60, 101, 8);
+        int wide = outputs > 3 ? 2 : 1;
+        for (BlockPos p : BlockPos.betweenClosed(base.offset(-1, -1, -2), base.offset(3, 45, 3))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+        var tanks = BlockPos.betweenClosedStream(base, base.offset(wide - 1, tankHeight - 1, wide - 1)).map(BlockPos::immutable).toList();
+        for (BlockPos p : tanks) level.setBlock(p, block("tfmg:steel_fluid_tank").defaultBlockState(), 3);
+        for (int x = 0; x < wide; x++) for (int z = 0; z < wide; z++) level.setBlock(base.offset(x, -1, z), block("create:blaze_burner").defaultBlockState()
+                .setValue(com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HEAT_LEVEL, com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel.KINDLED), 3);
+        BlockPos controller = base.north();
+        level.setBlock(controller, block("tfmg:steel_distillation_controller").defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH), 3);
+        java.util.List<BlockPos> outs = new java.util.ArrayList<>();
+        BlockPos p = controller;
+        for (int i = 0; i < outputs; i++) {
+            if (i > 0) for (int k = 0; k < pipes; k++) level.setBlock(p = p.above(), block("tfmg:industrial_pipe").defaultBlockState(), 3);
+            level.setBlock(p = p.above(), block("tfmg:steel_distillation_output").defaultBlockState(), 3);
+            outs.add(p);
+        }
+        for (int i = 0; i < 30; i++) for (BlockPos t : tanks) tick(level, t);
+        for (int i = 0; i < 2600; i++) {
+            if (i % 50 == 0) {
+                IFluidHandler in = level.getCapability(Capabilities.FluidHandler.BLOCK, controller, Direction.DOWN);
+                if (in == null) in = level.getCapability(Capabilities.FluidHandler.BLOCK, controller, null);
+                if (in != null) in.fill(new FluidStack(fluid(fluid), 1000), FluidAction.EXECUTE);
+            }
+            if (i % 20 == 0) for (BlockPos t : tanks) tick(level, t);
+            tick(level, controller);
+        }
+        StringBuilder got = new StringBuilder();
+        int filled = 0;
+        for (BlockPos o : outs) {
+            CompoundTag tag = level.getBlockEntity(o).saveWithoutMetadata(level.registryAccess());
+            String text = tag.toString();
+            var m = java.util.regex.Pattern.compile("amount:(\\d+)[^}]*id:\"([a-z_]+:[a-z0-9_]+)\"").matcher(text);
+            if (m.find()) { filled++; got.append(m.group(2).split(":")[1]).append(' ').append(m.group(1)).append(", "); }
+        }
+        boolean ok = works ? filled == outputs : filled == 0;
+        if (!ok) towerFails++;
+        log((ok ? "pass" : "FAIL") + ": tower " + fluid + ", " + outputs + " outputs, " + pipes + " pipes apart, tank " + tankHeight + ": "
+                + (filled == 0 ? "does not run" : "bottom to top " + got));
+        // Goggle text itself is client code; this is the part we add to it.
+        var lines = new java.util.ArrayList<net.minecraft.network.chat.Component>();
+        var rule = TowerRules.check(controller, TowerRules.findOutputs(level, controller), new FluidStack(fluid(fluid), 1), base.getY() + tankHeight - 1);
+        rule.describe(lines);
+        if (rule.special() && !works) log("  goggles say: " + String.join(" | ", lines.stream().map(l -> l.toString()).toList()).replaceAll("[a-zA-Z]+\\{|siblings=\\[|style=[^,\\]]*|\\}", "").trim());
     }
 
     private static void thrusterFuels() throws Exception {

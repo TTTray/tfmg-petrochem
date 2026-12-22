@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:charge_gas",
+  "display": {
+    "icon": {
+      "id": "tfmg:ethylene_bucket"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.ethylene"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.ethylene.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmg:ethylene_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

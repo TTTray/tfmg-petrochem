@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "tfmgpetro:large_steel_tank",
+    "tfmgpetro:large_steel_tank_controller",
+    "tfmgpetro:tank_level_gauge",
+    "tfmgpetro:steel_catwalk",
+    "tfmgpetro:dyeable_steel_ladder",
+    "tfmgpetro:flare_stack",
+    "tfmgpetro:flare_hull",
+    "tfmgpetro:flare_cap",
+    "tfmgpetro:big_pump",
+    "tfmgpetro:big_pump_part",
+    "tfmgpetro:big_pump_nozzle",
+    "tfmgpetro:big_pump_shaft",
+    "tfmgpetro:pipeline",
+    "tfmgpetro:pipeline_terminal"
+  ]
+}

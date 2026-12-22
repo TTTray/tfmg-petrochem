@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "tfmg:steel_ladder"
+    }
+  ],
+  "result": {
+    "id": "tfmgpetro:dyeable_steel_ladder",
+    "count": 1
+  }
+}

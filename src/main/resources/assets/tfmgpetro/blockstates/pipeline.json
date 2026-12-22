@@ -1,0 +1,154 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_straight"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_straight",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "down": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_straight",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "south": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_arm"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "down": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "north": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "east": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "up": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_arm",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "OR": [
+          {
+            "north": "true",
+            "south": "false"
+          },
+          {
+            "east": "true",
+            "west": "false"
+          },
+          {
+            "up": "true",
+            "down": "false"
+          },
+          {
+            "north": "false",
+            "south": "true"
+          },
+          {
+            "east": "false",
+            "west": "true"
+          },
+          {
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          }
+        ]
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_joint"
+      }
+    },
+    {
+      "when": {
+        "support": "true",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_support"
+      }
+    },
+    {
+      "when": {
+        "support": "true",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_support",
+        "y": 90
+      }
+    }
+  ]
+}

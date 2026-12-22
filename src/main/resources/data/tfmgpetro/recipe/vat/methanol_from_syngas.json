@@ -1,0 +1,32 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "item": "minecraft:copper_ingot"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:syngas",
+      "amount": 1000
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:copper_ingot"
+    },
+    {
+      "id": "tfmgpetro:methanol",
+      "amount": 250
+    },
+    {
+      "id": "tfmg:hydrogen",
+      "amount": 250
+    }
+  ],
+  "processing_time": 80,
+  "heat_level": 2,
+  "pressure": 2,
+  "allowed_vat_types": [
+    "tfmg:steel"
+  ]
+}

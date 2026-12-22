@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TPT",
+    "PMP",
+    "TPT"
+  ],
+  "key": {
+    "T": {
+      "item": "tfmg:steel_fluid_tank"
+    },
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "M": {
+      "item": "tfmg:steel_mechanism"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:large_steel_tank",
+    "count": 4
+  }
+}

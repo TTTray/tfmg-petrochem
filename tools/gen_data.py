@@ -10,6 +10,8 @@ Changed files are rewritten and stale ones deleted, so edit content.py, not the 
 """
 import io
 import json
+import math
+import re
 import zlib
 import random
 import sys
@@ -52,7 +54,7 @@ def write_png(path: Path, img):
 def remove_stale():
     """Deletes files in the generated folders that this run did not produce."""
     roots = [ASSETS / d for d in ("lang", "models", "blockstates", "textures")]
-    roots += [DATA / d for d in (NS, "c", "tfmg", "neoforge", "createaddition")]
+    roots += [DATA / d for d in (NS, "c", "tfmg", "neoforge", "createaddition", "minecraft")]
     for root in roots:
         for f in root.rglob("*"):
             if f.is_file() and f not in WRITTEN:
@@ -88,6 +90,10 @@ def gen_java(fluids):
     lines += ["    );", "", "    /** Create: Flight Control thrusters: fluid id -> mB per minute at full thrust. */",
               "    public static final Map<String, Float> FLIGHT_CONTROL_FUELS = Map.of(" +
               ", ".join(f'"{NS}:{k}", {v}F' for k, v in C.FLIGHT_CONTROL_FUELS.items()) + ");"]
+    lines += ["", "    /** Distillation input -> config key, default pipes between outputs, reason. */",
+              "    public record Spacing(String fluid, String key, int pipes, String why) {}",
+              "    public static final List<Spacing> TOWER_SPACING = List.of(",
+              ",\n".join(f'            new Spacing("{C.fid(k)}", "{a}", {b}, "{c}")' for k, (a, b, c) in C.TOWER_SPACING.items()) + ");"]
     lines += ["", "    public static final List<String> ITEMS = List.of(" +
               ", ".join(f'"{i}"' for i, _ in C.ITEMS) + ");", "", "    private PetroContent() {}", "}", ""]
     p = ROOT / "src/main/java/dev/trey/tfmgpetro/PetroContent.java"
@@ -173,6 +179,325 @@ def write_bucket_overlay(path, color):
     write_png(path, img)
 
 
+def write_tank_assets(lang):
+    name = "large_steel_tank"
+    lang[f"block.{NS}.{name}"] = lang[f"block.{NS}.{name}_controller"] = "Large Steel Tank"
+    lang[f"{NS}.large_tank.size"] = "%s x %s, %s tall"
+    lang[f"{NS}.large_tank.need"] = "A full layer needs %s tanks, you have %s"
+    lang[f"{NS}.large_tank.tip1"] = "Forms tanks up to 48 x 48 x 48"
+    lang[f"{NS}.large_tank.tip2"] = "Click a side to add a whole layer, sneak for one block"
+    lang[f"{NS}.large_tank.tip3"] = "Dye: panels. Sneak + dye: trim. Wet sponge: clean"
+    lang[f"{NS}.large_tank.tip4"] = "Wrench: windows. Sneak + wrench: take off a layer"
+    lang[f"{NS}.large_tank.tip5"] = "Sign or name tag: label. Honeycomb: lock to its fluid"
+    # TFMG's own model stands in for the item and as fallback; LargeTankModel builds the placed tank from its sprites.
+    write_json(ASSETS / f"models/block/{name}.json", {"parent": "tfmg:block/steel_fluid_tank/block_single_window"})
+    write_json(ASSETS / f"models/item/{name}.json", {"parent": f"{NS}:block/{name}"})
+    for b in (name, name + "_controller"):
+        write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": f"{NS}:block/{name}"}}})
+        write_json(DATA / f"{NS}/loot_table/blocks/{b}.json", {
+            "type": "minecraft:block",
+            "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:{name}"}],
+                       "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+    write_steel_assets(lang)
+    lang.update({f"{NS}.tower.ok": "Tall enough: %s blocks", f"{NS}.tower.short": "Too close together: %s industrial pipes between outputs, needs %s",
+                 f"{NS}.tower.height": "Then the tower is %s blocks tall", f"{NS}.tower.tank": "The steel tank must reach the top output: %s blocks, is %s",
+                 f"{NS}.tower.tip": "Needs a tall tower: %s industrial pipes between outputs"})
+    both = {"replace": False, "values": [f"{NS}:{b}" for b in (name, name + "_controller", "tank_level_gauge", "steel_catwalk", "dyeable_steel_ladder", "flare_stack", "flare_hull", "flare_cap", "big_pump",
+                                                                      "big_pump_part", "big_pump_nozzle", "big_pump_shaft", "pipeline", "pipeline_terminal")]}
+    write_json(DATA / "minecraft/tags/block/climbable.json", {"replace": False, "values": [f"{NS}:dyeable_steel_ladder"]})
+    write_json(DATA / "minecraft/tags/block/mineable/pickaxe.json", both)
+
+
+def simple_drop(block):
+    write_json(DATA / f"{NS}/loot_table/blocks/{block}.json", {
+        "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:{block}"}],
+                                              "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+
+
+def write_steel_assets(lang):
+    """Level gauge, dyeable ladder, catwalk."""
+    lang.update({
+        f"block.{NS}.tank_level_gauge": "Tank Level Gauge", f"block.{NS}.dyeable_steel_ladder": "Dyeable Steel Ladder",
+        f"block.{NS}.steel_catwalk": "Steel Catwalk",
+        f"{NS}.gauge.above": "Redstone on at %s%% or more", f"{NS}.gauge.below": "Redstone on below %s%%",
+        f"{NS}.large_tank.empty": "Empty", f"{NS}.large_tank.locked": "Only takes %s", f"{NS}.large_tank.unlocked": "Takes any fluid again",
+        f"{NS}.large_tank.lock_empty": "Put some fluid in first, then lock it",
+        f"{NS}.display_source.tank_list": "List of Large Tanks", f"{NS}.display_source.tank_level": "Tank Level",
+    })
+    for b in ("tank_level_gauge", "dyeable_steel_ladder", "steel_catwalk"):
+        simple_drop(b)
+    turn = {"north": 0, "east": 90, "south": 180, "west": 270}
+    tex = ASSETS / "textures/block"
+
+    def el(a, b, t, tint=None, faces="north south east west up down", cull=None, uv=None):
+        f = {}
+        for n in faces.split():
+            f[n] = {"texture": t, **({"tintindex": tint} if tint is not None else {}), **({"uv": uv} if uv else {})}
+        return {"from": a, "to": b, "faces": f}
+
+    # gauge: a steel plate with a dark screen, frame from TFMG's steel block
+    screen = Image.new("RGBA", (16, 16), (20, 26, 29, 255))
+    for i in range(16):
+        for x, y in ((i, 0), (i, 15), (0, i), (15, i)):
+            screen.putpixel((x, y), (10, 13, 15, 255))
+    write_png(tex / "tank_gauge_screen.png", screen)
+    for on in (False, True):
+        lamp = "minecraft:block/redstone_block" if on else "minecraft:block/gray_concrete"
+        write_json(ASSETS / f"models/block/tank_level_gauge{'_on' if on else ''}.json", {
+            "parent": "block/block", "textures": {"0": "tfmg:block/steel_block", "1": f"{NS}:block/tank_gauge_screen", "2": lamp, "particle": "tfmg:block/steel_block"},
+            "elements": [el([0, 0, 13.5], [16, 16, 16], "#0"), el([1, 1, 13], [15, 15, 13.5], "#1"), el([12.5, 12.5, 12.6], [14, 14, 13], "#2")]})
+    write_json(ASSETS / "blockstates/tank_level_gauge.json", {"variants": {
+        f"facing={d},powered={str(on).lower()}": {"model": f"{NS}:block/tank_level_gauge{'_on' if on else ''}", **({"y": r} if r else {})}
+        for d, r in turn.items() for on in (False, True)}})
+    write_json(ASSETS / "models/item/tank_level_gauge.json", {
+        "parent": f"{NS}:block/tank_level_gauge", "display": {"gui": {"rotation": [30, 45, 0], "translation": [2, 1, 0], "scale": [0.7, 0.7, 0.7]}}})
+
+    # ladder
+    for name, t in (("", "tfmg:block/ladder_steel"), ("_dyed", f"{NS}:block/large_tank/ladder_steel_panel")):
+        write_json(ASSETS / f"models/block/dyeable_steel_ladder{name}.json", {
+            "parent": "block/block", "ambientocclusion": False, "render_type": "minecraft:cutout", "textures": {"0": t, "particle": t},
+            "elements": [el([0, 0, z], [16, 16, z], "#0", 0, "north south", uv=[0, 0, 16, 16]) for z in (15, 14)]})
+    write_json(ASSETS / "blockstates/dyeable_steel_ladder.json", {"variants": {
+        f"color={c},facing={d}": {"model": f"{NS}:block/dyeable_steel_ladder{'_dyed' if c else ''}", **({"y": r} if r else {})}
+        for c in range(17) for d, r in turn.items()}})
+    write_json(ASSETS / "models/item/dyeable_steel_ladder.json", {"parent": "item/generated", "textures": {"layer0": "tfmg:block/ladder_steel"}})
+
+    # catwalk: a see-through grate and pipe railings, in grey so dye tints them
+    grate, pipe = Image.new("RGBA", (16, 16), (0, 0, 0, 0)), Image.new("RGBA", (16, 16), (0, 0, 0, 255))
+    for x in range(16):
+        for y in range(16):
+            if x in (0, 15) or y in (0, 15):
+                grate.putpixel((x, y), (205, 205, 205, 255))
+            elif x % 3 == 0 or y % 3 == 0:
+                v = 235 if y % 3 == 0 and x % 3 else 170
+                grate.putpixel((x, y), (v, v, v, 255))
+            v = 250 - (x % 4) * 32
+            pipe.putpixel((x, y), (v, v, v, 255))
+    write_png(tex / "catwalk_grate.png", grate)
+    write_png(tex / "catwalk_pipe.png", pipe)
+    t = {"0": f"{NS}:block/catwalk_grate", "1": f"{NS}:block/catwalk_pipe", "particle": f"{NS}:block/catwalk_pipe"}
+    floor = [el([0, 1, 0], [16, 2, 16], "#0", 0, "up down"), el([0, 0, 0], [16, 2, 1], "#1", 0), el([0, 0, 15], [16, 2, 16], "#1", 0),
+             el([0, 0, 1], [1, 2, 15], "#1", 0), el([15, 0, 1], [16, 2, 15], "#1", 0)]
+    rail = [el([0, 2, 0], [1, 16, 1], "#1", 0), el([15, 2, 0], [16, 16, 1], "#1", 0), el([7.5, 2, 0], [8.5, 15, 1], "#1", 0),
+            el([0, 15, 0], [16, 16, 1], "#1", 0), el([1, 8, 0.25], [15, 9, 0.75], "#1", 0)]
+    base = {"parent": "block/block", "render_type": "minecraft:cutout", "textures": t}
+    write_json(ASSETS / "models/block/steel_catwalk.json", {**base, "elements": floor})
+    write_json(ASSETS / "models/block/steel_catwalk_rail.json", {**base, "elements": rail})
+    write_json(ASSETS / "models/item/steel_catwalk.json", {**base, "elements": floor + rail})
+    write_json(ASSETS / "blockstates/steel_catwalk.json", {"multipart": [{"apply": {"model": f"{NS}:block/steel_catwalk"}}] + [
+        {"when": {d: "true"}, "apply": {"model": f"{NS}:block/steel_catwalk_rail", **({"y": r} if r else {})}} for d, r in turn.items()]})
+
+
+def write_advancements(lang):
+    full = lambda i: i if ":" in i else f"{NS}:{i}"
+    for aid, parent, icon, title, text, items in C.ADVANCEMENTS:
+        key = f"advancement.{NS}.{aid}"
+        lang[key], lang[key + ".desc"] = title, text
+        items = [items] if isinstance(items, str) else items
+        crit = {f"has_{n}": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": full(i)}]}} for n, i in enumerate(items)}
+        write_json(DATA / f"{NS}/advancement/{aid}.json", {
+            **({"parent": f"{NS}:{parent}"} if parent else {}),
+            "display": {"icon": {"id": full(icon)}, "title": {"translate": key}, "description": {"translate": key + ".desc"},
+                        **({} if parent else {"background": "tfmg:textures/block/steel_block.png"}),
+                        **({"frame": "challenge"} if aid == "jet_fuel" else {})},
+            "criteria": crit, "requirements": [list(crit)]})
+
+
+def round_section(a, y0, y1, tex, tint, top=None, n=8):
+    """A 16-sided drum as model boxes: apothem a around the block's middle, in pixels."""
+    half = a * 0.19891  # tan(11.25 degrees)
+    out = []
+    for k, angle in enumerate((0, 22.5, 45, -22.5)):
+        for along_x in (True, False):
+            dx, dz = (a, half) if along_x else (half, a)
+            i = len(out)
+            lift = 0 if top is None else i * 0.004  # the lids overlap; keep them from flickering
+            sides = ("east", "west") if along_x else ("north", "south")
+            w = min(16, 2 * half)
+            u0 = 8 - w / 2 if w > 8 else (i % 2) * 8
+            faces = {s: {"texture": tex, "uv": [u0, 16 - y1 if y1 <= 16 else 0, min(16, u0 + w), 16 - y0], "tintindex": tint} for s in sides}
+            if top:
+                for s in ("up", "down"):
+                    faces[s] = {"texture": top, "uv": [0, 0, 16, 16], "tintindex": tint}
+            e = {"from": [round(8 - dx, 3), y0, round(8 - dz, 3)], "to": [round(8 + dx, 3), round(y1 - lift, 3), round(8 + dz, 3)], "faces": faces}
+            if angle:
+                e["rotation"] = {"origin": [8, 8, 8], "axis": "y", "angle": angle}
+            out.append(e)
+    return out
+
+
+def write_flare_assets(lang):
+    lang.update({f"block.{NS}.flare_stack": "Flare Stack", f"block.{NS}.flare_hull": "Flare Stack Hull", f"block.{NS}.flare_cap": "Flare Cap"})
+    for b in ("flare_stack", "flare_hull", "flare_cap"):
+        simple_drop(b)
+    d = ASSETS / "textures/block"
+    rnd = random.Random(11)
+    plate, band, lid, grid = (Image.new("RGBA", (16, 16)) for _ in range(4))
+    for x in range(16):
+        for y in range(16):
+            v = 206 + rnd.randint(-10, 10) - (18 if x % 8 in (0, 7) else 0)
+            if x % 8 == 0:
+                v -= 60                                   # plate seam
+            if x % 8 == 2 and y % 4 == 1:
+                v = 252                                   # rivets, in rows like a boiler
+            if x % 8 == 2 and y % 4 == 2:
+                v = 130
+            plate.putpixel((x, y), (v, v, v, 255))
+            v = 235 - abs(y % 4 - 1) * 45
+            if x % 4 == 1 and y % 4 == 1:
+                v = 255
+            band.putpixel((x, y), (v, v, v, 255))
+            v = 150 + rnd.randint(-12, 12) - (50 if x in (0, 15) or y in (0, 15) else 0)
+            lid.putpixel((x, y), (v, v, v, 255))
+            hot = (x % 4 in (1, 2)) and (y % 4 in (1, 2))
+            grid.putpixel((x, y), (255, 170 + rnd.randint(-30, 40), 60, 255) if hot else (46, 42, 40, 255))
+    write_png(d / "flare_plate.png", plate)
+    write_png(d / "flare_band.png", band)
+    write_png(d / "flare_lid.png", lid)
+    write_png(d / "flare_grid.png", grid)
+    t = {"plate": f"{NS}:block/flare_plate", "band": f"{NS}:block/flare_band", "lid": f"{NS}:block/flare_lid", "grid": f"{NS}:block/flare_grid",
+         "dark": "minecraft:block/black_concrete", "particle": f"{NS}:block/flare_plate"}
+    item = {"gui": {"rotation": [30, 225, 0], "scale": [0.62, 0.62, 0.62]}, "ground": {"translation": [0, 3, 0], "scale": [0.25, 0.25, 0.25]},
+            "fixed": {"scale": [0.5, 0.5, 0.5]}, "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.375, 0.375, 0.375]},
+            "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.4, 0.4, 0.4]}}
+    small = {k: {**v, "scale": [round(s * 0.42, 3) for s in v["scale"]]} for k, v in item.items()}
+
+    def model(name, elements, display=item):
+        write_json(ASSETS / f"models/block/{name}.json", {"parent": "block/block", "ambientocclusion": False, "textures": t, "elements": elements})
+        write_json(ASSETS / f"models/item/{name}.json", {"parent": f"{NS}:block/{name}", "display": display})
+
+    model("flare_stack", round_section(5, 0, 16, "#plate", 0, "#lid") + round_section(6, 0, 2, "#band", 1, "#lid"))
+    model("flare_hull", round_section(20, 0, 16, "#plate", 0, "#lid") + round_section(21.5, 0, 3, "#band", 1, "#lid"), small)
+
+    def cap(a, on):
+        """Collar, flared crown and a burner grid; teeth around the rim."""
+        glow = "#grid" if on else "#dark"
+        e = round_section(a * 0.8, 0, 6, "#band", 1, "#lid") + round_section(a, 6, 12, "#band", 1, "#lid")
+        e.append({"from": [8 - a * 0.62, 12, 8 - a * 0.62], "to": [8 + a * 0.62, 12.6, 8 + a * 0.62],
+                  "faces": {s: {"texture": glow, "uv": [0, 0, 16, 16]} for s in ("north", "south", "east", "west", "up")},
+                  **({"neoforge_data": {"block_light": 15, "sky_light": 15}} if on else {})})
+        for angle in (0, 45):
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                w = a * 0.2
+                x, z = 8 + dx * (a - 1.2), 8 + dz * (a - 1.2)
+                b = {"from": [round(x - (0.8 if dx else w), 3), 12, round(z - (0.8 if dz else w), 3)],
+                     "to": [round(x + (0.8 if dx else w), 3), 16, round(z + (0.8 if dz else w), 3)],
+                     "faces": {s: {"texture": "#band", "uv": [0, 0, 8, 4], "tintindex": 1} for s in ("north", "south", "east", "west", "up")}}
+                if angle:
+                    b["rotation"] = {"origin": [8, 8, 8], "axis": "y", "angle": 45}
+                e.append(b)
+        return e
+
+    for wide, a in (("", 7.5), ("_wide", 22)):
+        for on in (False, True):
+            model(f"flare_cap{wide}{'_lit' if on else ''}", cap(a, on))
+    write_json(ASSETS / "blockstates/flare_cap.json", {"variants": {
+        f"glow={g},wide={str(wide).lower()}": {"model": f"{NS}:block/flare_cap{'_wide' if wide else ''}{'_lit' if g else ''}"}
+        for g in range(4) for wide in (False, True)}})
+    for b in ("flare_stack", "flare_hull"):
+        write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": f"{NS}:block/{b}"}}})
+
+    # the fire itself is a Blender model: tools/flame_blender.py
+    glow = Image.new("RGBA", (64, 64))
+    for x in range(64):
+        for y in range(64):
+            r = math.hypot(x - 31.5, y - 31.5) / 32
+            glow.putpixel((x, y), (*[int(255 * max(0, 1 - r) ** 2.2)] * 3, 255))
+    write_png(ASSETS / "textures/effect/flare_glow.png", glow)
+
+
+def write_sounds(lang):
+    """The .ogg files come from tools/flare_sounds.py."""
+    lang[f"{NS}.subtitle.flare_roar"], lang[f"{NS}.subtitle.flare_ignite"] = "Flare roars", "Flare ignites"
+    write_json(ASSETS / "sounds.json", {f"flare.{n}": {"subtitle": f"{NS}.subtitle.flare_{n}", "sounds": [{"name": f"{NS}:flare/{n}"}]}
+                                        for n in ("roar", "ignite")})
+
+
+def write_pump_assets(lang):
+    """Between-bearings pump. Models and texture come out of Blender: tools/pump_blender.py."""
+    lang.update({
+        f"block.{NS}.big_pump": "Between-Bearings Pump", f"block.{NS}.big_pump_part": "Between-Bearings Pump",
+        f"block.{NS}.big_pump_nozzle": "Between-Bearings Pump", f"block.{NS}.big_pump_shaft": "Between-Bearings Pump",
+        f"{NS}.big_pump.flow": "Moves up to %s mB per tick", f"{NS}.big_pump.room": "Needs room for 3 x 3 blocks, 2 high",
+        f"{NS}.big_pump.tip1": "%s times the flow of a mechanical pump", f"{NS}.big_pump.tip2": "Shaft goes in from either side, pipes front and back",
+        f"{NS}.big_pump.tip3": "Stress impact %s SU per RPM. Takes dye"})
+    simple_drop("big_pump")
+    for f in ("pump_body.obj", "pump_body.mtl", "pump_rotor.obj", "pump_rotor.mtl"):
+        write_bytes(ASSETS / "models/block/big_pump" / f, (ROOT / "art/big_pump" / f).read_bytes())
+    write_bytes(ASSETS / "textures/block/big_pump.png", (ROOT / "art/big_pump/big_pump.png").read_bytes())
+    folder = f"{NS}:models/block/big_pump/"
+    for name, obj in (("big_pump", "pump_body"), ("big_pump_rotor", "pump_rotor")):
+        write_json(ASSETS / f"models/block/{name}.json", {
+            "parent": "minecraft:block/block", "loader": "neoforge:obj", "model": f"{folder}{obj}.obj", "flip_v": True, "automatic_culling": False,
+            "shade_quads": True, "ambientocclusion": False, "render_type": "minecraft:cutout", "textures": {"particle": f"{NS}:block/flare_plate"}})
+    write_json(ASSETS / "models/item/big_pump.json", {
+        "parent": f"{NS}:block/big_pump", "display": {
+            "gui": {"rotation": [30, 225, 0], "translation": [0, -1.5, 0], "scale": [0.3, 0.3, 0.3]}, "ground": {"scale": [0.15, 0.15, 0.15]},
+            "fixed": {"scale": [0.3, 0.3, 0.3]}, "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.18, 0.18, 0.18]},
+            "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.2, 0.2, 0.2]}}})
+    # The model's flow runs towards +z, which is south.
+    turn = {"south": 0, "west": 90, "north": 180, "east": 270}
+    write_json(ASSETS / "blockstates/big_pump.json", {"variants": {
+        f"facing={d}": {"model": f"{NS}:block/big_pump", **({"y": r} if r else {})} for d, r in turn.items()}
+        | {f"facing={d}": {"model": f"{NS}:block/big_pump"} for d in ("up", "down")}})
+    write_json(ASSETS / "models/block/big_pump_part.json", {"textures": {"particle": f"{NS}:block/flare_plate"}})
+    for b in ("part", "nozzle", "shaft"):
+        write_json(ASSETS / f"blockstates/big_pump_{b}.json", {"variants": {"": {"model": f"{NS}:block/big_pump_part"}}})
+
+
+def write_pipeline_assets(lang):
+    """Overland pipeline. Models come out of Blender: tools/pipeline_blender.py."""
+    p = f"{NS}.pipeline."
+    lang.update({
+        f"block.{NS}.pipeline": "Pipeline", f"block.{NS}.pipeline_terminal": "Pipeline Terminal",
+        p + "tip1": "Carries one fluid any distance, also through unloaded chunks", p + "tip2": "Click the end of a pipe to lay 32 at once, sneak for one",
+        p + "tip3": "Needs a terminal at both ends and Between-Bearings Pumps along the way",
+        p + "none": "Not connected to another terminal", p + "none_how": "Connect two terminals with pipeline, with at least one Between-Bearings Pump in between that points the way it should flow",
+        p + "sends": "Sends to %2$s %3$s %4$s, %1$s blocks of pipeline", p + "receives": "Receives from %2$s %3$s %4$s, %1$s blocks of pipeline",
+        p + "broken": "Broken: a pipe or pump is missing. The oil in it is safe", p + "stopped": "Stopped: a pump on the line has no power",
+        p + "pumps": "Too few pumps: has %s, needs %s, one for every %s blocks", p + "flow": "Moving %s mB per tick, the pumps allow %s",
+        p + "oil": "%s, %s of %s buckets in the pipe, %s seconds from end to end",
+        p + "awake": "Keeps %s chunks here loaded, so the oil field works while you are away", p + "asleep": "Does not keep this place loaded"})
+    simple_drop("pipeline")
+    simple_drop("pipeline_terminal")
+    src = ROOT / "art/pipeline"
+    parts = ("straight", "joint", "arm", "support", "terminal")
+    for f in parts:
+        for ext in ("obj", "mtl"):
+            write_bytes(ASSETS / f"models/block/pipeline/{f}.{ext}", (src / f"{f}.{ext}").read_bytes())
+        write_json(ASSETS / f"models/block/pipeline_{f}.json", {
+            "parent": "minecraft:block/block", "loader": "neoforge:obj", "model": f"{NS}:models/block/pipeline/{f}.obj", "flip_v": True, "automatic_culling": False,
+            "shade_quads": True, "ambientocclusion": False, "render_type": "minecraft:cutout", "textures": {"particle": f"{NS}:block/flare_plate"}})
+    write_bytes(ASSETS / "textures/block/pipeline.png", (src / "pipeline.png").read_bytes())
+    show = {"gui": {"rotation": [30, 45, 0], "scale": [0.6, 0.6, 0.6]}, "ground": {"translation": [0, 3, 0], "scale": [0.3, 0.3, 0.3]}, "fixed": {"scale": [0.6, 0.6, 0.6]},
+            "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.375, 0.375, 0.375]}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.4, 0.4, 0.4]}}
+    write_json(ASSETS / "models/item/pipeline.json", {"parent": f"{NS}:block/pipeline_straight", "display": show})
+    write_json(ASSETS / "models/item/pipeline_terminal.json", {"parent": f"{NS}:block/pipeline_terminal", "display": {**show, "gui": {"rotation": [30, 225, 0], "translation": [0, -2, 0], "scale": [0.5, 0.5, 0.5]}}})
+
+    def m(name, x=0, y=0):
+        return {"model": f"{NS}:block/pipeline_{name}", **({"x": x} if x else {}), **({"y": y} if y else {})}
+
+    turn = {"north": (0, 0), "south": (0, 180), "east": (0, 90), "west": (0, 270), "up": (270, 0), "down": (90, 0)}
+    pairs = (("north", "south", 0, 0), ("east", "west", 0, 90), ("up", "down", 90, 0))
+    half = [{a: "true", b: "false"} for a, b, *_ in pairs] + [{a: "false", b: "true"} for a, b, *_ in pairs]
+    states = [{"when": {a: "true", b: "true"}, "apply": m("straight", x, y)} for a, b, x, y in pairs]
+    states += [{"when": {a: "true", b: "false"}, "apply": m("arm", *turn[a])} for a, b in [(p[0], p[1]) for p in pairs] + [(p[1], p[0]) for p in pairs]]
+    states.append({"when": {"OR": half + [{d: "false" for d in turn}]}, "apply": m("joint")})
+    states += [{"when": {"support": "true", a: "true", b: "true"}, "apply": m("support", 0, y)} for a, b, _, y in pairs[:2]]
+    write_json(ASSETS / "blockstates/pipeline.json", {"multipart": states})
+    write_json(ASSETS / "blockstates/pipeline_terminal.json", {"variants": {f"facing={d}": m("terminal", *turn[d]) for d in ("north", "east", "south", "west")}})
+
+
+def write_ponder_lang(lang):
+    """Ponder reads captions from the language file; take them from the scenes so they are written only once."""
+    src = (ROOT / "src/main/java/dev/trey/tfmgpetro/client/PonderScenes.java").read_text()
+    for part in src.split('scene.title("')[1:]:
+        scene, title = part.split('"')[0], part.split('"')[2]
+        lang[f"{NS}.ponder.{scene}.header"] = title
+        for n, text in enumerate(re.findall(r'\.text\("([^"]*)"\)', part), 1):
+            lang[f"{NS}.ponder.{scene}.text_{n}"] = text
+
+
 def write_item_textures():
     d = ASSETS / "textures/item"
     d.mkdir(parents=True, exist_ok=True)
@@ -236,8 +561,22 @@ def gen_assets(fluids):
         lang[f"item.{NS}.{i}"] = name
         write_json(ASSETS / f"models/item/{i}.json",
                    {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/{i}"}})
+    write_tank_assets(lang)
+    write_flare_assets(lang)
+    write_pump_assets(lang)
+    if (ROOT / "art/pipeline").exists():
+        write_pipeline_assets(lang)
+    write_sounds(lang)
+    write_advancements(lang)
+    write_ponder_lang(lang)
     write_json(ASSETS / "lang/en_us.json", dict(sorted(lang.items())))
     write_fluid_textures(fluids)
+    # The block atlas only picks up block/ and item/ by itself. Without this our fluids render as missing textures.
+    write_json(RES / "assets/minecraft/atlases/blocks.json", {"sources": [
+        {"type": "minecraft:single", "resource": f"{NS}:fluid/{f['id']}_{k}"} for f in fluids for k in ("still", "flow")]
+        + [{"type": f"{NS}:dyeable_tank"}]
+        + [{"type": "minecraft:single", "resource": f"tfmg:block/steel_fluid_tank{s}"}
+           for s in ("_connected", "_top_connected", "_inner_connected", "_window", "_window_single")]})
     write_item_textures()
 
 
@@ -245,13 +584,36 @@ def gen_assets(fluids):
 def tag_values_fluid(ids):
     vals = []
     for i in ids:
+        if i.startswith("#"):
+            vals.append({"id": i.rstrip("?"), "required": False} if i.endswith("?") else i)
+            continue
         full = i if ":" in i else f"{NS}:{i}"
         ns, path = full.split(":")
         vals += [full, f"{ns}:flowing_{path}"]
     return vals
 
 
+def check_vat_conflicts():
+    """A vat runs any recipe whose needs it meets, so no recipe may be a less demanding version of another."""
+    def needs(r):
+        ing = {i.get("tag") and "#" + i["tag"].split("/")[-1].split(":")[-1] or "#" + (i.get("fluid") or i["item"]).split(":")[1] for i in r["ingredients"]}
+        out = {x["id"] for x in r["results"] if "amount" not in x}
+        return ing, {i["item"] for i in r["ingredients"] if "item" in i and i["item"] in out}
+    vats = {k: r for k, r in C.RECIPES.items() if r["type"] == "tfmg:vat"}
+    for a, ra in vats.items():
+        for b, rb in vats.items():
+            if a == b or not needs(ra)[0] < needs(rb)[0] and needs(ra)[0] != needs(rb)[0]:
+                continue
+            ha, hb, pa, pb = ra.get("heat_level", 0), rb.get("heat_level", 0), ra.get("pressure", 0), rb.get("pressure", 0)
+            ta, tb = ra.get("allowed_vat_types"), rb.get("allowed_vat_types")
+            if ta and tb and not set(ta) & set(tb) or ha * hb < 0 or pa * pb < 0 or abs(ha) > abs(hb) or abs(pa) > abs(pb):
+                continue
+            if set(ra.get("machines", [])) <= set(rb.get("machines", [])):
+                raise SystemExit(f"{a} would also run in a vat built for {b}")
+
+
 def gen_data(fluids):
+    check_vat_conflicts()
     for path, recipe in C.RECIPES.items():
         write_json(DATA / f"{NS}/recipe/{path}.json", recipe)
     write_json(DATA / "tfmg/recipe/vat/naphtha.json", C.NAPHTHA_OVERRIDE)

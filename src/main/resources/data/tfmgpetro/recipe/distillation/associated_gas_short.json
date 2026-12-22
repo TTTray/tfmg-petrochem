@@ -10,16 +10,16 @@
   "processing_time": 300,
   "results": [
     {
-      "id": "tfmgpetro:methane",
-      "amount": 115
+      "id": "tfmg:lpg",
+      "amount": 30
     },
     {
       "id": "tfmgpetro:ethane",
       "amount": 55
     },
     {
-      "id": "tfmg:lpg",
-      "amount": 30
+      "id": "tfmgpetro:methane",
+      "amount": 115
     }
   ]
 }

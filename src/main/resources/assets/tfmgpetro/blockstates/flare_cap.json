@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "glow=0,wide=false": {
+      "model": "tfmgpetro:block/flare_cap"
+    },
+    "glow=0,wide=true": {
+      "model": "tfmgpetro:block/flare_cap_wide"
+    },
+    "glow=1,wide=false": {
+      "model": "tfmgpetro:block/flare_cap_lit"
+    },
+    "glow=1,wide=true": {
+      "model": "tfmgpetro:block/flare_cap_wide_lit"
+    },
+    "glow=2,wide=false": {
+      "model": "tfmgpetro:block/flare_cap_lit"
+    },
+    "glow=2,wide=true": {
+      "model": "tfmgpetro:block/flare_cap_wide_lit"
+    },
+    "glow=3,wide=false": {
+      "model": "tfmgpetro:block/flare_cap_lit"
+    },
+    "glow=3,wide=true": {
+      "model": "tfmgpetro:block/flare_cap_wide_lit"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "tfmg:distillation",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:c3_cut",
+      "amount": 200
+    }
+  ],
+  "processing_time": 300,
+  "results": [
+    {
+      "id": "tfmg:propane",
+      "amount": 30
+    },
+    {
+      "id": "tfmg:propylene",
+      "amount": 170
+    }
+  ]
+}

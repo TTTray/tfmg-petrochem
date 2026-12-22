@@ -10,12 +10,12 @@
   "processing_time": 300,
   "results": [
     {
-      "id": "tfmg:propane",
-      "amount": 120
-    },
-    {
       "id": "tfmg:butane",
       "amount": 80
+    },
+    {
+      "id": "tfmg:propane",
+      "amount": 120
     }
   ]
 }

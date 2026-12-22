@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PSP",
+    "PSP",
+    "PSP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "S": {
+      "item": "tfmgpetro:flare_stack"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:flare_hull",
+    "count": 3
+  }
+}

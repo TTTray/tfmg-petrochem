@@ -1,0 +1,8 @@
+newmtl painted
+Kd 1 1 1
+map_Kd tfmgpetro:block/big_pump
+forge_TintIndex 0
+
+newmtl steel
+Kd 1 1 1
+map_Kd tfmgpetro:block/big_pump

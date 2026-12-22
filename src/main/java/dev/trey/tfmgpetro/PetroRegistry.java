@@ -61,6 +61,7 @@ public final class PetroRegistry {
 
     static {
         CONDITIONS.register("naphtha_shortcut_enabled", () -> NaphthaShortcutCondition.CODEC);
+        CONDITIONS.register("splitters_required", () -> SplittersRequiredCondition.CODEC);
         for (FluidDef def : PetroContent.FLUIDS) FLUID_MAP.put(def.id(), registerFluid(def));
         for (String id : PetroContent.ITEMS) PLAIN_ITEMS.add(ITEMS.registerSimpleItem(id));
 
@@ -69,6 +70,11 @@ public final class PetroRegistry {
                 .icon(() -> FLUID_MAP.get("light_charge_gas").bucket.get().getDefaultInstance())
                 .displayItems((params, out) -> {
                     for (PetroFluid f : FLUID_MAP.values()) out.accept(f.bucket.get());
+                    for (var i : List.of(dev.trey.tfmgpetro.tank.LargeTanks.TANK_ITEM, dev.trey.tfmgpetro.tank.LargeTanks.GAUGE_ITEM,
+                            dev.trey.tfmgpetro.tank.LargeTanks.LADDER_ITEM, dev.trey.tfmgpetro.tank.LargeTanks.CATWALK_ITEM,
+                            dev.trey.tfmgpetro.flare.Flares.CAP_ITEM, dev.trey.tfmgpetro.flare.Flares.HULL_ITEM, dev.trey.tfmgpetro.flare.Flares.STACK_ITEM,
+                            dev.trey.tfmgpetro.pump.BigPumps.ITEM,
+                            dev.trey.tfmgpetro.pipeline.Pipelines.PIPE_ITEM, dev.trey.tfmgpetro.pipeline.Pipelines.TERMINAL_ITEM)) out.accept(i.get());
                     for (DeferredItem<Item> i : PLAIN_ITEMS) out.accept(i.get());
                 })
                 .build());

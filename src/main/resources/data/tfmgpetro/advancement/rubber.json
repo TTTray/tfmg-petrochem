@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:ethylene",
+  "display": {
+    "icon": {
+      "id": "tfmg:rubber_sheet"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.rubber"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.rubber.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:styrene_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

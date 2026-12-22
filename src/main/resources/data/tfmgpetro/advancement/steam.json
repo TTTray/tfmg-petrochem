@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:gas",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:steam_bucket"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.steam"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.steam.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:steam_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

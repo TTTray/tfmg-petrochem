@@ -2,14 +2,9 @@
   "type": "tfmg:vat",
   "ingredients": [
     {
-      "type": "neoforge:tag",
-      "tag": "c:ethylene",
-      "amount": 250
-    },
-    {
       "type": "neoforge:single",
-      "fluid": "tfmgpetro:oxygen",
-      "amount": 125
+      "fluid": "tfmgpetro:ethylene_oxide",
+      "amount": 250
     },
     {
       "type": "neoforge:single",
@@ -23,6 +18,6 @@
       "amount": 250
     }
   ],
-  "processing_time": 80,
+  "processing_time": 60,
   "heat_level": 1
 }

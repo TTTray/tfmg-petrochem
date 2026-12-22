@@ -1,0 +1,30 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "type": "neoforge:tag",
+      "tag": "c:ethylene",
+      "amount": 250
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:oxygen",
+      "amount": 125
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:gold_ingot"
+    },
+    {
+      "id": "tfmgpetro:ethylene_oxide",
+      "amount": 250
+    }
+  ],
+  "processing_time": 60,
+  "heat_level": 1,
+  "pressure": 1
+}

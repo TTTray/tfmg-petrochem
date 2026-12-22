@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:root",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:large_steel_tank"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.tank"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.tank.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:large_steel_tank"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

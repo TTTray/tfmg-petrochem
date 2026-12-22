@@ -1,0 +1,66 @@
+package dev.trey.tfmgpetro.flare;
+
+import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import dev.trey.tfmgpetro.steel.Dyeable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * One piece of a flare stack. Pipes may feed any piece; the fluid goes straight to the cap on top. While the flare burns
+ * every piece gives off light, so the ground around a tall stack is lit too.
+ */
+public class FlareStackBlock extends Block implements IWrenchable {
+    /** How brightly the flare burns: 0 off, 1 small, 2 medium, 3 full. */
+    public static final IntegerProperty GLOW = IntegerProperty.create("glow", 0, 3);
+
+    static int light(BlockState s) { return switch (s.getValue(GLOW)) { case 0 -> 0; case 1 -> 7; case 2 -> 11; default -> 15; }; }
+    static int glowOf(int intensity) { return intensity <= 0 ? 0 : intensity < 5 ? 1 : intensity < 10 ? 2 : 3; }
+    private static final VoxelShape SLIM = box(3, 0, 3, 13, 16, 13), HULL = box(-12, 0, -12, 28, 16, 28);
+    private final boolean hull;
+
+    public FlareStackBlock(Properties p, boolean hull) {
+        super(p);
+        this.hull = hull;
+        registerDefaultState(defaultBlockState().setValue(GLOW, 0).setValue(Dyeable.COLOR, 0));
+    }
+
+    public boolean isHull() { return hull; }
+
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(GLOW, Dyeable.COLOR); }
+    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return hull ? HULL : SLIM; }
+    /** So ladders, levers and the like can be put on the stack. */
+    @Override protected VoxelShape getBlockSupportShape(BlockState s, BlockGetter l, BlockPos p) { return Shapes.block(); }
+    @Override protected VoxelShape getOcclusionShape(BlockState s, BlockGetter l, BlockPos p) { return Shapes.empty(); }
+    @Override protected boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos p) { return true; }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext c) {
+        BlockState s = defaultBlockState();
+        for (Direction d : new Direction[]{Direction.DOWN, Direction.UP}) {
+            BlockState n = c.getLevel().getBlockState(c.getClickedPos().relative(d));
+            if (n.getBlock() instanceof FlareStackBlock) return s.setValue(Dyeable.COLOR, n.getValue(Dyeable.COLOR)).setValue(GLOW, n.getValue(GLOW));
+        }
+        return s;
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return Dyeable.dye(stack, s, level, pos, player) ? ItemInteractionResult.sidedSuccess(level.isClientSide)
+                : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+}

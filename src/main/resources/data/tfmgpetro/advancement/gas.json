@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:root",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:associated_gas_bucket"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.gas"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.gas.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:associated_gas_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

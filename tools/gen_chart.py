@@ -79,7 +79,7 @@ OUR_ITEMS = dict(C.ITEMS)
 
 TAG_ITEM = {"c:dusts/sulfur": "tfmg:sulfur_dust", "c:ingots/aluminum": "tfmg:aluminum_ingot",
             "c:sands/colorless": "minecraft:sand", "minecraft:logs_that_burn": "minecraft:oak_log",
-            "c:dusts/saltpeter": "tfmg:nitrate_dust", "tfmg:flux": "tfmg:limesand"}
+            "c:dusts/saltpeter": "tfmg:nitrate_dust", "c:dusts/coal_coke": "tfmg:coal_coke_dust", "tfmg:flux": "tfmg:limesand"}
 
 
 def up(im, size):
@@ -212,6 +212,23 @@ def machine_icon(kind, vat_types=None):
                t("minecraft", "block/crafting_table_side.png")), "Crafting table"
 
 
+def tower_height(r):
+    """(blocks tall, pipes between outputs, reason or None) for a distillation recipe, from C.TOWER_SPACING"""
+    ing = r["ingredients"][0]
+    key = fluid_key(ing.get("fluid") or "#" + ing["tag"])
+    pipes, why = 1, None
+    for fid, (_, p, reason) in C.TOWER_SPACING.items():
+        if fluid_key(fid) == key:
+            pipes, why = p, reason
+    n = len(r["results"])
+    return 1 + n + pipes * (n - 1), pipes, why
+
+
+def tower_text(r):
+    tall, pipes, _ = tower_height(r)
+    return f"{tall} blocks tall, {pipes} pipe{'s' if pipes != 1 else ''} between outputs"
+
+
 def chips(r):
     """(icon, text) list describing what the machine needs"""
     out = []
@@ -245,6 +262,7 @@ def chips(r):
     if r["type"] == "tfmg:distillation":
         n = len(r["results"])
         out.append((None, f"Tower with {n} outputs"))
+        out.append((None, tower_text(r)))
     if "processing_time" in r:
         out.append((None, f"{r['processing_time'] / 20:g} s per batch"))
     return out
@@ -254,6 +272,8 @@ def chips(r):
 def slots(r):
     ins, outs, cats = [], [], []
     res_items = {x["id"] for x in r.get("results", []) if "amount" not in x}
+    items = [item_id(i) for i in r.get("ingredients", []) if "amount" not in i]
+    seen = set()
     for ing in r.get("ingredients", []):
         if "amount" in ing:
             fid = ing.get("fluid") or "#" + ing["tag"]
@@ -263,7 +283,11 @@ def slots(r):
             if iid in res_items:
                 cats.append(iid)
                 continue
-            ins.append((item_icon(iid), "", item_name(iid)))
+            if iid in seen:
+                continue
+            seen.add(iid)
+            n = items.count(iid)
+            ins.append((item_icon(iid), f"x{n}" if n > 1 else "", item_name(iid)))
     results = r.get("results") or [r["result"]]
     for res in results:
         if res["id"] in cats:
@@ -297,7 +321,13 @@ W = MARGIN * 2 + COLS * CARD_W + (COLS - 1) * GAP
 
 
 def wrap(text, font, width, draw):
-    words, lines, cur = text.split(), [], ""
+    words, lines, cur = [], [], ""
+    for w in text.split():  # a hyphenated word that is too wide breaks after its hyphen
+        if "-" in w and draw.textlength(w, font=font) > width:
+            a, b = w.split("-", 1)
+            words += [a + "-", b]
+        else:
+            words.append(w)
     for w in words:
         t = (cur + " " + w).strip()
         if draw.textlength(t, font=font) <= width:
@@ -370,12 +400,17 @@ def draw_card(img, d, x, y, h, card):
     arrow(d, ox - 34, ox - 6, body + 24)
     for i, s in enumerate(outs[:OUT_SLOTS]):
         draw_slot(img, d, ox + i * SLOT, body, s)
+    if meta.get("tower") and len(outs) > 1:  # outputs leave the tower in this order
+        first, last = ox + SLOT / 2, ox + (len(outs) - 1) * SLOT + SLOT / 2
+        d.text((first, y + 30), "BOTTOM", font=F["xs"], fill=ACCENT, anchor="mm")
+        d.text((last, y + 30), "TOP", font=F["xs"], fill=ACCENT, anchor="mm")
+        arrow(d, first + 34, last - 20, y + 30, col=ACCENT, w=2)
 
 
 def make_card(path, r, tfmg=False, disabled=False):
     ins, outs, cats = slots(r)
     return (pretty(path), ins, outs, cats, chips(r), machine_icon(r["type"], r.get("allowed_vat_types")),
-            {"tfmg": tfmg, "disabled": disabled})
+            {"tfmg": tfmg, "disabled": disabled, "tower": r["type"] == "tfmg:distillation"})
 
 
 # --- sections ---------------------------------------------------------------------------------------------------------
@@ -384,95 +419,138 @@ def build_sections():
     for folder in ("distillation", "vat", "mixing", "coking"):
         tf.update(A.tfmg_recipes(folder))
     T = lambda *keys: [make_card(k, tf[k], tfmg=True, disabled=(k == "vat/naphtha")) for k in keys]  # noqa: E731
-    O = lambda *keys: [make_card(k, C.RECIPES[k]) for k in keys]  # noqa: E731
-    return [
+    used = set()
+
+    def O(*keys):  # noqa: E743
+        used.update(keys)
+        return [make_card(k, C.RECIPES[k]) for k in keys]
+
+    sections = [
         ("1. Crude oil and heavy oil (TFMG towers)", "Pumpjack crude goes straight into a tower, or through the stabilizer first (section 2).",
          T("distillation/crude_oil", "distillation/crude_oil_no_naphtha", "distillation/crude_oil_light_distillation",
            "distillation/heavy_oil", "distillation/heavy_oil_no_naphtha", "distillation/heavy_oil_light_distillation")),
         ("2. Gas plant", "Takes the gas out of crude and splits it. TFMG's propane and butane finally have a source.",
          O("vat/crude_stabilization", "distillation/associated_gas", "distillation/associated_gas_short",
            "distillation/lpg", "distillation/stabilized_crude", "distillation/stabilized_crude_light")),
-        ("3. Steam and hydrogen", "Steam feeds the cracker, reformer, glycol and nitric acid. Hydrogen feeds almost everything downstream.",
-         O("vat/steam", "vat/steam_methane_reforming", "vat/water_electrolysis", "vat/pressure_swing_adsorption")),
+        ("3. Steam, syngas and hydrogen", "Syngas comes from methane or petroleum coke. Shift it to hydrogen, or make methanol from it (section 9).",
+         O("vat/steam", "vat/steam_methane_reforming", "vat/coke_gasification", "vat/water_gas_shift",
+           "vat/pressure_swing_adsorption", "vat/water_electrolysis")),
         ("4. Steam cracking", "Feed + dilution steam in a hot fireproof vat. No mixer on these vats.",
          O("vat/cracking/ethane", "vat/cracking/propane", "vat/cracking/lpg", "vat/cracking/butane",
            "vat/cracking/naphtha", "vat/cracking/gas_oil") + T("vat/naphtha")),
-        ("5. Charge-gas fractionation", "Ethane goes back to the cracker. Tail gas goes to PSA or into fireboxes.",
+        ("5. Charge-gas fractionation", "One tall tower makes the mixes, two splitters make them pure. Ethane and propane go back to the cracker. "
+         "Tail gas goes to PSA or fireboxes; a Flare Cap burns the surplus.",
          O("distillation/light_charge_gas", "distillation/light_charge_gas_short",
-           "distillation/heavy_charge_gas", "distillation/heavy_charge_gas_short")),
+           "distillation/heavy_charge_gas", "distillation/heavy_charge_gas_short",
+           "distillation/c2_splitter", "distillation/c3_splitter")),
         ("6. Pyrolysis products and aromatics", "",
          O("vat/pygas_hydrotreating", "vat/toluene_disproportionation", "vat/carbon_black")),
-        ("7. Heavy end", "Vacuum, hydrocracking, hydrotreating, coking, asphalt and lube oil.",
-         O("vat/vacuum_distillation", "vat/hydrocracking_vgo", "vat/hydrocracking_heavy_oil",
+        ("7. Heavy end", "Vacuum, catalytic cracking, hydrocracking, hydrotreating, coking, asphalt and lube oil.",
+         O("vat/vacuum_distillation", "vat/catalytic_cracking", "vat/hydrocracking_vgo", "vat/hydrocracking_heavy_oil",
            "vat/hydrotreating_diesel", "vat/hydrotreating_kerosene", "vat/delayed_coking", "vat/asphalt_blowing",
            "vat/dewaxing")),
         ("8. Reforming and gasoline", "",
          O("vat/catalytic_reforming", "distillation/reformate", "mixing/premium_gasoline")),
-        ("9. Sulfur, air, nitrogen, methanol", "Sulfur and saltpeter with no mining. Methanol uses up the CO2.",
+        ("9. Sulfur, air, nitrogen, methanol", "Sulfur and saltpeter with no mining. Methanol comes from syngas, or uses up the CO2.",
          O("vat/claus_process", "vat/air_separation", "vat/haber_bosch", "vat/ostwald_process",
-           "vat/ammonium_nitrate", "vat/methanol_synthesis")),
+           "vat/ammonium_nitrate", "vat/methanol_from_syngas", "vat/methanol_synthesis")),
         ("10. Plastics, rubber, coolant", "",
          T("vat/plastic_from_ethylene", "vat/plastic_from_propylene", "vat/rubber")
-         + O("vat/styrene", "vat/styrene_butadiene_rubber", "vat/polystyrene", "vat/pet_plastic",
-             "vat/ethylene_glycol", "mixing/cooling_fluid_from_glycol") + T("mixing/cooling_fluid")),
+         + O("vat/ethylbenzene", "vat/styrene", "vat/styrene_butadiene_rubber", "vat/polystyrene", "vat/ethylene_oxide",
+             "vat/ethylene_glycol", "vat/pet_plastic", "mixing/cooling_fluid_from_glycol") + T("mixing/cooling_fluid")),
         ("11. Other TFMG refinery products", "Coke oven, asphalt and napalm from the base mod.",
          T("coking/coal", "coking/charcoal", "mixing/asphalt_mixture", "mixing/liquid_asphalt", "mixing/napalm")),
-        ("12. Byproduct items", "",
-         O("crushing/petroleum_coke", "crafting/black_dye_from_carbon_black", "crafting/candle_from_paraffin")),
+        ("12. Byproduct items and gunpowder", "",
+         O("mixing/gunpowder_from_carbon_black", "mixing/gunpowder_from_coke",
+           "crushing/petroleum_coke", "crafting/black_dye_from_carbon_black", "crafting/candle_from_paraffin")),
     ]
+    # distillation/simple/* only exists with requireSplitters off, so it stays off the chart
+    missing = [k for k in C.RECIPES if k.startswith(("vat/", "distillation/", "mixing/")) and k not in used
+               and not k.startswith("distillation/simple/")]
+    if missing:
+        sys.exit(f"recipes without a section: {missing}")
+    return sections
 
 
 # --- overview strip ---------------------------------------------------------------------------------------------------
 def draw_overview(img, d, y):
-    vat = machine_icon("tfmg:vat")[0].resize((48, 48), Image.NEAREST)
-    hot = machine_icon("tfmg:vat", ["tfmg:fireproof"])[0].resize((48, 48), Image.NEAREST)
-    steel = machine_icon("tfmg:vat", ["tfmg:steel"])[0].resize((48, 48), Image.NEAREST)
-    tower = machine_icon("tfmg:distillation")[0].resize((48, 48), Image.NEAREST)
+    """the main route: one line up to the charge-gas tower, then a branch per cut, with both recycles"""
+    block = lambda *a: machine_icon(*a)[0].resize((48, 48), Image.NEAREST)  # noqa: E731
+    vat, hot, steel = block("tfmg:vat"), block("tfmg:vat", ["tfmg:fireproof"]), block("tfmg:vat", ["tfmg:steel"])
+    tower = block("tfmg:distillation")
     fi = lambda f: fluid_icon(f, 40)  # noqa: E731
-    rows = [
-        [([fi("tfmg:crude_oil")], "Crude oil"), ([vat], "Stabilizer"), ([fi("associated_gas")], "Associated gas"),
-         ([tower], "Gas tower"), ([fi("ethane"), fi("tfmg:propane"), fi("tfmg:butane")], "Ethane, propane, butane"),
-         ([hot, fi("steam")], "Cracking vat + steam"), ([fi("light_charge_gas"), fi("heavy_charge_gas")], "Charge gas"),
-         ([tower], "Charge-gas tower"),
-         ([fi("tfmg:ethylene"), fi("tfmg:propylene"), fi("butadiene"), fi("pyrolysis_gasoline")], "Olefins + pygas")],
-        [([fi("tail_gas")], "Tail gas"), ([vat], "PSA vat"), ([fi("tfmg:hydrogen")], "Hydrogen"),
-         ([steel], "Hydrocracker / treater"), ([fi("tfmg:diesel"), fi("ultra_low_sulfur_diesel"), fi("jet_fuel")], "Fuels"),
-         ([fi("hydrogen_sulfide")], "H2S"), ([vat], "Claus vat"), ([item_icon("tfmg:sulfur_dust", 40)], "Sulfur")],
-    ]
-    d.text((MARGIN, y), "Main loop", font=FB["l"], fill=TXT)
-    y += 40
-    positions = []
-    for row in rows:
-        x = MARGIN + 10
-        rowpos = []
-        for icons, label in row:
+    ii = lambda i: item_icon(i, 40)  # noqa: E731
+    tall = lambda key: f"{tower_height(C.RECIPES['distillation/' + key])[0]} blocks tall"  # noqa: E731
+    BOX_H, PITCH, STEP = 96, 124, 48
+
+    def row(items, x, y):
+        """draws boxes joined by arrows, returns [(x, width)]"""
+        pos = []
+        for n, (icons, label) in enumerate(items):
             w = sum(i.width for i in icons) + 6 * (len(icons) - 1)
-            boxw = max(w, d.textlength(label, font=F["s"])) + 24
-            d.rounded_rectangle((x, y, x + boxw, y + 96), 10, fill=CARD, outline=LINE)
+            boxw = int(max(w, d.textlength(label, font=F["s"])) + 24)
+            if n:
+                arrow(d, x - STEP + 4, x - 4, y + BOX_H // 2, col=ACCENT)
+            d.rounded_rectangle((x, y, x + boxw, y + BOX_H), 10, fill=CARD, outline=LINE)
             ix = x + (boxw - w) / 2
             for ic in icons:
                 img.alpha_composite(ic, (int(ix), y + 12 + (48 - ic.height) // 2))
                 ix += ic.width + 6
             d.text((x + boxw / 2, y + 72), label, font=F["s"], fill=TXT, anchor="mt")
-            rowpos.append((x, boxw))
-            x += boxw + 44
-            if (icons, label) != row[-1]:
-                arrow(d, x - 40, x - 6, y + 48, col=ACCENT)
-        positions.append((y, rowpos))
-        y += 140
-    # ethane recycle: from the charge-gas tower back to the cracking vat, under row 1
-    (ry, rp) = positions[0]
-    tower_x = rp[7][0] + rp[7][1] / 2
-    crack_x = rp[5][0] + rp[5][1] / 2
-    by = ry + 96 + 18
-    d.line((tower_x, ry + 96, tower_x, by), fill=TFMG_COL, width=3)
-    d.line((crack_x, by, tower_x, by), fill=TFMG_COL, width=3)
-    d.line((crack_x, by, crack_x, ry + 104), fill=TFMG_COL, width=3)
-    d.polygon([(crack_x, ry + 97), (crack_x - 7, ry + 109), (crack_x + 7, ry + 109)], fill=TFMG_COL)
-    d.text(((tower_x + crack_x) / 2, by + 4), "ethane recycle", font=F["s"], fill=TFMG_COL, anchor="mt")
-    # tail gas comes off the charge-gas tower
-    d.text((rp[0][0], positions[1][0] - 22), "Tail gas from the charge-gas tower:", font=F["s"], fill=MUTED)
-    return y
+            pos.append((x, boxw))
+            x += boxw + STEP
+        return pos
+
+    d.text((MARGIN, y), "Main loop", font=FB["l"], fill=TXT)
+    top = y + 62                      # C2 branch; the ethane recycle runs above it
+    mid, low = top + PITCH, top + 2 * PITCH
+    main = row([([fi("tfmg:crude_oil")], "Crude oil"), ([vat], "Stabilizer"), ([fi("associated_gas")], "Associated gas"),
+                ([tower], f"Gas tower, {tall('associated_gas')}"),
+                ([fi("ethane"), fi("tfmg:propane"), fi("tfmg:butane")], "Ethane, propane, butane"),
+                ([hot, fi("steam")], "Cracking vat + steam"),
+                ([fi("light_charge_gas"), fi("heavy_charge_gas")], "Charge gas"),
+                ([tower], f"Charge-gas tower, {tall('light_charge_gas')}")], MARGIN + 10, mid)
+    tx = main[-1][0] + main[-1][1]
+    bx = tx + 76
+    c2 = row([([fi("c2_cut")], fluid_name("c2_cut")), ([tower], f"C2 splitter, {tall('c2_splitter')}"),
+              ([fi("tfmg:ethylene")], "Ethylene")], bx, top)
+    row([([fi("butadiene"), fi("pyrolysis_gasoline"), fi("tail_gas")], "Butadiene, pygas, tail gas")], bx, mid)
+    c3 = row([([fi("c3_cut")], fluid_name("c3_cut")), ([tower], f"C3 splitter, {tall('c3_splitter')}"),
+              ([fi("tfmg:propylene")], "Propylene")], bx, low)
+    half = BOX_H // 2
+    fork = tx + 34
+    d.line((tx + 4, mid + half, fork, mid + half), fill=ACCENT, width=3)
+    d.line((fork, top + half, fork, low + half), fill=ACCENT, width=3)
+    for yy in (top, mid, low):
+        arrow(d, fork, bx - 4, yy + half, col=ACCENT)
+
+    # recycles: ethane over the top, propane underneath
+    crack_x = main[5][0] + main[5][1] / 2
+    for (sx, sw), edge, over, target, s, label in (
+            (c2[1], top, top - 24, mid, 1, "ethane recycle"),
+            (c3[1], low + BOX_H, low + BOX_H + 24, mid + BOX_H, -1, "propane recycle")):
+        px = sx + sw / 2
+        d.line((px, edge, px, over), fill=TFMG_COL, width=3)
+        d.line((crack_x, over, px, over), fill=TFMG_COL, width=3)
+        d.line((crack_x, over, crack_x, target - 8 * s), fill=TFMG_COL, width=3)
+        d.polygon([(crack_x, target - s), (crack_x - 7, target - 13 * s), (crack_x + 7, target - 13 * s)], fill=TFMG_COL)
+        d.text(((px + crack_x) / 2, over + (6 if s > 0 else -6)), label, font=F["s"], fill=TFMG_COL,
+               anchor="mt" if s > 0 else "mb")
+
+    y = low + BOX_H + 60
+    d.text((MARGIN, y), "Hydrogen from the charge-gas tower's tail gas (or burn the surplus in fireboxes or a Flare Cap):",
+           font=F["s"], fill=MUTED)
+    end = row([([fi("tail_gas")], "Tail gas"), ([vat], "PSA vat"), ([fi("tfmg:hydrogen")], "Hydrogen"),
+               ([steel], "Hydrocracker / treater"),
+               ([fi("tfmg:diesel"), fi("ultra_low_sulfur_diesel"), fi("jet_fuel")], "Fuels"),
+               ([fi("hydrogen_sulfide")], "H2S"), ([vat], "Claus vat"), ([ii("tfmg:sulfur_dust")], "Sulfur")],
+              MARGIN + 10, y + 26)
+    sx = end[-1][0] + end[-1][1] + 100
+    d.text((sx - 10, y), "Hydrogen and methanol from syngas:", font=F["s"], fill=MUTED)
+    row([([fi("methane"), ii("tfmgpetro:petroleum_coke"), fi("steam")], "Methane or coke, + steam"),
+         ([hot], "Reformer / gasifier"), ([fi("syngas")], "Syngas"), ([steel], "Shift or methanol vat"),
+         ([fi("tfmg:hydrogen"), fi("methanol")], "Hydrogen, methanol")], sx, y + 26)
+    return y + 26 + BOX_H + 40
 
 
 def draw_fuels(img, d, y):
@@ -507,7 +585,7 @@ def render(out):
     sections = build_sections()
     probe = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
     # measure
-    h = 150 + 2 * 140 + 80 + 200
+    h = 150 + 700 + 80 + 200
     layout = []
     for title, sub, cards in sections:
         h += 70
@@ -520,7 +598,8 @@ def render(out):
     d = ImageDraw.Draw(img)
     d.text((MARGIN, 34), "TFMG: Petrochemical Works - full refining chart", font=FB["xl"], fill=TXT)
     d.text((MARGIN, 82), "Every refining recipe in the pack: TFMG's own (amber) and this mod's (teal). "
-           "Heat = blaze burners / fireboxes under the vat (kindled 1, superheated 2). Catalysts are never used up.",
+           "Heat = blaze burners / fireboxes under the vat (kindled 1, superheated 2). Catalysts are never used up. "
+           "Tower outputs are listed bottom to top.",
            font=F["m"], fill=MUTED)
     y = draw_overview(img, d, 130) + 10
     y = draw_fuels(img, d, y) + 20

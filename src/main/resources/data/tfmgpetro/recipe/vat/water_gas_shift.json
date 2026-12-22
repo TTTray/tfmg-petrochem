@@ -1,0 +1,33 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:syngas",
+      "amount": 500
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:steam",
+      "amount": 125
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:iron_ingot"
+    },
+    {
+      "id": "tfmg:hydrogen",
+      "amount": 500
+    },
+    {
+      "id": "tfmg:carbon_dioxide",
+      "amount": 125
+    }
+  ],
+  "processing_time": 60,
+  "heat_level": 1
+}

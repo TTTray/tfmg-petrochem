@@ -39,7 +39,12 @@ FLUIDS = [
     ("nitrogen",           "Nitrogen",                0xA0B8FF, True,  300),
     ("oxygen",             "Oxygen",                  0xA0E0FF, True,  300),
     ("ammonia",            "Ammonia",                 0xD0F0F8, True,  300),
+    ("c2_cut",             "Ethylene-Ethane Mix",     0xB4DCC4, True,  250),
+    ("c3_cut",             "Propylene-Propane Mix",   0xE0C0D4, True,  280),
+    ("syngas",             "Syngas",                  0xC8B8E0, True,  500),
+    ("ethylene_oxide",     "Ethylene Oxide",          0xF0C8C0, True,  300),
     # liquids
+    ("ethylbenzene",            "Ethylbenzene",              0xEEE6CC, False, 300, 870, 750),
     ("stabilized_crude",        "Stabilized Crude Oil",      0x2A2018, False, 300, 900, 4000),
     ("pyrolysis_gasoline",      "Pyrolysis Gasoline",        0xE0A030, False, 300, 750, 900),
     ("pyrolysis_fuel_oil",      "Pyrolysis Fuel Oil",        0x1A1410, False, 300, 1050, 5000),
@@ -63,6 +68,7 @@ TANK_BANDS = {
     "methane": 0x3F86C8, "ethane": 0x4FA85A, "associated_gas": 0x9A8240, "tail_gas": 0x5C6670,
     "steam": 0xB9D6E6, "light_charge_gas": 0xE08A3C, "heavy_charge_gas": 0x8A4A22, "butadiene": 0xC8C03A,
     "hydrogen_sulfide": 0xE6D81E, "nitrogen": 0x3A4FC0, "oxygen": 0x35C4E8, "ammonia": 0x2FA79A,
+    "c2_cut": 0x1F7F6A, "c3_cut": 0xB0528C, "syngas": 0x7A4FB0, "ethylene_oxide": 0xD04848,
 }
 
 ITEMS = [
@@ -78,16 +84,29 @@ GASES = [f[0] for f in FLUIDS if f[3]]
 FLUID_TAGS = {
     "tfmg:gas": GASES,
     "tfmg:flammable": ["methane", "ethane", "associated_gas", "tail_gas", "light_charge_gas", "heavy_charge_gas",
-                       "butadiene", "hydrogen_sulfide", "ammonia", "stabilized_crude", "pyrolysis_gasoline",
+                       "butadiene", "hydrogen_sulfide", "ammonia", "c2_cut", "c3_cut", "syngas", "ethylene_oxide",
+                       "ethylbenzene", "stabilized_crude", "pyrolysis_gasoline",
                        "pyrolysis_fuel_oil", "vacuum_gas_oil", "reformate", "benzene", "toluene", "xylene",
                        "styrene", "methanol", "ultra_low_sulfur_diesel", "jet_fuel", "premium_gasoline"],
-    "c:fuel": ["methane", "ethane", "associated_gas", "tail_gas", "methanol", "ultra_low_sulfur_diesel",
+    "c:fuel": ["syngas", "methane", "ethane", "associated_gas", "tail_gas", "methanol", "ultra_low_sulfur_diesel",
                   "jet_fuel", "premium_gasoline", "reformate"],
     # Tail gas back into the fireboxes that heat the cracking vats closes the loop.
-    "tfmg:firebox_fuel": ["methane", "ethane", "associated_gas", "tail_gas", "methanol", "ultra_low_sulfur_diesel",
+    "tfmg:firebox_fuel": ["syngas", "methane", "ethane", "associated_gas", "tail_gas", "methanol", "ultra_low_sulfur_diesel",
                           "jet_fuel"],
     "tfmg:blast_stove_fuel": ["methane", "tail_gas", "associated_gas"],
 }
+
+# What a fire does to a large tank of it. Entries starting with # are tags, a trailing ? means "if it exists".
+FLUID_TAGS["tfmgpetro:burns"] = [
+    "tfmg:crude_oil", "tfmg:heavy_oil", "tfmg:diesel", "tfmg:kerosene", "tfmg:creosote", "tfmg:lubrication_oil",
+    "stabilized_crude", "pyrolysis_fuel_oil", "vacuum_gas_oil", "vacuum_residue", "ultra_low_sulfur_diesel", "jet_fuel",
+    "toluene", "xylene", "styrene", "ethylbenzene", "#c:diesel?", "#c:biodiesel?", "#c:plantoil?"]
+FLUID_TAGS["tfmgpetro:explosive"] = [
+    "tfmg:gasoline", "tfmg:naphtha", "tfmg:lpg", "tfmg:butane", "tfmg:propane", "tfmg:hydrogen", "tfmg:ethylene",
+    "tfmg:propylene", "tfmg:furnace_gas", "methane", "ethane", "associated_gas", "tail_gas", "light_charge_gas",
+    "heavy_charge_gas", "c2_cut", "c3_cut", "syngas", "ethylene_oxide", "butadiene", "hydrogen_sulfide",
+    "pyrolysis_gasoline", "reformate", "benzene", "methanol",
+    "premium_gasoline", "#c:gasoline?", "#c:ethanol?"]
 
 ITEM_TAGS = {
     "tfmg:blast_furnace_fuel": ["petroleum_coke"],
@@ -135,6 +154,7 @@ BURNER_FUELS = {
     "associated_gas":          (4000, False),
     "methanol":                (4000, False),
     "tail_gas":                (3000, False),
+    "syngas":                  (3000, False),
 }
 # Replace Crafts & Additions' own files of the same name: name -> (fluid tag, ticks, superheats?)
 BURNER_OVERRIDES = {
@@ -230,15 +250,28 @@ def vat(path, fluids_in=(), fluids_out=(), items_in=(), items_out=(), catalyst=N
         r["allowed_vat_types"] = vat_types
     RECIPES["vat/" + path] = r
 
-def tower(path, fluid_in, amount, outs, time):
+def tower(path, fluid_in, amount, outs, time, splitters=None):
+    """Outputs go bottom to top, so list the heaviest first. splitters: only with that setting of requireSplitters."""
     assert 1 <= len(outs) <= 6, path
     assert sum(a for _, a in outs) == amount, f"{path}: tower recipes conserve volume"
-    RECIPES["distillation/" + path] = {
-        "type": "tfmg:distillation",
-        "ingredients": [fin(fluid_in, amount)],
-        "processing_time": time,
-        "results": [fout(*o) for o in outs],
-    }
+    r = {"type": "tfmg:distillation", "ingredients": [fin(fluid_in, amount)], "processing_time": time,
+         "results": [fout(*o) for o in outs]}
+    if splitters is not None:
+        cond = {"type": "tfmgpetro:splitters_required"}
+        r = {"neoforge:conditions": [cond if splitters else {"type": "neoforge:not", "value": cond}], **r}
+    RECIPES["distillation/" + path] = r
+
+# Close boiling points need a taller tower: at least this many industrial pipes between two outputs. Stock recipes need 1.
+# input fluid -> (config key, pipes, why). A column is controller + outputs + pipes, and steel tanks stop at 32 blocks.
+TOWER_SPACING = {
+    "light_charge_gas": ("chargeGas", 4, "Charge gas: gases that boil far below zero"),
+    "heavy_charge_gas": ("chargeGas", 4, "Charge gas: gases that boil far below zero"),
+    "c2_cut": ("c2Splitter", 25, "Ethylene from ethane: 15 degrees apart"),
+    "c3_cut": ("c3Splitter", 29, "Propylene from propane: 6 degrees apart, the tallest tower in any refinery"),
+    "associated_gas": ("gasPlant", 2, "Methane, ethane, propane and butane from associated gas"),
+    "tfmg:lpg": ("lpgSplitter", 9, "Propane from butane"),
+    "reformate": ("aromatics", 3, "Benzene, toluene and xylene"),
+}
 
 def mixing(path, fluids_in=(), items_in=(), fluids_out=(), items_out=(), heat=None, time=None):
     r = {"type": "create:mixing",
@@ -259,10 +292,10 @@ vat("crude_stabilization", fluids_in=[("#c:crude_oil", 1000)],
     heat=1, machines=["tfmg:centrifuge"], time=100)
 
 tower("associated_gas", "associated_gas", 200,
-      [("methane", 110), ("ethane", 50), ("tfmg:propane", 25), ("tfmg:butane", 15)], 400)
+      [("tfmg:butane", 15), ("tfmg:propane", 25), ("ethane", 50), ("methane", 110)], 400)
 tower("associated_gas_short", "associated_gas", 200,
-      [("methane", 115), ("ethane", 55), ("tfmg:lpg", 30)], 300)
-tower("lpg", "#c:lpg", 200, [("tfmg:propane", 120), ("tfmg:butane", 80)], 300)
+      [("tfmg:lpg", 30), ("ethane", 55), ("methane", 115)], 300)
+tower("lpg", "#c:lpg", 200, [("tfmg:butane", 80), ("tfmg:propane", 120)], 300)
 
 # Stabilized crude in the tower: like TFMG's crude recipes but with the LPG already taken out (slightly better yields).
 tower("stabilized_crude", "stabilized_crude", 300,
@@ -279,10 +312,17 @@ tower("stabilized_crude_light", "stabilized_crude", 200,
 # Water appears as an input ONLY here and in electrolysis (unheated), so no other heated recipe can be a superset.
 vat("steam", fluids_in=[(WATER, 250)], fluids_out=[("steam", 500)], heat=1, time=25)
 
-# CH4 + 2 H2O -> CO2 + 4 H2 on nickel.
-vat("steam_methane_reforming", fluids_in=[("methane", 250), ("steam", 500)],
-    fluids_out=[("tfmg:hydrogen", 750), ("tfmg:carbon_dioxide", 250)],
+# Reforming: CH4 + H2O -> CO + 3 H2 (syngas) on nickel.
+vat("steam_methane_reforming", fluids_in=[("methane", 250), ("steam", 250)], fluids_out=[("syngas", 1000)],
     catalyst=NICKEL, heat=2, machines=["tfmg:mixer"], time=100)
+
+# Coke gasification: C + H2O / O2 -> CO + H2. Turns the coker's leftovers into hydrogen or methanol.
+vat("coke_gasification", fluids_in=[("steam", 250), ("oxygen", 125)], items_in=["petroleum_coke"],
+    fluids_out=[("syngas", 500)], heat=3, time=80, vat_types=HOT_VAT)
+
+# Water-gas shift: CO + H2O -> CO2 + H2 on iron oxide.
+vat("water_gas_shift", fluids_in=[("syngas", 500), ("steam", 125)],
+    fluids_out=[("tfmg:hydrogen", 500), ("tfmg:carbon_dioxide", 125)], catalyst=IRON, heat=1, time=60)
 
 vat("water_electrolysis", fluids_in=[(WATER, 250)], fluids_out=[("tfmg:hydrogen", 250), ("oxygen", 125)],
     machines=["tfmg:electrode", "tfmg:electrode"], time=100)
@@ -307,19 +347,32 @@ crack("naphtha", "#c:naphtha", [("heavy_charge_gas", 300), ("pyrolysis_fuel_oil"
 crack("gas_oil", "#c:diesel", [("heavy_charge_gas", 200), ("pyrolysis_fuel_oil", 75)], coke=0.10)
 
 # ---------------------------------------------------------------------------------------------------------------------
-# 4. Charge gas fractionation in the stock TFMG distillation tower. Ethane goes back to the cracker; tail gas goes
-#    to PSA or straight into the fireboxes. 4-output versions for smaller towers lose the ethane and C4 cuts.
+# 4. Charge gas fractionation. The first tower only gets as far as cuts: C5+ (pygas), C4 (butadiene), C3, C2, and the
+#    tail gas that never condenses. Ethylene/ethane and propylene/propane boil so close together that each pair gets its
+#    own very tall splitter. Ethane and propane go back to the cracker.
+#    With requireSplitters off, the first tower gives the pure products directly.
 # ---------------------------------------------------------------------------------------------------------------------
 tower("light_charge_gas", "light_charge_gas", 300,
-      [("tail_gas", 45), ("tfmg:ethylene", 150), ("ethane", 75), ("tfmg:propylene", 18), ("butadiene", 6),
-       ("pyrolysis_gasoline", 6)], 600)
+      [("pyrolysis_gasoline", 6), ("butadiene", 6), ("c3_cut", 24), ("c2_cut", 225), ("tail_gas", 39)], 600, splitters=True)
 tower("light_charge_gas_short", "light_charge_gas", 300,
-      [("tail_gas", 55), ("tfmg:ethylene", 160), ("ethane", 75), ("tfmg:propylene", 10)], 500)
+      [("pyrolysis_gasoline", 12), ("c3_cut", 24), ("c2_cut", 225), ("tail_gas", 39)], 500, splitters=True)
 tower("heavy_charge_gas", "heavy_charge_gas", 300,
-      [("tail_gas", 45), ("tfmg:ethylene", 90), ("ethane", 15), ("tfmg:propylene", 54), ("butadiene", 30),
-       ("pyrolysis_gasoline", 66)], 600)
+      [("pyrolysis_gasoline", 66), ("butadiene", 30), ("c3_cut", 66), ("c2_cut", 105), ("tail_gas", 33)], 600, splitters=True)
 tower("heavy_charge_gas_short", "heavy_charge_gas", 300,
-      [("tail_gas", 50), ("tfmg:ethylene", 100), ("tfmg:propylene", 60), ("pyrolysis_gasoline", 90)], 500)
+      [("pyrolysis_gasoline", 90), ("c3_cut", 66), ("c2_cut", 111), ("tail_gas", 33)], 500, splitters=True)
+tower("c2_splitter", "c2_cut", 200, [("ethane", 50), ("tfmg:ethylene", 150)], 300)
+tower("c3_splitter", "c3_cut", 200, [("tfmg:propane", 30), ("tfmg:propylene", 170)], 300)
+
+tower("simple/light_charge_gas", "light_charge_gas", 300,
+      [("pyrolysis_gasoline", 6), ("butadiene", 6), ("tfmg:propylene", 18), ("ethane", 75), ("tfmg:ethylene", 150),
+       ("tail_gas", 45)], 600, splitters=False)
+tower("simple/light_charge_gas_short", "light_charge_gas", 300,
+      [("tfmg:propylene", 10), ("ethane", 75), ("tfmg:ethylene", 160), ("tail_gas", 55)], 500, splitters=False)
+tower("simple/heavy_charge_gas", "heavy_charge_gas", 300,
+      [("pyrolysis_gasoline", 66), ("butadiene", 30), ("tfmg:propylene", 54), ("ethane", 15), ("tfmg:ethylene", 90),
+       ("tail_gas", 45)], 600, splitters=False)
+tower("simple/heavy_charge_gas_short", "heavy_charge_gas", 300,
+      [("pyrolysis_gasoline", 90), ("tfmg:propylene", 60), ("tfmg:ethylene", 100), ("tail_gas", 50)], 500, splitters=False)
 
 # ---------------------------------------------------------------------------------------------------------------------
 # 5. Pyrolysis products
@@ -351,6 +404,12 @@ vat("hydrocracking_heavy_oil", fluids_in=[("#c:heavy_oil", 500), ("tfmg:hydrogen
     fluids_out=[("tfmg:diesel", 175), ("tfmg:kerosene", 125), ("tfmg:naphtha", 100), ("tfmg:lpg", 50)],
     catalyst=LAPIS, heat=2, pressure=2, time=140, vat_types=STEEL_VAT)
 
+# Fluid catalytic cracking, the heart of a gasoline refinery: vacuum gas oil on hot zeolite, no hydrogen needed. Gives
+# gasoline and propylene where hydrocracking gives diesel and kerosene. Fireproof vat, so it never meets hydrocracking.
+vat("catalytic_cracking", fluids_in=[("vacuum_gas_oil", 500), ("steam", 50)],
+    fluids_out=[("tfmg:gasoline", 250), ("c3_cut", 75), ("tfmg:lpg", 75), ("tfmg:diesel", 75)],
+    items_out=[("petroleum_coke", 1, 0.15)], catalyst=LAPIS, heat=2, time=80, vat_types=HOT_VAT)
+
 # Hydrodesulfurization: the sulfur leaves as H2S, which the Claus vat turns into sulfur dust.
 vat("hydrotreating_diesel", fluids_in=[("#c:diesel", 500), ("tfmg:hydrogen", 50)],
     fluids_out=[("ultra_low_sulfur_diesel", 500), ("hydrogen_sulfide", 50)],
@@ -380,7 +439,7 @@ vat("catalytic_reforming", fluids_in=[("#c:naphtha", 500)],
     catalyst=GOLD, heat=2, pressure=1, time=100)
 
 tower("reformate", "reformate", 400,
-      [("benzene", 60), ("toluene", 100), ("xylene", 100), ("tfmg:gasoline", 140)], 600)
+      [("tfmg:gasoline", 140), ("xylene", 100), ("toluene", 100), ("benzene", 60)], 600)
 
 mixing("premium_gasoline", fluids_in=[("#c:gasoline", 500), ("reformate", 500)],
        fluids_out=[("premium_gasoline", 1000)])
@@ -409,8 +468,11 @@ vat("ammonium_nitrate", fluids_in=[("nitric_acid", 250), ("ammonia", 250)], item
     machines=["tfmg:mixer"], time=60, vat_types=ACID_VAT)
 
 # ---------------------------------------------------------------------------------------------------------------------
-# 10. Methanol: CO2 + 3 H2 -> CH3OH + H2O on copper. Uses up the CO2 every other unit makes.
+# 10. Methanol on copper: CO + 2 H2 -> CH3OH from syngas, the usual way (some hydrogen is left over), or
+#     CO2 + 3 H2 -> CH3OH + H2O, which uses up the CO2 every other unit makes.
 # ---------------------------------------------------------------------------------------------------------------------
+vat("methanol_from_syngas", fluids_in=[("syngas", 1000)], fluids_out=[("methanol", 250), ("tfmg:hydrogen", 250)],
+    catalyst=COPPER, heat=2, pressure=2, time=80, vat_types=STEEL_VAT)
 vat("methanol_synthesis", fluids_in=[("#c:carbon_dioxide", 250), ("tfmg:hydrogen", 750)],
     fluids_out=[("methanol", 250), (WATER, 250)], catalyst=COPPER, heat=2, pressure=2, time=100,
     vat_types=STEEL_VAT)
@@ -418,8 +480,11 @@ vat("methanol_synthesis", fluids_in=[("#c:carbon_dioxide", 250), ("tfmg:hydrogen
 # ---------------------------------------------------------------------------------------------------------------------
 # 11. Monomers, plastics, rubber, coolant
 # ---------------------------------------------------------------------------------------------------------------------
-# Ethylbenzene + dehydrogenation in one step. No mixer: with one, TFMG's ethylene polymerization could run here.
-vat("styrene", fluids_in=[("benzene", 250), ("#c:ethylene", 250)],
+# Alkylation on zeolite, then dehydrogenation in steam on iron oxide. No mixer on the first one: TFMG's ethylene
+# polymerization could run in a hot vat with a mixer.
+vat("ethylbenzene", fluids_in=[("benzene", 250), ("#c:ethylene", 250)], fluids_out=[("ethylbenzene", 250)],
+    catalyst=LAPIS, heat=1, pressure=1, time=80)
+vat("styrene", fluids_in=[("ethylbenzene", 250), ("steam", 250)],
     fluids_out=[("styrene", 250), ("tfmg:hydrogen", 250)], catalyst=IRON, heat=2, time=100)
 
 # SBR: heat 1 exactly; polystyrene below needs heat 2, so an SBR vat at heat 1 never polymerizes its styrene.
@@ -432,9 +497,11 @@ vat("polystyrene", fluids_in=[("styrene", 250)], fluids_out=[("tfmg:molten_plast
 vat("pet_plastic", fluids_in=[("xylene", 250), ("ethylene_glycol", 250), ("oxygen", 250)],
     fluids_out=[("tfmg:molten_plastic", 500)], heat=2, machines=["tfmg:mixer"], time=60)
 
-# Ethylene oxide + hydration in one step. No mixer, for the same reason as styrene.
-vat("ethylene_glycol", fluids_in=[("#c:ethylene", 250), ("oxygen", 125), ("steam", 250)],
-    fluids_out=[("ethylene_glycol", 250)], heat=1, time=80)
+# Epoxidation on a noble metal (silver in real life), then hydration.
+vat("ethylene_oxide", fluids_in=[("#c:ethylene", 250), ("oxygen", 125)], fluids_out=[("ethylene_oxide", 250)],
+    catalyst=GOLD, heat=1, pressure=1, time=60)
+vat("ethylene_glycol", fluids_in=[("ethylene_oxide", 250), ("steam", 250)], fluids_out=[("ethylene_glycol", 250)],
+    heat=1, time=60)
 
 # Much better than TFMG's 1000 ethylene + 250 water -> 250 coolant.
 mixing("cooling_fluid_from_glycol", fluids_in=[("ethylene_glycol", 250), (WATER, 250)],
@@ -453,6 +520,83 @@ RECIPES["crafting/candle_from_paraffin"] = {
     "type": "minecraft:crafting_shapeless", "category": "misc",
     "ingredients": [iin("minecraft:string"), iin("paraffin_wax")],
     "result": {"id": "minecraft:candle", "count": 2}}
+
+# Gunpowder from the refinery. TFMG's own recipe is 3 saltpeter + 2 charcoal + 1 sulfur -> 3, and its saltpeter is a 5%
+# chance from crushing dirt: about 20 dirt per gunpowder. Ammonium nitrate and Claus sulfur make it a proper product line.
+# Carbon black is the better grade: finer carbon, more powder. The carbon differs in each recipe, so basins never mix them up.
+mixing("gunpowder_from_carbon_black", items_in=["#c:dusts/saltpeter"] * 2 + ["#c:dusts/sulfur", "carbon_black"],
+       items_out=[("minecraft:gunpowder", 6)])
+mixing("gunpowder_from_coke", items_in=["#c:dusts/saltpeter"] * 2 + ["#c:dusts/sulfur", "#c:dusts/coal_coke"],
+       items_out=[("minecraft:gunpowder", 4)])
+
+# Large steel tank: the premium one. Steel only, built from TFMG's own steel tanks.
+RECIPES["crafting/large_steel_tank"] = {
+    "type": "minecraft:crafting_shaped", "category": "misc",
+    "pattern": ["TPT", "PMP", "TPT"],
+    "key": {"T": iin("tfmg:steel_fluid_tank"), "P": iin("tfmg:heavy_plate"), "M": iin("tfmg:steel_mechanism")},
+    "result": {"id": P + "large_steel_tank", "count": 4}}
+
+RECIPES["crafting/tank_level_gauge"] = {
+    "type": "minecraft:crafting_shaped", "category": "redstone", "pattern": [" G ", "PRP", " P "],
+    "key": {"G": {"item": "minecraft:glass_pane"}, "P": iin("tfmg:heavy_plate"), "R": iin("minecraft:redstone_torch")},
+    "result": {"id": P + "tank_level_gauge", "count": 1}}
+RECIPES["crafting/dyeable_steel_ladder"] = {
+    "type": "minecraft:crafting_shapeless", "category": "building", "ingredients": [iin("tfmg:steel_ladder")],
+    "result": {"id": P + "dyeable_steel_ladder", "count": 1}}
+RECIPES["crafting/steel_ladder_back"] = {
+    "type": "minecraft:crafting_shapeless", "category": "building", "ingredients": [iin("dyeable_steel_ladder")],
+    "result": {"id": "tfmg:steel_ladder", "count": 1}}
+RECIPES["crafting/steel_catwalk"] = {
+    "type": "minecraft:crafting_shaped", "category": "building", "pattern": ["S S", "SSS"],
+    "key": {"S": iin("tfmg:steel_ingot")}, "result": {"id": P + "steel_catwalk", "count": 8}}
+
+RECIPES["crafting/big_pump"] = {
+    "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PCP", "MUM", "PCP"],
+    "key": {"P": iin("tfmg:heavy_plate"), "C": iin("create:shaft"), "M": iin("tfmg:steel_mechanism"), "U": iin("tfmg:steel_mechanical_pump")},
+    "result": {"id": P + "big_pump", "count": 1}}
+RECIPES["crafting/pipeline"] = {
+    "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["SSS", "   ", "SSS"],
+    "key": {"S": iin("tfmg:steel_ingot")}, "result": {"id": P + "pipeline", "count": 32}}
+RECIPES["crafting/pipeline_terminal"] = {
+    "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PMP", "LTL", "PPP"],
+    "key": {"P": iin("tfmg:heavy_plate"), "M": iin("tfmg:steel_mechanism"), "L": iin("pipeline"), "T": iin("tfmg:steel_fluid_tank")},
+    "result": {"id": P + "pipeline_terminal", "count": 1}}
+RECIPES["crafting/flare_stack"] = {
+    "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["P", "P", "P"],
+    "key": {"P": iin("tfmg:heavy_plate")}, "result": {"id": P + "flare_stack", "count": 6}}
+RECIPES["crafting/flare_hull"] = {
+    "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PSP", "PSP", "PSP"],
+    "key": {"P": iin("tfmg:heavy_plate"), "S": iin("flare_stack")}, "result": {"id": P + "flare_hull", "count": 3}}
+RECIPES["crafting/flare_cap"] = {
+    "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["FBF", "PMP", "PPP"],
+    "key": {"F": iin("tfmg:flarestack"), "B": {"item": "create:blaze_burner"}, "P": iin("tfmg:heavy_plate"), "M": iin("tfmg:steel_mechanism")},
+    "result": {"id": P + "flare_cap", "count": 1}}
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Advancements: id, parent, icon, title, description, item that earns it
+# ---------------------------------------------------------------------------------------------------------------------
+ADVANCEMENTS = [
+    ("root", None, "light_charge_gas_bucket", "Petrochemical Works", "Get your hands on some crude oil", "tfmg:crude_oil_bucket"),
+    ("gas", "root", "associated_gas_bucket", "More Than Oil", "Stabilize crude in a vat and catch the gas that comes off", "associated_gas_bucket"),
+    ("steam", "gas", "steam_bucket", "Under Pressure", "Boil water into steam. It cracks, reforms and runs turbines", "steam_bucket"),
+    ("cracking", "steam", "heavy_charge_gas_bucket", "Cracked It", "Crack a feed with steam in a fireproof vat into charge gas",
+     ["light_charge_gas_bucket", "heavy_charge_gas_bucket"]),
+    ("charge_gas", "cracking", "c2_cut_bucket", "First Cut", "Split charge gas in a tall tower. The ethylene still has ethane in it", "c2_cut_bucket"),
+    ("ethylene", "charge_gas", "tfmg:ethylene_bucket", "Fifteen Degrees Apart", "Build a C2 splitter, 28 blocks tall, for pure ethylene", "tfmg:ethylene_bucket"),
+    ("propylene", "charge_gas", "tfmg:propylene_bucket", "Tallest Thing Around", "Build a C3 splitter, as tall as a tower can be, for pure propylene", "tfmg:propylene_bucket"),
+    ("syngas", "hydrogen", "syngas_bucket", "Synthesis", "Reform methane or gasify coke into syngas", "syngas_bucket"),
+    ("rubber", "ethylene", "tfmg:rubber_sheet", "Synthetic", "Make styrene, the start of rubber and plastic without a tree in sight", "styrene_bucket"),
+    ("hydrogen", "gas", "tfmg:hydrogen_bucket", "Lightweight", "Make hydrogen from tail gas, syngas or water", "tfmg:hydrogen_bucket"),
+    ("ammonia", "hydrogen", "ammonia_bucket", "Bread From Air", "Press nitrogen and hydrogen into ammonia", "ammonia_bucket"),
+    ("vacuum", "gas", "vacuum_gas_oil_bucket", "Bottom of the Barrel", "Split heavy oil under vacuum", "vacuum_gas_oil_bucket"),
+    ("diesel", "hydrogen", "ultra_low_sulfur_diesel_bucket", "Terrible Stuff", "Make ultra-low sulfur diesel anyway", "ultra_low_sulfur_diesel_bucket"),
+    ("premium", "hydrogen", "premium_gasoline_bucket", "Fill It With Premium", "Blend reformate into gasoline", "premium_gasoline_bucket"),
+    ("jet_fuel", "diesel", "jet_fuel_bucket", "Cleared for Takeoff", "Make jet fuel, the best thing in the refinery", "jet_fuel_bucket"),
+    ("tank", "root", "large_steel_tank", "Tank Farm", "Build a large steel tank", "large_steel_tank"),
+    ("flare", "tank", "flare_cap", "Visible From Space", "Build a flare cap and light up the sky", "flare_cap"),
+    ("pipeline", "tank", "pipeline_terminal", "Over the Hills", "Build a pipeline terminal and send oil across the map", "pipeline_terminal"),
+    ("gauge", "tank", "tank_level_gauge", "On the Level", "Get a gauge for your tank", "tank_level_gauge"),
+]
 
 # Fill / empty buckets of our fluids with Create spouts and item drains is automatic (fluid item capability).
 

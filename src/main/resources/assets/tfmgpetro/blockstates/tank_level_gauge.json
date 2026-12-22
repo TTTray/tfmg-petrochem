@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,powered=false": {
+      "model": "tfmgpetro:block/tank_level_gauge"
+    },
+    "facing=north,powered=true": {
+      "model": "tfmgpetro:block/tank_level_gauge_on"
+    },
+    "facing=east,powered=false": {
+      "model": "tfmgpetro:block/tank_level_gauge",
+      "y": 90
+    },
+    "facing=east,powered=true": {
+      "model": "tfmgpetro:block/tank_level_gauge_on",
+      "y": 90
+    },
+    "facing=south,powered=false": {
+      "model": "tfmgpetro:block/tank_level_gauge",
+      "y": 180
+    },
+    "facing=south,powered=true": {
+      "model": "tfmgpetro:block/tank_level_gauge_on",
+      "y": 180
+    },
+    "facing=west,powered=false": {
+      "model": "tfmgpetro:block/tank_level_gauge",
+      "y": 270
+    },
+    "facing=west,powered=true": {
+      "model": "tfmgpetro:block/tank_level_gauge_on",
+      "y": 270
+    }
+  }
+}

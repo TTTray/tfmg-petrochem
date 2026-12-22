@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:cracking",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:c2_cut_bucket"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.charge_gas"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.charge_gas.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:c2_cut_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

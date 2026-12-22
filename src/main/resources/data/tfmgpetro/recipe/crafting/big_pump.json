@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "MUM",
+    "PCP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "C": {
+      "item": "create:shaft"
+    },
+    "M": {
+      "item": "tfmg:steel_mechanism"
+    },
+    "U": {
+      "item": "tfmg:steel_mechanical_pump"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:big_pump",
+    "count": 1
+  }
+}

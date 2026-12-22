@@ -10,20 +10,20 @@
   "processing_time": 600,
   "results": [
     {
-      "id": "tfmgpetro:benzene",
-      "amount": 60
-    },
-    {
-      "id": "tfmgpetro:toluene",
-      "amount": 100
+      "id": "tfmg:gasoline",
+      "amount": 140
     },
     {
       "id": "tfmgpetro:xylene",
       "amount": 100
     },
     {
-      "id": "tfmg:gasoline",
-      "amount": 140
+      "id": "tfmgpetro:toluene",
+      "amount": 100
+    },
+    {
+      "id": "tfmgpetro:benzene",
+      "amount": 60
     }
   ]
 }
