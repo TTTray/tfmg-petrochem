@@ -38,7 +38,78 @@ public final class DcsSelfTest {
         }
     }
 
+    private static void sequences(BiConsumer<String, Boolean> check) {
+        Plant p = plant();
+        for (String[] d : new String[][]{{"TK-2", "TANK"}, {"TP-2", "TAP"}}) {
+            Kind k = Kind.valueOf(d[1]);
+            p.link(d[0], k, Level.OVERWORLD, new BlockPos(20 + p.devices.size(), 0, 0), "test");
+            for (String r : k.reads) p.devices.get(d[0]).values.put(r, 0.0);
+        }
+        String text = """
+                sequence "Start up"
+                  set M-1 on
+                  ramp M-1.speed to 100 over 4s
+                  wait until TK-1 > 10
+                  set P-1 on
+                end
+
+                rule "Call"
+                  when TK-1 > 80
+                  start "Shut down"
+                end
+
+                sequence "Shut down"
+                  set P-1 off
+                  wait 2s
+                  set M-1 off
+                end
+                """;
+        boolean same = false;
+        try { same = Script.parse(text).text().equals(text); } catch (Script.Wrong e) { dev.trey.tfmgpetro.TfmgPetro.LOG.info("[tfmgpetro selftest] dcs {} {}", e.line, e.getMessage()); }
+        boolean loads = p.load(text, true, "test") == null;
+        go(p, 5);
+        boolean rests = v(p, "M-1", "on") == 0;
+        p.start("Start up", "test");
+        go(p, 8);
+        boolean waits = v(p, "M-1", "speed") == 100 && v(p, "P-1", "on") == 0 && p.sequences().getCompound(0).getInt("At") == 3 && p.sequences().getCompound(0).getInt("Of") == 4;
+        put(p, "TK-1", "level", 20);
+        go(p, 2);
+        boolean done = v(p, "P-1", "on") == 1 && !p.sequences().getCompound(0).contains("At") && p.devices.get("M-1").auto;
+        put(p, "TK-1", "level", 85);
+        go(p, 5);
+        check.accept("dcs: a sequence rests until started, waits for a reading, and a rule can start one", same && loads && rests && waits && done && v(p, "P-1", "on") == 0 && v(p, "M-1", "on") == 0);
+        p.start("Start up", "test");
+        go(p, 1);
+        p.shutdown("test", "test");
+        go(p, 3);
+        String no = p.start("Start up", "test");
+        check.accept("dcs: the emergency stop cancels a sequence and none starts before the reset: " + no, v(p, "M-1", "on") == 0 && !p.sequences().getCompound(0).contains("At") && no != null && no.contains("emergency"));
+        p.reset("test");
+        check.accept("dcs: mistakes in sequences and farms", wrong(p, "rule \"a\"\n when on\n start \"b\"\nend").startsWith("line 3: there is no sequence") && wrong(p, "sequence \"a\"\n when on\nend").startsWith("line 2")
+                && wrong(p, "fill TK-1 TK-2 through TP-1 up to 90").contains("2 and 1") && wrong(p, "fill TK-1 through TK-2 up to 90").startsWith("line 1") && wrong(p, "sequence \"a\"\nend\nsequence \"a\"\nend").startsWith("line 3"));
+
+        put(p, "TK-1", "level", 50);
+        put(p, "TK-2", "level", 93);
+        p.load("fill TK-1 TK-2 through TP-1 TP-2 up to 95", true, "test");
+        go(p, 2);
+        boolean first = v(p, "TP-1", "on") == 1 && v(p, "TP-2", "on") == 0;
+        put(p, "TK-1", "level", 95);
+        go(p, 1);
+        boolean slack = v(p, "TP-1", "on") == 0 && v(p, "TP-2", "on") == 0;
+        put(p, "TK-2", "level", 60);
+        go(p, 1);
+        boolean second = v(p, "TP-1", "on") == 0 && v(p, "TP-2", "on") == 1;
+        put(p, "TK-1", "level", 10);
+        put(p, "TK-2", "level", 94);
+        go(p, 1);
+        boolean stays = v(p, "TP-2", "on") == 1;
+        p.load("empty TK-1 TK-2 through TP-1 TP-2 down to 20", true, "test");
+        go(p, 1);
+        check.accept("dcs: a tank farm fills one tank after the other and empties them the same way", first && slack && second && stays && v(p, "TP-1", "on") == 0 && v(p, "TP-2", "on") == 1);
+    }
+
     public static void run(ServerLevel level, BiConsumer<String, Boolean> check) {
+        sequences(check);
         Plant p = plant();
         go(p, 1);
         put(p, "TK-1", "level", 42.0);
@@ -310,6 +381,34 @@ public final class DcsSelfTest {
             p.raise(1, "TK-3 low level", "test");
             p.announce("Tanker leaves dock 2 in five minutes", "Trey");
             for (String t : new String[]{"LP-1", "LP-2", "BT-1", "CB-1", "SN-1", "P-101", "P-102"}) dev.trey.tfmgpetro.TfmgPetro.LOG.info("[shots] pumps {} {}", t, p.devices.get(t).values);
+        } else if (step == 5) {
+            Plant p = Dcs.of(player.server).plants.lastEntry().getValue();
+            String no = p.load("""
+                    sequence "Start up"
+                      announce "Starting up, stand clear"
+                      set PL-1 on
+                      wait 1s
+                      set M-101 on
+                      ramp M-101.speed to 200 over 60s
+                      log "Plant is running"
+                    end
+
+                    sequence "Shut down"
+                      ramp M-101.speed to 0 over 20s
+                      set M-101 off
+                      wait until P-101.flow < 5
+                      set PL-1 off
+                    end
+
+                    rule "Base tank full"
+                      when TK-3 > 95
+                      start "Shut down"
+                    end
+
+                    fill TK-1 through TP-1 up to 95
+                    """, true, "Trey");
+            if (no != null) dev.trey.tfmgpetro.TfmgPetro.LOG.info("[shots] pumps program: {}", no);
+            p.start("Start up", "Trey");
         } else if (step == 2) DcsNet.openMain(player, c);
         else if (step == 3) DcsNet.openLink(player, new BlockPos(11, -59, 0), "");
     }

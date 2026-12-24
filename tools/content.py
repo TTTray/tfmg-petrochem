@@ -577,6 +577,7 @@ for _name, _pattern in (("flow_meter", ["PGP", "PRP", " S "]), ("pressure_gauge"
     _key = {"P": iin("tfmg:heavy_plate"), "G": iin("minecraft:glass_pane"), "R": iin("minecraft:redstone"), "S": iin("tfmg:steel_ingot"), "L": iin("minecraft:redstone_lamp")}
     RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "redstone", "pattern": _pattern,
                                     "key": {k: v for k, v in _key.items() if any(k in row for row in _pattern)}, "result": {"id": P + _name, "count": 2}}
+RECIPES["crafting/pipe_label"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["P", "H"], "key": {"P": iin("minecraft:paper"), "H": iin("tfmg:heavy_plate")}, "result": {"id": P + "pipe_label", "count": 8}}
 for _name, _pattern in (("light_post", ["LSL", " S ", "PRP"]), ("solar_light_post", ["GDG", "LSL", "PRP"]), ("battery_cabinet", ["PCP", "CAC", "PCP"]), ("breaker_panel", ["PVP", "VEV", "PVP"]), ("siren", [" P ", "PNR", " P "])):
     _key = {"P": iin("tfmg:heavy_plate"), "S": iin("tfmg:steel_ingot"), "R": iin("minecraft:redstone"), "L": iin("minecraft:glowstone"), "D": iin("minecraft:daylight_detector"), "A": iin("tfmg:accumulator"), "C": iin("minecraft:copper_ingot"),
             "V": iin("minecraft:lever"), "E": iin("create:electron_tube"), "N": iin("minecraft:note_block"), "G": iin("minecraft:glass_pane")}

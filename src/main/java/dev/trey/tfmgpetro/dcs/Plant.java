@@ -103,9 +103,11 @@ public final class Plant implements Expr.Env, Script.Tags {
         // for hold
         double error = Double.NaN, out = Double.NaN;
         final Set<String> raised = new HashSet<>();
+        /** Which tank fill and empty are busy with, -1 none. */
+        int tank = -1;
         Run(Script.Node node) {
             this.node = node;
-            name = node.kind == Script.Kind.HOLD ? "hold " + node.target : node.words(0);
+            name = node.kind == Script.Kind.HOLD ? "hold " + node.target : node.kind == Script.Kind.FILL || node.kind == Script.Kind.EMPTY ? node.kind.name().toLowerCase(Locale.ROOT) + " " + node.args[0] : node.words(0);
         }
     }
 
@@ -168,7 +170,12 @@ public final class Plant implements Expr.Env, Script.Tags {
         if (tripped >= 0) trip();
         if (enabled && (computer != null || testing)) for (Run r : runs) {
             try {
-                if (r.node.kind == Script.Kind.HOLD) hold(r); else rule(r);
+                switch (r.node.kind) {
+                    case HOLD -> hold(r);
+                    case FILL, EMPTY -> farm(r);
+                    case SEQUENCE -> sequence(r);
+                    default -> rule(r);
+                }
             } catch (RuntimeException e) {
                 enabled = false;
                 error = "stopped at '" + r.name + "': " + e.getMessage();
@@ -267,6 +274,7 @@ public final class Plant implements Expr.Env, Script.Tags {
         why = reason;
         log("EMERGENCY STOP by " + who + ": " + reason);
         raise(2, "EMERGENCY STOP: " + reason, "stop");
+        for (Run r : runs) if (r.node.kind == Script.Kind.SEQUENCE && !r.stack.isEmpty()) cancel(r, "the emergency stop");
         trip();
     }
 
@@ -302,7 +310,7 @@ public final class Plant implements Expr.Env, Script.Tags {
         revision++;
         runs.clear();
         automatic.clear();
-        for (Alarm a : alarms) if (a.active && a.by.startsWith("rule ")) over(a);
+        for (Alarm a : alarms) if (a.active && (a.by.startsWith("rule ") || a.by.startsWith("sequence "))) over(a);
         error = "";
         try {
             Script s = Script.parse(text);
@@ -322,6 +330,8 @@ public final class Plant implements Expr.Env, Script.Tags {
     }
 
     private void targets(Script.Node n) {
+        if (n.kind == Script.Kind.SEQUENCE) return; // somebody starts it on purpose, so a hand on a device does not fight with it
+        automatic.addAll(n.ways);
         if (n.target != null && !n.target.startsWith("$")) automatic.add(n.target);
         n.body.forEach(this::targets);
         if (n.other != null) n.other.forEach(this::targets);
@@ -338,6 +348,12 @@ public final class Plant implements Expr.Env, Script.Tags {
             for (Script.Node n : s.top) {
                 if (n.kind == Script.Kind.NOTE) continue;
                 if (n.kind == Script.Kind.HOLD) { out.add("hold " + n.args[0] + ": now " + show(n.a.get(this)) + ", wanted " + show(n.b.get(this))); continue; }
+                if (n.kind == Script.Kind.SEQUENCE) { out.add(n.text()); dryList(n.body, out); continue; }
+                if (n.kind == Script.Kind.FILL || n.kind == Script.Kind.EMPTY) {
+                    int i = pick(n, -1);
+                    out.add(n.text() + ": " + (i < 0 ? "all done now" : "now " + n.tanks.get(i) + " through " + n.ways.get(i)));
+                    continue;
+                }
                 Script.Node t = Script.trigger(n);
                 double now = t.kind == Script.Kind.EVERY ? 1 : t.a.get(this);
                 out.add(n.text() + ": " + (t.kind == Script.Kind.EVERY ? "every " + show(t.a.get(this)) + " s" : now != now ? "not known now" : now != 0 ? "true now" : "false now"));
@@ -369,7 +385,7 @@ public final class Plant implements Expr.Env, Script.Tags {
                     if (v == v) if (v != 0) dryList(n.body, out); else if (n.other != null) dryList(n.other, out);
                 }
                 case REPEAT -> dryList(n.body, out);
-                case BLOCK, WAIT, UNTIL -> out.add(n.text());
+                case BLOCK, WAIT, UNTIL, START -> out.add(n.text());
                 default -> {}
             }
             for (int i = from; i < out.size(); i++) if (!out.get(i).startsWith("  ")) out.set(i, "  " + out.get(i));
@@ -468,6 +484,7 @@ public final class Plant implements Expr.Env, Script.Tags {
                 case LOG -> log(fill(n.words(0)));
                 case ANNOUNCE -> announce(fill(n.words(0)), "");
                 case SHUTDOWN -> shutdown(fill(n.words(0)), by);
+                case START -> { String no = start(n.words(0), by); if (no != null) log(by + ": " + no); }
                 case IF -> {
                     double v = n.a.get(this);
                     f.at++;
@@ -487,7 +504,7 @@ public final class Plant implements Expr.Env, Script.Tags {
         }
     }
 
-    private void said(@Nullable String no, Script.Node n, String by) { if (no != null && !no.endsWith("on manual")) log(by + ": '" + n.text() + "' refused, " + no); }
+    private void said(@Nullable String no, Script.Node n, String by) { if (no != null && (!no.endsWith("on manual") || by.startsWith("sequence "))) log(by + ": '" + n.text() + "' refused, " + no); }
 
     private boolean ramp(Run r, Script.Node n, String by) {
         double to = n.a.get(this), over = n.b.get(this), now = tag(n.target, n.prop.isEmpty() ? devices.get(n.target).kind.sets.getFirst() : n.prop);
@@ -503,6 +520,100 @@ public final class Plant implements Expr.Env, Script.Tags {
         said(no, n, by);
         r.rampFrom = Double.NaN;
         return true;
+    }
+
+    // ---- sequences: a rule without a "when", that somebody or a rule starts
+
+    @Nullable
+    private Run sequence(String name) {
+        for (Run r : runs) if (r.node.kind == Script.Kind.SEQUENCE && r.name.equals(name)) return r;
+        return null;
+    }
+
+    /** @return why not, null if it runs now */
+    @Nullable
+    String start(String name, String who) {
+        Run r = sequence(name);
+        if (r == null) return "there is no sequence " + name;
+        if (!enabled) return "the program is not running";
+        if (tripped >= 0) return "emergency stop: " + why;
+        if (!r.stack.isEmpty()) return null;
+        r.waitTo = -1;
+        r.rampFrom = Double.NaN;
+        r.stack.add(new Frame(r.node.body, 0));
+        log("Sequence " + name + " started by " + who);
+        return null;
+    }
+
+    void cancel(String name, String who) {
+        Run r = sequence(name);
+        if (r != null && !r.stack.isEmpty()) cancel(r, who);
+    }
+
+    private void cancel(Run r, String who) {
+        String at = step(r);
+        r.stack.clear();
+        for (Alarm a : alarms) if (a.active && a.by.equals("sequence " + r.name)) over(a);
+        log("Sequence " + r.name + " cancelled by " + who + (at.isEmpty() ? "" : " at: " + at));
+    }
+
+    private void sequence(Run r) {
+        if (r.stack.isEmpty()) return;
+        go(r, "sequence " + r.name);
+        if (!r.stack.isEmpty()) return;
+        for (Alarm a : alarms) if (a.active && a.by.equals("sequence " + r.name)) over(a);
+        if (tripped < 0) log("Sequence " + r.name + " finished");
+    }
+
+    private static String step(Run r) {
+        if (r.stack.isEmpty()) return "";
+        Frame f = r.stack.getLast();
+        return f.at < f.list.size() ? f.list.get(f.at).text() : "";
+    }
+
+    /** For the windows: name, step it is at, how many there are (0 while it rests) and what it is doing. */
+    ListTag sequences() {
+        ListTag l = new ListTag();
+        for (Run r : runs) if (r.node.kind == Script.Kind.SEQUENCE) {
+            CompoundTag c = new CompoundTag();
+            c.putString("Name", r.name);
+            c.putInt("Of", r.node.body.size());
+            if (!r.stack.isEmpty()) {
+                c.putInt("At", Math.min(r.node.body.size(), r.stack.getFirst().at + (r.stack.size() > 1 ? 0 : 1)));
+                c.putString("Now", step(r));
+            }
+            l.add(c);
+        }
+        return l;
+    }
+
+    // ---- tank farm: one tank after the other
+
+    /** The tank to go on with: the one it is at until that is done, then the first that has something left to do. Unknown ones are passed over. */
+    private int pick(Script.Node n, int now) {
+        double to = n.a.get(this);
+        if (to != to) return -1;
+        boolean fill = n.kind == Script.Kind.FILL;
+        if (now >= 0 && can(n, now, fill ? to : -to, fill)) return now;
+        // Five percent of slack, so a tank that somebody draws from does not start and stop all the time.
+        for (int i = 0; i < n.tanks.size(); i++) if (can(n, i, (fill ? to : -to) - (now == i ? 0 : 5), fill)) return i;
+        return -1;
+    }
+
+    private boolean can(Script.Node n, int i, double to, boolean fill) {
+        double is = tag(n.tanks.get(i), "level");
+        Device way = devices.get(n.ways.get(i));
+        return is == is && way != null && !old(way) && way.auto && way.blocked.isEmpty() && (fill ? is : -is) < to;
+    }
+
+    private void farm(Run r) {
+        if (!spend(r.node) || tripped >= 0) return;
+        int now = pick(r.node, r.tank);
+        if (now != r.tank && now >= 0) log(r.node.kind.name().toLowerCase(Locale.ROOT) + ": now " + r.node.tanks.get(now));
+        r.tank = now;
+        // Open the next one first, so what feeds them never pushes against closed valves.
+        if (now >= 0) set(r.node.ways.get(now), "on", 1, "", false);
+        for (int i = 0; i < r.node.ways.size(); i++) if (i != now) set(r.node.ways.get(i), "on", 0, "", false);
     }
 
     /** Keeps a reading at a value by turning something up and down. Which way round it works follows from "from 0 to 256" or "from 256 to 0". */

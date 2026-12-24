@@ -95,7 +95,7 @@ public enum Kind {
         if (b instanceof BigPumpBlock || b instanceof BigPumpPartBlock) return new At(PUMP, BigPumpPartBlock.core(s, p).immutable());
         if (b instanceof PipelineTerminalBlock) return new At(LINE, p.immutable());
         if (b instanceof TapBlock) return new At(TAP, p.immutable());
-        if (b instanceof InstrumentBlock i) return new At(i.kind == InstrumentKind.FLOW ? FLOW : PRESSURE, p.immutable());
+        if (b instanceof InstrumentBlock i && i.kind != InstrumentKind.LABEL) return new At(i.kind == InstrumentKind.FLOW ? FLOW : PRESSURE, p.immutable());
         if (b instanceof ControlBoxBlock) return new At(BOX, p.immutable());
         if (b instanceof dev.trey.tfmgpetro.arm.ArmBlock) return new At(ARM, dev.trey.tfmgpetro.arm.ArmBlock.foot(s, p).immutable());
         if (b instanceof dev.trey.tfmgpetro.valve.ControlValveBlock) return new At(VALVE, p.immutable());

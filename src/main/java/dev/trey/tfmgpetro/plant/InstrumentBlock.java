@@ -29,6 +29,9 @@ public class InstrumentBlock extends Block implements EntityBlock, IWrenchable {
     public static final BooleanProperty WALL = BooleanProperty.create("wall");
     private static final VoxelShape TOP = Shapes.or(box(2, 0, 2, 14, 11, 14), box(6, 0, 6, 10, 2, 10)), SIDE = box(1, 2, 1, 15, 14, 15);
 
+    private static final java.util.Map<Direction, VoxelShape> PLATE = java.util.Map.of(Direction.SOUTH, box(0, 4, 0, 16, 12, 2), Direction.NORTH, box(0, 4, 14, 16, 12, 16),
+            Direction.EAST, box(0, 4, 0, 2, 12, 16), Direction.WEST, box(14, 4, 0, 16, 12, 16));
+
     public final InstrumentKind kind;
 
     public InstrumentBlock(InstrumentKind kind, Properties p) {
@@ -38,7 +41,7 @@ public class InstrumentBlock extends Block implements EntityBlock, IWrenchable {
     }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, WALL); }
-    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(WALL) ? SIDE : TOP; }
+    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(WALL) ? kind == InstrumentKind.LABEL ? PLATE.get(s.getValue(FACING)) : SIDE : TOP; }
     @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new InstrumentBlockEntity(p, s); }
 
     @Override
@@ -61,7 +64,7 @@ public class InstrumentBlock extends Block implements EntityBlock, IWrenchable {
         return InteractionResult.SUCCESS;
     }
 
-    @Override protected boolean hasAnalogOutputSignal(BlockState s) { return true; }
+    @Override protected boolean hasAnalogOutputSignal(BlockState s) { return kind != InstrumentKind.LABEL; }
     @Override protected int getAnalogOutputSignal(BlockState s, Level level, BlockPos pos) { return level.getBlockEntity(pos) instanceof InstrumentBlockEntity i ? i.signal() : 0; }
 
     @Override

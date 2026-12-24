@@ -181,6 +181,7 @@ public final class DcsNet {
                 case "set" -> no = plant.set(a.get(0), a.get(1), Double.parseDouble(a.get(2)), who, true);
                 case "auto" -> { if (d != null) plant.auto(d, a.get(1).equals("1"), who); }
                 case "say" -> plant.announce(a.getFirst().length() > 120 ? a.getFirst().substring(0, 120) : a.getFirst(), who);
+                case "seq" -> { if (a.get(1).equals("1")) no = plant.start(a.get(0), who); else plant.cancel(a.get(0), who); }
                 case "ack" -> plant.acknowledge(who);
                 case "stop" -> plant.shutdown("stopped at the computer", who);
                 case "reset" -> plant.reset(who);
@@ -227,6 +228,7 @@ public final class DcsNet {
         t.putInt("Unseen", p.unseen());
         t.putBoolean("Runs", p.enabled && p.computer != null);
         if (p.tripped >= 0) t.putString("Tripped", p.why);
+        t.put("Sequences", p.sequences());
         ListTag ds = new ListTag(), as = new ListTag();
         for (Plant.Device d : p.devices.values()) {
             CompoundTag c = new CompoundTag();

@@ -30,11 +30,36 @@ end
 hold FT-1.flow at 800 with M-101.speed from 64 to 256
 ```
 
+A startup and a shutdown, as two buttons on the PLANT page:
+
+```
+sequence "Start up"
+  announce "Starting up, stand clear"
+  set PL-1 on
+  wait 5s
+  set M-101 on
+  ramp M-101.speed to 200 over 60s
+end
+
+sequence "Shut down"
+  ramp M-101.speed to 0 over 20s
+  set M-101 off
+  wait until P-101.flow < 5
+  set PL-1 off
+end
+```
+
+The emergency stop cancels every sequence.
+
 | Line | Does |
 |---|---|
 | `rule "name"` ... `end` | `when X`, `when X for 5s` or `every 10s` first, then what to do, in order |
 | `interlock "why"` ... `end` | `when X`, then `block TAG`: keeps it stopped and shows why |
 | `hold X at 60 with TAG.speed from 0 to 256` | automatic control. `from 256 to 0` if more speed makes X fall |
+| `sequence "name"` ... `end` | steps in order, without a `when`. It gets a button on the PLANT page: click to start, click again to cancel. The button counts the steps. |
+| `start "name"` | starts a sequence from a rule or another sequence |
+| `fill TK-1 TK-2 through V-1 V-2 up to 95` | tank farm: fills one tank after the other. Each tank has its own valve, tap, pump or motor. A full one is topped up once it is 5 % lower. |
+| `empty TK-1 TK-2 through V-1 V-2 down to 5` | the same the other way round |
 | `if X` ... `else` ... `end`, `repeat 3` ... `end` | |
 | `set TAG on`, `set TAG.speed 128`, `set $name $name + 1` | `$name` is a number the plant remembers |
 | `ramp TAG.speed to 200 over 30s`, `wait 10s`, `wait until X` | |
@@ -45,6 +70,8 @@ Setting something by hand puts it on MANUAL, the program leaves it alone until y
 files: `/tfmgpetro dcs list`, `export <code>`, `import <code>`, `reload` (`<world>/tfmgpetro/dcs/<code>.txt`; a file with a mistake changes nothing).
 
 ## The program window
+
+![Sequences as buttons, with the step they are at](img/sequences.webp)
 
 ![The program as blocks](img/blocks.webp)
 

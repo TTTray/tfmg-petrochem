@@ -118,6 +118,7 @@ final class DcsScreen extends Screen {
             if (tab == Tab.SCRIPT) rebuildWidgets();
         }
         if (chosen != null && !live.devices.containsKey(chosen)) choose(null);
+        else if (tab == Tab.PLANT && chosen == null && !dragging && !sequencesShown.equals(shownSequences())) rebuildWidgets();
     }
 
     private void say(String s, boolean ok) {
@@ -162,6 +163,15 @@ final class DcsScreen extends Screen {
             case PLANT -> {
                 if (chosen != null && live.devices.get(chosen) != null) device(side, sw);
                 else {
+                    ListTag seq = view.data().getList("Sequences", Tag.TAG_COMPOUND);
+                    int room = Math.max(0, (foot - 44 - (y + 112)) / 20), n = Math.min(seq.size(), room);
+                    for (int i = 0; i < n; i++) {
+                        CompoundTag q = seq.getCompound(i);
+                        String name = q.getString("Name");
+                        boolean runs = q.contains("At");
+                        button((runs ? "\u00a7e" + q.getInt("At") + "/" + q.getInt("Of") + " " : "\u00a7a> \u00a7r") + name, side, foot - 44 - (n - 1 - i) * 20, sw, () -> { send("seq", name, runs ? "0" : "1"); later(); }).active = may();
+                    }
+                    sequencesShown = shownSequences();
                     button(drawing ? "Done drawing" : "Draw pipes", side, foot - 22, sw, () -> { drawing = !drawing; pipeFrom = null; rebuildWidgets(); }).active = may();
                     if (view.data().contains("Tripped")) button("Reset stop", side, foot, sw, () -> send("reset")).active = may();
                     else button("EMERGENCY STOP", side, foot, sw, () -> send("stop")).active = may();
@@ -208,6 +218,14 @@ final class DcsScreen extends Screen {
             }
             default -> {}
         }
+    }
+
+    /** The buttons are made anew when a step is done. */
+    private String sequencesShown = "";
+    private String shownSequences() {
+        StringBuilder b = new StringBuilder();
+        for (Tag t : view.data().getList("Sequences", Tag.TAG_COMPOUND)) b.append(((CompoundTag) t).getString("Name")).append(((CompoundTag) t).getInt("At")).append(';');
+        return b.toString();
     }
 
     private Button button(String s, int bx, int by, int bw, Runnable r) { return addRenderableWidget(Button.builder(Component.literal(s), b -> r.run()).bounds(bx, by, bw, 18).build()); }
@@ -331,7 +349,7 @@ final class DcsScreen extends Screen {
     /** Keeps a field in one piece: texts in quotes, one word where one word belongs. */
     private static String clean(Script.Node n, int i, String s) {
         s = s.replace("\n", " ");
-        boolean text = switch (n.kind) { case RULE, INTERLOCK, LOG, ANNOUNCE, SHUTDOWN -> true; case ALARM -> i == 1; default -> false; };
+        boolean text = switch (n.kind) { case RULE, INTERLOCK, SEQUENCE, START, LOG, ANNOUNCE, SHUTDOWN -> true; case ALARM -> i == 1; default -> false; };
         return text ? "\"" + s.replace("\"", "") + "\"" : s;
     }
 
@@ -367,7 +385,7 @@ final class DcsScreen extends Screen {
 
     private static int colour(Script.Kind k) {
         return switch (k) {
-            case RULE -> 0xFFB07A2A; case INTERLOCK -> 0xFFA83A30; case HOLD -> 0xFF7A4FB0;
+            case RULE -> 0xFFB07A2A; case INTERLOCK -> 0xFFA83A30; case SEQUENCE, START -> 0xFF2F8A86; case HOLD, FILL, EMPTY -> 0xFF7A4FB0;
             case WHEN, WHENFOR, EVERY -> 0xFFC09A28; case IF, REPEAT -> 0xFF3A78B8; case SET, RAMP -> 0xFF3C8A50;
             case WAIT, UNTIL -> 0xFF50707C; case ALARM, BLOCK, SHUTDOWN -> 0xFFB04A3C; case LOG, NOTE, ANNOUNCE -> 0xFF5C646A;
         };
@@ -473,7 +491,7 @@ final class DcsScreen extends Screen {
         if (!carried.kind.top && into == script.top) {
             // Just below a rule means at its end.
             if (at > 0 && script.top.get(at - 1).kind.opens) { into = script.top.get(at - 1).body; at = into.size(); }
-            else { say("That block goes inside a rule", false); return; }
+            else { say("That block goes inside a rule or sequence", false); return; }
         }
         into.add(at, carried);
     }

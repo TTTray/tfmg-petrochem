@@ -204,7 +204,7 @@ def write_tank_assets(lang):
                  f"{NS}.tower.tip": "Needs a tall tower: %s industrial pipes between outputs"})
     both = {"replace": False, "values": [f"{NS}:{b}" for b in (name, name + "_controller", "tank_level_gauge", "steel_catwalk", "dyeable_steel_ladder", "flare_stack", "flare_hull", "flare_base", "flare_inlet", "flare_cap", "big_pump",
                                                                       "big_pump_part", "big_pump_nozzle", "big_pump_shaft", "large_pump", "large_pump_part", "large_pump_nozzle", "large_pump_shaft", "utility_pump", "feed_pump",
-                                                                      "feed_pump_nozzle", "feed_pump_shaft", "small_motor", "medium_motor", "medium_motor_part", "large_motor", "large_motor_part", "flow_meter", "pressure_gauge", "alarm_lamp", "pipeline", "pipeline_terminal", "pipeline_tap", "control_computer", "lcd_panel", "control_desk", "control_box", "light_post", "solar_light_post", "battery_cabinet", "breaker_panel", "siren", "sorting_valve", "loading_arm", "buried_pipeline", "pipe_trestle", "pipe_bridge", "control_valve", "manifold")]}
+                                                                      "feed_pump_nozzle", "feed_pump_shaft", "small_motor", "medium_motor", "medium_motor_part", "large_motor", "large_motor_part", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "pipeline", "pipeline_terminal", "pipeline_tap", "control_computer", "lcd_panel", "control_desk", "control_box", "light_post", "solar_light_post", "battery_cabinet", "breaker_panel", "siren", "sorting_valve", "loading_arm", "buried_pipeline", "pipe_trestle", "pipe_bridge", "control_valve", "manifold")]}
     write_json(DATA / "minecraft/tags/block/climbable.json", {"replace": False, "values": [f"{NS}:dyeable_steel_ladder"]})
     write_json(DATA / "minecraft/tags/block/mineable/pickaxe.json", both)
 
@@ -575,19 +575,19 @@ def write_motor_assets(lang):
 
 
 def write_instrument_assets(lang):
-    lang.update({f"block.{NS}.flow_meter": "Flow Meter", f"block.{NS}.pressure_gauge": "Pressure Gauge", f"block.{NS}.alarm_lamp": "Alarm Lamp",
+    lang.update({f"block.{NS}.flow_meter": "Flow Meter", f"block.{NS}.pressure_gauge": "Pressure Gauge", f"block.{NS}.pipe_label": "Pipe Label", f"{NS}.instrument.empty": "Nothing in it yet", f"block.{NS}.alarm_lamp": "Alarm Lamp",
                  f"{NS}.instrument.none": "Not on a pipe", f"{NS}.instrument.flow": "%s mB per tick", f"{NS}.instrument.pressure": "%s bar", f"{NS}.display_source.instrument": "Reading",
                  f"{NS}.pipeline.held": "Stopped by redstone at a terminal"})
-    for k in ("flow_meter", "pressure_gauge", "alarm_lamp"): simple_drop(k)
-    for k in ("flow_meter", "flow_meter_wall", "pressure_gauge", "pressure_gauge_wall", "pressure_gauge_needle", "alarm_lamp_green", "alarm_lamp_amber", "alarm_lamp_red"): plant_model(k, k)
+    for k in ("flow_meter", "pressure_gauge", "alarm_lamp", "pipe_label"): simple_drop(k)
+    for k in ("flow_meter", "flow_meter_wall", "pressure_gauge", "pressure_gauge_wall", "pressure_gauge_needle", "pipe_label", "pipe_label_wall", "alarm_lamp_green", "alarm_lamp_amber", "alarm_lamp_red"): plant_model(k, k)
     turn = {"south": 0, "west": 90, "north": 180, "east": 270}
-    for k in ("flow_meter", "pressure_gauge"):
+    for k in ("flow_meter", "pressure_gauge", "pipe_label"):
         write_json(ASSETS / f"blockstates/{k}.json", {"variants": {f"facing={d},wall={w}": {"model": f"{NS}:block/{k}{'_wall' if w == 'true' else ''}", **({"y": r} if r else {})}
                                                                    for d, r in turn.items() for w in ("false", "true")}})
     lean = {"up": (0, 0), "down": (180, 0), "north": (90, 0), "east": (90, 90), "south": (90, 180), "west": (90, 270)}
     write_json(ASSETS / "blockstates/alarm_lamp.json", {"variants": {f"facing={d},light={c}": {"model": f"{NS}:block/alarm_lamp_{c}", **({"x": x} if x else {}), **({"y": y} if y else {})}
                                                                      for d, (x, y) in lean.items() for c in ("green", "amber", "red")}})
-    for k, m, y in (("flow_meter", "flow_meter", 3), ("pressure_gauge", "pressure_gauge", 3), ("alarm_lamp", "alarm_lamp_green", 3)):
+    for k, m, y in (("flow_meter", "flow_meter", 3), ("pressure_gauge", "pressure_gauge", 3), ("pipe_label", "pipe_label", 3), ("alarm_lamp", "alarm_lamp_green", 3)):
         write_json(ASSETS / f"models/item/{k}.json", {"parent": f"{NS}:block/{m}", "display": {
             "gui": {"rotation": [25, 30 if k != "alarm_lamp" else 45, 0], "translation": [0, y, 0], "scale": [.85] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.45] * 3}, "fixed": {"scale": [.8] * 3},
             "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}}})
@@ -779,6 +779,7 @@ def write_tooltips(lang):
         "pipe_bridge": ["Runs along below a pipe to carry it across a gap", "Dye colours everything connected"],
         "sorting_valve": ["Put it at the end of a pipeline and the line may carry several fluids, one after the other", "Click an outlet with a bucket to choose what comes out there; everything else goes up", "Sneak + click with an empty hand clears an outlet. A full outlet stops the line"],
         "flow_meter": ["Goes on top or at the side of a pipeline or any Create pipe", "Comparator: share of what the pumps can do. Works with display links", "Click with a bucket: full comparator signal while that fluid passes. Empty bucket: any fluid"],
+        "pipe_label": ["Goes on top or at the side of a pipeline or any Create pipe and says what is inside and which way it flows", "Yellow: explosive, brown: burns, green: water, blue: other gases, grey: the rest"],
         "pressure_gauge": ["Goes on top or at the side of a pipeline or any Create pipe", "High behind a pump, low before the next one. Comparator and display link work"],
         "alarm_lamp": ["On a motor, pump or pipeline terminal: green runs, red stands still", "Anywhere else: green with a redstone signal, red without"],
         "utility_pump": ["Wrench: turn it"],

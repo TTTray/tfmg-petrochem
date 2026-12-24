@@ -31,6 +31,8 @@ public class InstrumentBlockEntity extends BlockEntity implements IHaveGoggleInf
     private int flow, most;
     private float pressure;
     private FluidStack fluid = FluidStack.EMPTY;
+    /** Where it flows to, null if it cannot be told. */
+    @javax.annotation.Nullable private net.minecraft.core.Direction way;
     /** Flow meters: only this one counts for the comparator, empty for any. */
     private FluidStack watch = FluidStack.EMPTY;
 
@@ -42,6 +44,14 @@ public class InstrumentBlockEntity extends BlockEntity implements IHaveGoggleInf
         this.flow = flow;
         this.pressure = pressure;
     }
+
+    public void show(FluidStack fluid, net.minecraft.core.Direction way) {
+        piped = true;
+        this.fluid = fluid;
+        this.way = way;
+    }
+
+    @javax.annotation.Nullable public net.minecraft.core.Direction way() { return way; }
 
     public InstrumentKind kind() { return ((InstrumentBlock) getBlockState().getBlock()).kind; }
     void watch(FluidStack f) {
@@ -78,26 +88,34 @@ public class InstrumentBlockEntity extends BlockEntity implements IHaveGoggleInf
                 found = true;
                 float through = 0, high = 0;
                 FluidStack in = FluidStack.EMPTY;
+                net.minecraft.core.Direction to = null;
                 for (var c : create.interfaces.values()) {
                     high = Math.max(high, Math.max(c.getPressure().getFirst(), c.getPressure().getSecond()));
                     var f = create.getFlow(c.side);
                     if (f == null || !f.inbound || !f.complete || f.fluid.isEmpty()) continue;
                     through += c.getPressure().getFirst();
                     in = f.fluid;
+                    to = c.side.getOpposite();
                 }
-                r = new PipelineData.Reading(in, (int) (through / 2), 1024, Math.min(1, high / FULL));
+                r = new PipelineData.Reading(in, (int) (through / 2), 1024, Math.min(1, high / FULL), to);
             }
         }
         int newFlow = r == null ? 0 : r.flow(), newMost = r == null ? 0 : r.most();
         float newPressure = r == null ? 0 : r.pressure();
         FluidStack newFluid = r == null || r.fluid().isEmpty() ? FluidStack.EMPTY : r.fluid().copyWithAmount(1);
-        if (found == piped && newFlow == flow && newMost == most && Math.abs(newPressure - pressure) < 0.005F && FluidStack.matches(newFluid, fluid)) return;
+        var newWay = r == null ? null : r.way();
+        if (kind() == InstrumentKind.LABEL && found && newFluid.isEmpty()) { // still says what was in it last, like a painted one
+            newFluid = fluid;
+            newWay = way;
+        }
+        if (found == piped && newWay == way && newFlow == flow && newMost == most && Math.abs(newPressure - pressure) < 0.005F && FluidStack.matches(newFluid, fluid)) return;
         int before = signal();
         piped = found;
         flow = newFlow;
         most = newMost;
         pressure = newPressure;
         fluid = newFluid;
+        way = newWay;
         setChanged();
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         if (signal() != before) level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
@@ -113,6 +131,7 @@ public class InstrumentBlockEntity extends BlockEntity implements IHaveGoggleInf
     /** The reading in words, also for display boards. */
     MutableComponent text() {
         if (!piped) return Component.translatable("tfmgpetro.instrument.none");
+        if (kind() == InstrumentKind.LABEL) return fluid.isEmpty() ? Component.translatable("tfmgpetro.instrument.empty") : fluid.getHoverName().copy();
         MutableComponent c = kind() == InstrumentKind.FLOW ? Component.translatable("tfmgpetro.instrument.flow", flow) : Component.translatable("tfmgpetro.instrument.pressure", Math.round(pressure * BAR));
         return fluid.isEmpty() ? c : c.append(" ").append(fluid.getHoverName());
     }
@@ -132,6 +151,7 @@ public class InstrumentBlockEntity extends BlockEntity implements IHaveGoggleInf
         tag.putInt("Flow", flow);
         tag.putInt("Most", most);
         tag.putFloat("Pressure", pressure);
+        tag.putByte("Way", (byte) (way == null ? -1 : way.get3DDataValue()));
         tag.put("Fluid", fluid.saveOptional(lookup));
         tag.put("Watch", watch.saveOptional(lookup));
     }
@@ -144,6 +164,7 @@ public class InstrumentBlockEntity extends BlockEntity implements IHaveGoggleInf
         most = tag.getInt("Most");
         pressure = tag.getFloat("Pressure");
         fluid = FluidStack.parseOptional(lookup, tag.getCompound("Fluid"));
+        way = !tag.contains("Way") || tag.getByte("Way") < 0 ? null : net.minecraft.core.Direction.from3DDataValue(tag.getByte("Way"));
         watch = FluidStack.parseOptional(lookup, tag.getCompound("Watch"));
     }
 

@@ -729,6 +729,9 @@ def parts():
             return p
         p = Part().box((-7, -4.9, -3), (7, 4.9, 3), "iron", "bolt"); p.box((-6.4, -4, 3), (6.4, 4, 3.6), "brass", "flat"); p.box((-5.8, -3.4, 3.6), (5.8, 3.4, 3.66), "lcd", "flat"); p.box((-5, 4.9, -1), (-3.4, 5.9, 1), "green", "flat"); p.box((-2.6, 4.9, -1), (-1, 5.6, 1), "red", "flat")
         out["flow_meter" + "_wall" * wall] = stem(Part()).add(p, at)
+        p = Part().box((-7.6, -3.3, -.7), (7.6, 3.3, .7), "steel", "flat"); [p.box((x - .5, y - .5, -.9), (x + .5, y + .5, .9), "iron", "flat") for x in (-7.2, 7.2) for y in (-2.9, 2.9)]
+        if wall: q = Part(); [q.box((x - .8, -2, -12), (x + .8, 2, -9.4), "iron", "flat") for x in (-4, 4)]; out["pipe_label_wall"] = q.add(p, (0, 0, -8.9))
+        else: out["pipe_label"] = stem(Part()).add(p, at)
         p = Part(); cyl(p, "z", -2.4, 2.2, 6.2, (0, 0), "brass", 12); ring(p, "z", 2.2, 3.4, 5.1, 6.2, "brass"); q = ng(12, 5.1); f = MAP["z"]
         p.poly(tex("white", "flat", 8, 8), [f(*v, 2.3) for v in q], [(0, 0)] * 12, V((0, 0, 1)))
         for i in range(11):  # 270 degrees of marks, the last ones red

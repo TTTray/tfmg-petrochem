@@ -30,6 +30,7 @@
     "tfmgpetro:large_motor_part",
     "tfmgpetro:flow_meter",
     "tfmgpetro:pressure_gauge",
+    "tfmgpetro:pipe_label",
     "tfmgpetro:alarm_lamp",
     "tfmgpetro:pipeline",
     "tfmgpetro:pipeline_terminal",

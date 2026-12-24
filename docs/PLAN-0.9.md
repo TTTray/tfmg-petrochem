@@ -1,0 +1,27 @@
+# 0.9
+
+DONE in 0.9.0: startup and shutdown sequences, tank farm lines (`fill`, `empty`), Pipe Label.
+
+## Cracking furnace - DESIGN ONLY, waits for the owner to pick a look (~/.cache/tfmgpetro-old/furnace.py, picture 090_furnace_options.png)
+A one box 3x3, B twin 5x3, C row of modules.
+- Does what the hot fireproof vat does for cracking, with the same amounts per feed (tools/content.py `crack`). The vat keeps working.
+- Burns its own fuel: tail gas, methane, ethane or associated gas. No blaze burners.
+- Heat recovery is part of it: water in, steam out of the waste heat, enough for its own feed. Only while it burns fuel, so nothing is free.
+- One block entity for the whole furnace, one fluid step a second. Links to the DCS: on, feed rate, temperature, fuel.
+- Gas recovery: a side stream of surplus gas goes back in as fuel instead of to the flare.
+Not decided: size, recipe (steel, fireproof bricks, one steel mechanism), what happens to the vat recipes.
+
+## Still untested
+Full modpack (needs the owner's game closed: 13.6 GB of 30), second player at the pipeline terminal, loading arm and wall, real train, hovering ship, FPS.
+Multiplayer rig: mp.sh + steps_mp.py in ~/.cache/tfmgpetro-old. A second player opened the control room and a motor.
+"Found unused register callbacks" at start: Registrate only throws in a development environment, a normal game logs it and goes on.
+
+## Next: the big units (owner said go on Dec 24, 2026; designs and wishes in docs/IDEAS.md). Nothing of this is coded yet
+- One system for all of them (package `unit`): a foundation block that is also the controller (KineticBlockEntity, shaft in front), invisible part blocks with collision, everything drawn by client/Moving.java
+  (one instance per section, so lifting is only an offset). Boxes kept in an index like TankIndex; fluid capability on part blocks asks the index.
+- Kinds: column (3x3, sections of 3, up to 24), quench (5x5), cabin furnace (3 wide, sections of 3 long), cooling cell (4x5). Section items go in by hand, hopper or belt; rotation lifts.
+- Column runs any `tfmg:distillation` recipe; height needed = TowerRules height x 2.2 (C2 60, C3 72). Cooling water in, warm water out makes it faster.
+- Furnace: feeds of the vat cracking recipes, burns `tfmg:firebox_fuel`, makes its own steam from water, gives hot gas. Quench turns hot gas into charge gas. Chiller starts on propane and ethane.
+- Water main: 2x2x2 elements, joined ones share one tank like battery cabinets do, no ticking.
+- From a ship: Ports.spot gives the place of a ship's block; the foundation takes over the sections of a unit of the same kind hovering above it.
+- Shapes: units.py (furnace, cooling), skyline.py (columns, quench) in ~/.cache/tfmgpetro-old.

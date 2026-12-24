@@ -256,6 +256,15 @@ Cost: 2.5 steel, 0.5 redstone, 0.19 glass
 
 Cost: 1.5 steel, 0.5 redstone, 0.19 glass
 
+### Pipe Label (makes 8)
+
+| | | |
+|---|---|---|
+| Paper |   |   |
+| Heavy Plate |   |   |
+
+Cost: 0.12 steel
+
 ### Alarm Lamp (makes 2)
 
 | | | |

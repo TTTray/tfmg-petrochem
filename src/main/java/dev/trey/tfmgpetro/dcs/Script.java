@@ -15,11 +15,11 @@ public final class Script {
 
     /** @param form how the line reads, {} for each field  @param opens has lines of its own up to "end"  @param top stands by itself */
     public enum Kind {
-        RULE("rule {}", true, true), INTERLOCK("interlock {}", true, true), HOLD("hold {} at {} with {} from {} to {}", false, true),
+        RULE("rule {}", true, true), INTERLOCK("interlock {}", true, true), SEQUENCE("sequence {}", true, true), FILL("fill {} through {} up to {}", false, true), EMPTY("empty {} through {} down to {}", false, true), HOLD("hold {} at {} with {} from {} to {}", false, true),
         WHEN("when {}", false, false), WHENFOR("when {} for {}", false, false), EVERY("every {}", false, false),
         IF("if {}", true, false), REPEAT("repeat {}", true, false), SET("set {} {}", false, false), RAMP("ramp {} to {} over {}", false, false),
         WAIT("wait {}", false, false), UNTIL("wait until {}", false, false), ALARM("alarm {} {}", false, false), LOG("log {}", false, false),
-        ANNOUNCE("announce {}", false, false), BLOCK("block {}", false, false), SHUTDOWN("shutdown {}", false, false), NOTE("# {}", false, true);
+        ANNOUNCE("announce {}", false, false), START("start {}", false, false), BLOCK("block {}", false, false), SHUTDOWN("shutdown {}", false, false), NOTE("# {}", false, true);
 
         public final String form;
         public final boolean opens, top;
@@ -36,6 +36,9 @@ public final class Script {
             return switch (this) {
                 case RULE -> new String[]{"\"New rule\""};
                 case INTERLOCK -> new String[]{"\"Reason\""};
+                case SEQUENCE, START -> new String[]{"\"Start up\""};
+                case FILL -> new String[]{"TK-1 TK-2", "V-1 V-2", "95"};
+                case EMPTY -> new String[]{"TK-1 TK-2", "V-1 V-2", "5"};
                 case HOLD -> new String[]{"TAG", "50", "TAG.speed", "0", "256"};
                 case WHEN, IF, UNTIL -> new String[]{"TAG > 0"};
                 case WHENFOR -> new String[]{"TAG > 0", "5s"};
@@ -60,6 +63,8 @@ public final class Script {
         public int line;
         Expr a, b, c, d;
         String target, prop = "";
+        /** For fill and empty: the tanks and what lets into or out of each. */
+        List<String> tanks = List.of(), ways = List.of();
 
         public Node(Kind kind, String... args) {
             this.kind = kind;
@@ -102,7 +107,8 @@ public final class Script {
 
     private static final String S = "\\s+", TEXT = "(\"[^\"]*\")";
     private static final Pattern
-            NAMED = Pattern.compile("(rule|interlock|log|announce|shutdown)" + S + TEXT, 2), HOLD = Pattern.compile("hold" + S + "(.+?)" + S + "at" + S + "(.+?)" + S + "with" + S + "(\\S+)" + S + "from" + S + "(.+?)" + S + "to" + S + "(.+)", 2),
+            NAMED = Pattern.compile("(rule|interlock|sequence|start|log|announce|shutdown)" + S + TEXT, 2), HOLD = Pattern.compile("hold" + S + "(.+?)" + S + "at" + S + "(.+?)" + S + "with" + S + "(\\S+)" + S + "from" + S + "(.+?)" + S + "to" + S + "(.+)", 2),
+            FARM = Pattern.compile("(?:fill|empty)" + S + "(.+?)" + S + "through" + S + "(.+?)" + S + "(?:up|down)" + S + "to" + S + "(.+)", 2),
             WHENFOR = Pattern.compile("when" + S + "(.+)" + S + "for" + S + "(\\S+)", 2), RAMP = Pattern.compile("ramp" + S + "(\\S+)" + S + "to" + S + "(.+)" + S + "over" + S + "(\\S+)", 2),
             SET = Pattern.compile("set" + S + "(\\S+)" + S + "(?:(?:to|=)" + S + ")?(.+)", 2), ALARM = Pattern.compile("alarm" + S + "(low|high|critical)" + S + TEXT, 2);
 
@@ -143,8 +149,9 @@ public final class Script {
         String first = l.split("\\s", 2)[0].toLowerCase(Locale.ROOT), rest = l.substring(Math.min(l.length(), first.length())).strip();
         if (first.startsWith("#")) return new Node(Kind.NOTE, l.substring(1).strip());
         return switch (first) {
-            case "rule", "interlock", "log", "announce", "shutdown" -> { Matcher m = match(NAMED, l, at, first + " \"text\""); yield new Node(Kind.valueOf(first.toUpperCase(Locale.ROOT)), m.group(2)); }
+            case "rule", "interlock", "sequence", "start", "log", "announce", "shutdown" -> { Matcher m = match(NAMED, l, at, first + " \"text\""); yield new Node(Kind.valueOf(first.toUpperCase(Locale.ROOT)), m.group(2)); }
             case "hold" -> { Matcher m = match(HOLD, l, at, "hold TAG at 60 with TAG.speed from 0 to 256"); yield new Node(Kind.HOLD, m.group(1), m.group(2), m.group(3), m.group(4), m.group(5)); }
+            case "fill", "empty" -> { Matcher m = match(FARM, l, at, first.equals("fill") ? "fill TK-1 TK-2 through V-1 V-2 up to 95" : "empty TK-1 TK-2 through V-1 V-2 down to 5"); yield new Node(Kind.valueOf(first.toUpperCase(Locale.ROOT)), m.group(1), m.group(2), m.group(3)); }
             case "when" -> { Matcher m = WHENFOR.matcher(l); yield m.matches() ? new Node(Kind.WHENFOR, m.group(1), m.group(2)) : new Node(Kind.WHEN, some(rest, at)); }
             case "every" -> new Node(Kind.EVERY, some(rest, at));
             case "if" -> new Node(Kind.IF, some(rest, at));
@@ -172,8 +179,24 @@ public final class Script {
     /** Works out every sum and looks up every tag; the program can run after this. */
     public void check(Tags tags) throws Wrong {
         Expr.Known read = (t, p) -> tags.wrong(t, p, false);
-        for (Node n : top) check(n, null, tags, read);
+        List<String> names = new ArrayList<>();
+        for (Node n : top) if (n.kind == Kind.SEQUENCE) {
+            if (names.contains(n.words(0))) throw new Wrong(n.line, "there are two sequences with this name");
+            names.add(n.words(0));
+        }
+        for (Node n : top) {
+            check(n, null, tags, read);
+            starts(n, names);
+        }
     }
+
+    private static void starts(Node n, List<String> names) throws Wrong {
+        if (n.kind == Kind.START && !names.contains(n.words(0))) throw new Wrong(n.line, "there is no sequence " + n.args[0]);
+        for (Node x : n.body) starts(x, names);
+        if (n.other != null) for (Node x : n.other) starts(x, names);
+    }
+
+    private static List<String> list(String s) { return java.util.Arrays.stream(s.toUpperCase(Locale.ROOT).split("[,\\s]+")).filter(x -> !x.isEmpty()).toList(); }
 
     private static void check(Node n, Node in, Tags tags, Expr.Known read) throws Wrong {
         try {
@@ -185,6 +208,18 @@ public final class Script {
                     n.c = new Expr(n.args[3], read);
                     n.d = new Expr(n.args[4], read);
                     if (n.prop.equals("on")) throw new Expr.Bad("hold needs something with a number, like " + n.target + ".speed");
+                }
+                case FILL, EMPTY -> {
+                    n.tanks = list(n.args[0]);
+                    n.ways = list(n.args[1]);
+                    if (n.tanks.size() != n.ways.size()) throw new Expr.Bad("each tank needs its own valve, tap, pump or motor: " + n.tanks.size() + " and " + n.ways.size());
+                    if (new java.util.HashSet<>(n.ways).size() != n.ways.size()) throw new Expr.Bad("the same valve twice");
+                    for (int i = 0; i < n.tanks.size(); i++) {
+                        String no = tags.wrong(n.tanks.get(i), "level", false);
+                        if (no == null) no = tags.wrong(n.ways.get(i), "on", true);
+                        if (no != null) throw new Expr.Bad(no);
+                    }
+                    n.a = new Expr(n.args[2], read);
                 }
                 case WHEN, IF, UNTIL, EVERY, WAIT, REPEAT -> n.a = new Expr(n.args[0], read);
                 case WHENFOR -> { n.a = new Expr(n.args[0], read); n.b = new Expr(n.args[1], read); }

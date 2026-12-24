@@ -15,7 +15,7 @@ PARTS = {
     "minecraft:redstone": {"redstone": 1}, "minecraft:redstone_torch": {"redstone": 1}, "minecraft:glass_pane": {"glass": F(3, 8)}, "minecraft:redstone_lamp": {"redstone": 4, "glowstone": 1},
     "minecraft:glowstone": {"glowstone": 1}, "minecraft:daylight_detector": {"quartz": 3, "glass": 3, "wood": 2}, "tfmg:accumulator": {"lead": 13, "aluminum": 1, "copper": 1, "ACCUMULATOR": 1},
     "minecraft:copper_ingot": {"copper": 1}, "minecraft:lever": {"wood": 1}, "create:electron_tube": {"iron": 1, "quartz": 1, "redstone": 8}, "minecraft:note_block": {"wood": 8, "redstone": 1},
-    "minecraft:stone_button": {}, "create:brass_casing": {"brass": 1, "wood": 1}, "create:fluid_valve": {"iron": 2, "copper": 1}, "create:fluid_pipe": {"copper": 1},
+    "minecraft:stone_button": {}, "minecraft:paper": {}, "create:brass_casing": {"brass": 1, "wood": 1}, "create:fluid_valve": {"iron": 2, "copper": 1}, "create:fluid_pipe": {"copper": 1},
     "create:brass_ingot": {"brass": 1}, "tfmg:flarestack": {"steel": 2, "iron": 3}, "create:blaze_burner": {"BLAZE": 1, "iron": 4},
 }
 

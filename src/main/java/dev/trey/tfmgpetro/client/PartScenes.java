@@ -44,7 +44,7 @@ final class PartScenes {
         helper.forComponents(id("utility_pump"), id("feed_pump")).addStoryBoard("small_pumps", PartScenes::smallPumps);
         helper.forComponents(id("large_pump")).addStoryBoard("large_pump", PartScenes::largePump).addStoryBoard("pipeline", PonderScenes::pipeline);
         helper.forComponents(id("small_motor"), id("medium_motor"), id("large_motor")).addStoryBoard("motors", PartScenes::motors);
-        helper.forComponents(id("flow_meter"), id("pressure_gauge"), id("alarm_lamp")).addStoryBoard("instruments", PartScenes::instruments);
+        helper.forComponents(id("flow_meter"), id("pressure_gauge"), id("pipe_label"), id("alarm_lamp")).addStoryBoard("instruments", PartScenes::instruments);
         helper.forComponents(id("pipeline_tap"), id("sorting_valve")).addStoryBoard("taps", PartScenes::taps);
         helper.forComponents(id("pipe_trestle"), id("pipe_bridge")).addStoryBoard("supports", PartScenes::supports);
         helper.forComponents(id("pipeline")).addStoryBoard("supports", PartScenes::supports).addStoryBoard("taps", PartScenes::taps);
@@ -201,7 +201,11 @@ final class PartScenes {
         say(s, "Pressure is highest behind a pump and falls towards the next one, so a Pressure Gauge shows where a line is weak", u.vector().topOf(gauge));
         show(s, u.select().position(side), Direction.SOUTH);
         reading(s, side, 512, 0);
-        say(s, "Both fit on top or at the side, and work with comparators, goggles and Display Links", u.vector().centerOf(side));
+        BlockPos label = u.grid().at(3, 1, 4);
+        s.world().modifyBlockEntity(label, InstrumentBlockEntity.class, i -> i.show(new FluidStack(BuiltInRegistries.FLUID.get(ResourceLocation.parse("tfmg:diesel")), 1), Direction.EAST));
+        show(s, u.select().position(label), Direction.SOUTH);
+        say(s, "A Pipe Label says what is inside and which way it flows", u.vector().centerOf(label));
+        say(s, "All of them fit on top or at the side of a pipe. Meters and gauges also work with comparators and Display Links", u.vector().centerOf(side));
         show(s, u.select().fromTo(2, 1, 2, 3, 2, 2), Direction.DOWN);
         BlockPos onMotor = u.grid().at(2, 2, 2);
         motor(s, u.grid().at(2, 1, 2), u.select().fromTo(2, 1, 2, 3, 1, 2), 64);

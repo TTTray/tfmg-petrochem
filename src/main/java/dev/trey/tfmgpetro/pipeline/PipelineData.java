@@ -528,10 +528,10 @@ public final class PipelineData extends SavedData {
      * What an instrument on a pipe reads. Pressure is highest behind a pump and falls with the distance to the next one.
      * @param flow mB per tick over the last second  @param most what the pumps allow  @param pressure 0 to 1
      */
-    public record Reading(FluidStack fluid, int flow, int most, float pressure) {}
+    public record Reading(FluidStack fluid, int flow, int most, float pressure, @Nullable net.minecraft.core.Direction way) {}
 
     /** @param along blocks from the start of the line */
-    private record Spot(Line line, int along, float pressure) {}
+    private record Spot(Line line, int along, float pressure, @Nullable net.minecraft.core.Direction way) {}
 
     /** Null if this pipe is not part of a finished line. */
     @Nullable
@@ -539,7 +539,7 @@ public final class PipelineData extends SavedData {
         Spot s = spot(pipe);
         if (s == null) return null;
         int most = flow(level, s.line);
-        return new Reading(s.line.mixed ? passing(s) : s.line.moving.isEmpty() ? s.line.fluid : s.line.moving.peek().fluid, most == 0 ? 0 : s.line.moved / PERIOD, most, most == 0 ? 0 : s.pressure);
+        return new Reading(s.line.mixed ? passing(s) : s.line.moving.isEmpty() ? s.line.fluid : s.line.moving.peek().fluid, most == 0 ? 0 : s.line.moved / PERIOD, most, most == 0 ? 0 : s.pressure, s.way);
     }
 
     /**
@@ -593,7 +593,10 @@ public final class PipelineData extends SavedData {
                 boolean forward = at.first.equals(from);
                 if (at == r) {
                     int i = r.pipes.indexOf(pipe.asLong()), along = forward ? i : r.pipes.size() - 1 - i;
-                    return new Spot(l, before + along, reach == 0 ? 0.06F : Math.max(0.08F, 1 - 0.9F * along / reach));
+                    // From this pipe to the next, or from the one before if it is the last.
+                    int n = r.pipes.size(), j = forward ? i + 1 : i - 1, a = j >= 0 && j < n ? i : forward ? i - 1 : i + 1, b = j >= 0 && j < n ? j : i;
+                    var way = n < 2 ? null : net.minecraft.core.Direction.fromDelta(BlockPos.getX(r.pipes.get(b)) - BlockPos.getX(r.pipes.get(a)), BlockPos.getY(r.pipes.get(b)) - BlockPos.getY(r.pipes.get(a)), BlockPos.getZ(r.pipes.get(b)) - BlockPos.getZ(r.pipes.get(a)));
+                    return new Spot(l, before + along, reach == 0 ? 0.06F : Math.max(0.08F, 1 - 0.9F * along / reach), way);
                 }
                 Joint to = forward ? at.last : at.first;
                 if (to.kind != 2) return null;

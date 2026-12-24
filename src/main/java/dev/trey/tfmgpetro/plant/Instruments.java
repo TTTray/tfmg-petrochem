@@ -32,11 +32,12 @@ public final class Instruments {
 
     public static final DeferredBlock<InstrumentBlock> FLOW = PetroRegistry.BLOCKS.registerBlock("flow_meter", p -> new InstrumentBlock(InstrumentKind.FLOW, p), metal());
     public static final DeferredBlock<InstrumentBlock> PRESSURE = PetroRegistry.BLOCKS.registerBlock("pressure_gauge", p -> new InstrumentBlock(InstrumentKind.PRESSURE, p), metal());
+    public static final DeferredBlock<InstrumentBlock> LABEL = PetroRegistry.BLOCKS.registerBlock("pipe_label", p -> new InstrumentBlock(InstrumentKind.LABEL, p), metal());
     public static final DeferredBlock<LampBlock> LAMP = PetroRegistry.BLOCKS.registerBlock("alarm_lamp", LampBlock::new, metal().lightLevel(s -> 9));
-    private static final List<DeferredItem<BlockItem>> ITEMS = List.of(item(FLOW), item(PRESSURE), item(LAMP));
+    private static final List<DeferredItem<BlockItem>> ITEMS = List.of(item(FLOW), item(PRESSURE), item(LABEL), item(LAMP));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<InstrumentBlockEntity>> ENTITY = ENTITIES.register("instrument",
-            () -> BlockEntityType.Builder.of(InstrumentBlockEntity::new, FLOW.get(), PRESSURE.get()).build(null));
+            () -> BlockEntityType.Builder.of(InstrumentBlockEntity::new, FLOW.get(), PRESSURE.get(), LABEL.get()).build(null));
 
     private static final DeferredHolder<DisplaySource, DisplaySource> READING = SOURCES.register("instrument", () -> new SingleLineDisplaySource() {
         @Override

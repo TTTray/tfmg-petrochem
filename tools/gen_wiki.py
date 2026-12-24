@@ -53,7 +53,7 @@ GROUPS = [
     ("Flares", ["flare_cap", "flare_base", "flare_stack", "flare_hull"]),
     ("Pumps and motors", ["utility_pump", "feed_pump", "big_pump", "large_pump", "small_motor", "medium_motor", "large_motor"]),
     ("Pipelines", ["pipeline", "pipeline_terminal", "pipeline_tap", "sorting_valve", "pipe_trestle", "pipe_bridge"]),
-    ("Valves, instruments and loading", ["control_valve", "manifold", "flow_meter", "pressure_gauge", "alarm_lamp", "loading_arm"]),
+    ("Valves, instruments and loading", ["control_valve", "manifold", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "loading_arm"]),
     ("Control system", ["control_computer", "lcd_panel", "control_desk", "control_box", "siren"]),
     ("Light and power", ["light_post", "solar_light_post", "battery_cabinet", "breaker_panel"]),
 ]
@@ -179,10 +179,10 @@ def pages():
         ("Moving things", "Pipelines", "Pipelines", "# Pipelines\n\n" + pic("pipeline", "A pipeline between two tanks") + "\n" + section("Overland pipeline").replace(" Models are made by `tools/plant_models.py`.", "")
          + "\n\n## Buried pipes and bridges\n\n" + pic("supports", "A pipe on a trestle and a bridge") + "\n" + section("Buried pipes and bridges")),
         ("Moving things", "Valves-and-instruments", "Valves and instruments", "# Valves and instruments\n\n## Control valve and manifold\n\n" + pic("valves", "A manifold sharing out one fluid") + "\n" + section("Control valve and manifold")
-         + "\n\n## Instruments\n\n" + pic("instruments", "Flow meter, pressure gauge and alarm lamp") + "\n" + section("Instruments")),
+         + "\n\n## Instruments\n\n" + pic("instruments", "Flow meter, pressure gauge and alarm lamp") + "\n" + pic("labels", "Pipe labels on a pipeline and a Create pipe") + "\n" + section("Instruments")),
         ("Moving things", "Loading-arm", "Loading arm", "# Loading arm\n\n" + pic("arm", "The arm connected to a ship") + "\n" + section("Loading arm")),
         ("Running it", "Control-system", "Control system", "# Control system (DCS)\n\n" + pic("plant", "The plant page") + "\n" + section("Control system (DCS)").split("The pipe is steel with")[0].strip()
-         + "\n\n## The program window\n\n" + pic("blocks", "The program as blocks") + "\n" + pic("script", "The same program as text")),
+         + "\n\n## The program window\n\n" + pic("sequences", "Sequences as buttons, with the step they are at") + "\n" + pic("blocks", "The program as blocks") + "\n" + pic("script", "The same program as text")),
         ("Running it", "Power", "Light and power", "# Light and power\n\n" + pic("power", "Light posts, battery cabinets and a breaker panel") + "\n" + section("Light and power")),
         ("Running it", "Servers", "Servers and config", servers()),
     ]
