@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:block/block",
   "loader": "neoforge:obj",
-  "model": "tfmgpetro:models/block/pipeline/straight.obj",
+  "model": "tfmgpetro:models/block/plant/pipe.obj",
   "flip_v": true,
   "automatic_culling": false,
   "shade_quads": true,

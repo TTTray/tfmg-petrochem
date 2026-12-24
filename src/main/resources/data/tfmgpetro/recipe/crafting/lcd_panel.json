@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "PGP",
+    "GRG",
+    "PEP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "E": {
+      "item": "create:electron_tube"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:lcd_panel",
+    "count": 6
+  }
+}

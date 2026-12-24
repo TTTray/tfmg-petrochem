@@ -52,6 +52,7 @@ final class PonderScenes implements PonderPlugin {
                 .addStoryBoard("cracking", PonderScenes::cracking).addStoryBoard("tall_towers", PonderScenes::chargeGas);
         helper.forComponents(ResourceLocation.fromNamespaceAndPath("tfmg", "ethylene_bucket"), ResourceLocation.fromNamespaceAndPath("tfmg", "propylene_bucket"))
                 .addStoryBoard("tall_towers", PonderScenes::chargeGas).addStoryBoard("cracking", PonderScenes::cracking);
+        PartScenes.register(helper);
     }
 
     private static void largeTank(SceneBuilder scene, SceneBuildingUtil util) {
@@ -194,7 +195,7 @@ final class PonderScenes implements PonderPlugin {
         scene.world().setKineticSpeed(util.select().fromTo(0, 1, 4, 8, 1, 4), 32);
         scene.overlay().showText(80).text("The shaft goes in from the side. Either side works").pointAt(util.vector().centerOf(1, 1, 4)).placeNearTarget().attachKeyFrame();
         scene.idle(90);
-        scene.overlay().showText(80).colored(PonderPalette.RED).text("It needs 256 SU for every RPM, so bring a serious power plant")
+        scene.overlay().showText(80).colored(PonderPalette.RED).text("It needs 128 SU for every RPM, so bring a serious power plant or an electric motor")
                 .pointAt(util.vector().centerOf(2, 1, 4)).placeNearTarget().attachKeyFrame();
         scene.idle(90);
         scene.world().showSection(util.select().fromTo(4, 1, 0, 4, 1, 2), Direction.SOUTH);
@@ -205,8 +206,13 @@ final class PonderScenes implements PonderPlugin {
         scene.idle(100);
         scene.overlay().showControls(util.vector().topOf(4, 2, 4), Pointing.DOWN, 60).rightClick().withItem(BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:wrench")).getDefaultInstance());
         scene.idle(7);
+        scene.world().modifyBlocks(util.select().position(4, 1, 4), s -> s.trySetValue(BigPumpBlock.OPEN, true), false);
+        scene.overlay().showText(70).text("A wrench on the casing swaps the steel for glass, and back").pointAt(util.vector().topOf(4, 1, 4)).placeNearTarget().attachKeyFrame();
+        scene.idle(80);
+        scene.overlay().showControls(util.vector().topOf(4, 1, 3), Pointing.DOWN, 60).rightClick().withItem(BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:wrench")).getDefaultInstance());
+        scene.idle(7);
         scene.world().modifyBlocks(util.select().position(4, 1, 4), s -> s.trySetValue(BigPumpBlock.FACING, Direction.NORTH), false);
-        scene.overlay().showText(80).text("A wrench turns the flow around. On a finished pipeline it reverses the whole line").pointAt(util.vector().topOf(4, 1, 4)).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(80).text("A wrench on a pipe end turns the flow around. On a finished pipeline it reverses the whole line").pointAt(util.vector().topOf(4, 1, 3)).placeNearTarget().attachKeyFrame();
         scene.idle(90);
         scene.world().modifyBlocks(util.select().position(4, 1, 4), s -> s.trySetValue(Dyeable.COLOR, 2), false);
         scene.overlay().showControls(util.vector().topOf(4, 2, 4), Pointing.DOWN, 50).rightClick().withItem(Items.ORANGE_DYE.getDefaultInstance());
@@ -215,7 +221,7 @@ final class PonderScenes implements PonderPlugin {
         scene.markAsFinished();
     }
 
-    private static void pipeline(SceneBuilder builder, SceneBuildingUtil util) {
+    static void pipeline(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("pipeline", "Sending oil across the map by Pipeline");
         scene.configureBasePlate(0, 0, 13);
@@ -232,13 +238,13 @@ final class PonderScenes implements PonderPlugin {
         scene.world().showSection(util.select().fromTo(2, 1, 6, 4, 1, 6), Direction.DOWN);
         scene.idle(10);
         scene.overlay().showControls(util.vector().centerOf(4, 1, 6), Pointing.DOWN, 60).rightClick().withItem(Pipelines.PIPE_ITEM.toStack());
-        scene.overlay().showText(80).text("Hold Pipeline and click the terminal or any pipe. A few are added to the end, hold the button to keep going. Sneak to place a single one, for bends").pointAt(util.vector().centerOf(4, 1, 6)).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(80).text("Pipeline places like any pipe. Sneak and click the line to add a few to its end at once, hold the button to keep going").pointAt(util.vector().centerOf(4, 1, 6)).placeNearTarget().attachKeyFrame();
         scene.idle(90);
         scene.world().showSection(util.select().fromTo(5, 1, 5, 7, 2, 7), Direction.DOWN);
         scene.world().showSection(util.select().fromTo(6, 1, 0, 6, 1, 4), Direction.SOUTH);
         scene.idle(10);
         scene.world().setKineticSpeed(util.select().fromTo(6, 1, 0, 6, 1, 7), 32);
-        scene.overlay().showText(90).text("Click the line with a Between-Bearings Pump to put it on the end, and power it. Add one every 500 blocks")
+        scene.overlay().showText(90).text("Click the line with a Between-Bearings Pump to put it on the end, and power it. Add one every 500 blocks, or a large one every 1500")
                 .pointAt(util.vector().topOf(6, 1, 6)).placeNearTarget().attachKeyFrame();
         scene.idle(100);
         scene.world().showSection(util.select().fromTo(8, 1, 6, 9, 1, 6), Direction.DOWN);

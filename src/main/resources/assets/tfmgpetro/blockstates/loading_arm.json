@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "part=0": {
+      "model": "create:block/mechanical_arm/block"
+    },
+    "part=1": {
+      "model": "create:block/mechanical_arm/block"
+    },
+    "part=2": {
+      "model": "create:block/mechanical_arm/block"
+    }
+  }
+}

@@ -14,11 +14,11 @@
       "item": "tfmg:heavy_plate"
     },
     "M": {
-      "item": "tfmg:steel_mechanism"
+      "item": "tfmg:screw"
     }
   },
   "result": {
     "id": "tfmgpetro:large_steel_tank",
-    "count": 4
+    "count": 8
   }
 }

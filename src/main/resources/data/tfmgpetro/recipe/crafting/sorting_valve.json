@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " F ",
+    "LVL",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "L": {
+      "item": "tfmgpetro:pipeline"
+    },
+    "V": {
+      "item": "create:fluid_valve"
+    },
+    "F": {
+      "item": "create:brass_ingot"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:sorting_valve",
+    "count": 1
+  }
+}

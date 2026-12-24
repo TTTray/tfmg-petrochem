@@ -3,7 +3,7 @@
 A refining and petrochemical add-on for **Create: The Factory Must Grow** (NeoForge 1.21.1).
 
 - **No new ores. No world generation.** Everything starts from the crude oil your pumpjacks already pump.
-- **No new machines.** (The only new blocks are the large steel tank with its gauge, ladder and catwalk, the flare, the big pump and the pipeline.) Every step runs in TFMG's own **chemical vat** (heat, compressors, freezers, mixers,
+- **No new machines.** (The only new blocks are the large steel tank with its gauge, ladder and catwalk, the flare, the pumps, the electric motors, the instruments, the control system, light and power and the pipeline.) Every step runs in TFMG's own **chemical vat** (heat, compressors, freezers, mixers,
   electrodes) or **distillation tower**. The mod adds fluids, a few items, and recipes.
 - **Fully automatable.** Pipes in, pipes out. Catalysts sit inside the vat and are never used up.
 - Finally gives TFMG's **propane, butane and hydrogen** a real source.
@@ -178,7 +178,7 @@ A premium storage tank for tank farms, in steel only. Holds 8 buckets per block 
 **48 x 48 x 48** (884,736 buckets) instead of 3 x 3. Any box shape works, square or not. The limits are in
 `config/tfmgpetro-common.toml` (`maxLargeTankWidth`, `maxLargeTankHeight`, up to 64).
 
-**Recipe** (makes 4): 4 TFMG steel fluid tanks, 4 heavy plates, 1 steel mechanism.
+**Recipe** (makes 8): 4 TFMG steel fluid tanks, 4 heavy plates, 1 screw.
 
 | Do this | To |
 |---|---|
@@ -227,6 +227,12 @@ them. Here one corner block holds the whole tank and the rest are plain blocks. 
 comparators only when their signal changes. Measured in the self-test: 0.1 microseconds per pump stroke for a 48x48x48
 tank, against about 50 for Create's largest (3x3x32).
 
+## TFMG's own steel tanks
+
+They work as before, with much less lag. Every bit of fluid going in or out made TFMG's steel tank visit all of its blocks. Now it only does that when a
+comparator or its light would show something else, and otherwise twice a second. Blocks that only stand there are no longer asked to draw something every
+frame. Measured with 24 tanks of 3 x 3 x 16 being filled and drained: 3 ms per server tick before, 0.05 ms now. `fasterSteelTanks = false` turns it off.
+
 ## The big flare
 
 A **Flare Cap** on a stack of **Flare Stack** (slim) or **Flare Stack Hull** (wide and riveted, like a locomotive boiler stood
@@ -252,18 +258,142 @@ Only you see the difference.
 Config, `[flare]`: `maxPerTick`, `smallMaxPerTick`, `smallOverflowPercent`, `flameHeight`, `smallFlameHeight`, `visibleDistance`, `flameSize`, `glowStrength`, `flameHurts`, `sound`, `roarVolume`, `igniteVolume`,
 `soundDistance`.
 
-The fire is modelled and animated in Blender (`art/flame.blend`, made by `tools/flame_blender.py`), the sounds are made by
-`tools/flare_sounds.py`.
+The fire is made of glowing cubes: a Blender gas simulation (`tools/fire_sim.py`) cut into cubes by `tools/fire_voxels.py`. It comes out of
+the burner tube in the middle of the cap, steam jets from the ring around it, and the pilot on the side is always lit. The sounds are made
+by `tools/flare_sounds.py`.
 
-## Between-Bearings Pump
+## Pumps
 
-A big industrial pump, 3 x 3 blocks and 2 high. The shaft goes in from either **side**, pipes connect front and back.
+| at 256 RPM | blocks | mB per tick | stress | pipeline |
+|---|---|---|---|---|
+| **Utility Pump** | 1 | 384 | 2,048 SU | no |
+| **Boiler Feed Pump** | 3 long | 640, enough for 3 fully grown boilers | 3,072 SU | no |
+| **Between-Bearings Pump** | 3 x 3, 2 high | 1,024 | 32,768 SU | 500 blocks |
+| **Large Between-Bearings Pump** | 5 x 5, 3 high | 3,072 | 81,920 SU | 1,500 blocks |
 
-- **8 times** the flow of a mechanical pump at the same speed: 1024 mB per tick at 256 RPM.
-- Reaches **128 pipes** on either side instead of 16, and works with every Create and TFMG pipe.
-- Takes a monstrous **256 SU per RPM**, 64 times a mechanical pump: 65,536 SU at full speed. Flows the way you look when you place it. Takes dye.
+- The two **between-bearings** pumps take the shaft from either side (on the large one it sits one block up) and pipes front and back,
+  at the bottom. They reach **128 pipes** each way. A wrench on a **pipe end** reverses the flow, on the **casing** it swaps the top for
+  glass so you can see the impellers turn.
+- The **utility** and **boiler feed** pumps take the shaft on one end, draw from the flange on the other end and pump **upwards**. They reach
+  as far as a mechanical pump. A wrench turns the utility pump.
+- All of them take dye and work with every Create and TFMG pipe.
 
-Config, `[bigPump]`: `flow`, `stressImpact`, `range`. The model is made in Blender by `tools/pump_blender.py`.
+Config: `[bigPump]`, `[largePump]`, `[feedPump]`, `[utilityPump]`, each with `flow` and `suPerRpm`. Models are made by `tools/plant_models.py`.
+
+
+## Electric motors
+
+| at 256 RPM | blocks | stress capacity | power at full load |
+|---|---|---|---|
+| **Small** | 1 | 4,096 SU | 133 FE per tick |
+| **Medium** | 3 long | 40,960 SU | 1,333 FE per tick |
+| **Large** | 3 x 3 x 3 | 98,304 SU | 3,200 FE per tick |
+
+- Take **Forge Energy on every block**. TFMG's cable hubs and insulators and Power Grid's device connector plug right in, and so does any
+  other mod's cable. One TFMG hub at 255 V passes about 1,000 FE per tick, so give a hard-working large motor three, or more voltage.
+- Click with an empty hand for **speed, start and stop**. A wrench turns it the other way round. Redstone on any part turns it down: 0 is the
+  set speed, 15 stops it. The display on top shows the speed. Takes dye.
+- They only use as much as the load on the shaft needs, a twentieth when idling. With too little power they run and pause in turns.
+- Placed next to a shaft they line up with it, otherwise the shaft points at you.
+
+Config, `[motors]`: capacity of each and `suPerFe`. The default needs a little more power per SU than the motors of Crafts & Additions and
+New Age, so running their generators from it gains nothing.
+
+## Control system (DCS)
+
+1. Place a **Control Computer**. It gives you a 4-digit **plant code**.
+2. **Sneak + click** a motor, pump, tap, tank, flare, flow meter, pressure gauge, control redstone box or pipeline terminal **with empty hands**.
+   Type the code and a tag such as `TK-1`. No transmitters, any distance, any dimension. Create's and TFMG's fluid tanks work too.
+3. Click the computer, a **Control Desk** or a wall of **LCD Panels** (they join up like display boards; wrench = next page).
+
+- **PLANT**: every device with its reading. Drag them where you want them, draw pipes between them, click one to start, stop or set it.
+- **TRENDS** (30 minutes), **ALARMS** (three priorities, acknowledge), **LOG** (who or what changed something), **SETUP** (players who may change things).
+- **BLOCKS** and **SCRIPT** are the same program: drag blocks together, or type and paste text. *Dry run* tells what would happen without doing it.
+- The red button (window or desk) is the **emergency stop**: motors and pumps first, then taps and lines, then flares burn off what is left. It
+  stays stopped until somebody presses *Reset stop*. Anybody can press the button on a desk.
+- The program runs with nobody near. A device that is not loaded shows its last value in grey; orders wait for it, rules that need it do
+  nothing and a NO SIGNAL alarm comes. Pipelines always answer.
+
+```
+rule "Base tank full"
+  when TK-3 > 90 for 3s
+  alarm high "TK-3 at {TK-3.level}%"
+  set TP-1.amount 0
+end
+
+interlock "TK-1 empty"
+  when TK-1 < 5
+  block M-101
+end
+
+hold FT-1.flow at 800 with M-101.speed from 64 to 256
+```
+
+| Line | Does |
+|---|---|
+| `rule "name"` ... `end` | `when X`, `when X for 5s` or `every 10s` first, then what to do, in order |
+| `interlock "why"` ... `end` | `when X`, then `block TAG`: keeps it stopped and shows why |
+| `hold X at 60 with TAG.speed from 0 to 256` | automatic control. `from 256 to 0` if more speed makes X fall |
+| `if X` ... `else` ... `end`, `repeat 3` ... `end` | |
+| `set TAG on`, `set TAG.speed 128`, `set $name $name + 1` | `$name` is a number the plant remembers |
+| `ramp TAG.speed to 200 over 30s`, `wait 10s`, `wait until X` | |
+| `alarm low/high/critical "text"`, `log "text"`, `shutdown "why"`, `# note` | `{TK-1.level}` in a text is filled in |
+
+`X` can use `+ - * / < > <= >= = != and or not ( )`, `min max abs round`, `signal(TAG)`, `age(TAG)` and `hour` (0 to 24, by the sun).
+Setting something by hand puts it on MANUAL, the program leaves it alone until you press AUTO. Operators can move programs in and out of
+files: `/tfmgpetro dcs list`, `export <code>`, `import <code>`, `reload` (`<world>/tfmgpetro/dcs/<code>.txt`; a file with a mistake changes nothing).
+
+The pipe is steel with a bolted joint every four blocks. Dye colours its **bands**, about one in every four blocks, and the pipe itself stays steel.
+
+## Buried pipes and bridges
+
+- **Bury a pipe**: click it with grass, dirt, sand, gravel, stone, concrete and the like (one block each), or hold that in the other hand while you
+  place pipes. It then looks exactly like the ground. The wrench digs it out and gives the block back; breaking it drops both.
+- **Pipe Trestle**: click the underside of a pipe and it goes down to the ground by itself (up to 64 blocks). **Pipe Bridge**: a truss that runs along
+  below the pipe across a gap. Pipes clamp to both by themselves, a dye colours everything connected.
+
+## Control valve and manifold
+
+- **Control Valve**: lets exactly the set amount through, from back to front, up to 3,072 mB per tick (click to set). Works with Create pipes, tanks and
+  machines. Redstone turns it down, 15 shuts it, a comparator reads the flow, and it can be linked to a control system.
+- **Manifold**: one block for up to six pipes. The wrench makes a side an inlet (green collar) or an outlet, a click on an outlet sets its share. What a
+  full outlet cannot take goes to the others. A control system can set the shares too.
+
+## Loading arm
+
+It stands on the foot of Create's Mechanical Arm and needs **rotation**: put a cogwheel beside it. It takes 8 SU per RPM, moves fluid at full rate from 64 RPM on
+(slower below that) and swings faster the faster it turns. Config: `[loadingArm] stress`.
+
+Put it next to a track. When a train (or any other contraption) with a fluid tank stands still within about five blocks, the arm swings over and fills
+the tank, or empties it (click to change). It lets go the moment the tank moves. Pipes, tanks and a Pipeline Terminal connect to its foot, redstone
+pauses it, and it can be linked to a control system. Config: `[loadingArm] rate`, 1,000 mB per tick.
+
+**Ships (Sable / Create Aeronautics):** the arm connects to a port on the hull: a Docking Connector, a Portable Fluid Interface (Create, Create Encased),
+a Portable Fuel Interface (Steam 'n' Rails) or a Nozzle Socket (Loconautics); other blocks can be added to the block tag `tfmgpetro:loading_ports`. It fills or
+empties the tanks that touch the port or hang on pipes from it, no pump needed. It follows a ship that drifts slowly and lets go when it leaves.
+
+## Light and power
+
+- **Light Post** (FE at its foot) and **Solar Light Post** (own panel, needs open sky): light the area (32 / 24 blocks around), stop monsters from
+  appearing there by themselves and keep their chunk loaded. Click = on/off, wrench = chunk loading, at most 16 loading posts per dimension.
+  With power running out the light goes first, then the monster guard, the chunk last. The wired one lasts about 7 minutes without power, the
+  solar one a night and a rainy day. A wired post that runs dry where nobody is cannot start again by itself.
+- **Battery Cabinet**: 4,000,000 FE, 4,000 FE per tick in and out. Cabinets that touch work as one (up to 64). They feed machines next to them;
+  cables can take power out.
+- **Breaker Panel**: power in at the back, out at the top, left, right and bottom, in that order of importance. With too little power the last
+  outputs are shed first and tried again after 30 seconds. Click a breaker to switch it.
+- **Plant Siren**: link it to a control system. Sounds for its alarms until somebody acknowledges them and speaks its announcements (ALARMS page or
+  `announce "text"`). Click to choose which alarms.
+- All of them can be linked and used in programs. Pumps also have a `dry` reading, which makes a standby pump two lines:
+  `when P-1.dry for 5s`, `set P-2 on`.
+
+## Instruments
+
+- **Flow Meter** and **Pressure Gauge** go on top or at the side of a pipeline or any Create pipe. Pressure is highest behind a pump and
+  falls towards the next one, so you can see where a line is weak. Both work with goggles, comparators and display links.
+- **Alarm Lamp**: on a motor, pump or pipeline terminal it is green while that runs and red when it stands still. Anywhere else a redstone
+  signal makes it green.
+- A redstone signal at either **terminal** stops the pipeline.
 
 ## Overland pipeline
 
@@ -271,29 +401,42 @@ Moves one fluid over any distance, **also through unloaded chunks**, for next to
 oil is a few numbers saved with the world. A 3000 block line takes about 4 microseconds per second.
 
 1. Put a **Pipeline Terminal** against the tank or machine at the oil field.
-2. Hold **Pipeline** and click the terminal: 3 pipes are laid from its flange (`pipesPerClick`). Click any part of the line again to
-   go on from its end, or hold the button. **Sneak** to place one pipe exactly where you click, for bends.
+2. Lay **Pipeline** like any other pipe. For a long stretch **sneak + click** the terminal or any part of the line: 3 pipes are added to
+   its open end (`pipesPerClick`), hold the button to keep going. One dye colours everything up to the next pump or terminal.
 3. Hold a **Between-Bearings Pump** and click the line: it goes on the end, pumping away from the start. Give it power from the
-   side, then carry on with pipe. The line needs one near the start and one for every **500 blocks**; the slowest sets the flow.
+   side, then carry on with pipe. The line needs one near the start and one for every **500 blocks** (a large one does 1,500); the slowest sets the flow.
 4. Hold a second terminal and click the line to finish it, against the tank at home. Right-click a terminal with an empty hand to
    read the line; that also joins pipes that lie next to each other but never connected.
 
-- The start keeps its chunks loaded. **Sneak + click** a terminal with empty hands to switch that off for one line, `keepLoaded` for all.
-- A wrench on a pump or terminal **reverses the whole line**, oil included. On an unfinished line it turns only that pump.
-- A wrench connects or disconnects two pipes, sneak + wrench takes back up to 32 from the open end.
-- Oil travels 40 blocks per second and each block holds one bucket. Create pipes can also feed or empty a terminal.
+- The start keeps its chunks loaded. **Sneak + click** a terminal with empty hands and use the button in that window to switch that off for one line, `keepLoaded` for all.
+- A wrench on a pump's pipe end or on a terminal **reverses the whole line**, oil included. On an unfinished line it turns only that pump.
+- A wrench in the **middle** of a straight pipe makes a window that shows the oil inside. Near an end it connects or disconnects two pipes. Sneak + wrench takes back up to 32 from the open end.
+- Oil travels 40 blocks per second and each block holds two buckets. Create pipes can also feed or empty a terminal.
 - Pumps in unloaded chunks keep the state they were last seen in. Visit each one once so it is running.
 - If a pipe is broken the line stops and keeps its oil until it is repaired.
 - The **sending terminal keeps 3 x 3 chunks loaded** so a pumpjack next to it keeps working while you are away, for at most 8
   lines per dimension. Keep the pumpjack, its power and the first pump inside that area.
 
-Config, `[pipeline]`: `blocksPerPump`, `blocksPerSecond`, `keepLoadedRadius` (-1 = never), `keepLoadedLimit`. Models are made in
-Blender by `tools/pipeline_blender.py`.
+- **Pipeline Tap**: goes on the side of any pipe of a finished line and takes a set amount of what passes, the rest flows on. Click it with an
+  empty hand to set how much; redstone turns it down, 15 shuts it. A tank, Create pipes or the **terminal of another line** connect to it,
+  which is how you branch off. It works while its chunk is loaded.
+
+- **Sorting Valve**: put it at the receiving end and the line may carry **several fluids, one after the other**. Three outlets with a fluid each
+  (click with a bucket; sneak + empty hand clears), everything else goes up. A full outlet stops the line, so nothing ends up in the wrong tank.
+  Lines without one carry a single fluid as before. A Flow Meter clicked with a bucket gives a comparator signal while that fluid passes.
+
+Config, `[pipeline]`: `blocksPerPump`, `blocksPerSecond`, `keepLoadedRadius` (-1 = never), `keepLoadedLimit`. Models are made by `tools/plant_models.py`.
 
 ## In-game help
 
-Hold W on a large steel tank, a steam tank, a charge gas tank or TFMG's ethylene for ponder scenes on big tanks, steam power,
-cracking and the tall towers. An advancement tab walks through the refinery from crude oil to jet fuel.
+Hold W on any block of this mod for its Ponder scene: 19 of them, from the first tank to the control room. The buckets of steam and
+charge gas and TFMG's ethylene show steam power, cracking and the tall towers. An advancement tab walks through the refinery from crude oil
+to jet fuel. The full manual is in [docs/wiki](docs/wiki/Home.md), also as one page to open in a browser: `docs/wiki/index.html`.
+
+## Recipes
+
+What you place by the dozen takes only plates, ingots and glass. Seven blocks that you build once or twice are harder: six take TFMG's **steel
+mechanism**, the battery cabinet takes an **accumulator**. `python3 tools/recipe_costs.py` lists what everything costs in ingots.
 
 ## Building
 

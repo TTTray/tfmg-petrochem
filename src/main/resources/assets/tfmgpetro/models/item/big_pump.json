@@ -1,5 +1,5 @@
 {
-  "parent": "tfmgpetro:block/big_pump",
+  "parent": "tfmgpetro:block/big_pump_steel",
   "display": {
     "gui": {
       "rotation": [
@@ -56,9 +56,9 @@
         0
       ],
       "scale": [
-        0.2,
-        0.2,
-        0.2
+        0.201,
+        0.201,
+        0.201
       ]
     }
   }

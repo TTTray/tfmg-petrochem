@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:control_room",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:battery_cabinet"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.battery"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.battery.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:battery_cabinet"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

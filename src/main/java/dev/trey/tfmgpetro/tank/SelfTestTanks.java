@@ -27,6 +27,20 @@ public final class SelfTestTanks {
     private static final int F = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     private static int failed;
 
+    /** Pumps, pipelines and what belongs to them. */
+    public static void plant(ServerLevel level) {
+        failed = 0;
+        dev.trey.tfmgpetro.pump.PumpSelfTest.run(level, SelfTestTanks::check);
+        dev.trey.tfmgpetro.motor.MotorSelfTest.run(level, SelfTestTanks::check);
+        dev.trey.tfmgpetro.pipeline.PipelineSelfTest.run(level, SelfTestTanks::check);
+        dev.trey.tfmgpetro.dcs.DcsSelfTest.run(level, SelfTestTanks::check);
+        dev.trey.tfmgpetro.valve.ValveSelfTest.run(level, SelfTestTanks::check);
+        dev.trey.tfmgpetro.arm.ArmSelfTest.run(level, SelfTestTanks::check);
+        SteelTankSelfTest.run(level, SelfTestTanks::check);
+        dev.trey.tfmgpetro.power.PowerSelfTest.run(level, SelfTestTanks::check);
+        TfmgPetro.LOG.info("[tfmgpetro selftest] plant: {}", failed == 0 ? "ALL PASSED" : failed + " FAILED");
+    }
+
     public static void run(ServerLevel level) {
         BlockState tank = LargeTanks.TANK.get().defaultBlockState(), air = Blocks.AIR.defaultBlockState();
         TankBuilder b = TankBuilder.of(level);
@@ -254,8 +268,6 @@ public final class SelfTestTanks {
                 && t.fluid.getAmount() < t.getTankCapacity(0));
 
         dev.trey.tfmgpetro.flare.FlareSelfTest.run(level, t, SelfTestTanks::check);
-        dev.trey.tfmgpetro.pump.PumpSelfTest.run(level, SelfTestTanks::check);
-        dev.trey.tfmgpetro.pipeline.PipelineSelfTest.run(level, SelfTestTanks::check);
 
         // display boards
         for (var line : TankDisplaySource.lines(level, at, true)) log("display board line: " + line.getString());

@@ -33,6 +33,7 @@ neoForge {
             type = 'gameTestServer'
             gameDirectory = project.file('run')
             systemProperty 'tfmgpetro.selftest', 'true'
+            if (project.hasProperty('part')) systemProperty 'tfmgpetro.selftest.part', project.property('part')
         }
     }
     mods {
@@ -47,6 +48,7 @@ repositories {
 }
 dependencies {
     compileOnly("com.simibubi.create:create-1.21.1:${create_version}:slim") { transitive = false }
+    compileOnly("dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.6") { transitive = false } // comes inside Create
     compileOnly("net.createmod.ponder:ponder-neoforge:${ponder_version}") { transitive = false }
 }
 

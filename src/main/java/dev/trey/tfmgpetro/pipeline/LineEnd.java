@@ -24,9 +24,14 @@ public record LineEnd(BlockPos next, Direction ahead) {
 
     /** True if the click was meant for the line. Same answer on both sides. Sneaking places a block the ordinary way. */
     public static boolean wants(BlockPlaceContext c) {
-        if (c.getPlayer() == null || c.getPlayer().isSecondaryUseActive() || c.replacingClickedOnBlock()) return false;
+        return c.getPlayer() != null && !c.getPlayer().isSecondaryUseActive() && isLine(c);
+    }
+
+    /** Whether the click hit any part of a line. */
+    static boolean isLine(BlockPlaceContext c) {
+        if (c.replacingClickedOnBlock()) return false;
         Block b = c.getLevel().getBlockState(clicked(c)).getBlock();
-        return b instanceof PipelineBlock || b instanceof PipelineTerminalBlock || b instanceof BigPumpBlock || b instanceof BigPumpPartBlock;
+        return Pipelines.isPipe(b) || b instanceof PipelineTerminalBlock || b instanceof BigPumpBlock k && !k.kind.bent || b instanceof BigPumpPartBlock x && !x.kind.bent;
     }
 
     @Nullable
@@ -43,12 +48,13 @@ public record LineEnd(BlockPos next, Direction ahead) {
             p = BigPumpPartBlock.core(s, p);
             s = level.getBlockState(p);
         }
-        if (s.getBlock() instanceof BigPumpBlock) {
+        if (s.getBlock() instanceof BigPumpBlock pump) {
+            if (pump.kind.bent) return null;
             Direction flow = s.getValue(BigPumpBlock.FACING);
             var hit = c.getClickLocation().subtract(p.getCenter());
             boolean front = hit.x * flow.getStepX() + hit.z * flow.getStepZ() >= 0;
             for (Direction d : front ? new Direction[]{flow, flow.getOpposite()} : new Direction[]{flow.getOpposite(), flow}) {
-                LineEnd e = follow(level, data, p.relative(d, 2), d, look);
+                LineEnd e = follow(level, data, p.relative(d, pump.kind.front + 1), d, look);
                 if (e != null) return e;
             }
             return null;
@@ -59,7 +65,7 @@ public record LineEnd(BlockPos next, Direction ahead) {
     /** Past whatever pipe already lies there to its open end. */
     @Nullable
     private static LineEnd follow(ServerLevel level, PipelineData data, BlockPos p, @Nullable Direction ahead, Direction look) {
-        if (!(level.getBlockState(p).getBlock() instanceof PipelineBlock)) return ahead != null && level.getBlockState(p).canBeReplaced() ? new LineEnd(p, ahead) : null;
+        if (!Pipelines.isPipe(level.getBlockState(p).getBlock())) return ahead != null && level.getBlockState(p).canBeReplaced() ? new LineEnd(p, ahead) : null;
         PipelineData.repair(level, p);
         for (BlockPos end : data.openEnds(p)) {
             Direction d = null;

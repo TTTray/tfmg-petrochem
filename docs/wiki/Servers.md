@@ -1,0 +1,157 @@
+# Servers and config
+
+The settings are in `config/tfmgpetro-common.toml`. What only you see, such as simpler flames for a weak PC, is in `config/tfmgpetro-client.toml` and in the
+game under Mods > TFMG: Petrochemical Works > Config.
+
+**Server and players need the same version of the mod.**
+
+## What it costs
+
+- A large tank is one block with data, however big it is. The rest are plain blocks.
+- A pipeline is a few numbers saved with the world. A 3,000 block line takes about 4 microseconds per second.
+- A whole refinery (4 pipelines, 12 tanks, 12 motors, 20 meters, 4 loading arms, lights and a big flare) adds about 0.2 to 0.35 ms to a server tick of 50 ms, and about
+  0.13 ms to a frame on a fast graphics card.
+- With a shader pack, or with Flywheel switched off, loading arms and glass pumps cost more, because the processor draws them: about 0.03 ms for each arm in view, 0.1 ms close up.
+- Flares are drawn by the players' own computers. The server only counts the fuel.
+- Chunk loading is limited: 8 pipelines and 16 light posts per dimension by default. Both can be switched off.
+
+## Commands
+
+For operators, about the [control system](Control-system.md):
+
+| Command | Does |
+|---|---|
+| `/tfmgpetro dcs list` | Lists every plant and its code |
+| `/tfmgpetro dcs export <code>` | Writes its program to `<world>/tfmgpetro/dcs/<code>.txt` |
+| `/tfmgpetro dcs import <code>` | Reads it back in. A file with a mistake changes nothing. |
+| `/tfmgpetro dcs reload` | Reads all of them |
+
+## Every setting
+
+The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line per fluid.
+
+### General
+
+| Setting | Default | |
+|---|---|---|
+| `forceCrackingRoute` | true | Removes TFMG's shortcut recipe that turns naphtha straight into ethylene + propylene in a heated vat. With this on, ethylene and propylene only come from cracking feeds into charge gas and fractionating it in a distillation tower. Takes effect on /reload or world load. |
+| `fasterSteelTanks` | true | Lets TFMG's own steel tanks do the same with much less work: fluid going in or out no longer visits every block of the tank, and blocks that only stand there are not asked to draw. Turn it off if another mod changes those tanks too. |
+| `maxLargeTankWidth` | 48 | Longest side of a large steel tank's footprint, in blocks. Size does not affect pumping lag. Must be the same on server and clients. |
+| `maxLargeTankHeight` | 48 | Tallest large steel tank, in blocks. |
+| `flareOverflowPercent` | 95 | A TFMG flarestack standing on a large steel tank burns off what goes over this fill percentage. 0 turns that off. |
+| `displayBoardTankRange` | 96 | How far (in blocks) a display link on a large tank looks for other large tanks to list. |
+
+### [tankFires]
+
+| Setting | Default | |
+|---|---|---|
+| `mode` | SAFE | OFF = tanks never burn. SAFE = fire and bangs, hurts whoever stands close, never breaks or ignites blocks. FULL = explosions break blocks and fire spreads. |
+| `explosions` | true | Let gases and light fuels explode. If false they only burn, like oil. |
+| `explosionsIgniteTanks` | true | Explosions (creepers, TNT, shells) that hit a tank set it on fire. |
+| `burnSeconds` | 30 | How long a tank burns before the fire dies by itself. A water bucket puts it out at once. |
+| `burnPercentPerSecond` | 0.25 | Percent of the tank's capacity a fire uses up per second. |
+| `maxExplosionPower` | 8.0 | Strongest explosion a full tank can make. TNT is 4, a charged creeper 6. |
+| `explosionFluidLossPercent` | 20 | Percent of its contents a tank loses when it explodes. |
+
+### [towers]
+
+| Setting | Default | |
+|---|---|---|
+| `tallTowers` | true | Fluids that are hard to separate need more industrial pipes between the outputs, so a taller tower. Off = every tower works with one pipe between outputs, like stock TFMG. |
+| `requireSplitters` | true | Charge gas gives ethylene-ethane and propylene-propane mixes that need their own splitter towers. Off = the charge gas tower gives pure ethylene and propylene. Takes effect on /reload or world load. |
+
+### [power]
+
+| Setting | Default | |
+|---|---|---|
+| `lightPostUse` | 40 | FE per tick of the wired light post with everything on. |
+| `solarPostUse` | 20 | The same for the solar one. Its panel gives up to five times this at noon. |
+| `lightPostRadius` | 32 | Blocks around the wired post that are lit and free of new monsters. |
+| `solarPostRadius` | 24 | The same for the solar one. |
+| `lightPostChunks` | 0 | Chunks a wired post keeps loaded: 0 its own, 1 three by three, -1 none, for solar ones neither. |
+| `lightPostsLoading` | 16 | Posts that may keep chunks loaded, in each dimension. |
+| `batteryCapacity` | 4000000 | FE one battery cabinet holds. |
+| `batteryRate` | 4000 | FE per tick each cabinet takes and gives. |
+| `breakerRate` | 16000 | FE per tick a breaker panel can hand on. |
+| `sirenRange` | 64 | How far sirens and announcements reach, in blocks. 0 for silence. |
+
+### [loadingArm]
+
+| Setting | Default | |
+|---|---|---|
+| `rate` | 1000 | mB per tick it moves at 64 RPM and more. |
+| `stress` | 8.0 | Stress it needs, in SU per RPM. It works at full rate from 64 RPM on, slower below that, and swings faster the faster it turns. |
+
+### [control]
+
+| Setting | Default | |
+|---|---|---|
+| `devices` | 200 | Devices one control system can have. |
+
+### [bigPump]
+
+| Setting | Default | |
+|---|---|---|
+| `flow` | 8 | How many times the flow of a mechanical pump at the same speed. A mechanical pump moves half its RPM in mB per tick. |
+| `suPerRpm` | 128.0 | Stress impact in SU per RPM. A mechanical pump is 4. |
+| `range` | 128 | How many pipes it reaches on either side. A mechanical pump reaches 16. |
+
+### [largePump]
+
+| Setting | Default | |
+|---|---|---|
+| `flow` | 24 | Times the flow of a mechanical pump. |
+| `suPerRpm` | 320.0 | Stress impact in SU per RPM. |
+| `pipelineBlocks` | 1500 | Blocks of pipeline one of these can push through. |
+
+### [feedPump]
+
+| Setting | Default | |
+|---|---|---|
+| `flow` | 5 | Times the flow of a mechanical pump. |
+| `suPerRpm` | 12.0 | Stress impact in SU per RPM. |
+
+### [utilityPump]
+
+| Setting | Default | |
+|---|---|---|
+| `flow` | 3 | Times the flow of a mechanical pump. |
+| `suPerRpm` | 8.0 | Stress impact in SU per RPM. |
+
+### [motors]
+
+| Setting | Default | |
+|---|---|---|
+| `smallSuPerRpm` | 16 | Stress capacity in SU per RPM. |
+| `mediumSuPerRpm` | 160 | Stress capacity in SU per RPM. |
+| `largeSuPerRpm` | 384 | Stress capacity in SU per RPM. |
+| `suPerFe` | 30.72 | SU one FE per tick is good for. The motors of Crafts & Additions and New Age give 34.1, their generators turn 34.1 to 45.5 SU back into one. |
+
+### [pipeline]
+
+| Setting | Default | |
+|---|---|---|
+| `pipesPerClick` | 3 | How many pipes one click adds to the end of a line. Hold the button to keep going, sneak to place one. |
+| `blocksPerPump` | 500 | Blocks of pipeline one Between-Bearings Pump can push through. Longer lines need more pumps along the way. |
+| `blocksPerSecond` | 40 | How fast the oil travels, in blocks per second. |
+| `keepLoaded` | true | Let pipelines keep the chunks at their start loaded. Off = no pipeline ever does; the oil field then only works while someone is near. A single line can be switched in game: sneak and click its terminal with empty hands. |
+| `keepLoadedRadius` | 1 | The sending terminal keeps its surroundings loaded so the pumpjack there keeps working: 0 = its own chunk, 1 = 3 x 3 chunks, 2 = 5 x 5. This is the only part of a pipeline that costs anything. -1 = never. |
+| `keepLoadedLimit` | 8 | At most this many pipelines per dimension keep their start loaded. The rest only work with what is in their tank. |
+
+### [flare]
+
+| Setting | Default | |
+|---|---|---|
+| `maxPerTick` | 4000 | Most mB per tick a wide flare cap (on a Flare Stack Hull) burns, all fluids together. A TFMG flarestack burns 100. |
+| `smallMaxPerTick` | 500 | The same for a small flare cap: on a slim Flare Stack, a pipe or straight on a tank. |
+| `smallOverflowPercent` | 80 | How full (in percent) a large tank has to be before a small flare on it lights. A wide one uses flareOverflowPercent. Every flare can be set by itself: click it with an empty hand. |
+| `flameHeight` | 20.0 | Flame height in blocks of a wide flare at full burn. |
+| `smallFlameHeight` | 4.0 | Flame height in blocks of a small flare at full burn. |
+| `visibleDistance` | 8000 | From how many blocks away a burning flare can be seen, even past the render distance. |
+| `flameSize` | 1.0 | Flame and glow size of all flares together, on top of the heights above. |
+| `flameHurts` | true | Standing in the flame sets you on fire. |
+| `glowStrength` | 1.0 | How strong the glow around the flame is. 0 = flame only. |
+| `sound` | true | Roar while burning and whoomp when lighting up. |
+| `roarVolume` | 0.8 | Loudness of the roar at full burn. It gets quieter and higher with a smaller flame. |
+| `igniteVolume` | 1.0 | Loudness of the ignition whoomp. |
+| `soundDistance` | 200 | From how many blocks away a flare at full burn can be heard. Smaller flames carry less far. |

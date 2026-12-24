@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:tank",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:control_computer"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.control_room"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.control_room.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:control_computer"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

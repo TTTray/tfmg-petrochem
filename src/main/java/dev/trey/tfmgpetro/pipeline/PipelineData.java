@@ -2,6 +2,9 @@ package dev.trey.tfmgpetro.pipeline;
 
 import dev.trey.tfmgpetro.Config;
 import dev.trey.tfmgpetro.pump.BigPumpBlockEntity;
+import dev.trey.tfmgpetro.pump.PumpKind;
+import net.minecraft.world.level.block.Block;
+import dev.trey.tfmgpetro.steel.Dyeable;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.core.BlockPos;
@@ -37,7 +40,7 @@ import java.util.Set;
  * arithmetic.
  */
 public final class PipelineData extends SavedData {
-    static final int PERIOD = 20, BUFFER = 64_000, PER_BLOCK = 1000;
+    static final int PERIOD = 20, BUFFER = 128_000, PER_BLOCK = 2000;
 
     /** What an end of a run is screwed to. kind: 0 nothing, 1 terminal, 2 a pump's suction, 3 a pump's discharge. */
     record Joint(int kind, long pos) {
@@ -61,7 +64,8 @@ public final class PipelineData extends SavedData {
     private static final class Batch {
         long due;
         int amount;
-        Batch(long due, int amount) { this.due = due; this.amount = amount; }
+        final FluidStack fluid;
+        Batch(long due, int amount, FluidStack fluid) { this.due = due; this.amount = amount; this.fluid = fluid; }
     }
 
     /** A complete line from one terminal through its pumps to the other. */
@@ -71,7 +75,10 @@ public final class PipelineData extends SavedData {
         List<Long> pumps = new ArrayList<>();
         /** False while a pipe is missing. The oil in it waits for the repair. */
         boolean whole;
-        FluidStack fluid = FluidStack.EMPTY;
+        /** What waits at the start, and at the end. The same, unless the line carries several one after the other. */
+        FluidStack fluid = FluidStack.EMPTY, endFluid = FluidStack.EMPTY;
+        /** Ends in a sorting valve, as far as anybody has seen. */
+        boolean mixed;
         int atStart, atEnd, moved;
         final ArrayDeque<Batch> moving = new ArrayDeque<>();
         final Set<ChunkPos> kept = new HashSet<>();
@@ -84,10 +91,11 @@ public final class PipelineData extends SavedData {
         int pumpsNeeded() { return Math.max(1, (length + Config.pipelineBlocksPerPump() - 1) / Config.pipelineBlocksPerPump()); }
 
         int fill(FluidStack in, boolean execute) {
-            if (in.isEmpty() || !empty() && !FluidStack.isSameFluidSameComponents(fluid, in)) return 0;
+            boolean free = empty() || mixed && atStart == 0;
+            if (in.isEmpty() || !free && !FluidStack.isSameFluidSameComponents(fluid, in)) return 0;
             int n = Math.min(in.getAmount(), BUFFER - atStart);
             if (execute && n > 0) {
-                if (empty()) fluid = in.copyWithAmount(1);
+                if (free) fluid = in.copyWithAmount(1);
                 atStart += n;
             }
             return n;
@@ -96,18 +104,19 @@ public final class PipelineData extends SavedData {
         FluidStack drain(int most, boolean execute) {
             int n = Math.min(most, atEnd);
             if (n <= 0) return FluidStack.EMPTY;
-            FluidStack out = fluid.copyWithAmount(n);
+            FluidStack out = endFluid.copyWithAmount(n);
             if (execute) atEnd -= n;
             return out;
         }
 
         /** Takes over the oil of the same line running the other way: what had just left is now nearly there. */
         void turnAround(Line old, long now, int length) {
-            fluid = old.fluid;
+            fluid = old.atEnd > 0 || old.empty() ? old.endFluid : old.fluid;
+            endFluid = old.fluid;
             atStart = old.atEnd;
             atEnd = old.atStart;
             long travel = (long) (length * 20.0 / Config.pipelineSpeed());
-            for (Batch b : old.moving) moving.addFirst(new Batch(now + travel - Math.clamp(b.due - now, 0, travel), b.amount));
+            for (Batch b : old.moving) moving.addFirst(new Batch(now + travel - Math.clamp(b.due - now, 0, travel), b.amount, b.fluid));
         }
 
         /** One second of pumping at {@code flow} mB per tick. */
@@ -119,6 +128,9 @@ public final class PipelineData extends SavedData {
             }
             while (!moving.isEmpty() && moving.peek().due <= now && atEnd < BUFFER) {
                 Batch b = moving.peek();
+                // Another fluid has to wait until the one before it has gone.
+                if (atEnd > 0 && !FluidStack.isSameFluidSameComponents(endFluid, b.fluid)) break;
+                endFluid = b.fluid;
                 int n = Math.min(b.amount, BUFFER - atEnd);
                 atEnd += n;
                 b.amount -= n;
@@ -127,7 +139,7 @@ public final class PipelineData extends SavedData {
             int n = (int) Math.min(Math.min((long) flow * PERIOD, atStart), Math.max(0, capacity() - inPipe()));
             if (n > 0) {
                 atStart -= n;
-                moving.add(new Batch(now + (long) (length * 20.0 / Config.pipelineSpeed()), n));
+                moving.add(new Batch(now + (long) (length * 20.0 / Config.pipelineSpeed()), n, fluid));
             }
             moved = n;
         }
@@ -136,15 +148,25 @@ public final class PipelineData extends SavedData {
     private final List<Run> runs = new ArrayList<>();
     private final Long2ObjectOpenHashMap<Run> byPipe = new Long2ObjectOpenHashMap<>();
     private final Set<Long> terminals = new HashSet<>();
+    /** Terminals with a redstone signal: their line stands still. */
+    private final Set<Long> held = new HashSet<>();
+    /** Terminals the control room has stopped. */
+    private final Set<Long> stopped = new HashSet<>();
+    /** Which run is bolted to what, from the last time the lines were worked out. */
+    private Map<Joint, Run> bolted = Map.of();
     /** Sending terminals told not to keep their chunks loaded. */
     private final Set<Long> asleep = new HashSet<>();
     private final Map<Long, Line> lineAt = new HashMap<>();
-    private final List<Line> lines = new ArrayList<>();
+    final List<Line> lines = new ArrayList<>();
     /** mB per tick each pump gave when its chunk was last loaded. */
     private final Map<Long, Integer> pumpFlow = new HashMap<>();
+    /** Pumps other than the standard one, so their size is known without loading them. */
+    private final Map<Long, PumpKind> pumpKind = new HashMap<>();
+    /** Colour to give pipes in unloaded chunks. */
+    private final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap unpainted = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
     private boolean changed = true;
     /** Time of the last step. */
-    private long clock;
+    long clock;
     /** The self-test runs in chunks that do not tick. */
     static boolean testing;
 
@@ -195,6 +217,7 @@ public final class PipelineData extends SavedData {
 
     /** Takes a pipe out; what is left on either side becomes its own run. */
     void remove(BlockPos p) {
+        unpainted.remove(p.asLong());
         Run r = byPipe.remove(p.asLong());
         if (r == null) return;
         int i = r.pipes.indexOf(p.asLong());
@@ -281,7 +304,7 @@ public final class PipelineData extends SavedData {
         for (Direction first : Direction.values()) {
             BlockPos p = from;
             Direction ahead = first;
-            for (int guard = 0; guard < 4096 && level.isLoaded(p) && level.getBlockState(p).getBlock() instanceof PipelineBlock; guard++) {
+            for (int guard = 0; guard < 4096 && level.isLoaded(p) && Pipelines.isPipe(level.getBlockState(p).getBlock()); guard++) {
                 data.add(p);
                 Direction next = null;
                 List<Direction> order = new ArrayList<>(List.of(ahead));
@@ -291,7 +314,7 @@ public final class PipelineData extends SavedData {
                     PipelineBlock.refresh(level, p); // bolted to something?
                     for (Direction d : order) {
                         BlockPos n = p.relative(d);
-                        if (next != null || !level.isLoaded(n) || !(level.getBlockState(n).getBlock() instanceof PipelineBlock)) continue;
+                        if (next != null || !level.isLoaded(n) || !Pipelines.isPipe(level.getBlockState(n).getBlock())) continue;
                         data.add(n);
                         if (!data.join(p, n)) continue;
                         PipelineBlock.refresh(level, p);
@@ -306,10 +329,61 @@ public final class PipelineData extends SavedData {
         }
     }
 
+    /** Colours a section, up to the next pump or terminal on either side. @return false if there was nothing to do */
+    boolean paint(ServerLevel level, BlockPos pos, int color) {
+        Run r = byPipe.get(pos.asLong());
+        long[] pipes = r == null ? new long[]{pos.asLong()} : r.pipes.toLongArray();
+        boolean did = false;
+        for (long p : pipes) {
+            BlockPos at = BlockPos.of(p);
+            if (level.isLoaded(at)) {
+                unpainted.remove(p);
+                did |= paintOne(level, at, color);
+            } else unpainted.put(p, color);
+        }
+        setDirty();
+        return did;
+    }
+
+    private static boolean paintOne(ServerLevel level, BlockPos at, int color) {
+        BlockState s = level.getBlockState(at);
+        if (!Pipelines.isPipe(s.getBlock()) || s.getValue(Dyeable.COLOR) == color) return false;
+        return level.setBlock(at, s.setValue(Dyeable.COLOR, color), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+    }
+
+    /** Pipes that were out of sight when their section was dyed. */
+    private void paintLoaded(ServerLevel level) {
+        if (unpainted.isEmpty()) return;
+        Set<Long> chunks = new HashSet<>();
+        for (long p : unpainted.keySet()) chunks.add(ChunkPos.asLong(BlockPos.getX(p) >> 4, BlockPos.getZ(p) >> 4));
+        chunks.removeIf(c -> !level.hasChunk(ChunkPos.getX(c), ChunkPos.getZ(c)));
+        if (chunks.isEmpty()) return;
+        unpainted.long2IntEntrySet().removeIf(e -> {
+            BlockPos at = BlockPos.of(e.getLongKey());
+            if (!chunks.contains(ChunkPos.asLong(at)) || !level.isLoaded(at)) return false;
+            paintOne(level, at, e.getIntValue());
+            return true;
+        });
+        setDirty();
+    }
+
+    /** Looks again what every pipe of the line stands on or hangs from, where it is loaded. For lines built by an older version. */
+    void support(ServerLevel level, Line l) {
+        for (Run r : runs) {
+            if (!belongs(r, l)) continue;
+            for (long p : r.pipes.toLongArray()) if (level.isLoaded(BlockPos.of(p))) PipelineBlock.refresh(level, BlockPos.of(p));
+        }
+    }
+
+    private static boolean belongs(Run r, Line l) {
+        for (Joint j : List.of(r.first, r.last)) if (j.kind != 0 && (j.pos == l.start || j.pos == l.end || l.pumps.contains(j.pos))) return true;
+        return false;
+    }
+
     /** Repairs a whole line from its terminal, through its pumps. */
     static void repairLine(ServerLevel level, BlockPos terminal, Direction ahead) {
         BlockPos p = terminal.relative(ahead);
-        for (int guard = 0; guard < 200 && level.isLoaded(p) && level.getBlockState(p).getBlock() instanceof PipelineBlock; guard++) {
+        for (int guard = 0; guard < 200 && level.isLoaded(p) && Pipelines.isPipe(level.getBlockState(p).getBlock()); guard++) {
             repair(level, p);
             Run r = of(level).byPipe.get(p.asLong());
             boolean here = r.pipes.getLong(0) == p.asLong();
@@ -319,8 +393,8 @@ public final class PipelineData extends SavedData {
             BlockPos beyond = null;
             for (Direction d : Direction.values()) {
                 Joint j = Pipelines.jointAt(level, end.relative(d), d);
-                if (j.kind < 2 || end.relative(d, 2).asLong() != j.pos || d == ahead.getOpposite() && r.pipes.size() == 1) continue;
-                beyond = BlockPos.of(j.pos).relative(d, 2);
+                if (j.kind < 2 || d == ahead.getOpposite() && r.pipes.size() == 1) continue;
+                beyond = BlockPos.of(j.pos).relative(d, of(level).kindOf(j.pos).front + 1);
                 ahead = d;
             }
             if (beyond == null) return;
@@ -332,6 +406,8 @@ public final class PipelineData extends SavedData {
 
     void removeTerminal(ServerLevel level, BlockPos p) {
         asleep.remove(p.asLong());
+        held.remove(p.asLong());
+        stopped.remove(p.asLong());
         if (!terminals.remove(p.asLong())) return;
         lines.removeIf(l -> {
             boolean mine = l.start == p.asLong() || l.end == p.asLong();
@@ -346,6 +422,17 @@ public final class PipelineData extends SavedData {
         setDirty();
     }
 
+    void sawPump(BlockPos core, PumpKind kind) {
+        if (kindOf(core.asLong()) == kind) return;
+        pumpKind.put(core.asLong(), kind);
+        touch();
+    }
+
+    private PumpKind kindOf(long core) { return pumpKind.getOrDefault(core, PumpKind.STANDARD); }
+
+    /** Blocks of pipeline its pumps can push through together. */
+    long reach(Line l) { return l.pumps.stream().mapToLong(p -> kindOf(p).pipeline()).sum(); }
+
     /** Follows runs and pumps from each terminal. Works on a handful of runs, not on thousands of pipes. */
     private void solve(ServerLevel level) {
         changed = false;
@@ -356,6 +443,7 @@ public final class PipelineData extends SavedData {
             if (r.first.kind != 0) at.put(r.first, r);
             if (r.last.kind != 0) at.put(r.last, r);
         }
+        bolted = at;
         for (long t : terminals) {
             Joint from = new Joint(1, t);
             List<Long> pumps = new ArrayList<>();
@@ -372,7 +460,7 @@ public final class PipelineData extends SavedData {
                 }
                 if (to.kind != 2) break; // nothing there, or a pump facing the wrong way
                 pumps.add(to.pos);
-                length += 3;
+                length += kindOf(to.pos).length();
                 from = new Joint(3, to.pos);
             }
         }
@@ -407,6 +495,115 @@ public final class PipelineData extends SavedData {
     }
 
     @Nullable Line line(BlockPos terminal) { return lineAt.get(terminal.asLong()); }
+
+    /** What is in the pipe there, empty if nothing is. */
+    FluidStack fluidAt(BlockPos pipe) {
+        Run r = byPipe.get(pipe.asLong());
+        if (r != null) for (Line l : lines) if (!l.moving.isEmpty() && belongs(r, l)) return l.mixed ? passing(spot(pipe)) : l.moving.peek().fluid;
+        return FluidStack.EMPTY;
+    }
+
+    void hold(BlockPos terminal, boolean on) {
+        if (on ? held.add(terminal.asLong()) : held.remove(terminal.asLong())) setDirty();
+    }
+
+    boolean isHeld(Line l) { return held.contains(l.start) || held.contains(l.end) || isStopped(l); }
+
+    boolean isStopped(Line l) { return stopped.contains(l.start) || stopped.contains(l.end); }
+
+    /** For the whole line, whichever end is told. */
+    void stop(BlockPos terminal, boolean on) {
+        boolean changed = on ? stopped.add(terminal.asLong()) : stopped.remove(terminal.asLong());
+        Line l = line(terminal);
+        if (!on && l != null) changed |= stopped.remove(l.start) | stopped.remove(l.end);
+        if (changed) setDirty();
+    }
+
+    boolean isStopped(BlockPos terminal) {
+        Line l = line(terminal);
+        return l == null ? stopped.contains(terminal.asLong()) : isStopped(l);
+    }
+
+    /**
+     * What an instrument on a pipe reads. Pressure is highest behind a pump and falls with the distance to the next one.
+     * @param flow mB per tick over the last second  @param most what the pumps allow  @param pressure 0 to 1
+     */
+    public record Reading(FluidStack fluid, int flow, int most, float pressure) {}
+
+    /** @param along blocks from the start of the line */
+    private record Spot(Line line, int along, float pressure) {}
+
+    /** Null if this pipe is not part of a finished line. */
+    @Nullable
+    public Reading read(ServerLevel level, BlockPos pipe) {
+        Spot s = spot(pipe);
+        if (s == null) return null;
+        int most = flow(level, s.line);
+        return new Reading(s.line.mixed ? passing(s) : s.line.moving.isEmpty() ? s.line.fluid : s.line.moving.peek().fluid, most == 0 ? 0 : s.line.moved / PERIOD, most, most == 0 ? 0 : s.pressure);
+    }
+
+    /**
+     * Takes up to this much out of what is passing a pipe this second. Oil is on its way in portions of one second each, so
+     * exactly one of them goes by every time.
+     */
+    FluidStack take(ServerLevel level, BlockPos pipe, int most, FluidStack like) {
+        Spot s = spot(pipe);
+        if (s == null || flow(level, s.line) == 0 || s.line.moving.isEmpty()) return FluidStack.EMPTY;
+        Line l = s.line;
+        long left = (long) ((l.length - s.along) * 20.0 / Config.pipelineSpeed());
+        for (Batch b : l.moving) {
+            long passes = b.due - left; // some time before the next step, or it may be out of the line by then
+            if (passes < clock || passes >= clock + PERIOD) continue;
+            if (!like.isEmpty() && !FluidStack.isSameFluidSameComponents(like, b.fluid)) return FluidStack.EMPTY;
+            int n = Math.min(most, b.amount);
+            FluidStack out = b.fluid.copyWithAmount(n);
+            b.amount -= n;
+            if (b.amount == 0) l.moving.remove(b);
+            setDirty();
+            return out;
+        }
+        return FluidStack.EMPTY;
+    }
+
+    /** The fluid closest to this place in the line. */
+    private FluidStack passing(@Nullable Spot s) {
+        if (s == null) return FluidStack.EMPTY;
+        long left = (long) ((s.line.length - s.along) * 20.0 / Config.pipelineSpeed());
+        FluidStack best = s.line.fluid;
+        long off = Long.MAX_VALUE;
+        for (Batch b : s.line.moving) if (Math.abs(b.due - left - clock) < off) {
+            off = Math.abs(b.due - left - clock);
+            best = b.fluid;
+        }
+        return best;
+    }
+
+    @Nullable
+    private Spot spot(BlockPos pipe) {
+        Run r = byPipe.get(pipe.asLong());
+        if (r == null) return null;
+        for (Line l : lines) {
+            if (!l.whole || !belongs(r, l)) continue;
+            Joint from = new Joint(1, l.start);
+            float reach = 0;
+            int before = 0;
+            for (int guard = 0; guard < 1000; guard++) {
+                Run at = bolted.get(from);
+                if (at == null) return null;
+                boolean forward = at.first.equals(from);
+                if (at == r) {
+                    int i = r.pipes.indexOf(pipe.asLong()), along = forward ? i : r.pipes.size() - 1 - i;
+                    return new Spot(l, before + along, reach == 0 ? 0.06F : Math.max(0.08F, 1 - 0.9F * along / reach));
+                }
+                Joint to = forward ? at.last : at.first;
+                if (to.kind != 2) return null;
+                before += at.pipes.size() + kindOf(to.pos).length();
+                reach = kindOf(to.pos).pipeline();
+                from = new Joint(3, to.pos);
+            }
+        }
+        return null;
+    }
 
     @Nullable Line lineOfPump(BlockPos core) {
         for (Line l : lines) if (l.whole && l.pumps.contains(core.asLong())) return l;
@@ -460,6 +657,7 @@ public final class PipelineData extends SavedData {
     void step(ServerLevel level, long now) {
         clock = now;
         if (changed) solve(level);
+        if (now % 40 == 0) paintLoaded(level);
         if (lines.isEmpty()) return;
         int keeping = 0;
         for (Line l : lines) {
@@ -470,14 +668,20 @@ public final class PipelineData extends SavedData {
             BlockPos start = BlockPos.of(l.start), end = BlockPos.of(l.end);
             if (l.whole && flow > 0 && level.isLoaded(start)) pull(level, l, start, flow * PERIOD);
             if (l.whole) l.move(now, flow);
-            if (l.atEnd > 0 && level.isLoaded(end)) push(level, l, end);
+            if (!level.isLoaded(end)) continue;
+            l.mixed = false;
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                BlockState s = level.getBlockState(end.relative(d));
+                if (s.getBlock() instanceof SorterBlock && s.getValue(SorterBlock.FACING) == d) l.mixed = true;
+            }
+            if (l.atEnd > 0) push(level, l, end);
         }
         setDirty();
     }
 
     /** mB per tick: the weakest pump decides, and there must be enough of them for the distance. */
     int flow(ServerLevel level, Line l) {
-        if (!l.whole) return 0;
+        if (!l.whole || isHeld(l)) return 0;
         int least = Integer.MAX_VALUE;
         for (long p : l.pumps) {
             BlockPos pos = BlockPos.of(p);
@@ -485,16 +689,22 @@ public final class PipelineData extends SavedData {
             if (level.isLoaded(pos) && (testing || level.shouldTickBlocksAt(pos)) && level.getBlockEntity(pos) instanceof BigPumpBlockEntity pump) pumpFlow.put(p, (int) (Math.abs(pump.getSpeed()) / 2));
             least = Math.min(least, pumpFlow.getOrDefault(p, 0));
         }
-        return l.pumps.size() < l.pumpsNeeded() || l.pumps.isEmpty() ? 0 : least;
+        return l.pumps.isEmpty() || reach(l) < l.length ? 0 : least;
     }
 
     private static void pull(ServerLevel level, Line l, BlockPos at, int most) {
+        // Goes on with the same fluid as long as there is some; then the next may follow, if the line is made for it.
+        boolean next = l.mixed && l.atStart == 0;
+        if (next && !l.fluid.isEmpty()) for (Direction d : Direction.values()) {
+            IFluidHandler tank = neighbour(level, at, d);
+            if (tank != null && !tank.drain(l.fluid.copyWithAmount(1000), FluidAction.SIMULATE).isEmpty()) next = false;
+        }
         for (Direction d : Direction.values()) {
             int room = Math.min(most, BUFFER - l.atStart);
             if (room <= 0) return;
             IFluidHandler tank = neighbour(level, at, d);
             if (tank == null) continue;
-            FluidStack want = l.empty() ? tank.drain(room, FluidAction.SIMULATE) : tank.drain(l.fluid.copyWithAmount(room), FluidAction.SIMULATE);
+            FluidStack want = l.empty() || next && l.atStart == 0 ? tank.drain(room, FluidAction.SIMULATE) : tank.drain(l.fluid.copyWithAmount(room), FluidAction.SIMULATE);
             int n = l.fill(want, false);
             if (n > 0) most -= l.fill(tank.drain(want.copyWithAmount(n), FluidAction.EXECUTE), true);
         }
@@ -503,7 +713,7 @@ public final class PipelineData extends SavedData {
     private static void push(ServerLevel level, Line l, BlockPos at) {
         for (Direction d : Direction.values()) {
             IFluidHandler tank = l.atEnd > 0 ? neighbour(level, at, d) : null;
-            if (tank != null) l.drain(tank.fill(l.fluid.copyWithAmount(l.atEnd), FluidAction.EXECUTE), true);
+            if (tank != null) l.drain(tank.fill(l.endFluid.copyWithAmount(l.atEnd), FluidAction.EXECUTE), true);
         }
     }
 
@@ -553,6 +763,24 @@ public final class PipelineData extends SavedData {
             t.putLong("Start", line.start);
             t.putLong("End", line.end);
             t.put("Fluid", line.fluid.saveOptional(registries));
+            t.put("EndFluid", line.endFluid.saveOptional(registries));
+            t.putBoolean("Mixed", line.mixed);
+            // Which fluid each batch is, as numbers into a short list.
+            List<FluidStack> kinds = new ArrayList<>();
+            int[] which = new int[line.moving.size()];
+            int k = 0;
+            for (Batch b : line.moving) {
+                int at = 0;
+                while (at < kinds.size() && !FluidStack.isSameFluidSameComponents(kinds.get(at), b.fluid)) at++;
+                if (at == kinds.size()) kinds.add(b.fluid);
+                which[k++] = at;
+            }
+            if (kinds.size() > 1 || kinds.size() == 1 && !FluidStack.isSameFluidSameComponents(kinds.getFirst(), line.fluid)) {
+                ListTag kt = new ListTag();
+                for (FluidStack fs : kinds) kt.add(fs.saveOptional(registries));
+                t.put("Kinds", kt);
+                t.putIntArray("Which", which);
+            }
             t.putInt("AtStart", line.atStart);
             t.putInt("AtEnd", line.atEnd);
             t.putLongArray("Due", line.moving.stream().mapToLong(b -> b.due).toArray());
@@ -569,6 +797,14 @@ public final class PipelineData extends SavedData {
         tag.put("Runs", r);
         tag.put("Lines", l);
         tag.put("Pumps", f);
+        CompoundTag kinds = new CompoundTag();
+        for (Run run : runs) for (Joint j : List.of(run.first, run.last)) if (pumpKind.containsKey(j.pos)) kinds.putString(Long.toString(j.pos), pumpKind.get(j.pos).name());
+        tag.put("PumpKinds", kinds);
+        long[] where = unpainted.keySet().toLongArray();
+        tag.putLongArray("Unpainted", where);
+        tag.putIntArray("UnpaintedColors", java.util.Arrays.stream(where).mapToInt(unpainted::get).toArray());
+        tag.put("Stopped", new LongArrayTag(stopped.stream().mapToLong(Long::longValue).toArray()));
+        tag.put("Held", new LongArrayTag(held.stream().mapToLong(Long::longValue).toArray()));
         tag.put("Asleep", new LongArrayTag(asleep.stream().mapToLong(Long::longValue).toArray()));
         tag.put("Terminals", new LongArrayTag(terminals.stream().mapToLong(Long::longValue).toArray()));
         return tag;
@@ -576,6 +812,13 @@ public final class PipelineData extends SavedData {
 
     static PipelineData load(CompoundTag tag, HolderLookup.Provider registries) {
         PipelineData d = new PipelineData();
+        for (long p : tag.getLongArray("Held")) d.held.add(p);
+        for (long p : tag.getLongArray("Stopped")) d.stopped.add(p);
+        CompoundTag kinds = tag.getCompound("PumpKinds");
+        long[] where = tag.getLongArray("Unpainted");
+        int[] colors = tag.getIntArray("UnpaintedColors");
+        for (int i = 0; i < Math.min(where.length, colors.length); i++) d.unpainted.put(where[i], colors[i]);
+        for (String k : kinds.getAllKeys()) d.pumpKind.put(Long.parseLong(k), PumpKind.valueOf(kinds.getString(k)));
         for (Tag x : tag.getList("Runs", Tag.TAG_COMPOUND)) {
             CompoundTag t = (CompoundTag) x;
             Run r = new Run();
@@ -591,11 +834,15 @@ public final class PipelineData extends SavedData {
             CompoundTag t = (CompoundTag) x;
             Line l = new Line(t.getLong("Start"), t.getLong("End"));
             l.fluid = FluidStack.parseOptional(registries, t.getCompound("Fluid"));
+            l.endFluid = t.contains("EndFluid") ? FluidStack.parseOptional(registries, t.getCompound("EndFluid")) : l.fluid;
+            l.mixed = t.getBoolean("Mixed");
+            ListTag sorts = t.getList("Kinds", Tag.TAG_COMPOUND);
+            int[] which = t.getIntArray("Which");
             l.atStart = t.getInt("AtStart");
             l.atEnd = t.getInt("AtEnd");
             long[] due = t.getLongArray("Due");
             int[] amounts = t.getIntArray("Amounts");
-            for (int i = 0; i < due.length; i++) l.moving.add(new Batch(due[i], amounts[i]));
+            for (int i = 0; i < due.length; i++) l.moving.add(new Batch(due[i], amounts[i], which.length == due.length && which[i] < sorts.size() ? FluidStack.parseOptional(registries, sorts.getCompound(which[i])) : l.fluid));
             for (long c : t.getLongArray("Kept")) l.kept.add(new ChunkPos(c));
             d.lines.add(l);
         }

@@ -1,0 +1,33 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "simulated:docking_connector",
+      "required": false
+    },
+    {
+      "id": "create:portable_fluid_interface",
+      "required": false
+    },
+    {
+      "id": "createcasing:andesite_portable_fluid_interface",
+      "required": false
+    },
+    {
+      "id": "createcasing:brass_portable_fluid_interface",
+      "required": false
+    },
+    {
+      "id": "createcasing:zinc_portable_fluid_interface",
+      "required": false
+    },
+    {
+      "id": "railways:portable_fuel_interface",
+      "required": false
+    },
+    {
+      "id": "loconautics:fluid_hatch_gray",
+      "required": false
+    }
+  ]
+}

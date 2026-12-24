@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "SUP",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "S": {
+      "item": "create:shaft"
+    },
+    "U": {
+      "item": "create:mechanical_pump"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:utility_pump",
+    "count": 1
+  }
+}

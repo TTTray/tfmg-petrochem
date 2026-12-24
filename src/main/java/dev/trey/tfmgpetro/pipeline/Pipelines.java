@@ -3,8 +3,12 @@ package dev.trey.tfmgpetro.pipeline;
 import dev.trey.tfmgpetro.PetroRegistry;
 import dev.trey.tfmgpetro.TfmgPetro;
 import dev.trey.tfmgpetro.pump.BigPumpPartBlock;
-import dev.trey.tfmgpetro.pump.BigPumps;
+import dev.trey.tfmgpetro.pump.BigPumpNozzleBlock;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -34,28 +38,50 @@ public final class Pipelines {
     public static final DeferredItem<PipelineItem> PIPE_ITEM = PetroRegistry.ITEMS.register("pipeline", () -> new PipelineItem(PIPE.get(), new Item.Properties()));
     public static final DeferredItem<PipelineTerminalBlock.TerminalItem> TERMINAL_ITEM =
             PetroRegistry.ITEMS.register("pipeline_terminal", () -> new PipelineTerminalBlock.TerminalItem(TERMINAL.get(), new Item.Properties()));
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, TfmgPetro.MODID);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PipelineWindow>> WINDOW_ENTITY = ENTITIES.register("pipeline_window",
+            () -> BlockEntityType.Builder.of(PipelineWindow::new, PIPE.get()).build(null));
+    public static final DeferredBlock<TapBlock> TAP = PetroRegistry.BLOCKS.registerBlock("pipeline_tap", TapBlock::new, steel());
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> TAP_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(TAP);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TapBlockEntity>> TAP_ENTITY = ENTITIES.register("pipeline_tap",
+            () -> BlockEntityType.Builder.of(TapBlockEntity::new, TAP.get()).build(null));
+    public static final DeferredBlock<SorterBlock> SORTER = PetroRegistry.BLOCKS.registerBlock("sorting_valve", SorterBlock::new, steel());
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> SORTER_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(SORTER);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SorterBlockEntity>> SORTER_ENTITY = ENTITIES.register("sorting_valve",
+            () -> BlockEntityType.Builder.of(SorterBlockEntity::new, SORTER.get()).build(null));
+    /** No item: it is made by covering a pipe. */
+    public static final DeferredBlock<BuriedPipeBlock> BURIED = PetroRegistry.BLOCKS.registerBlock("buried_pipeline", BuriedPipeBlock::new, BlockBehaviour.Properties.of().strength(2, 8));
+    public static final DeferredBlock<TrestleBlock> TRESTLE = PetroRegistry.BLOCKS.registerBlock("pipe_trestle", p -> new TrestleBlock(p, true), steel());
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> TRESTLE_ITEM = PetroRegistry.ITEMS.register("pipe_trestle", () -> new TrestleBlock.TowerItem(TRESTLE.get(), new Item.Properties()));
+    public static final DeferredBlock<TrestleBlock> BRIDGE = PetroRegistry.BLOCKS.registerBlock("pipe_bridge", p -> new TrestleBlock(p, false), steel());
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> BRIDGE_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(BRIDGE);
     static final TicketController TICKETS = new TicketController(ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "pipelines"));
 
     private static BlockBehaviour.Properties steel() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 8).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops().noOcclusion();
     }
 
+    public static boolean isPipe(Block b) { return b instanceof PipelineBlock || b instanceof BuriedPipeBlock; }
     static boolean isEnd(Block b) { return b instanceof PipelineTerminalBlock || b instanceof BigPumpPartBlock; }
 
     /** What a pipe pointing in direction d runs into at this spot. */
     static PipelineData.Joint jointAt(Level level, BlockPos p, Direction d) {
         BlockState s = level.getBlockState(p);
         if (s.getBlock() instanceof PipelineTerminalBlock) return s.getValue(PipelineTerminalBlock.FACING) == d.getOpposite() ? new PipelineData.Joint(1, p.asLong()) : PipelineData.Joint.NONE;
-        if (!s.is(BigPumps.NOZZLE.get()) || s.getValue(BigPumpPartBlock.FACING).getAxis() != d.getAxis()) return PipelineData.Joint.NONE;
+        if (!(s.getBlock() instanceof BigPumpNozzleBlock nozzle) || nozzle.kind.pipeline() == 0 || s.getValue(BigPumpPartBlock.FACING).getAxis() != d.getAxis()) return PipelineData.Joint.NONE;
         BlockPos core = BigPumpPartBlock.core(s, p);
-        if (!core.equals(p.relative(d))) return PipelineData.Joint.NONE; // coming at it from inside the pump
+        if (!core.equals(p.relative(d, nozzle.kind.front))) return PipelineData.Joint.NONE; // coming at it from inside the pump
+        if (level instanceof ServerLevel server) PipelineData.of(server).sawPump(core, nozzle.kind);
         return new PipelineData.Joint(s.getValue(BigPumpPartBlock.FACING) == d ? 2 : 3, core.asLong());
     }
 
     public static void register(IEventBus modBus) {
+        ENTITIES.register(modBus);
         modBus.addListener((RegisterTicketControllersEvent e) -> e.register(TICKETS));
         modBus.addListener((RegisterCapabilitiesEvent e) -> e.registerBlock(Capabilities.FluidHandler.BLOCK,
                 (level, pos, state, be, side) -> level instanceof ServerLevel s && side != state.getValue(PipelineTerminalBlock.FACING) ? new Access(s, pos.immutable()) : null, TERMINAL.get()));
+        modBus.addListener((RegisterCapabilitiesEvent e) -> e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, TAP_ENTITY.get(), (t, side) -> side == null || side == t.getBlockState().getValue(TapBlock.FACING) ? t.tank : null));
+        modBus.addListener((RegisterCapabilitiesEvent e) -> e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, SORTER_ENTITY.get(), SorterBlockEntity::at));
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> { if (e.getLevel() instanceof ServerLevel l) PipelineData.of(l).tick(l); });
     }
 
@@ -71,7 +97,7 @@ public final class Pipelines {
         public FluidStack getFluidInTank(int i) {
             PipelineData.Line l = line();
             int n = l == null ? 0 : sends(l) ? l.atStart : l.atEnd;
-            return n == 0 ? FluidStack.EMPTY : l.fluid.copyWithAmount(n);
+            return n == 0 ? FluidStack.EMPTY : (sends(l) ? l.fluid : l.endFluid).copyWithAmount(n);
         }
 
         @Override
@@ -83,7 +109,7 @@ public final class Pipelines {
         @Override
         public FluidStack drain(FluidStack f, FluidAction a) {
             PipelineData.Line l = line();
-            return l != null && FluidStack.isSameFluidSameComponents(l.fluid, f) ? drain(f.getAmount(), a) : FluidStack.EMPTY;
+            return l != null && FluidStack.isSameFluidSameComponents(l.endFluid, f) ? drain(f.getAmount(), a) : FluidStack.EMPTY;
         }
 
         @Override

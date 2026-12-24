@@ -1,0 +1,32 @@
+newmtl painted
+Kd 1 1 1
+map_Kd tfmgpetro:block/plant
+forge_TintIndex 0
+
+newmtl steel
+Kd 1 1 1
+map_Kd tfmgpetro:block/plant
+
+newmtl cast_iron_block
+Kd 1 1 1
+map_Kd tfmg:block/cast_iron_block
+
+newmtl caution_block_amber
+Kd 1 1 1
+map_Kd tfmg:block/caution_block/amber
+
+newmtl create_girder_pole_side
+Kd 1 1 1
+map_Kd create:block/girder_pole_side
+
+newmtl create_piston_bottom
+Kd 1 1 1
+map_Kd create:block/piston_bottom
+
+newmtl steel_fluid_tank
+Kd 1 1 1
+map_Kd tfmg:block/steel_fluid_tank
+
+newmtl steel_pipes
+Kd 1 1 1
+map_Kd tfmg:block/steel_pipes

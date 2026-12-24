@@ -1,0 +1,53 @@
+{
+  "parent": "tfmgpetro:pipeline",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:large_motor"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.motor"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.motor.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:small_motor"
+          }
+        ]
+      }
+    },
+    "has_1": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:medium_motor"
+          }
+        ]
+      }
+    },
+    "has_2": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:large_motor"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0",
+      "has_1",
+      "has_2"
+    ]
+  ]
+}

@@ -12,6 +12,11 @@ public final class Config {
                     "and fractionating it in a distillation tower. Takes effect on /reload or world load.")
             .define("forceCrackingRoute", true);
 
+    private static final ModConfigSpec.BooleanValue FAST_STEEL = B
+            .comment("Lets TFMG's own steel tanks do the same with much less work: fluid going in or out no longer visits every block of the tank,",
+                    "and blocks that only stand there are not asked to draw. Turn it off if another mod changes those tanks too.")
+            .define("fasterSteelTanks", true);
+
     private static final ModConfigSpec.IntValue MAX_TANK_WIDTH = B
             .comment("Longest side of a large steel tank's footprint, in blocks. Size does not affect pumping lag.",
                     "Must be the same on server and clients.")
@@ -100,15 +105,80 @@ public final class Config {
         return 1;
     }
 
+    static { B.comment("Light posts, batteries, breakers and sirens. FE is meant to come back at about 80% of the rotation that made it.").push("power"); }
+    private static final ModConfigSpec.IntValue POST_USE = B.comment("FE per tick of the wired light post with everything on.").defineInRange("lightPostUse", 40, 1, 10_000),
+            SOLAR_USE = B.comment("The same for the solar one. Its panel gives up to five times this at noon.").defineInRange("solarPostUse", 20, 1, 10_000),
+            POST_RADIUS = B.comment("Blocks around the wired post that are lit and free of new monsters.").defineInRange("lightPostRadius", 32, 8, 64),
+            SOLAR_RADIUS = B.comment("The same for the solar one.").defineInRange("solarPostRadius", 24, 8, 64),
+            POST_CHUNKS = B.comment("Chunks a wired post keeps loaded: 0 its own, 1 three by three, -1 none, for solar ones neither.").defineInRange("lightPostChunks", 0, -1, 1),
+            POSTS_MOST = B.comment("Posts that may keep chunks loaded, in each dimension.").defineInRange("lightPostsLoading", 16, 0, 1000),
+            BATTERY_ROOM = B.comment("FE one battery cabinet holds.").defineInRange("batteryCapacity", 4_000_000, 1000, 100_000_000),
+            BATTERY_RATE = B.comment("FE per tick each cabinet takes and gives.").defineInRange("batteryRate", 4000, 1, 1_000_000),
+            BREAKER_RATE = B.comment("FE per tick a breaker panel can hand on.").defineInRange("breakerRate", 16_000, 1, 1_000_000),
+            SIREN_RANGE = B.comment("How far sirens and announcements reach, in blocks. 0 for silence.").defineInRange("sirenRange", 64, 0, 256);
+    public static int postUse() { return POST_USE.get(); }
+    public static int solarUse() { return SOLAR_USE.get(); }
+    public static int postRadius() { return POST_RADIUS.get(); }
+    public static int solarRadius() { return SOLAR_RADIUS.get(); }
+    public static int postChunks() { return POST_CHUNKS.get(); }
+    public static int postsMost() { return POSTS_MOST.get(); }
+    public static int batteryCapacity() { return BATTERY_ROOM.get(); }
+    public static int batteryRate() { return BATTERY_RATE.get(); }
+    public static int breakerRate() { return BREAKER_RATE.get(); }
+    public static int sirenRange() { return SIREN_RANGE.get(); }
+    static { B.pop(); }
+
+    static { B.comment("The loading arm.").push("loadingArm"); }
+    private static final ModConfigSpec.IntValue ARM_RATE = B.comment("mB per tick it moves at 64 RPM and more.").defineInRange("rate", 1000, 1, 16_000);
+    private static final ModConfigSpec.DoubleValue ARM_STRESS = B.comment("Stress it needs, in SU per RPM. It works at full rate from 64 RPM on, slower below that, and swings faster the faster it turns.").defineInRange("stress", 8.0, 0, 1024);
+    public static int armRate() { return ARM_RATE.get(); }
+    public static double armStress() { return ARM_STRESS.get(); }
+    static { B.pop(); }
+
+    static { B.comment("The control system.").push("control"); }
+    private static final ModConfigSpec.IntValue DCS_DEVICES = B.comment("Devices one control system can have.").defineInRange("devices", 200, 1, 1000);
+    public static int dcsDevices() { return DCS_DEVICES.get(); }
+    static { B.pop(); }
+
     static { B.comment("The between-bearings pump.").push("bigPump"); }
     private static final ModConfigSpec.IntValue PUMP_FLOW = B
             .comment("How many times the flow of a mechanical pump at the same speed. A mechanical pump moves half its RPM in mB per tick.")
             .defineInRange("flow", 8, 1, 64);
     private static final ModConfigSpec.DoubleValue PUMP_STRESS = B
-            .comment("Stress impact in SU per RPM. A mechanical pump is 4.").defineInRange("stressImpact", 256.0, 0.0, 65536.0);
+            .comment("Stress impact in SU per RPM. A mechanical pump is 4.").defineInRange("suPerRpm", 128.0, 0.0, 65536.0);
     private static final ModConfigSpec.IntValue PUMP_RANGE = B
             .comment("How many pipes it reaches on either side. A mechanical pump reaches 16.").defineInRange("range", 128, 1, 256);
+    static { B.pop().comment("The large between-bearings pump. Reaches as far as the other one.").push("largePump"); }
+    private static final ModConfigSpec.IntValue LARGE_FLOW = B.comment("Times the flow of a mechanical pump.").defineInRange("flow", 24, 1, 128);
+    private static final ModConfigSpec.DoubleValue LARGE_STRESS = B.comment("Stress impact in SU per RPM.").defineInRange("suPerRpm", 320.0, 0.0, 65536.0);
+    private static final ModConfigSpec.IntValue LARGE_BLOCKS = B.comment("Blocks of pipeline one of these can push through.").defineInRange("pipelineBlocks", 1500, 16, 1_000_000);
+    static { B.pop().comment("The boiler feed pump. A fully grown boiler drinks 180 mB per tick, so 5 times is enough for three.").push("feedPump"); }
+    private static final ModConfigSpec.IntValue FEED_FLOW = B.comment("Times the flow of a mechanical pump.").defineInRange("flow", 5, 1, 64);
+    private static final ModConfigSpec.DoubleValue FEED_STRESS = B.comment("Stress impact in SU per RPM.").defineInRange("suPerRpm", 12.0, 0.0, 65536.0);
+    static { B.pop().comment("The one block utility pump.").push("utilityPump"); }
+    private static final ModConfigSpec.IntValue UTIL_FLOW = B.comment("Times the flow of a mechanical pump.").defineInRange("flow", 3, 1, 64);
+    private static final ModConfigSpec.DoubleValue UTIL_STRESS = B.comment("Stress impact in SU per RPM.").defineInRange("suPerRpm", 8.0, 0.0, 65536.0);
     static { B.pop(); }
+
+    static { B.comment("Electric motors. All of them take Forge Energy.").push("motors"); }
+    private static final java.util.Map<dev.trey.tfmgpetro.motor.MotorKind, ModConfigSpec.DoubleValue> MOTORS = new java.util.EnumMap<>(dev.trey.tfmgpetro.motor.MotorKind.class);
+    static {
+        double[] su = {16, 160, 384};
+        for (var k : dev.trey.tfmgpetro.motor.MotorKind.values()) MOTORS.put(k, B.comment("Stress capacity in SU per RPM.").defineInRange(k.name().toLowerCase(java.util.Locale.ROOT) + "SuPerRpm", su[k.ordinal()], 1, 65536));
+    }
+    private static final ModConfigSpec.DoubleValue SU_PER_FE = B.comment("SU one FE per tick is good for. The motors of Crafts & Additions and New Age give 34.1, their generators turn 34.1 to 45.5 SU back into one.")
+            .defineInRange("suPerFe", 30.72, 0.01, 65536);
+    static { B.pop(); }
+
+    public static double motorStress(dev.trey.tfmgpetro.motor.MotorKind k) { return MOTORS.get(k).get(); }
+    public static double motorSuPerFe() { return SU_PER_FE.get(); }
+    public static int largePumpFlow() { return LARGE_FLOW.get(); }
+    public static double largePumpStress() { return LARGE_STRESS.get(); }
+    public static int pipelineBlocksPerLargePump() { return LARGE_BLOCKS.get(); }
+    public static int feedPumpFlow() { return FEED_FLOW.get(); }
+    public static double feedPumpStress() { return FEED_STRESS.get(); }
+    public static int utilityPumpFlow() { return UTIL_FLOW.get(); }
+    public static double utilityPumpStress() { return UTIL_STRESS.get(); }
 
     public static int bigPumpFlow() { return PUMP_FLOW.get(); }
     public static double bigPumpStress() { return PUMP_STRESS.get(); }
@@ -192,6 +262,12 @@ public final class Config {
     private Config() {}
 
     /** Safe to call before the config file is read: falls back to the default. */
+    public static boolean fasterSteelTanks() { return fastSteel; }
+    /** Asked very often, so it is kept here. */
+    private static boolean fastSteel;
+    static void loaded(net.neoforged.fml.event.config.ModConfigEvent e) { if (e.getConfig().getSpec() == SPEC && !(e instanceof net.neoforged.fml.event.config.ModConfigEvent.Unloading)) fastSteel = FAST_STEEL.get(); }
+    /** Self-test only. */
+    public static void fasterSteelTanks(boolean on) { fastSteel = on; }
     public static boolean forceCrackingRoute() {
         try {
             return FORCE_CRACKING_ROUTE.get();

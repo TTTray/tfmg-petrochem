@@ -2,7 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "PMP",
+    " M ",
     "LTL",
     "PPP"
   ],
@@ -11,7 +11,7 @@
       "item": "tfmg:heavy_plate"
     },
     "M": {
-      "item": "tfmg:steel_mechanism"
+      "item": "create:fluid_valve"
     },
     "L": {
       "item": "tfmgpetro:pipeline"

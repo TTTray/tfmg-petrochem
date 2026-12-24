@@ -73,12 +73,18 @@ public final class PetroRegistry {
                     for (var i : List.of(dev.trey.tfmgpetro.tank.LargeTanks.TANK_ITEM, dev.trey.tfmgpetro.tank.LargeTanks.GAUGE_ITEM,
                             dev.trey.tfmgpetro.tank.LargeTanks.LADDER_ITEM, dev.trey.tfmgpetro.tank.LargeTanks.CATWALK_ITEM,
                             dev.trey.tfmgpetro.flare.Flares.CAP_ITEM, dev.trey.tfmgpetro.flare.Flares.HULL_ITEM, dev.trey.tfmgpetro.flare.Flares.STACK_ITEM, dev.trey.tfmgpetro.flare.Flares.BASE_ITEM,
-                            dev.trey.tfmgpetro.pump.BigPumps.ITEM,
-                            dev.trey.tfmgpetro.pipeline.Pipelines.PIPE_ITEM, dev.trey.tfmgpetro.pipeline.Pipelines.TERMINAL_ITEM)) out.accept(i.get());
+                            pump("UTILITY"), pump("FEED"), pump("STANDARD"), pump("LARGE"),
+                            dev.trey.tfmgpetro.pipeline.Pipelines.PIPE_ITEM, dev.trey.tfmgpetro.pipeline.Pipelines.TERMINAL_ITEM, dev.trey.tfmgpetro.pipeline.Pipelines.TAP_ITEM, dev.trey.tfmgpetro.pipeline.Pipelines.SORTER_ITEM, dev.trey.tfmgpetro.pipeline.Pipelines.TRESTLE_ITEM, dev.trey.tfmgpetro.pipeline.Pipelines.BRIDGE_ITEM, dev.trey.tfmgpetro.arm.Arms.ITEM, dev.trey.tfmgpetro.valve.Valves.VALVE_ITEM, dev.trey.tfmgpetro.valve.Valves.MANIFOLD_ITEM)) out.accept(i.get());
+                    for (Item i : dev.trey.tfmgpetro.motor.Motors.items()) out.accept(i);
+                    for (Item i : dev.trey.tfmgpetro.plant.Instruments.items()) out.accept(i);
+                    for (Item i : dev.trey.tfmgpetro.dcs.Dcs.items()) out.accept(i);
+                    for (Item i : dev.trey.tfmgpetro.power.Power.items()) out.accept(i);
                     for (DeferredItem<Item> i : PLAIN_ITEMS) out.accept(i.get());
                 })
                 .build());
     }
+
+    private static DeferredItem<dev.trey.tfmgpetro.pump.BigPumpItem> pump(String kind) { return dev.trey.tfmgpetro.pump.BigPumps.of(dev.trey.tfmgpetro.pump.PumpKind.valueOf(kind)).item(); }
 
     private static PetroFluid registerFluid(FluidDef def) {
         PetroFluid f = new PetroFluid(def);

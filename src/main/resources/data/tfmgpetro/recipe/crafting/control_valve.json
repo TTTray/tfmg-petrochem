@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " M ",
+    "PVP"
+  ],
+  "key": {
+    "P": {
+      "item": "create:fluid_pipe"
+    },
+    "V": {
+      "item": "create:fluid_valve"
+    },
+    "M": {
+      "item": "create:electron_tube"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:control_valve",
+    "count": 1
+  }
+}

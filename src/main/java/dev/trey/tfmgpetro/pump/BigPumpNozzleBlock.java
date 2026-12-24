@@ -18,7 +18,7 @@ import java.util.List;
 
 /** Suction or discharge: a straight length of pipe as far as Create is concerned. */
 public class BigPumpNozzleBlock extends BigPumpPartBlock implements EntityBlock {
-    public BigPumpNozzleBlock(Properties p) { super(p); }
+    public BigPumpNozzleBlock(PumpKind kind, Properties p) { super(kind, p); }
 
     @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new Nozzle(p, s); }
 
@@ -32,7 +32,7 @@ public class BigPumpNozzleBlock extends BigPumpPartBlock implements EntityBlock 
     protected void neighborChanged(BlockState s, Level level, BlockPos pos, Block block, BlockPos from, boolean moving) {
         super.neighborChanged(s, level, pos, block, from, moving);
         Direction d = Direction.fromDelta(from.getX() - pos.getX(), from.getY() - pos.getY(), from.getZ() - pos.getZ());
-        if (!level.isClientSide && d != null && d.getAxis() == s.getValue(FACING).getAxis()) level.scheduleTick(pos, this, 1);
+        if (!level.isClientSide && d != null && kind.nozzleOpen(s.getValue(FACING), d)) level.scheduleTick(pos, this, 1);
     }
 
     @Override
@@ -58,7 +58,7 @@ public class BigPumpNozzleBlock extends BigPumpPartBlock implements EntityBlock 
         @Override
         public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
             behaviours.add(new FluidTransportBehaviour(this) {
-                @Override public boolean canHaveFlowToward(BlockState s, Direction d) { return s.hasProperty(FACING) && d.getAxis() == s.getValue(FACING).getAxis(); }
+                @Override public boolean canHaveFlowToward(BlockState s, Direction d) { return s.getBlock() instanceof BigPumpNozzleBlock n && n.kind.nozzleOpen(s.getValue(FACING), d); }
             });
         }
     }

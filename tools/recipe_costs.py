@@ -1,0 +1,41 @@
+"""What each block of the mod really costs, down to ingots.  python3 tools/recipe_costs.py"""
+import sys
+from collections import Counter
+from fractions import Fraction as F
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
+import content as C  # noqa: E402
+
+# TFMG 1.3.3a and Create 6: what the parts cost. Zinc, lead and nickel are counted as "other metal".
+PARTS = {
+    "tfmg:heavy_plate": {"steel": 1}, "tfmg:steel_ingot": {"steel": 1}, "create:shaft": {"iron": F(1, 9)}, "create:cogwheel": {"iron": F(1, 9), "wood": 1},
+    "tfmg:screw": {"steel": F(1, 4)}, "tfmg:steel_fluid_tank": {"steel": 1, "wood": 4}, "tfmg:steel_ladder": {"steel": F(1, 3)},
+    "tfmg:steel_mechanism": {"steel": 3, "nickel": 2, "lead": 2, "wood": 2, "STEEL MECHANISM": 1}, "tfmg:steel_mechanical_pump": {"steel": 1, "wood": 1},
+    "create:mechanical_pump": {"copper": 1, "wood": 1}, "tfmg:electromagnetic_coil": {"steel": F(3, 4), "nickel": F(1, 2), "copper": 2, "COIL": 1},
+    "minecraft:redstone": {"redstone": 1}, "minecraft:redstone_torch": {"redstone": 1}, "minecraft:glass_pane": {"glass": F(3, 8)}, "minecraft:redstone_lamp": {"redstone": 4, "glowstone": 1},
+    "minecraft:glowstone": {"glowstone": 1}, "minecraft:daylight_detector": {"quartz": 3, "glass": 3, "wood": 2}, "tfmg:accumulator": {"lead": 13, "aluminum": 1, "copper": 1, "ACCUMULATOR": 1},
+    "minecraft:copper_ingot": {"copper": 1}, "minecraft:lever": {"wood": 1}, "create:electron_tube": {"iron": 1, "quartz": 1, "redstone": 8}, "minecraft:note_block": {"wood": 8, "redstone": 1},
+    "minecraft:stone_button": {}, "create:brass_casing": {"brass": 1, "wood": 1}, "create:fluid_valve": {"iron": 2, "copper": 1}, "create:fluid_pipe": {"copper": 1},
+    "create:brass_ingot": {"brass": 1}, "tfmg:flarestack": {"steel": 2, "iron": 3}, "create:blaze_burner": {"BLAZE": 1, "iron": 4},
+}
+
+
+def cost(item, depth=0):
+    if item in PARTS:
+        return Counter(PARTS[item])
+    r = C.RECIPES["crafting/" + item.split(":")[1]]
+    n = r["result"]["count"]
+    total = Counter()
+    things = [r["key"][c] for row in r["pattern"] for c in row if c != " "] if "pattern" in r else r["ingredients"]
+    for i in things:
+        for k, v in cost(i["item"] if "item" in i else i["tag"]).items():
+            total[k] += F(v) / n
+    return total
+
+
+if __name__ == "__main__":
+    for k, r in C.RECIPES.items():
+        if not k.startswith("crafting/") or not r["result"]["id"].startswith(C.P) or "_ladder" in k:
+            continue
+        c = cost(r["result"]["id"])
+        print(f"{r['result']['id'].split(':')[1]:20} x{r['result']['count']:<3}", ", ".join(f"{float(v):.2g} {n}" for n, v in sorted(c.items(), key=lambda q: -q[1])))

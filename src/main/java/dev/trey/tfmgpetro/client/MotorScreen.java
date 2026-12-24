@@ -1,0 +1,110 @@
+package dev.trey.tfmgpetro.client;
+
+import dev.trey.tfmgpetro.motor.MotorPanel;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/** What you get for clicking a motor with an empty hand. Changes apply at once. */
+final class MotorScreen extends Screen {
+    private static final int W = 230, H = 150;
+    private MotorPanel.View view;
+    private int speed, age;
+    private boolean on, dirty;
+
+    private MotorScreen(MotorPanel.View v) {
+        super(text("title"));
+        view = v;
+        speed = v.speed();
+        on = v.on();
+    }
+
+    static void show(MotorPanel.View v) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof MotorScreen s && s.view.at().equals(v.at())) s.view = v;
+        else if (v.open()) mc.setScreen(new MotorScreen(v));
+    }
+
+    private static Component text(String key, Object... args) { return Component.translatable("tfmgpetro.motor." + key, args); }
+
+    @Override
+    protected void init() {
+        int x = (width - W) / 2 + 10, y = (height - H) / 2 + 58, w = W - 20;
+        Speed slider = addRenderableWidget(new Speed(x, y, w));
+        int b = (w - 12) / 5;
+        int[] steps = {-16, -1, 0, 1, 16};
+        for (int i = 0; i < 5; i++) {
+            int d = steps[i];
+            addRenderableWidget(Button.builder(d == 0 ? text(on ? "stop" : "start") : Component.literal((d > 0 ? "+" : "") + d), btn -> {
+                if (d == 0) {
+                    on = !on;
+                    btn.setMessage(text(on ? "stop" : "start"));
+                } else slider.to(speed + d);
+                dirty = true;
+                send();
+            }).bounds(x + i * (b + 3), y + 24, b, 20).build());
+        }
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, btn -> onClose()).bounds(x + w / 2 - 50, y + 62, 100, 20).build());
+    }
+
+    @Override
+    public void tick() {
+        if (++age % 5 == 0 && dirty || age % 20 == 0) send();
+    }
+
+    private void send() {
+        PacketDistributor.sendToServer(new MotorPanel.Edit(view.at(), dirty, speed, on));
+        dirty = false;
+    }
+
+    @Override public void removed() { if (dirty) send(); }
+    @Override public boolean isPauseScreen() { return false; }
+
+    @Override
+    public void renderBackground(GuiGraphics g, int mx, int my, float partial) {
+        int x = (width - W) / 2, y = (height - H) / 2;
+        g.fill(x, y, x + W, y + H, 0xE0202226);
+        g.renderOutline(x, y, W, H, 0xFF6B7075);
+        g.fill(x + 1, y + 1, x + W - 1, y + 18, 0xFF33373C);
+        // the buffer
+        int full = W - 22, part = (int) ((long) full * view.energy() / Math.max(1, view.buffer()));
+        g.fill(x + 10, y + 38, x + W - 10, y + 50, 0xFF101416);
+        g.fill(x + 11, y + 39, x + 11 + part, y + 49, 0xFF8E2A22);
+        g.fill(x + 11, y + 39, x + 11 + part, y + 42, 0xFFC04A3C);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float partial) {
+        super.render(g, mx, my, partial);
+        int y = (height - H) / 2;
+        g.drawCenteredString(font, title, width / 2, y + 5, 0xFFFFFF);
+        g.drawCenteredString(font, view.status(), width / 2, y + 24, 0xFFFFFF);
+        g.drawCenteredString(font, text("stored", view.energy(), view.buffer()), width / 2, y + 40, 0xFFFFFF);
+    }
+
+    private final class Speed extends AbstractSliderButton {
+        Speed(int x, int y, int w) {
+            super(x, y, w, 20, text("speed", speed), (speed + 256) / 512.0);
+        }
+
+        void to(int rpm) {
+            speed = Math.clamp(rpm, -256, 256);
+            value = (speed + 256) / 512.0;
+            updateMessage();
+        }
+
+        @Override protected void updateMessage() { setMessage(text("speed", speed)); }
+
+        @Override
+        protected void applyValue() {
+            // Dragging moves in steps of eight, the buttons below are for the rest.
+            speed = Math.clamp(Math.round((value * 512 - 256) / 8) * 8, -256, 256);
+            dirty = true;
+        }
+    }
+}

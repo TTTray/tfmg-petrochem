@@ -1,0 +1,238 @@
+{
+ "dirt": [
+  {
+   "model": "minecraft:block/dirt"
+  },
+  {
+   "model": "minecraft:block/dirt",
+   "y": 90
+  },
+  {
+   "model": "minecraft:block/dirt",
+   "y": 180
+  },
+  {
+   "model": "minecraft:block/dirt",
+   "y": 270
+  }
+ ],
+ "grass_block": [
+  {
+   "model": "minecraft:block/grass_block"
+  },
+  {
+   "model": "minecraft:block/grass_block",
+   "y": 90
+  },
+  {
+   "model": "minecraft:block/grass_block",
+   "y": 180
+  },
+  {
+   "model": "minecraft:block/grass_block",
+   "y": 270
+  }
+ ],
+ "coarse_dirt": {
+  "model": "minecraft:block/coarse_dirt"
+ },
+ "podzol": [
+  {
+   "model": "minecraft:block/podzol"
+  },
+  {
+   "model": "minecraft:block/podzol",
+   "y": 90
+  },
+  {
+   "model": "minecraft:block/podzol",
+   "y": 180
+  },
+  {
+   "model": "minecraft:block/podzol",
+   "y": 270
+  }
+ ],
+ "mud": {
+  "model": "minecraft:block/mud"
+ },
+ "clay": {
+  "model": "minecraft:block/clay"
+ },
+ "sand": [
+  {
+   "model": "minecraft:block/sand"
+  },
+  {
+   "model": "minecraft:block/sand",
+   "y": 90
+  },
+  {
+   "model": "minecraft:block/sand",
+   "y": 180
+  },
+  {
+   "model": "minecraft:block/sand",
+   "y": 270
+  }
+ ],
+ "red_sand": [
+  {
+   "model": "minecraft:block/red_sand"
+  },
+  {
+   "model": "minecraft:block/red_sand",
+   "y": 90
+  },
+  {
+   "model": "minecraft:block/red_sand",
+   "y": 180
+  },
+  {
+   "model": "minecraft:block/red_sand",
+   "y": 270
+  }
+ ],
+ "gravel": {
+  "model": "minecraft:block/gravel"
+ },
+ "snow_block": {
+  "model": "minecraft:block/snow_block"
+ },
+ "stone": [
+  {
+   "model": "minecraft:block/stone"
+  },
+  {
+   "model": "minecraft:block/stone_mirrored"
+  },
+  {
+   "model": "minecraft:block/stone",
+   "y": 180
+  },
+  {
+   "model": "minecraft:block/stone_mirrored",
+   "y": 180
+  }
+ ],
+ "cobblestone": {
+  "model": "minecraft:block/cobblestone"
+ },
+ "deepslate": [
+  {
+   "model": "minecraft:block/deepslate"
+  },
+  {
+   "model": "minecraft:block/deepslate_mirrored"
+  },
+  {
+   "model": "minecraft:block/deepslate",
+   "y": 180
+  },
+  {
+   "model": "minecraft:block/deepslate_mirrored",
+   "y": 180
+  }
+ ],
+ "granite": {
+  "model": "minecraft:block/granite"
+ },
+ "diorite": {
+  "model": "minecraft:block/diorite"
+ },
+ "andesite": {
+  "model": "minecraft:block/andesite"
+ },
+ "sandstone": {
+  "model": "minecraft:block/sandstone"
+ },
+ "terracotta": {
+  "model": "minecraft:block/terracotta"
+ },
+ "netherrack": [
+  {
+   "model": "minecraft:block/netherrack"
+  },
+  {
+   "model": "minecraft:block/netherrack",
+   "x": 90
+  },
+  {
+   "model": "minecraft:block/netherrack",
+   "x": 180
+  },
+  {
+   "model": "minecraft:block/netherrack",
+   "x": 270
+  },
+  {
+   "model": "minecraft:block/netherrack",
+   "y": 90
+  },
+  {
+   "model": "minecraft:block/netherrack",
+   "x": 90,
+   "y": 90
+  },
+  {
+   "model": "minecraft:block/netherrack",
+   "x": 180,
+   "y": 90
+  },
+  {
+   "model": "minecraft:block/netherrack",
+   "x": 270,
+   "y": 90
+  },
+  {
+   "model": "minecraft:block/netherrack",
+   "y": 180
+  },
+  {
+   "model": "minecraft:block/netherrack",
+   "x": 90,
+   "y": 180
+  },
+  {
+   "model": "minecraft:block/netherrack",
+   "x": 180,
+   "y": 180
+  },
+  {
+   "model": "minecraft:block/netherrack",
+   "x": 270,
+   "y": 180
+  },
+  {
+   "model": "minecraft:block/netherrack",
+   "y": 270
+  },
+  {
+   "model": "minecraft:block/netherrack",
+   "x": 90,
+   "y": 270
+  },
+  {
+   "model": "minecraft:block/netherrack",
+   "x": 180,
+   "y": 270
+  },
+  {
+   "model": "minecraft:block/netherrack",
+   "x": 270,
+   "y": 270
+  }
+ ],
+ "smooth_stone": {
+  "model": "minecraft:block/smooth_stone"
+ },
+ "stone_bricks": {
+  "model": "minecraft:block/stone_bricks"
+ },
+ "gray_concrete": {
+  "model": "minecraft:block/gray_concrete"
+ },
+ "black_concrete": {
+  "model": "minecraft:block/black_concrete"
+ }
+}

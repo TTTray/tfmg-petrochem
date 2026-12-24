@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:pipeline",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:pipe_bridge"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.bridge"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.bridge.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:pipe_bridge"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

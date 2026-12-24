@@ -1,0 +1,82 @@
+{
+  "variants": {
+    "facing=up,light=green": {
+      "model": "tfmgpetro:block/alarm_lamp_green"
+    },
+    "facing=up,light=amber": {
+      "model": "tfmgpetro:block/alarm_lamp_amber"
+    },
+    "facing=up,light=red": {
+      "model": "tfmgpetro:block/alarm_lamp_red"
+    },
+    "facing=down,light=green": {
+      "model": "tfmgpetro:block/alarm_lamp_green",
+      "x": 180
+    },
+    "facing=down,light=amber": {
+      "model": "tfmgpetro:block/alarm_lamp_amber",
+      "x": 180
+    },
+    "facing=down,light=red": {
+      "model": "tfmgpetro:block/alarm_lamp_red",
+      "x": 180
+    },
+    "facing=north,light=green": {
+      "model": "tfmgpetro:block/alarm_lamp_green",
+      "x": 90
+    },
+    "facing=north,light=amber": {
+      "model": "tfmgpetro:block/alarm_lamp_amber",
+      "x": 90
+    },
+    "facing=north,light=red": {
+      "model": "tfmgpetro:block/alarm_lamp_red",
+      "x": 90
+    },
+    "facing=east,light=green": {
+      "model": "tfmgpetro:block/alarm_lamp_green",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,light=amber": {
+      "model": "tfmgpetro:block/alarm_lamp_amber",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,light=red": {
+      "model": "tfmgpetro:block/alarm_lamp_red",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south,light=green": {
+      "model": "tfmgpetro:block/alarm_lamp_green",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,light=amber": {
+      "model": "tfmgpetro:block/alarm_lamp_amber",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,light=red": {
+      "model": "tfmgpetro:block/alarm_lamp_red",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west,light=green": {
+      "model": "tfmgpetro:block/alarm_lamp_green",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,light=amber": {
+      "model": "tfmgpetro:block/alarm_lamp_amber",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,light=red": {
+      "model": "tfmgpetro:block/alarm_lamp_red",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,179 @@
+package dev.trey.tfmgpetro.valve;
+
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import com.simibubi.create.content.fluids.FluidPropagator;
+import dev.trey.tfmgpetro.arm.ArmBlockEntity;
+import dev.trey.tfmgpetro.plant.ValuePanel;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+
+import javax.annotation.Nullable;
+import java.util.List;
+
+/** Holds a little fluid and hands out no more than the set amount for every tick that passes. */
+public class ControlValveBlockEntity extends BlockEntity implements ValuePanel.Dial, IHaveGoggleInformation {
+    public static final int MOST = 3072;
+
+    final FluidTank tank = new FluidTank(16_000) { @Override protected void onContentsChanged() { setChanged(); } };
+    private int wanted = 128, redstone, allowed, moved, flow;
+    private boolean stopped;
+
+    public ControlValveBlockEntity(BlockPos p, BlockState s) { super(Valves.VALVE_ENTITY.get(), p, s); }
+
+    private int asked() { return stopped ? 0 : wanted * (15 - redstone) / 15; }
+    public boolean stopped() { return stopped; }
+    /** mB per tick over the last second. */
+    public int flow() { return flow; }
+    int signal() { return flow == 0 ? 0 : Math.clamp(1 + 14L * flow / Math.max(1, wanted), 1, 15); }
+
+    /** The set amount is kept. */
+    public void stop(boolean on) {
+        if (stopped == on) return;
+        stopped = on;
+        changed();
+    }
+
+    void redstone(int s) {
+        if (s == redstone) return;
+        redstone = s;
+        changed();
+    }
+
+    private void changed() {
+        setChanged();
+        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    /** Only goggles show the flow. */
+    private void tell() {
+        if (flow == told || !dev.trey.tfmgpetro.Near.anybody(level, worldPosition)) return;
+        told = flow;
+        changed();
+    }
+    private int told = -1;
+
+    void tick() {
+        // What nobody took is not saved up for long, or a later rush would break the limit.
+        allowed = Math.min(allowed + asked(), asked() * 5);
+        Direction out = getBlockState().getValue(ControlValveBlock.FACING);
+        IFluidHandler to = beside(level, worldPosition, out), from = beside(level, worldPosition, out.getOpposite());
+        if (from != null && tank.getSpace() > 0) ArmBlockEntity.move(from, tank, Math.max(asked() * 2, 1000));
+        if (to != null && allowed > 0) {
+            int n = ArmBlockEntity.move(tank, to, allowed);
+            allowed -= n;
+            moved += n;
+        }
+        if ((level.getGameTime() + worldPosition.hashCode()) % 20 != 0) return;
+        int now = Math.round(moved / 20F);
+        moved = 0;
+        if (now == flow) {
+            tell();
+            return;
+        }
+        flow = now;
+        tell();
+        level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+    }
+
+    /** A tank or machine there; Create pipes have pumps of their own. */
+    @Nullable
+    static IFluidHandler beside(Level level, BlockPos pos, Direction d) {
+        BlockPos q = pos.relative(d);
+        if (!level.isLoaded(q) || level.getBlockState(q).isAir() || FluidPropagator.getPipe(level, q) != null) return null;
+        return level.getCapability(Capabilities.FluidHandler.BLOCK, q, d.getOpposite());
+    }
+
+    @Nullable
+    IFluidHandler pipes(@Nullable Direction side) {
+        Direction out = getBlockState().getValue(ControlValveBlock.FACING);
+        if (side == null || side.getAxis() != out.getAxis()) return null;
+        boolean in = side != out;
+        return new IFluidHandler() {
+            @Override public int getTanks() { return 1; }
+            @Override public FluidStack getFluidInTank(int i) { return tank.getFluid(); }
+            @Override public int getTankCapacity(int i) { return tank.getCapacity(); }
+            @Override public boolean isFluidValid(int i, FluidStack f) { return in; }
+            @Override public int fill(FluidStack f, FluidAction a) { return in ? tank.fill(f, a) : 0; }
+            @Override public FluidStack drain(FluidStack f, FluidAction a) { return in || !FluidStack.isSameFluidSameComponents(f, tank.getFluid()) ? FluidStack.EMPTY : drain(f.getAmount(), a); }
+
+            @Override
+            public FluidStack drain(int n, FluidAction a) {
+                if (in || allowed <= 0) return FluidStack.EMPTY;
+                FluidStack got = tank.drain(Math.min(n, allowed), a);
+                if (a.execute()) {
+                    allowed -= got.getAmount();
+                    moved += got.getAmount();
+                }
+                return got;
+            }
+        };
+    }
+
+    @Override public int value() { return wanted; }
+    @Override public int most() { return MOST; }
+    @Override public int step() { return 8; }
+    @Override public Component title() { return getBlockState().getBlock().getName(); }
+    @Override public String unit() { return "tfmgpetro.valve.unit"; }
+
+    @Override
+    public void dial(int value) {
+        int v = Math.clamp(value, 0, MOST);
+        if (v == wanted) return;
+        wanted = v;
+        changed();
+    }
+
+    @Override
+    public Component status() {
+        if (stopped) return Component.translatable("tfmgpetro.dcs.held").withStyle(ChatFormatting.RED);
+        if (asked() == 0) return Component.translatable("tfmgpetro.tap.shut").withStyle(ChatFormatting.RED);
+        if (tank.isEmpty()) return Component.translatable("tfmgpetro.valve.empty").withStyle(ChatFormatting.YELLOW);
+        return Component.translatable("tfmgpetro.valve.flows", flow, tank.getFluid().getHoverName()).withStyle(flow > 0 ? ChatFormatting.GREEN : ChatFormatting.YELLOW);
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
+        tooltip.add(Component.literal("    ").append(title()));
+        tooltip.add(Component.literal("    ").append(Component.translatable(unit(), wanted).withStyle(ChatFormatting.GRAY)));
+        tooltip.add(Component.literal("    ").append(status()));
+        return true;
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider r) {
+        super.saveAdditional(tag, r);
+        tag.put("Tank", tank.writeToNBT(r, new CompoundTag()));
+        tag.putInt("Wanted", wanted);
+        tag.putInt("Redstone", redstone);
+        tag.putInt("Flow", flow);
+        tag.putBoolean("Stopped", stopped);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider r) {
+        super.loadAdditional(tag, r);
+        tank.readFromNBT(r, tag.getCompound("Tank"));
+        if (tag.contains("Wanted")) wanted = tag.getInt("Wanted");
+        redstone = tag.getInt("Redstone");
+        flow = tag.getInt("Flow");
+        stopped = tag.getBoolean("Stopped");
+    }
+
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider r) { return saveWithoutMetadata(r); }
+    @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
+}

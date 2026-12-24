@@ -27,51 +27,35 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-import java.util.ArrayList;
-import java.util.List;
 
 /** Invisible filler that belongs to a big pump. Break any of it and the whole pump comes up. */
 public class BigPumpPartBlock extends Block implements IWrenchable, IProxyHoveringInformation {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    /** Where in the pump: x + 3 * z + 9 * y, x along the shaft (0..2), z along the flow (0..2). */
-    public static final IntegerProperty PART = IntegerProperty.create("part", 0, 17);
+    /** Where in the pump, see {@link PumpKind#index}. The standard one uses 0 to 17. */
+    public static final IntegerProperty PART = IntegerProperty.create("part", 0, 74);
 
     /** A place in the pump next to the core; side, along and up count from the core. */
     record Spot(int side, int along, int up) {
-        int index() { return side + 1 + 3 * (along + 1) + 9 * up; }
-        boolean nozzle() { return side == 0 && up == 0; }
-        boolean shaft() { return along == 0 && up == 0; }
         BlockPos at(BlockPos core, Direction flow) { return core.relative(flow, along).relative(flow.getClockWise(), side).above(up); }
-        static Spot of(int index) { return new Spot(index % 3 - 1, index / 3 % 3 - 1, index / 9); }
     }
 
-    static final List<Spot> SPOTS = new ArrayList<>();
+    public final PumpKind kind;
 
-    static {
-        for (int up = 0; up < 2; up++) for (int along = -1; along < 2; along++) for (int side = -1; side < 2; side++)
-            if (side != 0 || along != 0 || up != 0) SPOTS.add(new Spot(side, along, up));
-    }
-
-    public BigPumpPartBlock(Properties p) {
+    public BigPumpPartBlock(PumpKind kind, Properties p) {
         super(p);
+        this.kind = kind;
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(PART, 0));
     }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, PART); }
     @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.INVISIBLE; }
 
-    public static BlockPos core(BlockState s, BlockPos pos) {
-        Spot spot = Spot.of(s.getValue(PART));
-        Direction flow = s.getValue(FACING);
-        return pos.relative(flow, -spot.along).relative(flow.getClockWise(), -spot.side).below(spot.up);
-    }
+    public static BlockPos core(BlockState s, BlockPos pos) { return s.getBlock() instanceof BigPumpPartBlock p ? p.kind.core(pos, s) : pos; }
 
     /** The corners up top are air as far as you can tell. */
     @Override
     protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
-        Spot spot = Spot.of(s.getValue(PART));
-        if (spot.up == 1) return spot.side == 0 ? box(0, 0, 0, 16, 9, 16) : spot.along == 0 ? box(0, 0, 0, 16, 3, 16) : Shapes.empty();
-        return spot.side != 0 && spot.along != 0 ? box(0, 0, 0, 16, 4, 16) : Shapes.block();
+        return kind.shape(kind.spot(s.getValue(PART)));
     }
 
     @Override protected VoxelShape getOcclusionShape(BlockState s, BlockGetter l, BlockPos p) { return Shapes.empty(); }
@@ -109,11 +93,16 @@ public class BigPumpPartBlock extends Block implements IWrenchable, IProxyHoveri
         BlockPos core = core(s, c.getClickedPos());
         BlockState state = c.getLevel().getBlockState(core);
         if (!(state.getBlock() instanceof BigPumpBlock pump)) return InteractionResult.PASS;
+        Spot spot = pump.kind.spot(s.getValue(PART));
+        if (!sneak && !pump.kind.bent && spot.side == 0 && spot.along != 0) { // the pipe ends
+            if (c.getLevel() instanceof net.minecraft.server.level.ServerLevel level) dev.trey.tfmgpetro.pipeline.PipelineTerminalBlock.reverseFromPump(level, core, c.getPlayer());
+            return InteractionResult.SUCCESS;
+        }
         UseOnContext on = new UseOnContext(c.getLevel(), c.getPlayer(), c.getHand(), c.getItemInHand(), new BlockHitResult(core.getCenter(), c.getClickedFace(), core, false));
         return sneak ? pump.onSneakWrenched(state, on) : pump.onWrenched(state, on);
     }
 
     @Override
-    public ItemStack getCloneItemStack(BlockState s, HitResult hit, LevelReader level, BlockPos pos, Player player) { return new ItemStack(BigPumps.ITEM.get()); }
+    public ItemStack getCloneItemStack(BlockState s, HitResult hit, LevelReader level, BlockPos pos, Player player) { return new ItemStack(BigPumps.of(kind).item().get()); }
     @Override public BlockPos getInformationSource(Level level, BlockPos pos, BlockState s) { return core(s, pos); }
 }

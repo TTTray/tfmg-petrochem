@@ -45,9 +45,30 @@ public final class SelfTest {
         TfmgPetro.LOG.info("[tfmgpetro selftest] engine fuel types: {}", fuelRegistry
                 .map(r -> r.keySet().stream().filter(k -> k.getNamespace().equals(TfmgPetro.MODID)).sorted().toList().toString())
                 .orElse("registry not found"));
+        // The tank must be craftable without any mechanism.
+        var item = (java.util.function.Function<String, net.minecraft.world.item.ItemStack>) id ->
+                new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)));
+        var tank = item.apply("tfmg:steel_fluid_tank");
+        var plate = item.apply("tfmg:heavy_plate");
+        var grid = net.minecraft.world.item.crafting.CraftingInput.of(3, 3,
+                java.util.List.of(tank, plate, tank, plate, item.apply("tfmg:screw"), plate, tank, plate, tank));
+        String crafted = server.getRecipeManager()
+                .getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, grid, server.overworld())
+                .map(r -> r.value().assemble(grid, server.registryAccess()).toString()).orElse("nothing");
+        TfmgPetro.LOG.info("[tfmgpetro selftest] large tank from tanks, plates and a screw: {} {}", crafted,
+                crafted.equals("8 tfmgpetro:large_steel_tank") ? "PASS" : "FAIL");
+        var made = server.getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING).stream()
+                .map(r -> r.value().getResultItem(server.registryAccess()).getItem()).collect(java.util.stream.Collectors.toSet());
+        var missing = BuiltInRegistries.ITEM.stream().filter(i -> i instanceof net.minecraft.world.item.BlockItem && BuiltInRegistries.ITEM.getKey(i).getNamespace().equals(TfmgPetro.MODID) && !made.contains(i)).toList();
+        TfmgPetro.LOG.info("[tfmgpetro selftest] every block can be crafted, missing {}: {}", missing, missing.isEmpty() ? "PASS" : "FAIL");
         try {
-            SelfTestMachines.run(server.overworld());
-            dev.trey.tfmgpetro.tank.SelfTestTanks.run(server.overworld());
+            // -Dtfmgpetro.selftest.part=refinery or plant runs one half, so two servers can share the work
+            String part = System.getProperty("tfmgpetro.selftest.part", "");
+            if (!part.equals("plant")) {
+                SelfTestMachines.run(server.overworld());
+                dev.trey.tfmgpetro.tank.SelfTestTanks.run(server.overworld());
+            }
+            if (!part.equals("refinery")) dev.trey.tfmgpetro.tank.SelfTestTanks.plant(server.overworld());
         } catch (Throwable t) {
             TfmgPetro.LOG.error("[tfmgpetro selftest] machine checks FAILED to run", t);
         }

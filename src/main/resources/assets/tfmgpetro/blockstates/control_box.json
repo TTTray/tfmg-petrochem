@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "tfmgpetro:block/control_box"
+    },
+    "facing=west": {
+      "model": "tfmgpetro:block/control_box",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "tfmgpetro:block/control_box",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "tfmgpetro:block/control_box",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "tfmgpetro:block/control_box",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "tfmgpetro:block/control_box",
+      "x": 90
+    }
+  }
+}

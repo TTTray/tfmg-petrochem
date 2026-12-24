@@ -22,19 +22,23 @@ import net.neoforged.neoforge.event.EventHooks;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Clicked against a pipe it lays a whole stretch straight on, until something is in the way or you run out. */
+/** Places like a Create pipe. Sneak and click a line to lay a stretch straight on from its end. */
 public class PipelineItem extends BlockItem {
 
     public PipelineItem(Block block, Properties p) { super(block, p); }
 
     @Override
     public InteractionResult place(BlockPlaceContext c) {
-        if (!LineEnd.wants(c)) {
+        // Like any block, one where you click. Sneaking on a line adds a stretch to its end instead.
+        if (c.getPlayer() == null || !c.getPlayer().isSecondaryUseActive() || !LineEnd.isLine(c)) {
             BlockPos against = LineEnd.clicked(c);
             // Block updates of an item click come after the click, so the pipe is told now what it was put against.
-            if (c.getLevel() instanceof ServerLevel && c.getLevel().getBlockState(against).getBlock() instanceof PipelineBlock)
-                PipelineBlock.PUT_AGAINST.put(c.getClickedPos().asLong(), c.getClickedFace().getOpposite());
+            if (c.getLevel() instanceof ServerLevel && Pipelines.isPipe(c.getLevel().getBlockState(against).getBlock()))
+                PipelineBlock.PUT_AGAINST.put(c.getClickedPos().asLong(), new PipelineBlock.Put(c.getClickedFace().getOpposite(), false));
+            boolean middle = c.getLevel() instanceof ServerLevel s && c.getPlayer() != null && PipelineData.of(s).isPipe(against) && !PipelineData.of(s).canJoin(against);
             InteractionResult r = super.place(c);
+            if (r.consumesAction() && middle) c.getPlayer().displayClientMessage(Component.translatable("tfmgpetro.pipeline.branch").withStyle(ChatFormatting.YELLOW), true);
+            if (r.consumesAction() && c.getLevel() instanceof ServerLevel s && c.getPlayer() != null) BuriedPipeBlock.bury(s, c.getClickedPos(), c.getPlayer().getOffhandItem(), c.getPlayer());
             if (!r.consumesAction()) PipelineBlock.PUT_AGAINST.remove(c.getClickedPos().asLong());
             return r;
         }
@@ -55,8 +59,9 @@ public class PipelineItem extends BlockItem {
         if (cells.isEmpty() || EventHooks.onMultiBlockPlace(player, before, ahead)) return InteractionResult.FAIL;
         BlockState state = getBlock().getStateForPlacement(c);
         for (BlockPos p : cells) {
-            PipelineBlock.PUT_AGAINST.put(p.asLong(), ahead.getOpposite());
+            PipelineBlock.PUT_AGAINST.put(p.asLong(), new PipelineBlock.Put(ahead.getOpposite(), true));
             level.setBlock(p, state, Block.UPDATE_ALL);
+            BuriedPipeBlock.bury(level, p, player.getOffhandItem(), player);
         }
         c.getItemInHand().consume(cells.size(), player);
         var sound = state.getSoundType();
@@ -66,6 +71,6 @@ public class PipelineItem extends BlockItem {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        for (int i = 1; i <= 3; i++) lines.add(Component.translatable("tfmgpetro.pipeline.tip" + i).withStyle(ChatFormatting.GRAY));
+        for (int i = 1; i <= 4; i++) lines.add(Component.translatable("tfmgpetro.pipeline.tip" + i).withStyle(ChatFormatting.GRAY));
     }
 }

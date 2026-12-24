@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LLL",
+    "MCV",
+    "PBP"
+  ],
+  "key": {
+    "C": {
+      "item": "create:cogwheel"
+    },
+    "B": {
+      "item": "create:brass_casing"
+    },
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "L": {
+      "item": "tfmgpetro:pipeline"
+    },
+    "V": {
+      "item": "create:fluid_valve"
+    },
+    "M": {
+      "item": "tfmg:steel_mechanism"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:loading_arm",
+    "count": 1
+  }
+}

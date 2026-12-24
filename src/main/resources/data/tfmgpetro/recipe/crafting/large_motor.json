@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "CMK",
+    "PSP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "C": {
+      "item": "tfmg:electromagnetic_coil"
+    },
+    "S": {
+      "item": "create:shaft"
+    },
+    "M": {
+      "item": "tfmgpetro:medium_motor"
+    },
+    "K": {
+      "item": "tfmg:steel_mechanism"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:large_motor",
+    "count": 1
+  }
+}

@@ -529,17 +529,20 @@ mixing("gunpowder_from_carbon_black", items_in=["#c:dusts/saltpeter"] * 2 + ["#c
 mixing("gunpowder_from_coke", items_in=["#c:dusts/saltpeter"] * 2 + ["#c:dusts/sulfur", "#c:dusts/coal_coke"],
        items_out=[("minecraft:gunpowder", 4)])
 
+# How hard things are, on purpose: what you place by the dozen (tanks, pipe, trestles, panels, valves, gauges) takes plates and ingots only.
+# The steel mechanism is the key part, and only one goes into what you build once or twice: the big pumps, the large motor, the control
+# computer, the loading arm and the flare cap. A battery cabinet takes one accumulator, a motor two coils.
 # Large steel tank: the premium one. Steel only, built from TFMG's own steel tanks.
 RECIPES["crafting/large_steel_tank"] = {
     "type": "minecraft:crafting_shaped", "category": "misc",
     "pattern": ["TPT", "PMP", "TPT"],
-    "key": {"T": iin("tfmg:steel_fluid_tank"), "P": iin("tfmg:heavy_plate"), "M": iin("tfmg:steel_mechanism")},
-    "result": {"id": P + "large_steel_tank", "count": 4}}
+    "key": {"T": iin("tfmg:steel_fluid_tank"), "P": iin("tfmg:heavy_plate"), "M": iin("tfmg:screw")},
+    "result": {"id": P + "large_steel_tank", "count": 8}}
 
 RECIPES["crafting/tank_level_gauge"] = {
     "type": "minecraft:crafting_shaped", "category": "redstone", "pattern": [" G ", "PRP", " P "],
     "key": {"G": {"item": "minecraft:glass_pane"}, "P": iin("tfmg:heavy_plate"), "R": iin("minecraft:redstone_torch")},
-    "result": {"id": P + "tank_level_gauge", "count": 1}}
+    "result": {"id": P + "tank_level_gauge", "count": 2}}
 RECIPES["crafting/dyeable_steel_ladder"] = {
     "type": "minecraft:crafting_shapeless", "category": "building", "ingredients": [iin("tfmg:steel_ladder")],
     "result": {"id": P + "dyeable_steel_ladder", "count": 1}}
@@ -551,15 +554,57 @@ RECIPES["crafting/steel_catwalk"] = {
     "key": {"S": iin("tfmg:steel_ingot")}, "result": {"id": P + "steel_catwalk", "count": 8}}
 
 RECIPES["crafting/big_pump"] = {
-    "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PCP", "MUM", "PCP"],
+    "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PCP", "PUM", "PCP"],
     "key": {"P": iin("tfmg:heavy_plate"), "C": iin("create:shaft"), "M": iin("tfmg:steel_mechanism"), "U": iin("tfmg:steel_mechanical_pump")},
     "result": {"id": P + "big_pump", "count": 1}}
+RECIPES["crafting/utility_pump"] = {
+    "type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" P ", "SUP", " P "],
+    "key": {"P": iin("tfmg:heavy_plate"), "S": iin("create:shaft"), "U": iin("create:mechanical_pump")},
+    "result": {"id": P + "utility_pump", "count": 1}}
+RECIPES["crafting/feed_pump"] = {
+    "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PPP", "SUU", "PPP"],
+    "key": {"P": iin("tfmg:heavy_plate"), "S": iin("create:shaft"), "U": iin("utility_pump")},
+    "result": {"id": P + "feed_pump", "count": 1}}
+RECIPES["crafting/large_pump"] = {
+    "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PMP", "SBS", "PPP"],
+    "key": {"P": iin("tfmg:heavy_plate"), "M": iin("tfmg:steel_mechanism"), "B": iin("big_pump"), "S": iin("create:shaft")},
+    "result": {"id": P + "large_pump", "count": 1}}
+for _name, _pattern, _middle in (("small_motor", ["PPP", "CSC", "PPP"], "small_motor"), ("medium_motor", ["PCP", "SMC", "PPP"], "small_motor"), ("large_motor", ["PCP", "CMK", "PSP"], "medium_motor")):
+    _key = {"P": iin("tfmg:heavy_plate"), "C": iin("tfmg:electromagnetic_coil"), "S": iin("create:shaft"), "M": iin(_middle), "K": iin("tfmg:steel_mechanism")}
+    RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": _pattern,
+                                    "key": {k: v for k, v in _key.items() if any(k in row for row in _pattern)}, "result": {"id": P + _name, "count": 1}}
+for _name, _pattern in (("flow_meter", ["PGP", "PRP", " S "]), ("pressure_gauge", [" G ", "PRP", " S "]), ("alarm_lamp", [" G ", " L ", " P "])):
+    _key = {"P": iin("tfmg:heavy_plate"), "G": iin("minecraft:glass_pane"), "R": iin("minecraft:redstone"), "S": iin("tfmg:steel_ingot"), "L": iin("minecraft:redstone_lamp")}
+    RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "redstone", "pattern": _pattern,
+                                    "key": {k: v for k, v in _key.items() if any(k in row for row in _pattern)}, "result": {"id": P + _name, "count": 2}}
+for _name, _pattern in (("light_post", ["LSL", " S ", "PRP"]), ("solar_light_post", ["GDG", "LSL", "PRP"]), ("battery_cabinet", ["PCP", "CAC", "PCP"]), ("breaker_panel", ["PVP", "VEV", "PVP"]), ("siren", [" P ", "PNR", " P "])):
+    _key = {"P": iin("tfmg:heavy_plate"), "S": iin("tfmg:steel_ingot"), "R": iin("minecraft:redstone"), "L": iin("minecraft:glowstone"), "D": iin("minecraft:daylight_detector"), "A": iin("tfmg:accumulator"), "C": iin("minecraft:copper_ingot"),
+            "V": iin("minecraft:lever"), "E": iin("create:electron_tube"), "N": iin("minecraft:note_block"), "G": iin("minecraft:glass_pane")}
+    RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "redstone", "pattern": _pattern,
+                                    "key": {k: v for k, v in _key.items() if any(k in row for row in _pattern)}, "result": {"id": P + _name, "count": 1}}
+for _name, _pattern, _count in (("control_computer", ["PGP", "RMR", "PEP"], 1), ("lcd_panel", ["PGP", "GRG", "PEP"], 6), ("control_desk", ["GLB", "PEP", "P P"], 1), ("control_box", [" R ", "PEP", " R "], 1)):
+    _key = {"P": iin("tfmg:heavy_plate"), "G": iin("minecraft:glass_pane"), "R": iin("minecraft:redstone"), "M": iin("tfmg:steel_mechanism"), "E": iin("create:electron_tube"), "L": iin("lcd_panel"), "B": iin("minecraft:stone_button")}
+    RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "redstone", "pattern": _pattern,
+                                    "key": {k: v for k, v in _key.items() if any(k in row for row in _pattern)}, "result": {"id": P + _name, "count": _count}}
+RECIPES["crafting/loading_arm"] = {
+    "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["LLL", "MCV", "PBP"],
+    "key": {"C": iin("create:cogwheel"), "B": iin("create:brass_casing"), "P": iin("tfmg:heavy_plate"), "L": iin("pipeline"), "V": iin("create:fluid_valve"), "M": iin("tfmg:steel_mechanism")}, "result": {"id": P + "loading_arm", "count": 1}}
+RECIPES["crafting/control_valve"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" M ", "PVP"], "key": {"P": iin("create:fluid_pipe"), "V": iin("create:fluid_valve"), "M": iin("create:electron_tube")}, "result": {"id": P + "control_valve", "count": 1}}
+RECIPES["crafting/manifold"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" P ", "PHP", " P "], "key": {"P": iin("create:fluid_pipe"), "H": iin("tfmg:heavy_plate")}, "result": {"id": P + "manifold", "count": 1}}
+for _b, _pat in (("pipe_trestle", ["S S", " S ", "S S"]), ("pipe_bridge", ["SSS", " S ", "SSS"])):
+    RECIPES["crafting/" + _b] = {"type": "minecraft:crafting_shaped", "category": "building", "pattern": _pat, "key": {"S": iin("tfmg:steel_ingot")}, "result": {"id": P + _b, "count": 16}}
+RECIPES["crafting/sorting_valve"] = {
+    "type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" F ", "LVL", " P "],
+    "key": {"P": iin("tfmg:heavy_plate"), "L": iin("pipeline"), "V": iin("create:fluid_valve"), "F": iin("create:brass_ingot")}, "result": {"id": P + "sorting_valve", "count": 1}}
+RECIPES["crafting/pipeline_tap"] = {
+    "type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" P ", "LVP", " P "],
+    "key": {"P": iin("tfmg:heavy_plate"), "L": iin("pipeline"), "V": iin("create:fluid_valve")}, "result": {"id": P + "pipeline_tap", "count": 1}}
 RECIPES["crafting/pipeline"] = {
     "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["SSS", "   ", "SSS"],
     "key": {"S": iin("tfmg:steel_ingot")}, "result": {"id": P + "pipeline", "count": 32}}
 RECIPES["crafting/pipeline_terminal"] = {
-    "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PMP", "LTL", "PPP"],
-    "key": {"P": iin("tfmg:heavy_plate"), "M": iin("tfmg:steel_mechanism"), "L": iin("pipeline"), "T": iin("tfmg:steel_fluid_tank")},
+    "type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" M ", "LTL", "PPP"],
+    "key": {"P": iin("tfmg:heavy_plate"), "M": iin("create:fluid_valve"), "L": iin("pipeline"), "T": iin("tfmg:steel_fluid_tank")},
     "result": {"id": P + "pipeline_terminal", "count": 1}}
 RECIPES["crafting/flare_stack"] = {
     "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["P", "P", "P"],
@@ -569,7 +614,7 @@ RECIPES["crafting/flare_base"] = {
     "key": {"P": iin("tfmg:heavy_plate"), "V": iin("create:fluid_valve"), "I": iin("create:fluid_pipe"), "S": iin("flare_stack")}, "result": {"id": P + "flare_base", "count": 1}}
 RECIPES["crafting/flare_hull"] = {
     "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["PSP", "PSP", "PSP"],
-    "key": {"P": iin("tfmg:heavy_plate"), "S": iin("flare_stack")}, "result": {"id": P + "flare_hull", "count": 3}}
+    "key": {"P": iin("tfmg:heavy_plate"), "S": iin("flare_stack")}, "result": {"id": P + "flare_hull", "count": 6}}
 RECIPES["crafting/flare_cap"] = {
     "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["FBF", "PMP", "PPP"],
     "key": {"F": iin("tfmg:flarestack"), "B": {"item": "create:blaze_burner"}, "P": iin("tfmg:heavy_plate"), "M": iin("tfmg:steel_mechanism")},
@@ -598,6 +643,13 @@ ADVANCEMENTS = [
     ("tank", "root", "large_steel_tank", "Tank Farm", "Build a large steel tank", "large_steel_tank"),
     ("flare", "tank", "flare_cap", "Visible From Space", "Build a flare cap and light up the sky", "flare_cap"),
     ("pipeline", "tank", "pipeline_terminal", "Over the Hills", "Build a pipeline terminal and send oil across the map", "pipeline_terminal"),
+    ("motor", "pipeline", "large_motor", "Plugged In", "Build an electric motor to drive your pumps", ["small_motor", "medium_motor", "large_motor"]),
+    ("sorting", "pipeline", "sorting_valve", "One Pipe, Many Things", "Build a sorting valve and send different fluids down the same line", "sorting_valve"),
+    ("bridge", "pipeline", "pipe_bridge", "Over Troubled Water", "Build a bridge for your pipeline", "pipe_bridge"),
+    ("arm", "tank", "loading_arm", "All Aboard", "Build a loading arm and fill a train", "loading_arm"),
+    ("control_room", "tank", "control_computer", "Nobody Touch Anything", "Build a control computer and run the plant from a chair", "control_computer"),
+    ("night_shift", "control_room", "light_post", "Night Shift", "Light up the plant. Nothing spawns on your watch", ["light_post", "solar_light_post"]),
+    ("battery", "control_room", "battery_cabinet", "Rainy Day Fund", "Put some power aside in a battery cabinet", "battery_cabinet"),
     ("gauge", "tank", "tank_level_gauge", "On the Level", "Get a gauge for your tank", "tank_level_gauge"),
 ]
 

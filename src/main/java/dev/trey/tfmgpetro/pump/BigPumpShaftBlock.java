@@ -14,9 +14,12 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** A bearing housing: carries the shaft from the core to the side of the pump. */
 public class BigPumpShaftBlock extends BigPumpPartBlock implements EntityBlock, IRotate {
-    public BigPumpShaftBlock(Properties p) { super(p); }
+    public BigPumpShaftBlock(PumpKind kind, Properties p) { super(kind, p); }
 
-    @Override public boolean hasShaftTowards(LevelReader level, BlockPos pos, BlockState s, Direction face) { return face.getAxis() == getRotationAxis(s); }
+    @Override public boolean hasShaftTowards(LevelReader level, BlockPos pos, BlockState s, Direction face) {
+        // The middle one of the large pump hands the turn down to the core.
+        return face.getAxis() == getRotationAxis(s) || kind.shaftUp > 0 && face == Direction.DOWN && kind.spot(s.getValue(PART)).side() == 0;
+    }
     @Override public Direction.Axis getRotationAxis(BlockState s) { return BigPumpBlock.shaftAxis(s.getValue(FACING)); }
     @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new KineticBlockEntity(BigPumps.SHAFT_ENTITY.get(), p, s); }
 

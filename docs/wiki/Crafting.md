@@ -1,0 +1,371 @@
+# Crafting
+
+Every block of the mod, in a normal crafting table. **Cost** is what one block takes, counted back to raw metal, so you can plan ahead. Parts marked **\*** need a small production line of their own; see [the harder parts](Getting-started.md).
+
+## Tanks
+
+### Large Steel Tank (makes 8)
+
+| | | |
+|---|---|---|
+| Steel Fluid Tank | Heavy Plate | Steel Fluid Tank |
+| Heavy Plate | Screw | Heavy Plate |
+| Steel Fluid Tank | Heavy Plate | Steel Fluid Tank |
+
+Cost: 2 wood, 1 steel
+
+### Tank Level Gauge (makes 2)
+
+| | | |
+|---|---|---|
+|   | Glass Pane |   |
+| Heavy Plate | Redstone Torch | Heavy Plate |
+|   | Heavy Plate |   |
+
+Cost: 1.5 steel, 0.5 redstone, 0.19 glass
+
+### Dyeable Steel Ladder
+
+Shapeless: Steel Ladder.
+
+Cost: 0.33 steel
+
+### Steel Catwalk (makes 8)
+
+| | | |
+|---|---|---|
+| Steel Ingot |   | Steel Ingot |
+| Steel Ingot | Steel Ingot | Steel Ingot |
+
+Cost: 0.62 steel
+
+## Flares
+
+### Flare Cap
+
+| | | |
+|---|---|---|
+| Flarestack | Blaze Burner | Flarestack |
+| Heavy Plate | Steel Mechanism \* | Heavy Plate |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+
+Cost: 12 steel, 10 iron, 2 nickel, 2 lead, 2 wood
+
+### Flare Base
+
+| | | |
+|---|---|---|
+| Heavy Plate | Fluid Valve | Heavy Plate |
+| Fluid Pipe | Flare Stack | Fluid Pipe |
+| Heavy Plate | Fluid Pipe | Heavy Plate |
+
+Cost: 4.5 steel, 4 copper, 2 iron
+
+### Flare Stack (makes 6)
+
+| | | |
+|---|---|---|
+| Heavy Plate |   |   |
+| Heavy Plate |   |   |
+| Heavy Plate |   |   |
+
+Cost: 0.5 steel
+
+### Flare Stack Hull (makes 6)
+
+| | | |
+|---|---|---|
+| Heavy Plate | Flare Stack | Heavy Plate |
+| Heavy Plate | Flare Stack | Heavy Plate |
+| Heavy Plate | Flare Stack | Heavy Plate |
+
+Cost: 1.2 steel
+
+## Pumps and motors
+
+### Utility Pump
+
+| | | |
+|---|---|---|
+|   | Heavy Plate |   |
+| Shaft | Mechanical Pump | Heavy Plate |
+|   | Heavy Plate |   |
+
+Cost: 3 steel, 1 copper, 1 wood, 0.11 iron
+
+### Boiler Feed Pump
+
+| | | |
+|---|---|---|
+| Heavy Plate | Heavy Plate | Heavy Plate |
+| Shaft | Utility Pump | Utility Pump |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+
+Cost: 12 steel, 2 copper, 2 wood, 0.33 iron
+
+### Between-Bearings Pump
+
+| | | |
+|---|---|---|
+| Heavy Plate | Shaft | Heavy Plate |
+| Heavy Plate | Steel Mechanical Pump | Steel Mechanism \* |
+| Heavy Plate | Shaft | Heavy Plate |
+
+Cost: 9 steel, 3 wood, 2 nickel, 2 lead, 0.22 iron
+
+### Large Between-Bearings Pump
+
+| | | |
+|---|---|---|
+| Heavy Plate | Steel Mechanism \* | Heavy Plate |
+| Shaft | Between-Bearings Pump | Shaft |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+
+Cost: 17 steel, 5 wood, 4 nickel, 4 lead, 0.44 iron
+
+### Small Electric Motor
+
+| | | |
+|---|---|---|
+| Heavy Plate | Heavy Plate | Heavy Plate |
+| Electromagnetic Coil \* | Shaft | Electromagnetic Coil \* |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+
+Cost: 7.5 steel, 4 copper, 1 nickel, 0.11 iron
+
+### Medium Electric Motor
+
+| | | |
+|---|---|---|
+| Heavy Plate | Electromagnetic Coil \* | Heavy Plate |
+| Shaft | Small Electric Motor | Electromagnetic Coil \* |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+
+Cost: 14 steel, 8 copper, 2 nickel, 0.22 iron
+
+### Large Electric Motor
+
+| | | |
+|---|---|---|
+| Heavy Plate | Electromagnetic Coil \* | Heavy Plate |
+| Electromagnetic Coil \* | Medium Electric Motor | Steel Mechanism \* |
+| Heavy Plate | Shaft | Heavy Plate |
+
+Cost: 22 steel, 12 copper, 5 nickel, 2 lead, 2 wood, 0.33 iron
+
+## Pipelines
+
+### Pipeline (makes 32)
+
+| | | |
+|---|---|---|
+| Steel Ingot | Steel Ingot | Steel Ingot |
+|   |   |   |
+| Steel Ingot | Steel Ingot | Steel Ingot |
+
+Cost: 0.19 steel
+
+### Pipeline Terminal
+
+| | | |
+|---|---|---|
+|   | Fluid Valve |   |
+| Pipeline | Steel Fluid Tank | Pipeline |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+
+Cost: 4.4 steel, 4 wood, 2 iron, 1 copper
+
+### Pipeline Tap
+
+| | | |
+|---|---|---|
+|   | Heavy Plate |   |
+| Pipeline | Fluid Valve | Heavy Plate |
+|   | Heavy Plate |   |
+
+Cost: 3.2 steel, 2 iron, 1 copper
+
+### Sorting Valve
+
+| | | |
+|---|---|---|
+|   | Brass Ingot |   |
+| Pipeline | Fluid Valve | Pipeline |
+|   | Heavy Plate |   |
+
+Cost: 2 iron, 1.4 steel, 1 brass, 1 copper
+
+### Pipe Trestle (makes 16)
+
+| | | |
+|---|---|---|
+| Steel Ingot |   | Steel Ingot |
+|   | Steel Ingot |   |
+| Steel Ingot |   | Steel Ingot |
+
+Cost: 0.31 steel
+
+### Pipe Bridge (makes 16)
+
+| | | |
+|---|---|---|
+| Steel Ingot | Steel Ingot | Steel Ingot |
+|   | Steel Ingot |   |
+| Steel Ingot | Steel Ingot | Steel Ingot |
+
+Cost: 0.44 steel
+
+## Valves, instruments and loading
+
+### Control Valve
+
+| | | |
+|---|---|---|
+|   | Electron Tube |   |
+| Fluid Pipe | Fluid Valve | Fluid Pipe |
+
+Cost: 8 redstone, 3 iron, 3 copper, 1 quartz
+
+### Manifold
+
+| | | |
+|---|---|---|
+|   | Fluid Pipe |   |
+| Fluid Pipe | Heavy Plate | Fluid Pipe |
+|   | Fluid Pipe |   |
+
+Cost: 4 copper, 1 steel
+
+### Flow Meter (makes 2)
+
+| | | |
+|---|---|---|
+| Heavy Plate | Glass Pane | Heavy Plate |
+| Heavy Plate | Redstone | Heavy Plate |
+|   | Steel Ingot |   |
+
+Cost: 2.5 steel, 0.5 redstone, 0.19 glass
+
+### Pressure Gauge (makes 2)
+
+| | | |
+|---|---|---|
+|   | Glass Pane |   |
+| Heavy Plate | Redstone | Heavy Plate |
+|   | Steel Ingot |   |
+
+Cost: 1.5 steel, 0.5 redstone, 0.19 glass
+
+### Alarm Lamp (makes 2)
+
+| | | |
+|---|---|---|
+|   | Glass Pane |   |
+|   | Redstone Lamp |   |
+|   | Heavy Plate |   |
+
+Cost: 2 redstone, 0.5 glowstone, 0.5 steel, 0.19 glass
+
+### Loading Arm
+
+| | | |
+|---|---|---|
+| Pipeline | Pipeline | Pipeline |
+| Steel Mechanism \* | Cogwheel | Fluid Valve |
+| Heavy Plate | Brass Casing | Heavy Plate |
+
+Cost: 5.6 steel, 4 wood, 2.1 iron, 2 nickel, 2 lead, 1 copper, 1 brass
+
+## Control system
+
+### Control Computer
+
+| | | |
+|---|---|---|
+| Heavy Plate | Glass Pane | Heavy Plate |
+| Redstone | Steel Mechanism \* | Redstone |
+| Heavy Plate | Electron Tube | Heavy Plate |
+
+Cost: 10 redstone, 7 steel, 2 nickel, 2 lead, 2 wood, 1 iron, 1 quartz, 0.38 glass
+
+### LCD Panel (makes 6)
+
+| | | |
+|---|---|---|
+| Heavy Plate | Glass Pane | Heavy Plate |
+| Glass Pane | Redstone | Glass Pane |
+| Heavy Plate | Electron Tube | Heavy Plate |
+
+Cost: 1.5 redstone, 0.67 steel, 0.19 glass, 0.17 iron, 0.17 quartz
+
+### Control Desk
+
+| | | |
+|---|---|---|
+| Glass Pane | LCD Panel | Stone Button |
+| Heavy Plate | Electron Tube | Heavy Plate |
+| Heavy Plate |   | Heavy Plate |
+
+Cost: 9.5 redstone, 4.7 steel, 1.2 iron, 1.2 quartz, 0.56 glass
+
+### Control Redstone Box
+
+| | | |
+|---|---|---|
+|   | Redstone |   |
+| Heavy Plate | Electron Tube | Heavy Plate |
+|   | Redstone |   |
+
+Cost: 10 redstone, 2 steel, 1 iron, 1 quartz
+
+### Plant Siren
+
+| | | |
+|---|---|---|
+|   | Heavy Plate |   |
+| Heavy Plate | Note Block | Redstone |
+|   | Heavy Plate |   |
+
+Cost: 8 wood, 3 steel, 2 redstone
+
+## Light and power
+
+### Light Post
+
+| | | |
+|---|---|---|
+| Glowstone | Steel Ingot | Glowstone |
+|   | Steel Ingot |   |
+| Heavy Plate | Redstone | Heavy Plate |
+
+Cost: 4 steel, 2 glowstone, 1 redstone
+
+### Solar Light Post
+
+| | | |
+|---|---|---|
+| Glass Pane | Daylight Detector | Glass Pane |
+| Glowstone | Steel Ingot | Glowstone |
+| Heavy Plate | Redstone | Heavy Plate |
+
+Cost: 3.8 glass, 3 quartz, 3 steel, 2 wood, 2 glowstone, 1 redstone
+
+### Battery Cabinet
+
+| | | |
+|---|---|---|
+| Heavy Plate | Copper Ingot | Heavy Plate |
+| Copper Ingot | Accumulator \* | Copper Ingot |
+| Heavy Plate | Copper Ingot | Heavy Plate |
+
+Cost: 13 lead, 5 copper, 4 steel, 1 aluminum
+
+### Breaker Panel
+
+| | | |
+|---|---|---|
+| Heavy Plate | Lever | Heavy Plate |
+| Lever | Electron Tube | Lever |
+| Heavy Plate | Lever | Heavy Plate |
+
+Cost: 8 redstone, 4 steel, 4 wood, 1 iron, 1 quartz

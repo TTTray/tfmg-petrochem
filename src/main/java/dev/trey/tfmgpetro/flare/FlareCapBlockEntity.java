@@ -94,6 +94,7 @@ public class FlareCapBlockEntity extends BlockEntity implements IFluidHandler {
     }
 
     boolean on() { return allowed; }
+    int burning() { return rate; }
 
     /** What it is doing, or why it is not burning. */
     Component status() {

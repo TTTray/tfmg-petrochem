@@ -1,0 +1,51 @@
+# Control system (DCS)
+
+![The plant page](img/plant.webp)
+
+1. Place a **Control Computer**. It gives you a 4-digit **plant code**.
+2. **Sneak + click** a motor, pump, tap, tank, flare, flow meter, pressure gauge, control redstone box or pipeline terminal **with empty hands**.
+   Type the code and a tag such as `TK-1`. No transmitters, any distance, any dimension. Create's and TFMG's fluid tanks work too.
+3. Click the computer, a **Control Desk** or a wall of **LCD Panels** (they join up like display boards; wrench = next page).
+
+- **PLANT**: every device with its reading. Drag them where you want them, draw pipes between them, click one to start, stop or set it.
+- **TRENDS** (30 minutes), **ALARMS** (three priorities, acknowledge), **LOG** (who or what changed something), **SETUP** (players who may change things).
+- **BLOCKS** and **SCRIPT** are the same program: drag blocks together, or type and paste text. *Dry run* tells what would happen without doing it.
+- The red button (window or desk) is the **emergency stop**: motors and pumps first, then taps and lines, then flares burn off what is left. It
+  stays stopped until somebody presses *Reset stop*. Anybody can press the button on a desk.
+- The program runs with nobody near. A device that is not loaded shows its last value in grey; orders wait for it, rules that need it do
+  nothing and a NO SIGNAL alarm comes. Pipelines always answer.
+
+```
+rule "Base tank full"
+  when TK-3 > 90 for 3s
+  alarm high "TK-3 at {TK-3.level}%"
+  set TP-1.amount 0
+end
+
+interlock "TK-1 empty"
+  when TK-1 < 5
+  block M-101
+end
+
+hold FT-1.flow at 800 with M-101.speed from 64 to 256
+```
+
+| Line | Does |
+|---|---|
+| `rule "name"` ... `end` | `when X`, `when X for 5s` or `every 10s` first, then what to do, in order |
+| `interlock "why"` ... `end` | `when X`, then `block TAG`: keeps it stopped and shows why |
+| `hold X at 60 with TAG.speed from 0 to 256` | automatic control. `from 256 to 0` if more speed makes X fall |
+| `if X` ... `else` ... `end`, `repeat 3` ... `end` | |
+| `set TAG on`, `set TAG.speed 128`, `set $name $name + 1` | `$name` is a number the plant remembers |
+| `ramp TAG.speed to 200 over 30s`, `wait 10s`, `wait until X` | |
+| `alarm low/high/critical "text"`, `log "text"`, `shutdown "why"`, `# note` | `{TK-1.level}` in a text is filled in |
+
+`X` can use `+ - * / < > <= >= = != and or not ( )`, `min max abs round`, `signal(TAG)`, `age(TAG)` and `hour` (0 to 24, by the sun).
+Setting something by hand puts it on MANUAL, the program leaves it alone until you press AUTO. Operators can move programs in and out of
+files: `/tfmgpetro dcs list`, `export <code>`, `import <code>`, `reload` (`<world>/tfmgpetro/dcs/<code>.txt`; a file with a mistake changes nothing).
+
+## The program window
+
+![The program as blocks](img/blocks.webp)
+
+![The same program as text](img/script.webp)

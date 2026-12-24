@@ -30,6 +30,7 @@ public final class PumpSelfTest {
         BlockPos ground = new BlockPos(500, 60, 100), core = ground.above();
         for (BlockPos p : BlockPos.betweenClosed(ground.offset(-4, 0, -4), ground.offset(4, 5, 4)))
             level.setBlock(p, p.getY() == 60 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
+        level.getEntitiesOfClass(ItemEntity.class, new AABB(core).inflate(8)).forEach(ItemEntity::discard); // from a run that broke off
         boolean all = true, ends = true, gone = true, drops = true;
         for (Direction d : Direction.Plane.HORIZONTAL) {
             player.setYRot(d.toYRot());
@@ -53,6 +54,7 @@ public final class PumpSelfTest {
             level.destroyBlock(core.relative(d).relative(d.getClockWise()), true, player);
             gone &= count(level, core) == 0;
             var items = level.getEntitiesOfClass(ItemEntity.class, new AABB(core).inflate(4));
+            if (items.size() != 1) dev.trey.tfmgpetro.TfmgPetro.LOG.info("[tfmgpetro selftest] big pump drops {}: {}", d, items.stream().map(i -> i.getItem() + " age " + i.getAge() + " at " + i.position()).toList());
             drops &= items.stream().mapToInt(i -> i.getItem().is(BigPumps.ITEM.get()) ? i.getItem().getCount() : 100).sum() == 1;
             items.forEach(ItemEntity::discard);
         }
@@ -65,8 +67,63 @@ public final class PumpSelfTest {
         check.accept("big pump: refuses to be placed without room", count(level, core) == 0 && !player.getMainHandItem().isEmpty());
         check.accept("big pump: draws " + BlockStressValues.getImpact(BigPumps.CORE.get()) + " SU per RPM, reach " + Config.bigPumpRange(),
                 BlockStressValues.getImpact(BigPumps.CORE.get()) == Config.bigPumpStress());
-        for (BlockPos p : BlockPos.betweenClosed(ground.offset(-4, 0, -4), ground.offset(4, 5, 4))) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        kinds(level, player, check);
+        for (BlockPos p : BlockPos.betweenClosed(ground.offset(-5, 0, -5), ground.offset(5, 5, 5))) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         player.getInventory().clearContent();
+    }
+
+    /** The other sizes: all blocks there, shaft and pipes where they belong, gone in one piece. */
+    private static void kinds(ServerLevel level, net.minecraft.server.level.ServerPlayer player, BiConsumer<String, Boolean> check) {
+        BlockPos ground = new BlockPos(500, 60, 100), core = ground.above();
+        for (PumpKind k : PumpKind.values()) {
+            boolean whole = true, joined = true, gone = true, turns = true;
+            for (BlockPos p : BlockPos.betweenClosed(ground.offset(-5, 0, -5), ground.offset(5, 5, 5)))
+                level.setBlock(p, p.getY() == 60 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
+            for (Direction look : Direction.Plane.HORIZONTAL) {
+                player.setYRot(look.toYRot());
+                player.setPos(500.5 - look.getStepX() * 4, 61, 100.5 - look.getStepZ() * 4);
+                click(player, level, ground, new ItemStack(BigPumps.of(k).item().get()));
+                BlockState s = level.getBlockState(core);
+                whole &= s.is(BigPumps.of(k).core().get()) && player.getMainHandItem().isEmpty();
+                if (!whole) break;
+                Direction flow = s.getValue(BigPumpBlock.FACING);
+                for (var spot : k.spots) {
+                    BlockState part = level.getBlockState(spot.at(core, flow));
+                    whole &= part.getBlock() instanceof BigPumpPartBlock b && b.kind == k && BigPumpPartBlock.core(part, spot.at(core, flow)).equals(core);
+                }
+                // follow the pipe from the core to both ends
+                for (Direction way : new Direction[]{k.discharge(s), k.suction(s)}) {
+                    var pipe = FluidPropagator.getPipe(level, core);
+                    joined &= pipe != null && pipe.canHaveFlowToward(s, way);
+                    BlockPos p = core.relative(way);
+                    for (int i = 0; i < 3 && level.getBlockState(p).getBlock() instanceof BigPumpNozzleBlock n && n.kind == k; i++) {
+                        joined &= n.kind.nozzleOpen(flow, way.getOpposite());
+                        if (k == PumpKind.FEED) way = flow;
+                        joined &= FluidPropagator.getPipe(level, p).canHaveFlowToward(level.getBlockState(p), way);
+                        p = p.relative(way);
+                    }
+                }
+                // turn the outermost shaft: the core has to follow
+                BlockPos shaft = core.above(k.shaftUp).relative(flow.getClockWise(), k.side);
+                joined &= level.getBlockState(shaft).getBlock() instanceof IRotate r && r.hasShaftTowards(level, shaft, level.getBlockState(shaft), flow.getClockWise());
+                var motor = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("create:creative_motor")).defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, flow.getCounterClockWise());
+                BlockPos m = shaft.relative(flow.getClockWise());
+                level.setBlock(m, motor, 3);
+                for (int i = 0; i < 6; i++) for (BlockPos p : BlockPos.betweenClosed(ground.offset(-5, 0, -5), ground.offset(5, 5, 5)))
+                    if (level.getBlockEntity(p) instanceof com.simibubi.create.content.kinetics.base.KineticBlockEntity be) be.tick();
+                turns &= level.getBlockEntity(core) instanceof BigPumpBlockEntity be && Math.abs(be.shaftSpeed()) == 16 && Math.abs(be.getSpeed()) == 16 * k.flow();
+                level.setBlock(m, Blocks.AIR.defaultBlockState(), 3);
+                level.destroyBlock(k.spots.isEmpty() ? core : k.spots.getLast().at(core, flow), true, player);
+                for (BlockPos p : BlockPos.betweenClosed(core.offset(-3, 0, -3), core.offset(3, 3, 3))) gone &= level.getBlockState(p).isAir();
+                var items = level.getEntitiesOfClass(ItemEntity.class, new AABB(core).inflate(5), e -> e.getItem().is(BigPumps.of(k).item().get()));
+                gone &= items.size() == 1;
+                items.forEach(ItemEntity::discard);
+            }
+            check.accept(k.id + ": all " + (k.spots.size() + 1) + " blocks in every direction, back to one item", whole && gone);
+            check.accept(k.id + ": pipes and shaft are where they belong and turn the pump, " + k.flow() * 128 + " mB per tick for " + (int) (k.stress() * 256) + " SU", joined && turns
+                    && BlockStressValues.getImpact(BigPumps.of(k).core().get()) == k.stress());
+        }
     }
 
     private static int count(ServerLevel level, BlockPos core) {

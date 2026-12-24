@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "SMC",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "C": {
+      "item": "tfmg:electromagnetic_coil"
+    },
+    "S": {
+      "item": "create:shaft"
+    },
+    "M": {
+      "item": "tfmgpetro:small_motor"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:medium_motor",
+    "count": 1
+  }
+}

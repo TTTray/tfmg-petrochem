@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " P ",
+    "PHP",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "create:fluid_pipe"
+    },
+    "H": {
+      "item": "tfmg:heavy_plate"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:manifold",
+    "count": 1
+  }
+}

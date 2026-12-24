@@ -10,7 +10,9 @@
     "socket": "minecraft:block/redstone_block",
     "lamp": "minecraft:block/redstone_lamp",
     "lamp_on": "minecraft:block/redstone_lamp_on",
-    "particle": "tfmgpetro:block/flare_plate"
+    "particle": "tfmgpetro:block/flare_plate",
+    "steam": "minecraft:block/light_gray_concrete",
+    "fire": "minecraft:block/fire_1"
   },
   "elements": [
     {

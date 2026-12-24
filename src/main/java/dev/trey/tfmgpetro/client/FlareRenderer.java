@@ -56,10 +56,16 @@ final class FlareRenderer {
         }
     }
 
+    /** Not the game's: Iris holds that one back and draws see-through things last, which puts the glow over the fire. */
+    private static final MultiBufferSource.BufferSource OWN = MultiBufferSource.immediate(new com.mojang.blaze3d.vertex.ByteBufferBuilder(1 << 18));
+
     static void clear() { FLAMES.clear(); }
     static void tickSounds() { FlareSounds.tick(FLAMES); }
     /** Screenshot test only. */
     static float shown(BlockPos p) { return FLAMES.containsKey(p) ? FLAMES.get(p).shown : 0; }
+
+    /** The tip of the burner tube, above the foot of the cap's block. */
+    static float origin(boolean wide) { return wide ? 1.3F : 1.08F; }
 
     static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || FLAMES.isEmpty()) return;
@@ -73,19 +79,20 @@ final class FlareRenderer {
         float day = mc.level.getSkyDarken(1F); // 1 at noon, 0.2 at midnight
         day = Mth.clamp((day - 0.25F) / 0.7F, 0, 1);
         double range = Config.flareVisibleDistance();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = OWN;
         PoseStack pose = event.getPoseStack();
 
         FLAMES.values().removeIf(f -> f.target == 0 && f.shown < 0.01F);
         boolean low = ClientConfig.flames() == ClientConfig.FlareGraphics.LOW;
-        RenderType fire = low ? Types.PLAIN : FlameModel.Type.FIRE;
-        for (int pass = 0; pass < 2; pass++) {
+        RenderType fire = low ? Types.PLAIN : VoxelFire.Type.CUBES;
+        // The glow goes first: solid fire on top of it keeps its colours.
+        for (int pass = 1; pass >= 0; pass--) {
             VertexConsumer out = buffers.getBuffer(pass == 0 ? fire : Types.GLOW);
             for (var e : FLAMES.entrySet()) {
                 Flame f = e.getValue();
-                if (pass == 0) f.shown = Mth.lerp(step, f.shown, f.target);
+                if (pass == 1) f.shown = Mth.lerp(step, f.shown, f.target);
                 BlockPos p = e.getKey();
-                Vec3 at = new Vec3(p.getX() + 0.5 - cam.x, p.getY() + 0.8 - cam.y, p.getZ() + 0.5 - cam.z);
+                Vec3 at = new Vec3(p.getX() + 0.5 - cam.x, p.getY() + origin(f.wide) - cam.y, p.getZ() + 0.5 - cam.z);
                 double distance = at.length();
                 if (distance > range || distance < 0.01) continue;
                 float shrink = distance > reach ? (float) (reach / distance) : 1;
@@ -97,7 +104,14 @@ final class FlareRenderer {
                 if (pass == 0 && low) {
                     if (distance < MODEL_VIEW) plain(pose.last(), out, at, tall, f.wide, time, seed);
                 } else if (pass == 0) {
-                    if (distance < MODEL_VIEW) FlameModel.draw(pose.last(), out, tall * 1.1F, f.wide ? 1.45F : 1.1F, time / 20, seed, 1, -at.x, -at.y, -at.z);
+                    if (distance < MODEL_VIEW) {
+                        boolean far = distance > (f.wide ? 160 : 60);
+                        VoxelFire.flame(pose.last(), out, f.wide, f.shown, distance, tall, time, seed, -at.x, -at.y, -at.z);
+                        if (!far) {
+                            VoxelFire.sparks(pose.last(), out, f.wide, tall, f.shown, time, seed, -at.x, -at.y, -at.z);
+                            VoxelFire.steam(pose.last(), out, f.wide, tall, f.shown, 0.86F + 0.14F * day, time, seed, -at.x, -at.y, -at.z);
+                        }
+                    }
                 }
                 else {
                     // Low graphics: a glow close by fills the screen, far away it is a dot and what makes a flare a landmark.
@@ -126,7 +140,7 @@ final class FlareRenderer {
     private static void plain(PoseStack.Pose pose, VertexConsumer out, Vec3 at, float tall, boolean wide, float time, float seed) {
         double flat = Math.max(0.01, Math.sqrt(at.x * at.x + at.z * at.z));
         float rx = (float) (-at.z / flat), rz = (float) (at.x / flat), bx = (float) (at.x / flat), bz = (float) (at.z / flat); // right, and away from the eye
-        float nozzle = Math.min(wide ? 1.1F : 0.35F, tall * 0.2F), top = Math.max(nozzle, tall * 0.27F);
+        float nozzle = Math.min(wide ? 0.55F : 0.17F, tall * 0.2F), top = Math.max(nozzle, tall * 0.27F);
         int pieces = 5;
         for (int i = 0; i < pieces; i++) {
             // The pieces overlap, the lower one in front, so its ragged top hides the straight foot of the next.
@@ -153,7 +167,7 @@ final class FlareRenderer {
     private static void glow(PoseStack.Pose pose, VertexConsumer out, Vec3 at, Quaternionf facing, float tall, float burn, float distance, float day, float time, float seed, float fade) {
         float flicker = 1 + 0.05F * Mth.sin(time * 0.7F + seed) + 0.04F * Mth.sin(time * 1.9F + seed * 3);
         // The glow gets brighter as well as bigger with the flow.
-        float strength = (0.18F + 0.92F * burn) * Config.flareGlow() * fade, dim = strength * (1 - 0.72F * day);
+        float strength = (0.18F + 0.92F * burn) * Config.flareGlow() * fade * 0.5F, dim = strength * (1 - 0.72F * day);
         disc(pose, out, at, facing, tall * 0.4F, Math.max(tall * 0.8F, distance * 0.008F) * flicker, 1F, 0.82F, 0.5F, 0.95F * dim);
         disc(pose, out, at, facing, tall * 0.45F, Math.max(tall * 2.4F, distance * 0.03F) * flicker, 1F, 0.5F, 0.14F, 0.6F * dim);
         if (day < 0.9F) disc(pose, out, at, facing, tall * 0.5F, Math.max(tall * 7F, distance * 0.05F), 1F, 0.4F, 0.1F, 0.3F * dim * (1 - day));

@@ -203,7 +203,8 @@ def write_tank_assets(lang):
                  f"{NS}.tower.height": "Then the tower is %s blocks tall", f"{NS}.tower.tank": "The steel tank must reach the top output: %s blocks, is %s",
                  f"{NS}.tower.tip": "Needs a tall tower: %s industrial pipes between outputs"})
     both = {"replace": False, "values": [f"{NS}:{b}" for b in (name, name + "_controller", "tank_level_gauge", "steel_catwalk", "dyeable_steel_ladder", "flare_stack", "flare_hull", "flare_base", "flare_inlet", "flare_cap", "big_pump",
-                                                                      "big_pump_part", "big_pump_nozzle", "big_pump_shaft", "pipeline", "pipeline_terminal")]}
+                                                                      "big_pump_part", "big_pump_nozzle", "big_pump_shaft", "large_pump", "large_pump_part", "large_pump_nozzle", "large_pump_shaft", "utility_pump", "feed_pump",
+                                                                      "feed_pump_nozzle", "feed_pump_shaft", "small_motor", "medium_motor", "medium_motor_part", "large_motor", "large_motor_part", "flow_meter", "pressure_gauge", "alarm_lamp", "pipeline", "pipeline_terminal", "pipeline_tap", "control_computer", "lcd_panel", "control_desk", "control_box", "light_post", "solar_light_post", "battery_cabinet", "breaker_panel", "siren", "sorting_valve", "loading_arm", "buried_pipeline", "pipe_trestle", "pipe_bridge", "control_valve", "manifold")]}
     write_json(DATA / "minecraft/tags/block/climbable.json", {"replace": False, "values": [f"{NS}:dyeable_steel_ladder"]})
     write_json(DATA / "minecraft/tags/block/mineable/pickaxe.json", both)
 
@@ -369,28 +370,62 @@ def write_flare_assets(lang):
     model("flare_stack", round_section(5, 0, 16, "#plate", 0, "#lid") + round_section(6, 0, 2, "#band", 1, "#lid"))
     model("flare_hull", round_section(20, 0, 16, "#plate", 0, "#lid") + round_section(21.5, 0, 3, "#band", 1, "#lid"), small)
 
-    def cap(a, on):
-        """Collar, flared crown and a burner grid; teeth around the rim."""
-        glow = "#grid" if on else "#dark"
+    def cap(a, on, wide):
+        """Collar and toothed crown; in the middle the burner tube, around it the steam tubes, up the side the pilot."""
+        lit = {"neoforge_data": {"block_light": 15, "sky_light": 15}}
         e = round_section(a * 0.8, 0, 6, "#band", 1, "#lid") + round_section(a, 6, 12, "#band", 1, "#lid")
-        e.append({"from": [8 - a * 0.62, 12, 8 - a * 0.62], "to": [8 + a * 0.62, 12.6, 8 + a * 0.62],
-                  "faces": {s: {"texture": glow, "uv": [0, 0, 16, 16]} for s in ("north", "south", "east", "west", "up")},
-                  **({"neoforge_data": {"block_light": 15, "sky_light": 15}} if on else {})})
+        four = ("north", "south", "east", "west")
+
+        def box(x0, y0, z0, x1, y1, z1, tex, tint=1, top=None, turn=None, **more):
+            face = {"texture": tex, "uv": [0, 0, 8, 8]}
+            if tint is not None:
+                face["tintindex"] = tint
+            b = {"from": [round(v, 3) for v in (x0, y0, z0)], "to": [round(v, 3) for v in (x1, y1, z1)], "faces": {s: dict(face) for s in (*four, "up")}, **more}
+            if top:
+                b["faces"]["up"] = {"texture": top, "uv": [2, 2, 14, 14]}
+            if turn:
+                b["rotation"] = turn
+            e.append(b)
+        box(8 - a * 0.66, 12, 8 - a * 0.66, 8 + a * 0.66, 12.4, 8 + a * 0.66, "#dark", None)
         for angle in (0, 45):
             for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                w = a * 0.2
-                x, z = 8 + dx * (a - 1.2), 8 + dz * (a - 1.2)
-                b = {"from": [round(x - (0.8 if dx else w), 3), 12, round(z - (0.8 if dz else w), 3)],
-                     "to": [round(x + (0.8 if dx else w), 3), 16, round(z + (0.8 if dz else w), 3)],
-                     "faces": {s: {"texture": "#band", "uv": [0, 0, 8, 4], "tintindex": 1} for s in ("north", "south", "east", "west", "up")}}
-                if angle:
-                    b["rotation"] = {"origin": [8, 8, 8], "axis": "y", "angle": 45}
-                e.append(b)
+                w, x, z = a * 0.2, 8 + dx * (a - 1.2), 8 + dz * (a - 1.2)
+                box(x - (0.8 if dx else w), 12, z - (0.8 if dz else w), x + (0.8 if dx else w), 16, z + (0.8 if dz else w), "#band",
+                    turn={"origin": [8, 8, 8], "axis": "y", "angle": 45} if angle else None)
+        # burner tube with a collar; the hole on top glows while it burns
+        r, tip = (4.5, 21) if wide else (1.7, 17.4)
+        box(8 - r, 12, 8 - r, 8 + r, tip, 8 + r, "#plate", 0, "#grid" if on else "#dark")
+        q = r * 1.22
+        box(8 - q, tip - (3 if wide else 1.4), 8 - q, 8 + q, tip - (1 if wide else 0.5), 8 + q, "#band", 1)
+        # steam tubes: a ring pipe and nozzles
+        ring, t = (14.7, 1.1) if wide else (5.1, 0.45)
+        for s in (-1, 1):
+            box(8 - ring, 12.4, 8 + s * ring - t, 8 + ring, 12.4 + 2 * t, 8 + s * ring + t, "#steam", None)
+            box(8 + s * ring - t, 12.4, 8 - ring, 8 + s * ring + t, 12.4 + 2 * t, 8 + ring, "#steam", None)
+        for angle in (0, 45) if wide else (0,):
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                x, z = 8 + dx * ring, 8 + dz * ring
+                box(x - t, 12.4, z - t, x + t, 19 if wide else 16.6, z + t, "#steam", None, "#dark", {"origin": [8, 8, 8], "axis": "y", "angle": 45} if angle else None)
+        # pilot: a thin tube up the outside, bent over the rim, always lit
+        p, w, h = (a + 1.4, 0.8, 19) if wide else (a - 0.2, 0.45, 16.6)
+        x = 8 + p * 0.5
+        z = 8 + math.sqrt(max(0, p * p - (p * 0.5) ** 2))
+        box(x - w, 0, z - w, x + w, h, z + w, "#steam", None)
+        box(x - w * 1.5, h - w, z - w * 1.5, x + w * 1.5, h + w * 0.6, z + w * 1.5, "#band", 1)
+        f, hh = (2.2, 5) if wide else (1.1, 2.6)
+        for along_x in (True, False):
+            sides = ("north", "south") if along_x else ("east", "west")
+            e.append({"from": [round(x - (f if along_x else 0), 3), round(h + w * 0.5, 3), round(z - (0 if along_x else f), 3)],
+                      "to": [round(x + (f if along_x else 0), 3), round(h + w * 0.5 + hh, 3), round(z + (0 if along_x else f), 3)],
+                      "shade": False, "faces": {s: {"texture": "#fire", "uv": [0, 0, 16, 16]} for s in sides}, **lit})
         return e
 
+    t.update({"steam": "minecraft:block/light_gray_concrete", "fire": "minecraft:block/fire_1"})
     for wide, a in (("", 7.5), ("_wide", 22)):
         for on in (False, True):
-            model(f"flare_cap{wide}{'_lit' if on else ''}", cap(a, on))
+            model(f"flare_cap{wide}{'_lit' if on else ''}", cap(a, on, bool(wide)))
+            path = ASSETS / f"models/block/flare_cap{wide}{'_lit' if on else ''}.json"
+            write_json(path, {**json.loads(path.read_text()), "render_type": "minecraft:cutout"})
     write_json(ASSETS / "blockstates/flare_cap.json", {"variants": {
         f"glow={g},wide={str(wide).lower()}": {"model": f"{NS}:block/flare_cap{'_wide' if wide else ''}{'_lit' if g else ''}"}
         for g in range(4) for wide in (False, True)}})
@@ -436,7 +471,7 @@ def write_flare_assets(lang):
         f"facing={f},powered={str(o).lower()},wide={str(w).lower()}": {"model": f"{NS}:block/flare_base{'_wide' if w else ''}{'_powered' if o else ''}", **({"y": y} if y else {})}
         for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)) for o in (False, True) for w in (False, True)}})
 
-    # the fire itself is a Blender model: tools/flame_blender.py
+    # the fire itself comes from tools/fire_sim.py and tools/fire_voxels.py
     glow = Image.new("RGBA", (64, 64))
     for x in range(64):
         for y in range(64):
@@ -452,71 +487,238 @@ def write_sounds(lang):
                                         for n in ("roar", "ignite")})
 
 
+def plant_model(name, obj):
+    """A model made by tools/plant_models.py, all on one texture."""
+    for ext in ("obj", "mtl"):
+        write_bytes(ASSETS / f"models/block/plant/{obj}.{ext}", (ROOT / f"art/plant/{obj}.{ext}").read_bytes())
+    write_json(ASSETS / f"models/block/{name}.json", {
+        "parent": "minecraft:block/block", "loader": "neoforge:obj", "model": f"{NS}:models/block/plant/{obj}.obj", "flip_v": True, "automatic_culling": False,
+        "shade_quads": True, "ambientocclusion": False, "render_type": "minecraft:cutout", "textures": {"particle": f"{NS}:block/flare_plate"}})
+
+
+def undyed_steel():
+    """Parts that take dye: color 0 shows the model in TFMG's steel (<model>_steel, from tools/plant_models.py), any dye the painted one."""
+    twins = {}
+    for f in sorted((ASSETS / "models/block").glob("*.json")):
+        obj = json.loads(f.read_text()).get("model", "")
+        if "/plant/" not in obj: continue
+        obj = obj.rsplit("/", 1)[1][:-4]
+        if (ROOT / f"art/plant/{obj}_steel.obj").exists() and not f.stem.endswith("_steel"): twins[f"{NS}:block/{f.stem}"] = f"{NS}:block/{f.stem}_steel"; plant_model(f.stem + "_steel", obj + "_steel")
+    dyed = "|".join(str(i) for i in range(1, 17))
+    for f in sorted((ASSETS / "blockstates").glob("*.json")):
+        d = json.loads(f.read_text()); has = lambda a: isinstance(a, dict) and a.get("model") in twins; swap = lambda a: a | {"model": twins[a["model"]]}
+        if any(map(has, d.get("variants", {}).values())):
+            out = {}
+            for k, a in d["variants"].items():
+                for c in range(17): out[",".join(sorted([f"color={c}"] + [x for x in k.split(",") if x]))] = swap(a) if c == 0 and has(a) else a
+            write_json(f, {"variants": out})
+        elif any(has(p["apply"]) for p in d.get("multipart", [])):
+            write_json(f, {"multipart": [q for p in d["multipart"] for q in ([{"when": p.get("when", {}) | {"color": "0"}, "apply": swap(p["apply"])}, {"when": p.get("when", {}) | {"color": dyed}, "apply": p["apply"]}] if has(p["apply"]) else [p])]})
+    for f in sorted((ASSETS / "models/item").glob("*.json")):
+        d = json.loads(f.read_text())
+        if d.get("parent") in twins: write_json(f, d | {"parent": twins[d["parent"]]})
+
+
 def write_pump_assets(lang):
-    """Between-bearings pump. Models and texture come out of Blender: tools/pump_blender.py."""
+    """Between-bearings pump. Models and texture come from tools/plant_models.py."""
+    names = {"utility_pump": "Utility Pump", "feed_pump": "Boiler Feed Pump", "big_pump": "Between-Bearings Pump", "large_pump": "Large Between-Bearings Pump"}
+    for k, v in names.items():
+        lang.update({f"block.{NS}.{k}{x}": v for x in ("", "_part", "_nozzle", "_shaft")})
     lang.update({
-        f"block.{NS}.big_pump": "Between-Bearings Pump", f"block.{NS}.big_pump_part": "Between-Bearings Pump",
-        f"block.{NS}.big_pump_nozzle": "Between-Bearings Pump", f"block.{NS}.big_pump_shaft": "Between-Bearings Pump",
-        f"{NS}.big_pump.flow": "Moves up to %s mB per tick", f"{NS}.big_pump.room": "Needs room for 3 x 3 blocks, 2 high",
-        f"{NS}.big_pump.tip1": "%s times the flow of a mechanical pump", f"{NS}.big_pump.tip2": "Shaft goes in from either side, pipes front and back",
-        f"{NS}.big_pump.tip3": "Stress impact %s SU per RPM. Takes dye"})
-    simple_drop("big_pump")
-    for f in ("pump_body.obj", "pump_body.mtl", "pump_rotor.obj", "pump_rotor.mtl"):
-        write_bytes(ASSETS / "models/block/big_pump" / f, (ROOT / "art/big_pump" / f).read_bytes())
-    write_bytes(ASSETS / "textures/block/big_pump.png", (ROOT / "art/big_pump/big_pump.png").read_bytes())
-    folder = f"{NS}:models/block/big_pump/"
-    for name, obj in (("big_pump", "pump_body"), ("big_pump_rotor", "pump_rotor")):
-        write_json(ASSETS / f"models/block/{name}.json", {
-            "parent": "minecraft:block/block", "loader": "neoforge:obj", "model": f"{folder}{obj}.obj", "flip_v": True, "automatic_culling": False,
-            "shade_quads": True, "ambientocclusion": False, "render_type": "minecraft:cutout", "textures": {"particle": f"{NS}:block/flare_plate"}})
-    write_json(ASSETS / "models/item/big_pump.json", {
-        "parent": f"{NS}:block/big_pump", "display": {
-            "gui": {"rotation": [30, 225, 0], "translation": [0, -1.5, 0], "scale": [0.3, 0.3, 0.3]}, "ground": {"scale": [0.15, 0.15, 0.15]},
-            "fixed": {"scale": [0.3, 0.3, 0.3]}, "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.18, 0.18, 0.18]},
-            "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.2, 0.2, 0.2]}}})
+        f"{NS}.big_pump.flow": "Moves up to %s mB per tick", f"{NS}.big_pump.room": "Needs room for %s x %s blocks, %s high",
+        f"{NS}.big_pump.tip1": "%s mB per tick for %s SU at 256 RPM", f"{NS}.big_pump.tip2": "Shaft goes in from either side, pipes front and back. Takes dye",
+        f"{NS}.big_pump.tip2_up": "Shaft on one side, draws from the flange on the other end, pumps upwards. Takes dye",
+        f"{NS}.big_pump.tip3": "Pushes oil through %s blocks of pipeline", f"{NS}.big_pump.tip3_feed": "Enough water for %s fully grown boilers"})
+    for k in names: simple_drop(k)
+    write_bytes(ASSETS / "textures/block/plant.png", (ROOT / "art/plant/plant.png").read_bytes())
+    for k in ("large_pump", "large_pump_open", "large_pump_shaft", "large_pump_impeller", "large_pump_impeller_far", "utility_pump", "utility_pump_shaft", "feed_pump", "feed_pump_shaft"): plant_model(k, k)
+    for name, obj in (("big_pump", "pump"), ("big_pump_open", "pump_open"), ("big_pump_shaft", "pump_shaft"), ("big_pump_impeller", "pump_impeller"), ("big_pump_impeller_far", "pump_impeller_far")):
+        plant_model(name, obj)
+    for k, size, low in (("utility_pump", .62, 0), ("feed_pump", .34, 0), ("big_pump", .3, -1.5), ("large_pump", .185, -2)):
+        write_json(ASSETS / f"models/item/{k}.json", {
+            "parent": f"{NS}:block/{k}", "display": {
+                "gui": {"rotation": [30, 225, 0], "translation": [0, low, 0], "scale": [size] * 3}, "ground": {"scale": [size / 2] * 3},
+                "fixed": {"scale": [size] * 3}, "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [round(size * .6, 3)] * 3},
+                "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [round(size * .67, 3)] * 3}}})
     # The model's flow runs towards +z, which is south.
     turn = {"south": 0, "west": 90, "north": 180, "east": 270}
-    write_json(ASSETS / "blockstates/big_pump.json", {"variants": {
-        f"facing={d}": {"model": f"{NS}:block/big_pump", **({"y": r} if r else {})} for d, r in turn.items()}
-        | {f"facing={d}": {"model": f"{NS}:block/big_pump"} for d in ("up", "down")}})
+    write_control_assets(lang, turn)
+    write_power_assets(lang, turn)
+    for k in names:
+        glass = k in ("big_pump", "large_pump")
+        write_json(ASSETS / f"blockstates/{k}.json", {"variants": {
+            f"facing={d},open={o}": {"model": f"{NS}:block/{k}{'_open' if o == 'true' and glass else ''}", **({"y": r} if r else {})}
+            for d, r in (turn | {"up": 0, "down": 0}).items() for o in ("false", "true")}})
     write_json(ASSETS / "models/block/big_pump_part.json", {"textures": {"particle": f"{NS}:block/flare_plate"}})
-    for b in ("part", "nozzle", "shaft"):
-        write_json(ASSETS / f"blockstates/big_pump_{b}.json", {"variants": {"": {"model": f"{NS}:block/big_pump_part"}}})
+    for b in ("big_pump_part", "big_pump_nozzle", "big_pump_shaft", "large_pump_part", "large_pump_nozzle", "large_pump_shaft", "feed_pump_nozzle", "feed_pump_shaft"):
+        write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": f"{NS}:block/big_pump_part"}}})
+
+
+def write_motor_assets(lang):
+    p = f"{NS}.motor."
+    lang.update({p + "title": "Electric Motor", p + "speed": "Speed: %s RPM", p + "start": "Start", p + "stop": "Stop", p + "stored": "%s / %s FE",
+                 p + "off": "Switched off", p + "redstone": "Stopped by redstone", p + "zero": "Speed is set to 0", p + "power": "Waiting for power: %s%%", p + "over": "Too much load on the shaft",
+                 p + "runs": "%s RPM, %s FE per tick, %s%% load",
+                 p + "tip1": "%s SU at 256 RPM for up to %s FE per tick", p + "tip2": "Takes FE on every side. TFMG cable hubs and Power Grid device connectors plug right in",
+                 p + "tip3": "Uses less with less load. Redstone turns it down, 15 stops it"})
+    turn = {"east": 0, "south": 90, "west": 180, "north": 270}
+    for k, name, size, low in (("small_motor", "Small Electric Motor", .62, 0), ("medium_motor", "Medium Electric Motor", .36, 0), ("large_motor", "Large Electric Motor", .24, -1)):
+        lang.update({f"block.{NS}.{k}": name, f"block.{NS}.{k}_part": name})
+        simple_drop(k); plant_model(k, k); plant_model(k + "_shaft", k + "_shaft")
+        write_json(ASSETS / f"blockstates/{k}.json", {"variants": {f"facing={d}": {"model": f"{NS}:block/{k}", **({"y": r} if r else {})} for d, r in turn.items()}})
+        if k != "small_motor": write_json(ASSETS / f"blockstates/{k}_part.json", {"variants": {"": {"model": f"{NS}:block/big_pump_part"}}})
+        back = {"small_motor": 0, "medium_motor": 16, "large_motor": 16}[k]; r = math.radians(225)
+        write_json(ASSETS / f"models/item/{k}.json", {"parent": f"{NS}:block/{k}", "display": {
+            "gui": {"rotation": [30, 225, 0], "translation": [round(back * size * math.cos(r), 2), round(low - back * size * .35, 2), 0], "scale": [size] * 3}, "ground": {"scale": [size / 2] * 3},
+            "fixed": {"scale": [size] * 3}, "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [round(size * .6, 3)] * 3},
+            "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [round(size * .67, 3)] * 3}}})
+
+
+def write_instrument_assets(lang):
+    lang.update({f"block.{NS}.flow_meter": "Flow Meter", f"block.{NS}.pressure_gauge": "Pressure Gauge", f"block.{NS}.alarm_lamp": "Alarm Lamp",
+                 f"{NS}.instrument.none": "Not on a pipe", f"{NS}.instrument.flow": "%s mB per tick", f"{NS}.instrument.pressure": "%s bar", f"{NS}.display_source.instrument": "Reading",
+                 f"{NS}.pipeline.held": "Stopped by redstone at a terminal"})
+    for k in ("flow_meter", "pressure_gauge", "alarm_lamp"): simple_drop(k)
+    for k in ("flow_meter", "flow_meter_wall", "pressure_gauge", "pressure_gauge_wall", "pressure_gauge_needle", "alarm_lamp_green", "alarm_lamp_amber", "alarm_lamp_red"): plant_model(k, k)
+    turn = {"south": 0, "west": 90, "north": 180, "east": 270}
+    for k in ("flow_meter", "pressure_gauge"):
+        write_json(ASSETS / f"blockstates/{k}.json", {"variants": {f"facing={d},wall={w}": {"model": f"{NS}:block/{k}{'_wall' if w == 'true' else ''}", **({"y": r} if r else {})}
+                                                                   for d, r in turn.items() for w in ("false", "true")}})
+    lean = {"up": (0, 0), "down": (180, 0), "north": (90, 0), "east": (90, 90), "south": (90, 180), "west": (90, 270)}
+    write_json(ASSETS / "blockstates/alarm_lamp.json", {"variants": {f"facing={d},light={c}": {"model": f"{NS}:block/alarm_lamp_{c}", **({"x": x} if x else {}), **({"y": y} if y else {})}
+                                                                     for d, (x, y) in lean.items() for c in ("green", "amber", "red")}})
+    for k, m, y in (("flow_meter", "flow_meter", 3), ("pressure_gauge", "pressure_gauge", 3), ("alarm_lamp", "alarm_lamp_green", 3)):
+        write_json(ASSETS / f"models/item/{k}.json", {"parent": f"{NS}:block/{m}", "display": {
+            "gui": {"rotation": [25, 30 if k != "alarm_lamp" else 45, 0], "translation": [0, y, 0], "scale": [.85] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.45] * 3}, "fixed": {"scale": [.8] * 3},
+            "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}}})
+
+
+def write_power_assets(lang, turn):
+    """Light posts, batteries, breakers, sirens."""
+    n = f"{NS}."
+    lang.update({f"block.{NS}.light_post": "Light Post", f"block.{NS}.solar_light_post": "Solar Light Post", f"block.{NS}.battery_cabinet": "Battery Cabinet", f"block.{NS}.breaker_panel": "Breaker Panel", f"block.{NS}.siren": "Plant Siren",
+                 n + "post.room": "Needs %s blocks of room upwards", n + "post.off": "Switched off", n + "post.stage3": "Light on, no monsters appear, reserve %s%%", n + "post.stage2": "Low reserve %s%%: light off, still keeps monsters away",
+                 n + "post.stage1": "Very low reserve %s%%: only keeps the chunk loaded", n + "post.stage0": "No power", n + "post.loads": "Keeps its chunk loaded", n + "post.would_load": "Will keep its chunk loaded once it has power", n + "post.no_load": "Does not keep its chunk loaded",
+                 n + "post.too_many": "%s posts keep chunks loaded in this dimension already", n + "power.in": "In %s, out %s FE per tick", n + "battery.status": "%s of %s FE in %s cabinets",
+                 n + "breaker.on": "Breaker %s: %s FE per tick", n + "breaker.off": "Breaker %s: off", n + "breaker.shed": "Breaker %s: shed, too little power. Tries again in %s s", n + "breaker.main_off": "Main breaker off", n + "breaker.all": "Hands on %s FE per tick",
+                 n + "siren.from0": "Muted, announcements only", n + "siren.from1": "Sounds for every alarm", n + "siren.from2": "Sounds for high and critical alarms", n + "siren.from3": "Sounds for critical alarms only"})
+    rot = lambda f: {"y": turn[f]} if turn[f] else {}
+    for k, top in (("light_post", 5), ("solar_light_post", 4)):
+        for m in (k, k + "_lamp", k + "_lamp_lit"): plant_model(m, m)
+        parts = [{"when": {"part": "0", "facing": f}, "apply": {"model": f"{NS}:block/{k}", **rot(f)}} for f in turn]
+        parts += [{"when": {"part": str(top), "facing": f, "lit": l}, "apply": {"model": f"{NS}:block/{k}_lamp{'_lit' if l == 'true' else ''}", **rot(f)}} for f in turn for l in ("true", "false")]
+        write_json(ASSETS / f"blockstates/{k}.json", {"multipart": parts})
+        write_json(DATA / f"{NS}/loot_table/blocks/{k}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:{k}"}], "conditions": [
+            {"condition": "minecraft:block_state_property", "block": f"{NS}:{k}", "properties": {"part": "0"}}, {"condition": "minecraft:survives_explosion"}]}]})
+    for m in ["battery_cabinet", "breaker_panel", "siren", "siren_on"] + [f"battery_bar{i}" for i in range(1, 5)] + [f"breaker{i}_{s}" for i in range(1, 5) for s in ("on", "off")]: plant_model(m, m)
+    for k in ("battery_cabinet", "breaker_panel", "siren"): simple_drop(k)
+    write_json(ASSETS / "blockstates/battery_cabinet.json", {"multipart": [{"when": {"facing": f}, "apply": {"model": f"{NS}:block/battery_cabinet", **rot(f)}} for f in turn]
+        + [{"when": {"facing": f, "charge": "|".join(str(c) for c in range(i, 5))}, "apply": {"model": f"{NS}:block/battery_bar{i}", **rot(f)}} for f in turn for i in range(1, 5)]})
+    write_json(ASSETS / "blockstates/breaker_panel.json", {"multipart": [{"when": {"facing": f}, "apply": {"model": f"{NS}:block/breaker_panel", **rot(f)}} for f in turn]
+        + [{"when": {"facing": f, f"on{i}": b}, "apply": {"model": f"{NS}:block/breaker{i}_{'on' if b == 'true' else 'off'}", **rot(f)}} for f in turn for i in range(1, 5) for b in ("true", "false")]})
+    write_json(ASSETS / "blockstates/siren.json", {"multipart": [{"when": {"facing": f, "tone": t}, "apply": {"model": f"{NS}:block/{m}", **rot(f)}} for f in turn for t, m in (("0", "siren"), ("1|2|3", "siren_on"))]})
+    for k, m, size, y in (("light_post", "light_post_lamp_lit", .62, 1), ("solar_light_post", "solar_light_post_lamp_lit", .55, 0), ("battery_cabinet", "battery_cabinet", .6, 0), ("breaker_panel", "breaker_panel", .6, 0), ("siren", "siren", .75, 0)):
+        write_json(ASSETS / f"models/item/{k}.json", {"parent": f"{NS}:block/{m}", "display": {"gui": {"rotation": [20, 30, 0], "translation": [0, y, 0], "scale": [size] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.35] * 3}, "fixed": {"scale": [.65] * 3},
+            "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}}})
+
+
+def write_control_assets(lang, turn):
+    """The control system. Models come from tools/plant_models.py."""
+    d = f"{NS}.dcs."
+    lang.update({f"block.{NS}.control_computer": "Control Computer", f"block.{NS}.lcd_panel": "LCD Panel", f"block.{NS}.control_desk": "Control Desk", f"block.{NS}.control_box": "Control Redstone Box",
+                 d + "code": "Plant code %s. Sneak + click pumps, motors, tanks and gauges with empty hands to link them", d + "held": "Stopped by the control system",
+                 d + "reset_how": "Stopped already. Reset it in the window of the control system", d + "link": "Link to a control system", d + "plant_code": "Plant code", d + "tag": "Tag", d + "do_link": "Link", d + "unlink": "Unlink",
+                 d + "linked": "Linked", d + "unlinked": "Not linked any more", d + "no_plant": "There is no plant with that code", d + "not_yours": "This plant belongs to somebody else", d + "tag_wrong": "Use letters and numbers, like TK-1", d + "tag_taken": "There is a device with that tag already",
+                 d + "full": "This plant has all the devices it can have", d + "keep_on": "Keep the line loaded: yes", d + "keep_off": "Keep the line loaded: no"})
+    for k in ("control_computer", "lcd_panel", "control_desk", "control_box"): plant_model(k, k); simple_drop(k)
+    write_json(DATA / f"{NS}/loot_table/blocks/control_computer.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:control_computer"}], "conditions": [
+        {"condition": "minecraft:block_state_property", "block": f"{NS}:control_computer", "properties": {"half": "lower"}}, {"condition": "minecraft:survives_explosion"}]}]})
+    for k in ("control_computer", "lcd_panel", "control_desk"):
+        write_json(ASSETS / f"blockstates/{k}.json", {"variants": {f"facing={f}": {"model": f"{NS}:block/{k}", **({"y": r} if r else {})} for f, r in turn.items()}})
+    lean = {"south": (0, 0), "west": (0, 90), "north": (0, 180), "east": (0, 270), "up": (270, 0), "down": (90, 0)}
+    write_json(ASSETS / "blockstates/control_box.json", {"variants": {f"facing={f}": {"model": f"{NS}:block/control_box", **({"x": x} if x else {}), **({"y": y} if y else {})} for f, (x, y) in lean.items()}})
+    for k, size, y in (("control_computer", .42, -3), ("lcd_panel", .62, 0), ("control_desk", .46, -2), ("control_box", .6, 0)):
+        write_json(ASSETS / f"models/item/{k}.json", {"parent": f"{NS}:block/{k}", "display": {"gui": {"rotation": [25, 30, 0], "translation": [0, y, 0], "scale": [size] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.3] * 3}, "fixed": {"scale": [.6] * 3},
+            "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}}})
+    write_json(DATA / f"{NS}/tags/block/linkable_tanks.json", {"values": [{"id": i, "required": False} for i in ("create:fluid_tank", "create:creative_fluid_tank", "tfmg:steel_fluid_tank", "tfmg:cast_iron_fluid_tank", "tfmg:aluminum_fluid_tank")]})
 
 
 def write_pipeline_assets(lang):
-    """Overland pipeline. Models come out of Blender: tools/pipeline_blender.py."""
+    """Overland pipeline. Models come from tools/plant_models.py."""
     p = f"{NS}.pipeline."
     lang.update({
         f"block.{NS}.pipeline": "Pipeline", f"block.{NS}.pipeline_terminal": "Pipeline Terminal",
-        p + "tip1": "Carries one fluid any distance, also through unloaded chunks", p + "tip2": "Click a terminal or any part of a line to add a few to its end, hold to keep going. Sneak: one pipe right there, for bends",
+        p + "tip1": "Carries one fluid any distance, also through unloaded chunks", p + "tip2": "Places like any pipe. Sneak + click a terminal or a line: adds a few to its end, hold to keep going",
         p + "blocked": "No room at the open end of this line, or both ends are taken",
         p + "tip3": "Needs a terminal at both ends and Between-Bearings Pumps along the way",
+        p + "tip4": "Click a pipe with earth, sand or stone to bury it, or hold that in the other hand while placing. Wrench digs it out",
         p + "none": "Not connected to another terminal",
         p + "no_pump": "Connected, but there is no Between-Bearings Pump on the line to push the oil",
         p + "disagree": "Connected, but these pumps go against the others. Turn them around with a wrench:", p + "backwards": "  Pump at %s %s %s",
-        p + "reversed": "Line reversed, it now flows to %s %s %s", p + "unfinished": "This line is not finished, so there is nothing to reverse", p + "none_how": "Hold pipeline and click this terminal to lay it. Hold a Between-Bearings Pump or a second terminal and click the line to put it on the end",
+        p + "reversed": "Line reversed, it now flows to %s %s %s", p + "unfinished": "This line is not finished, so there is nothing to reverse", p + "none_how": "Hold pipeline, sneak and click this terminal to lay it. Hold a Between-Bearings Pump or a second terminal and click the line to put it on the end",
         p + "sends": "Sends to %2$s %3$s %4$s, %1$s blocks of pipeline", p + "receives": "Receives from %2$s %3$s %4$s, %1$s blocks of pipeline",
         p + "broken": "Broken: a pipe or pump is missing. The oil in it is safe", p + "stopped": "Stopped: a pump on the line has no power",
-        p + "pumps": "Too few pumps: has %s, needs %s, one for every %s blocks", p + "flow": "Moving %s mB per tick, the pumps allow %s",
+        p + "pumps": "Too few pumps: the %s on this line can push through %s blocks, it is %s long", p + "flow": "Moving %s mB per tick, the pumps allow %s",
         p + "oil": "%s, %s of %s buckets in the pipe, %s seconds from end to end",
         p + "awake": "Keeps %s chunks here loaded, so the oil field works while you are away", p + "asleep": "Does not keep this place loaded",
         p + "keep_on": "This line keeps the chunks at its start loaded", p + "keep_off": "This line no longer keeps chunks loaded",
         p + "keep_config": "Chunk loading by pipelines is switched off in the config"})
     simple_drop("pipeline")
     simple_drop("pipeline_terminal")
-    src = ROOT / "art/pipeline"
-    parts = ("straight", "joint", "arm", "support", "terminal")
-    for f in parts:
-        for ext in ("obj", "mtl"):
-            write_bytes(ASSETS / f"models/block/pipeline/{f}.{ext}", (src / f"{f}.{ext}").read_bytes())
-        write_json(ASSETS / f"models/block/pipeline_{f}.json", {
-            "parent": "minecraft:block/block", "loader": "neoforge:obj", "model": f"{NS}:models/block/pipeline/{f}.obj", "flip_v": True, "automatic_culling": False,
-            "shade_quads": True, "ambientocclusion": False, "render_type": "minecraft:cutout", "textures": {"particle": f"{NS}:block/flare_plate"}})
-    write_bytes(ASSETS / "textures/block/pipeline.png", (src / "pipeline.png").read_bytes())
+    simple_drop("pipeline_tap")
+    write_json(ASSETS / "blockstates/buried_pipeline.json", {"variants": {f"cover={n}": v for n, v in json.loads((ROOT / "art/covers.json").read_text()).items()}})
+    lang.update({f"block.{NS}.buried_pipeline": "Buried Pipeline", f"block.{NS}.pipe_trestle": "Pipe Trestle", f"block.{NS}.pipe_bridge": "Pipe Bridge"})
+    for b in ("pipe_trestle", "pipe_bridge"):
+        simple_drop(b)
+        plant_model(b, b)
+        write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"axis=z": {"model": f"{NS}:block/{b}"}, "axis=x": {"model": f"{NS}:block/{b}", "y": 90}}})
+        write_json(ASSETS / f"models/item/{b}.json", {"parent": f"{NS}:block/{b}", "display": {"gui": {"rotation": [30, 30, 0], "scale": [.6] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.35] * 3}, "fixed": {"scale": [.7] * 3},
+            "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}}})
+    for b in ("control_valve", "manifold"):
+        simple_drop(b)
+        plant_model(b, b)
+        write_json(ASSETS / f"models/item/{b}.json", {"parent": f"{NS}:block/{b}", "display": {"gui": {"rotation": [30, 30, 0], "scale": [.6] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.35] * 3}, "fixed": {"scale": [.7] * 3},
+            "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}}})
+    plant_model("manifold_in", "manifold_in")
+    write_json(ASSETS / "blockstates/control_valve.json", {"variants": {f"facing={d}": {"model": f"{NS}:block/control_valve", **({"y": r} if r else {})} for d, r in (("south", 0), ("west", 90), ("north", 180), ("east", 270))}})
+    write_json(ASSETS / "blockstates/manifold.json", {"multipart": [{"apply": {"model": f"{NS}:block/manifold"}}] + [{"when": {d: "true"}, "apply": {"model": f"{NS}:block/manifold_in", **({"x": x} if x else {}), **({"y": y} if y else {})}}
+        for d, x, y in (("north", 0, 0), ("south", 0, 180), ("east", 0, 90), ("west", 0, 270), ("up", 270, 0), ("down", 90, 0))]})
+    lang.update({f"block.{NS}.control_valve": "Control Valve", f"block.{NS}.manifold": "Manifold", f"{NS}.valve.unit": "Let %s mB per tick through", f"{NS}.valve.empty": "Nothing comes in", f"{NS}.valve.flows": "%s mB per tick %s",
+                 f"{NS}.manifold.in": "%s: comes in", f"{NS}.manifold.out": "%s: goes out", f"{NS}.manifold.line": "%s: share %s", f"{NS}.manifold.title": "Manifold, %s", f"{NS}.manifold.unit": "Share: %s", f"{NS}.manifold.nothing": "Nothing connected here",
+                 f"{NS}.manifold.gets": "Gets %s%% of what comes in", **{f"{NS}.side.{d}": d.capitalize() for d in ("down", "up", "north", "south", "west", "east")}})
+    simple_drop("sorting_valve")
+    for m in ("loading_arm", "loading_arm_boom", "loading_arm_reach", "loading_arm_drop", "loading_arm_item", "loading_arm_paint", "loading_arm_plain", *(f"loading_arm_{x}_far" for x in ("steel", "plain", "paint", "boom", "reach", "drop"))): plant_model(m, m)
+    lang.update({f"block.{NS}.loading_arm": "Loading Arm", f"{NS}.arm.fills": "Fills tanks on trains and contraptions", f"{NS}.arm.empties": "Empties tanks on trains and contraptions", f"{NS}.arm.redstone": "Paused by redstone", f"{NS}.arm.no_rotation": "Needs rotation: put a cogwheel next to its foot", f"{NS}.arm.no_tank": "This port has no tank behind it", f"{NS}.arm.waits": "Waits for a tank or a ship's port, five blocks away at most",
+                 f"{NS}.arm.swings": "Swinging over", f"{NS}.arm.joined": "Connected, %s mB per tick %s"})
+    write_json(ASSETS / "blockstates/loading_arm.json", {"variants": {f"part={i}": {"model": "create:block/mechanical_arm/block"} for i in range(3)}})
+    write_json(ASSETS / "models/block/loading_arm_whole.json", {"parent": "minecraft:block/block", "loader": "neoforge:composite", "textures": {"particle": "create:block/brass_casing"}, "children": {
+        "base": {"parent": "create:block/mechanical_arm/block"}, "cog": {"parent": "create:block/mechanical_arm/cog"}, "arm": {"parent": f"{NS}:block/loading_arm_item_steel"}}})
+    write_json(DATA / f"{NS}/tags/block/loading_ports.json", {"replace": False, "values": [{"id": i, "required": False} for i in (
+        "simulated:docking_connector", "create:portable_fluid_interface", "createcasing:andesite_portable_fluid_interface", "createcasing:brass_portable_fluid_interface",
+        "createcasing:zinc_portable_fluid_interface", "railways:portable_fuel_interface", "loconautics:fluid_hatch_gray")]})
+    write_json(DATA / f"{NS}/loot_table/blocks/loading_arm.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:loading_arm"}], "conditions": [
+        {"condition": "minecraft:block_state_property", "block": f"{NS}:loading_arm", "properties": {"part": "0"}}, {"condition": "minecraft:survives_explosion"}]}]})
+    write_json(ASSETS / "models/item/loading_arm.json", {"parent": f"{NS}:block/loading_arm_whole", "display": {"gui": {"rotation": [25, 30, 0], "translation": [-3.8, -5.4, 0], "scale": [.17] * 3}, "ground": {"translation": [0, 0, 0], "scale": [.12] * 3}, "fixed": {"translation": [0, -5, 0], "scale": [.17] * 3},
+        "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.3] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.3] * 3}}})
+    plant_model("sorting_valve", "sorting_valve")
+    lang.update({f"block.{NS}.sorting_valve": "Sorting Valve", f"{NS}.sorter.out0": "Front: %s", f"{NS}.sorter.out1": "Left: %s", f"{NS}.sorter.out2": "Right: %s", f"{NS}.sorter.out3": "Top: %s", f"{NS}.sorter.none": "nothing set",
+                 f"{NS}.sorter.rest": "everything else", p + "mixed": "Ends in a sorting valve: may carry several fluids, one after the other", f"{NS}.instrument.any": "Looks out for any fluid", f"{NS}.instrument.watch": "Looks out for %s"})
+    write_json(ASSETS / "blockstates/sorting_valve.json", {"variants": {f"facing={d}": {"model": f"{NS}:block/sorting_valve", **({"y": r} if r else {})} for d, r in (("south", 0), ("west", 90), ("north", 180), ("east", 270))}})
+    write_json(ASSETS / "models/item/sorting_valve.json", {"parent": f"{NS}:block/sorting_valve", "display": {"gui": {"rotation": [30, 30, 0], "scale": [.6] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.35] * 3}, "fixed": {"scale": [.7] * 3},
+        "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}}})
+    plant_model("pipeline_tap", "pipeline_tap")
+    lang.update({f"block.{NS}.pipeline_tap": "Pipeline Tap", f"{NS}.tap.unit": "Take %s mB per tick", f"{NS}.tap.none": "Not on a finished pipeline", f"{NS}.tap.shut": "Shut", f"{NS}.tap.full": "Full: nothing takes the oil away",
+                 f"{NS}.tap.takes": "Takes %s mB per tick %s", p + "branch": "A line has no branches of its own. Put a Pipeline Tap on it, and a terminal on that for another line"})
+    write_json(ASSETS / "blockstates/pipeline_tap.json", {"variants": {f"facing={d}": {"model": f"{NS}:block/pipeline_tap", **({"y": r} if r else {})} for d, r in (("south", 0), ("west", 90), ("north", 180), ("east", 270))}})
+    write_json(ASSETS / "models/item/pipeline_tap.json", {"parent": f"{NS}:block/pipeline_tap", "display": {"gui": {"rotation": [30, 30, 0], "scale": [.62] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.35] * 3}, "fixed": {"scale": [.7] * 3},
+        "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}}})
+    for f in [f"pipe_{n}_{a}" for n in ("flange_low", "flange_high", "band") for a in "xyz"] + ["pipe_window_band", "pipe_bend_band", "pipe_end_band"]:
+        plant_model(f"pipeline_{f.removeprefix('pipe_')}", f)
+    for f in ("pipe", "pipe_window", "pipe_bend", "pipe_end", "pipe_lone", "pipe_item", "support", "support_bend", "clamp", "hanger", "terminal"):
+        plant_model(f"pipeline_{f.removeprefix('pipe_') if f != 'pipe' else 'straight'}", f)
     show = {"gui": {"rotation": [30, 45, 0], "scale": [0.6, 0.6, 0.6]}, "ground": {"translation": [0, 3, 0], "scale": [0.3, 0.3, 0.3]}, "fixed": {"scale": [0.6, 0.6, 0.6]},
             "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.375, 0.375, 0.375]}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.4, 0.4, 0.4]}}
-    write_json(ASSETS / "models/item/pipeline.json", {"parent": f"{NS}:block/pipeline_straight", "display": show})
+    write_json(ASSETS / "models/item/pipeline.json", {"parent": f"{NS}:block/pipeline_item", "display": show})
     write_json(ASSETS / "models/item/pipeline_terminal.json", {"parent": f"{NS}:block/pipeline_terminal", "display": {**show, "gui": {"rotation": [30, 225, 0], "translation": [0, -2, 0], "scale": [0.5, 0.5, 0.5]}}})
 
     def m(name, x=0, y=0):
@@ -524,11 +726,22 @@ def write_pipeline_assets(lang):
 
     turn = {"north": (0, 0), "south": (0, 180), "east": (0, 90), "west": (0, 270), "up": (270, 0), "down": (90, 0)}
     pairs = (("north", "south", 0, 0), ("east", "west", 0, 90), ("up", "down", 90, 0))
-    half = [{a: "true", b: "false"} for a, b, *_ in pairs] + [{a: "false", b: "true"} for a, b, *_ in pairs]
-    states = [{"when": {a: "true", b: "true"}, "apply": m("straight", x, y)} for a, b, x, y in pairs]
-    states += [{"when": {a: "true", b: "false"}, "apply": m("arm", *turn[a])} for a, b in [(p[0], p[1]) for p in pairs] + [(p[1], p[0]) for p in pairs]]
-    states.append({"when": {"OR": half + [{d: "false" for d in turn}]}, "apply": m("joint")})
-    states += [{"when": {"support": "true", a: "true", b: "true"}, "apply": m("support", 0, y)} for a, b, _, y in pairs[:2]]
+    none = {d: "false" for d in turn}
+    # the bend's model joins north and east
+    bends = {("north", "east"): (0, 0), ("east", "south"): (0, 90), ("south", "west"): (0, 180), ("west", "north"): (0, 270)}
+    corner = {("down", "east"): (90, 0), ("down", "south"): (90, 90), ("down", "west"): (90, 180), ("down", "north"): (90, 270),
+              ("up", "east"): (270, 0), ("up", "south"): (270, 90), ("up", "west"): (270, 180), ("up", "north"): (270, 270)}
+    states = [{"when": {a: "true", b: "true", "window": w}, "apply": m(kind, x, y)} for a, b, x, y in pairs for w, kind in (("false", "straight"), ("true", "window"))]
+    states += [{"when": {a: "true", b: "true"}, "apply": m("bend", x, y)} for (a, b), (x, y) in (bends | corner).items()]
+    states += [{"when": none | {d: "true"}, "apply": m("end", *turn[d])} for d in turn] + [{"when": none, "apply": m("lone")}]
+    states += [{"when": {"support": kind, a: "true", b: "true"}, "apply": m(model, 0, y)}
+               for kind, model in (("true", "support"), ("girder", "clamp"), ("hanger", "hanger")) for a, b, _, y in pairs[:2]]
+    states += [{"when": {"support": "true", a: "true", b: "true"}, "apply": m("support_bend", 0, y)} for (a, b), (_, y) in bends.items()]
+    # Colour on what has a fixed look; the bands on straight pipes come from client/PipeModel.
+    dyed = "|".join(str(i) for i in range(1, 17))
+    states += [{"when": {a: "true", b: "true", "window": "true", "color": dyed}, "apply": m("window_band", x, y)} for a, b, x, y in pairs]
+    states += [{"when": {a: "true", b: "true", "color": dyed}, "apply": m("bend_band", x, y)} for (a, b), (x, y) in (bends | corner).items()]
+    states += [{"when": none | {d: "true", "color": dyed}, "apply": m("end_band", *turn[d])} for d in turn] + [{"when": none | {"color": dyed}, "apply": m("end_band")}]
     write_json(ASSETS / "blockstates/pipeline.json", {"multipart": states})
     write_json(ASSETS / "blockstates/pipeline_terminal.json", {"variants": {f"facing={d}": m("terminal", *turn[d]) for d in ("north", "east", "south", "west")}})
 
@@ -547,8 +760,31 @@ def write_tooltips(lang):
         "tank_level_gauge": ["Goes on the side of a large steel tank", "Click: redstone level up by 10. Sneak + click: above or below"],
         "dyeable_steel_ladder": ["Takes dye, one dye for everything connected"],
         "steel_catwalk": ["Puts up its own railings. Wrench: open or close a side", "Takes dye, one dye for everything connected"],
-        "pipeline_terminal": ["Start against a tank, then click it with pipeline in hand", "Click the end of the line with a second one to finish", "The sending end keeps a pumpjack next to it running", "Click with an empty hand to read the line", "Wrench: reverse the whole line", "Sneak + click with empty hands: chunk loading on or off"],
-        "big_pump": ["Wrench: reverse the flow"],
+        "pipeline_terminal": ["Start against a tank, then sneak + click it with pipeline in hand", "Click the end of the line with a second one to finish", "The sending end keeps a pumpjack next to it running", "Click with an empty hand to read the line", "Wrench: reverse the whole line", "Redstone signal: stops the line", "Sneak + click with empty hands: chunk loading on or off"],
+        **{f"{k}_motor": ["Click with an empty hand: speed, start and stop", "Wrench: turn the other way round. Takes dye"] for k in ("small", "medium", "large")},
+        "light_post": ["Lights 32 blocks around, stops monsters from appearing there and keeps its chunk loaded", "Takes FE at its foot, lasts five minutes without. Click: on or off, wrench: chunk loading", "Runs dry in a place nobody visits? Then it cannot start again by itself"],
+        "solar_light_post": ["Like the Light Post, 24 blocks, and makes its own power under open sky", "Its battery lasts a night and a rainy day. Click: on or off, wrench: chunk loading"],
+        "battery_cabinet": ["Holds 4,000,000 FE, takes and gives 4,000 FE per tick", "Cabinets that touch work as one. Feeds machines next to it, cables can take from it"],
+        "breaker_panel": ["Power in at the back, out at the top, left, right and bottom, in that order of importance", "Too little power: the last ones are shed first and tried again after a while. Click a breaker to switch it"],
+        "siren": ["Link it to a control system: sounds for its alarms and speaks its announcements", "Click to choose which alarms. Quiet once somebody acknowledges them"],
+        "control_computer": ["Runs a whole plant: tags, rules, alarms and an emergency stop", "Placing it gives you a plant code. Sneak + click devices with empty hands to link them", "Click it to see everything. Works with nobody near, too"],
+        "lcd_panel": ["Put several next to each other for one large screen", "Click to link it to a plant, wrench for the next page"],
+        "control_desk": ["A monitor and an emergency stop button", "Click to link it to a plant, wrench for the next page"],
+        "control_box": ["Redstone for the control system", "Gives a signal at its red side, reads the strongest signal at the others"],
+        "pipeline_tap": ["Goes on the side of a pipeline and takes part of what passes", "Click with an empty hand to set how much. Redstone turns it down, 15 shuts it", "Create pipes, tanks and a Pipeline Terminal for a branch line connect to it"],
+        "loading_arm": ["Fills or empties tanks on trains and other contraptions while they stand still, and ships through a Docking Connector or Portable Fluid Interface", "Needs rotation from a cogwheel beside its foot, 8 SU per RPM; full rate from 64 RPM on", "Click: fill or empty. Pipes, tanks and a Pipeline Terminal connect to its foot, redstone pauses it"],
+        "control_valve": ["Lets exactly the set amount through, from back to front, for pipes, tanks and machines", "Click to set. Redstone turns it down, 15 shuts it. Can be linked to a control system"],
+        "manifold": ["One block for up to six pipes. Wrench a side: inlet or outlet. Click an outlet: its share", "A full outlet's share goes to the others. Can be linked to a control system"],
+        "pipe_trestle": ["Holds pipes up. Click the underside of a pipe: goes down to the ground by itself", "Dye colours everything connected"],
+        "pipe_bridge": ["Runs along below a pipe to carry it across a gap", "Dye colours everything connected"],
+        "sorting_valve": ["Put it at the end of a pipeline and the line may carry several fluids, one after the other", "Click an outlet with a bucket to choose what comes out there; everything else goes up", "Sneak + click with an empty hand clears an outlet. A full outlet stops the line"],
+        "flow_meter": ["Goes on top or at the side of a pipeline or any Create pipe", "Comparator: share of what the pumps can do. Works with display links", "Click with a bucket: full comparator signal while that fluid passes. Empty bucket: any fluid"],
+        "pressure_gauge": ["Goes on top or at the side of a pipeline or any Create pipe", "High behind a pump, low before the next one. Comparator and display link work"],
+        "alarm_lamp": ["On a motor, pump or pipeline terminal: green runs, red stands still", "Anywhere else: green with a redstone signal, red without"],
+        "utility_pump": ["Wrench: turn it"],
+        "large_pump": ["Wrench on a pipe end: reverse the flow", "Wrench on the casing: glass or steel"],
+        "big_pump": ["Wrench on a pipe end: reverse the flow", "Wrench on the casing: glass or steel"],
+        "pipeline": ["Dye: the whole section up to the next pump or terminal. Sneak + dye: one pipe", "Wrench in the middle of a straight pipe: a window, near an end: connect or disconnect"],
     }
     for item, lines in tips.items():
         for i, text in enumerate(lines, 1):
@@ -557,11 +793,11 @@ def write_tooltips(lang):
 
 def write_ponder_lang(lang):
     """Ponder reads captions from the language file; take them from the scenes so they are written only once."""
-    src = (ROOT / "src/main/java/dev/trey/tfmgpetro/client/PonderScenes.java").read_text()
-    for part in src.split('scene.title("')[1:]:
+    src = "".join((ROOT / f"src/main/java/dev/trey/tfmgpetro/client/{f}.java").read_text() for f in ("PonderScenes", "PartScenes"))
+    for part in re.split(r'(?:scene|b)\.title\("', src)[1:]:
         scene, title = part.split('"')[0], part.split('"')[2]
         lang[f"{NS}.ponder.{scene}.header"] = title
-        for n, text in enumerate(re.findall(r'\.text\("([^"]*)"\)', part), 1):
+        for n, text in enumerate(re.findall(r'(?:\.text|say|warn)\((?:s, )?"([^"]*)"', part), 1):
             lang[f"{NS}.ponder.{scene}.text_{n}"] = text
 
 
@@ -631,8 +867,10 @@ def gen_assets(fluids):
     write_tank_assets(lang)
     write_flare_assets(lang)
     write_pump_assets(lang)
-    if (ROOT / "art/pipeline").exists():
-        write_pipeline_assets(lang)
+    if (ROOT / "art/plant").exists():
+        write_motor_assets(lang)
+    write_instrument_assets(lang)
+    write_pipeline_assets(lang)
     write_sounds(lang)
     write_advancements(lang)
     write_ponder_lang(lang)
@@ -738,6 +976,7 @@ def main():
     gen_java(fluids)
     gen_assets(fluids)
     gen_data(fluids)
+    undyed_steel()
     remove_stale()
     print(f"{len(fluids)} fluids, {len(C.ITEMS)} items, {len(C.RECIPES)} recipes")
 

@@ -1,0 +1,278 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "part": "0",
+        "facing": "south",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_steel"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "facing": "south",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "facing": "west",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "facing": "west",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "facing": "north",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "facing": "north",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "facing": "east",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "facing": "east",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "south",
+        "lit": "true",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_lamp_lit_steel"
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "south",
+        "lit": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_lamp_lit"
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "south",
+        "lit": "false",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_lamp_steel"
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "south",
+        "lit": "false",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_lamp"
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "west",
+        "lit": "true",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_lamp_lit_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "west",
+        "lit": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_lamp_lit",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "west",
+        "lit": "false",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_lamp_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "west",
+        "lit": "false",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_lamp",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "north",
+        "lit": "true",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_lamp_lit_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "north",
+        "lit": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_lamp_lit",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "north",
+        "lit": "false",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_lamp_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "north",
+        "lit": "false",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_lamp",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "east",
+        "lit": "true",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_lamp_lit_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "east",
+        "lit": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_lamp_lit",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "east",
+        "lit": "false",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_lamp_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "east",
+        "lit": "false",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/light_post_lamp",
+        "y": 270
+      }
+    }
+  ]
+}

@@ -1,0 +1,318 @@
+package dev.trey.tfmgpetro.dcs;
+
+import dev.trey.tfmgpetro.motor.MotorBlockEntity;
+import dev.trey.tfmgpetro.motor.Motors;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+
+import java.util.function.BiConsumer;
+
+/** The plant language on made-up devices, then a few real blocks. */
+public final class DcsSelfTest {
+    private static Plant plant() {
+        Plant p = new Plant(1234, "test");
+        p.testing = true;
+        Kind[] kinds = {Kind.TANK, Kind.MOTOR, Kind.PUMP, Kind.TAP, Kind.FLOW, Kind.FLARE, Kind.LINE};
+        for (int i = 0; i < kinds.length; i++) {
+            String tag = kinds[i].prefix + "-1";
+            p.link(tag, kinds[i], Level.OVERWORLD, new BlockPos(i, 0, 0), "test");
+            for (String r : kinds[i].reads) p.devices.get(tag).values.put(r, 0.0);
+        }
+        return p;
+    }
+
+    private static void go(Plant p, int seconds) { for (int i = 0; i < seconds; i++) p.second(null); }
+    private static double v(Plant p, String tag, String prop) { return p.devices.get(tag).values.get(prop); }
+    private static void put(Plant p, String tag, String prop, double v) { p.devices.get(tag).values.put(prop, v); }
+    private static double calc(Plant p, String e) { return new Expr(e, (t, r) -> p.wrong(t, r, false)).get(p); }
+
+    private static String wrong(Plant p, String text) {
+        try {
+            Script.parse(text).check(p);
+            return "";
+        } catch (Script.Wrong e) {
+            return "line " + e.line + ": " + e.getMessage();
+        }
+    }
+
+    public static void run(ServerLevel level, BiConsumer<String, Boolean> check) {
+        Plant p = plant();
+        go(p, 1);
+        put(p, "TK-1", "level", 42.0);
+        check.accept("dcs: sums and conditions", calc(p, "1 + 2 * 3 - 4 / 2") == 5 && calc(p, "TK-1 > 40 and not (TK-1.level >= 50 or M-1.on)") == 1 && calc(p, "min(3, max(1, 2)) * 2m") == 240 && calc(p, "-(2 - 5) = 3") == 1 && calc(p, "TK-1 < 50%") == 1);
+        p.devices.get("FT-1").gone = true;
+        check.accept("dcs: an unknown reading is neither yes nor no", Double.isNaN(calc(p, "FT-1 > 5")) && calc(p, "FT-1 > 5 and off") == 0 && calc(p, "FT-1 > 5 or on") == 1 && Double.isNaN(calc(p, "not FT-1 > 5")) && calc(p, "signal(FT-1)") == 0);
+        p.devices.get("FT-1").gone = false;
+        String[][] bad = {{"rule \"a\"\n  when TK-9 > 5\nend", "line 2: there is no device TK-9"}, {"rule \"a\"\n  when TK-1 > \nend", "line 2"}, {"rule \"a\"\n when TK-1 > 5\n set TK-1 5\nend", "line 3: TK-1 can only be read"},
+                {"rule \"a\"\n when TK-1 > 5", "line 1: 'end' is missing"}, {"set M-1 on", "line 1"}, {"rule \"a\"\n set M-1 on\nend", "line 1: this needs a 'when'"}, {"rule \"a\"\n when TK-1.weight > 5\nend", "line 2: TK-1 has no reading weight"},
+                {"rule \"a\"\n when on\n jump\nend", "line 3: 'jump'"}, {"interlock \"a\"\n when on\n set M-1 on\nend", "line 3"}, {"hold TK-1 at 5 with M-1.on from 0 to 1", "line 1"}, {"rule \"a\"\n when " + "(".repeat(500) + "\nend", "line 2: too many"}, {"rule \"a\"\n when " + "- ".repeat(5000) + "1\nend", "line 2: too many"}};
+        boolean all = true;
+        for (String[] b : bad) if (!wrong(p, b[0]).startsWith(b[1])) {
+            all = false;
+            dev.trey.tfmgpetro.TfmgPetro.LOG.info("[tfmgpetro selftest] dcs wanted '{}' got '{}'", b[1], wrong(p, b[0]));
+        }
+        check.accept("dcs: mistakes are found with their line", all);
+
+        String text = """
+                # keeps the tank from running over
+                rule "High level"
+                  when TK-1 > 95 for 3s
+                  alarm high "TK-1 at {TK-1.level}%"
+                  set M-1 off
+                  wait 5s
+                  if TP-1.on
+                    set TP-1.amount 0
+                  else
+                    log "tap was shut"
+                  end
+                  repeat 3
+                    set $count $count + 1
+                  end
+                  ramp M-1.speed to 200 over 10s
+                end
+
+                interlock "Tank empty"
+                  when TK-1 < 5
+                  block P-1
+                end
+                """;
+        boolean same = false;
+        try {
+            same = Script.parse(text).text().equals(text) && Script.parse(Script.parse(text).text()).text().equals(text);
+        } catch (Script.Wrong e) {
+            dev.trey.tfmgpetro.TfmgPetro.LOG.info("[tfmgpetro selftest] dcs {} {}", e.line, e.getMessage());
+        }
+        check.accept("dcs: text and blocks are the same thing", same);
+        check.accept("dcs: a good program loads", p.load(text, true, "test") == null && p.enabled);
+        for (String[] s : new String[][]{{"M-1", "on"}, {"TP-1", "on"}, {"P-1", "on"}}) put(p, s[0], s[1], 1);
+        put(p, "TP-1", "amount", 500);
+        put(p, "M-1", "speed", 100);
+        put(p, "TK-1", "level", 97);
+        go(p, 3);
+        boolean early = v(p, "M-1", "on") == 1;
+        go(p, 1);
+        check.accept("dcs: 'for 3s' waits, then the rule stops the motor and raises the alarm", early && v(p, "M-1", "on") == 0 && p.alarmLevel() == 2 && p.alarms.getFirst().text.equals("TK-1 at 97%"));
+        go(p, 6);
+        check.accept("dcs: wait, if, repeat and memory", v(p, "TP-1", "amount") == 0 && p.memory("$count") == 3);
+        go(p, 4);
+        double half = v(p, "M-1", "speed");
+        go(p, 8);
+        check.accept("dcs: ramp climbs steadily, " + half + " on the way", half > 120 && half < 180 && v(p, "M-1", "speed") == 200);
+        put(p, "TK-1", "level", 50);
+        go(p, 1);
+        boolean stillShown = p.alarmLevel() == 2 && !p.alarms.getFirst().active;
+        p.acknowledge("test");
+        check.accept("dcs: an alarm ends by itself but stays until somebody has seen it", stillShown && p.alarmLevel() == 0);
+        put(p, "TK-1", "level", 2);
+        go(p, 1);
+        String no = p.set("P-1", "on", 1, "test", true);
+        boolean off = v(p, "P-1", "on") == 0;
+        put(p, "TK-1", "level", 20);
+        go(p, 1);
+        check.accept("dcs: an interlock stops, says why, and lets go again: " + no, off && no != null && no.contains("Tank empty") && p.set("P-1", "on", 1, "test", true) == null);
+        p.devices.get("P-1").auto = true;
+
+        // by hand
+        p.set("M-1", "speed", 50, "test", true);
+        check.accept("dcs: a hand on the controls takes it out of automatic", !p.devices.get("M-1").auto && p.set("M-1", "speed", 80, "rule x", false) != null && v(p, "M-1", "speed") == 50);
+        p.auto(p.devices.get("M-1"), true, "test");
+
+        // keep a level
+        for (boolean drains : new boolean[]{false, true}) {
+            p = plant();
+            p.load("hold TK-1 at 60 with M-1.speed from " + (drains ? "256 to 0" : "0 to 256"), true, "test");
+            double l = 20, worst = 0;
+            for (int i = 0; i < 1800; i++) {
+                put(p, "TK-1", "level", l);
+                p.second(null);
+                l = Math.clamp(l + (v(p, "M-1", "speed") / 256 * 0.6 - 0.25) * (drains ? -1 : 1), 0, 100);
+                if (i > 1500) worst = Math.max(worst, Math.abs(l - 60));
+            }
+            check.accept("dcs: holds a tank at 60% by " + (drains ? "draining" : "filling") + ", off by " + Plant.show(worst), worst < 1.5);
+        }
+        p = plant();
+        p.load("hold FT-1 at 500 with M-1.speed from 0 to 256", true, "test");
+        double f = 0, worst = 0;
+        for (int i = 0; i < 120; i++) {
+            put(p, "FT-1", "flow", f);
+            p.second(null);
+            f = v(p, "M-1", "speed") * 4;
+            if (i > 60) worst = Math.max(worst, Math.abs(f - 500));
+        }
+        check.accept("dcs: holds a flow without swinging, off by " + worst, worst < 15);
+
+        // no signal
+        p = plant();
+        p.load("rule \"r\"\n when TK-1 < 10\n set M-1 on\nend", true, "test");
+        put(p, "TK-1", "level", 50);
+        go(p, 1);
+        p.devices.get("TK-1").gone = true;
+        put(p, "TK-1", "level", 0);
+        go(p, 3);
+        check.accept("dcs: without a signal nothing is done and an alarm comes", v(p, "M-1", "on") == 0 && p.alarms.stream().anyMatch(a -> a.active && a.text.contains("NO SIGNAL")));
+
+        // emergency stop
+        p = plant();
+        for (String t : new String[]{"M-1", "P-1", "TP-1", "PL-1"}) put(p, t, "on", 1);
+        p.shutdown("fire", "test");
+        boolean first = v(p, "M-1", "on") == 0 && v(p, "P-1", "on") == 0 && v(p, "PL-1", "on") == 1;
+        go(p, 3);
+        String refused = p.set("M-1", "on", 1, "test", true);
+        boolean stopped = v(p, "TP-1", "on") == 0 && v(p, "PL-1", "on") == 0 && v(p, "FL-1", "start") == 5 && p.alarmLevel() == 3;
+        p.reset("test");
+        check.accept("dcs: emergency stop goes in order and holds until reset", first && stopped && refused != null && p.set("M-1", "on", 1, "test", true) == null);
+
+        // a hungry program
+        p = plant();
+        p.load("rule \"r\"\n every 1s\n repeat 1000\n  repeat 1000\n   repeat 1000\n    set $n $n + 1\n   end\n  end\n end\nend", true, "test");
+        long t0 = System.nanoTime();
+        go(p, 100);
+        double ms = (System.nanoTime() - t0) / 1e8;
+        check.accept(String.format("dcs: a runaway program is cut off, %.3f ms a second", ms), ms < 5 && p.memory("$n") > 1000 && p.enabled);
+        // a full plant
+        p = plant();
+        StringBuilder big = new StringBuilder();
+        for (int i = 0; i < 100; i++) big.append("rule \"r").append(i).append("\"\n when TK-1 > ").append(i).append(" and FT-1.flow < 100 or M-1.speed > 300\n set $x").append(i).append(" 1\nend\n");
+        p.load(big.toString(), true, "test");
+        for (int i = 2; i < 194; i++) p.link("TK-" + i, Kind.TANK, Level.OVERWORLD, new BlockPos(i, 5, 0), "test");
+        go(p, 200);
+        t0 = System.nanoTime();
+        go(p, 200);
+        check.accept(String.format("dcs: 200 devices and 100 rules take %.3f ms a second", (System.nanoTime() - t0) / 2e8), p.devices.size() == 199);
+
+        // dry run and saving
+        p = plant();
+        p.load(text, true, "test");
+        var dry = p.dryRun(text);
+        check.accept("dcs: a dry run tells but does not touch", dry.stream().anyMatch(x -> x.contains("M-1.on = 0")) && dry.stream().anyMatch(x -> x.contains("block P-1")) && p.memory.isEmpty() && p.alarms.isEmpty());
+        p.owner = java.util.UUID.randomUUID();
+        p.pipes.add(new Plant.Pipe("TK-1", "P-1"));
+        Plant q = Plant.load(p.save());
+        check.accept("dcs: saves and loads", q.devices.keySet().equals(p.devices.keySet()) && q.text.equals(p.text) && q.enabled && q.pipes.equals(p.pipes) && q.owner.equals(p.owner) && q.save().equals(p.save()));
+
+        // real blocks
+        BlockPos o = new BlockPos(40, 120, 40);
+        for (BlockPos b : BlockPos.betweenClosed(o.offset(-3, 0, -3), o.offset(8, 4, 8))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 18);
+        Motors.testPlace(dev.trey.tfmgpetro.motor.MotorKind.SMALL, level, o, Direction.EAST);
+        level.setBlock(o.offset(5, 0, 0), Dcs.BOX.get().defaultBlockState().setValue(ControlBoxBlock.FACING, Direction.UP), 3);
+        Plant r = new Plant(4321, "real");
+        Kind.At motor = Kind.at(level, o), box = Kind.at(level, o.offset(5, 0, 0));
+        r.link("M-1", motor.kind(), level.dimension(), motor.pos(), "test");
+        r.link("IO-1", box.kind(), level.dimension(), box.pos(), "test");
+        r.second(level.getServer());
+        r.set("M-1", "speed", 96, "test", true);
+        r.set("M-1", "on", 0, "test", true);
+        r.set("IO-1", "out", 9, "test", true);
+        level.setBlock(o.offset(5, 0, 1), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+        r.second(level.getServer());
+        MotorBlockEntity m = (MotorBlockEntity) level.getBlockEntity(o);
+        check.accept("dcs: real motor and redstone box obey and report", m.target() == 96 && !m.on() && level.getSignal(o.offset(5, 0, 0), Direction.DOWN) == 9 && r.devices.get("IO-1").values.get("in") == 15);
+        // a wall of screens
+        for (int x = 0; x < 3; x++) for (int y = 0; y < 2; y++) level.setBlock(o.offset(x, y, 5), Dcs.LCD.get().defaultBlockState().setValue(ScreenBlock.FACING, Direction.SOUTH), 3);
+        ScreenBlockEntity main = ((ScreenBlockEntity) level.getBlockEntity(o.offset(2, 0, 5))).main();
+        boolean wall = main != null && main.wide() == 3 && main.high() == 2 && main.getBlockPos().equals(o.offset(0, 1, 5));
+        level.setBlock(o.offset(1, 1, 5), Blocks.AIR.defaultBlockState(), 3);
+        check.accept("dcs: panels join to a wall and part again", wall && ((ScreenBlockEntity) level.getBlockEntity(o.offset(0, 1, 5))).wide() == 1);
+        for (BlockPos b : BlockPos.betweenClosed(o.offset(-3, 0, -3), o.offset(8, 4, 8))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 18);
+        r.second(level.getServer());
+        check.accept("dcs: what was broken is reported gone", r.devices.get("M-1").gone && r.alarmLevel() == 2);
+    }
+
+    /** For the screenshot test: a control room for the plant that stands there, with a program. */
+    public static void scene(net.minecraft.server.level.ServerPlayer player, int step) {
+        ServerLevel level = player.serverLevel();
+        BlockPos c = new BlockPos(2, -60, 14);
+        if (step == 0) {
+            level.setBlock(c, Dcs.COMPUTER.get().defaultBlockState().setValue(ComputerBlock.FACING, Direction.NORTH).setValue(dev.trey.tfmgpetro.steel.Dyeable.COLOR, 12), 3);
+            Dcs.COMPUTER.get().setPlacedBy(level, c, level.getBlockState(c), player, net.minecraft.world.item.ItemStack.EMPTY);
+            Plant p = Dcs.of(player.server).plants.lastEntry().getValue();
+            for (int x = 4; x < 9; x++) for (int y = 0; y < 3; y++) level.setBlock(new BlockPos(x, -58 + y, 15), Dcs.LCD.get().defaultBlockState().setValue(ScreenBlock.FACING, Direction.NORTH), 3);
+            for (int x = 5; x < 8; x++) level.setBlock(new BlockPos(x, -60, 12), Dcs.DESK.get().defaultBlockState().setValue(ScreenBlock.FACING, Direction.NORTH).setValue(dev.trey.tfmgpetro.steel.Dyeable.COLOR, 12), 3);
+            ((ScreenBlockEntity) level.getBlockEntity(new BlockPos(8, -58, 15))).main().join(p.code);
+            for (int x = 5; x < 8; x++) {
+                ScreenBlockEntity d = (ScreenBlockEntity) level.getBlockEntity(new BlockPos(x, -60, 12));
+                d.join(p.code);
+                for (int i = 5; i < x + 1; i++) d.turn();
+            }
+            Object[][] all = {{"TK-1", -3, -60, 0, 0, 400}, {"PL-1", 0, -60, 0, 170, 400}, {"P-101", 6, -60, 0, 360, 400}, {"M-101", 6, -60, 2, 360, 950}, {"PT-1", 9, -59, 0, 500, 0}, {"FT-1", 11, -59, 0, 660, 0},
+                    {"TP-1", 12, -60, 1, 700, 950}, {"TK-3", 11, -60, 5, 1000, 950}, {"TK-2", 18, -60, 0, 1000, 400}, {"P-102", 10, -60, -5, 180, 950}, {"IO-1", 3, -60, 14, 0, 950}};
+            level.setBlock(new BlockPos(3, -60, 14), Dcs.BOX.get().defaultBlockState().setValue(ControlBoxBlock.FACING, Direction.NORTH), 3);
+            for (Object[] a : all) {
+                Kind.At at = Kind.at(level, new BlockPos((int) a[1], (int) a[2], (int) a[3]));
+                String no = at == null ? "nothing there" : p.link((String) a[0], at.kind(), level.dimension(), at.pos(), "Trey");
+                if (no != null) dev.trey.tfmgpetro.TfmgPetro.LOG.info("[shots] pumps {} not linked: {}", a[0], no);
+                else { p.devices.get(a[0]).x = (int) a[4]; p.devices.get(a[0]).y = (int) a[5]; }
+            }
+            // power: two posts, a battery bank that feeds a breaker panel, a siren
+            var pw = dev.trey.tfmgpetro.power.Power.LIGHT_POST.get();
+            for (Object[] a : new Object[][]{{pw, -4, 12, "LP-1"}, {dev.trey.tfmgpetro.power.Power.SOLAR_POST.get(), -4, 18, "LP-2"}}) {
+                BlockPos at = new BlockPos((int) a[1], -60, (int) a[2]);
+                var st = ((dev.trey.tfmgpetro.power.PostBlock) a[0]).defaultBlockState().setValue(dev.trey.tfmgpetro.power.PostBlock.FACING, Direction.NORTH).setValue(dev.trey.tfmgpetro.steel.Dyeable.COLOR, 12);
+                level.setBlock(at, st, 3);
+                ((dev.trey.tfmgpetro.power.PostBlock) a[0]).setPlacedBy(level, at, st, player, net.minecraft.world.item.ItemStack.EMPTY);
+                for (int i = 0; i < 300; i++) if (level.getGameTime() >= 0 && level.getBlockEntity(at) instanceof dev.trey.tfmgpetro.power.PostBlockEntity pe) pe.put(1_000_000, false);
+                p.link((String) a[3], Kind.LIGHT, level.dimension(), at, "Trey");
+            }
+            for (int i = 0; i < 3; i++) level.setBlock(new BlockPos(-3 + i, -60, 15), dev.trey.tfmgpetro.power.Power.BATTERY.get().defaultBlockState().setValue(dev.trey.tfmgpetro.power.BatteryBlock.FACING, Direction.NORTH).setValue(dev.trey.tfmgpetro.steel.Dyeable.COLOR, 12), 3);
+            for (int i = 0; i < 2; i++) level.setBlock(new BlockPos(-1, -59 + i, 15), dev.trey.tfmgpetro.power.Power.BATTERY.get().defaultBlockState().setValue(dev.trey.tfmgpetro.power.BatteryBlock.FACING, Direction.NORTH).setValue(dev.trey.tfmgpetro.steel.Dyeable.COLOR, 12), 3);
+            if (level.getBlockEntity(new BlockPos(-3, -60, 15)) instanceof dev.trey.tfmgpetro.power.BatteryBlockEntity be) be.testFill(0.7);
+            p.link("BT-1", Kind.BATTERY, level.dimension(), new BlockPos(-3, -60, 15), "Trey");
+            level.setBlock(new BlockPos(-2, -60, 14), dev.trey.tfmgpetro.power.Power.BREAKER.get().defaultBlockState().setValue(dev.trey.tfmgpetro.power.BreakerBlock.FACING, Direction.NORTH), 3);
+            p.link("CB-1", Kind.BREAKER, level.dimension(), new BlockPos(-2, -60, 14), "Trey");
+            dev.trey.tfmgpetro.motor.Motors.testPlace(dev.trey.tfmgpetro.motor.MotorKind.SMALL, level, new BlockPos(-2, -59, 14), Direction.EAST);
+            level.setBlock(new BlockPos(9, -56, 14), dev.trey.tfmgpetro.power.Power.SIREN.get().defaultBlockState().setValue(dev.trey.tfmgpetro.power.SirenBlock.FACING, Direction.NORTH), 3);
+            p.link("SN-1", Kind.SIREN, level.dimension(), new BlockPos(9, -56, 14), "Trey");
+            for (String s : new String[]{"TK-1 PL-1", "PL-1 P-101", "P-101 TK-2", "M-101 P-101", "TP-1 TK-3"}) p.pipes.add(new Plant.Pipe(s.split(" ")[0], s.split(" ")[1]));
+            p.name = "Refinery North";
+        } else if (step == 1) {
+            Plant p = Dcs.of(player.server).plants.lastEntry().getValue();
+            String text = """
+                    # Keeps the base tank full without running it over
+                    rule "Base tank full"
+                      when TK-3 > 90 for 3s
+                      alarm high "TK-3 at {TK-3.level}%"
+                      set TP-1.amount 0
+                    end
+
+                    rule "Base tank low"
+                      when TK-3 < 60 or hour > 20 and TK-3 < 80
+                      set TP-1.amount 256
+                      if P-101.on
+                        ramp M-101.speed to 256 over 30s
+                      else
+                        log "P-101 is held"
+                      end
+                    end
+
+                    interlock "TK-1 empty"
+                      when TK-1 < 5
+                      block M-101
+                      alarm critical "TK-1 is empty"
+                    end
+
+                    hold FT-1.flow at 800 with M-101.speed from 64 to 256
+                    """;
+            String no = p.load(text, true, "Trey");
+            java.util.Random r = new java.util.Random(4);
+            int k = 0;
+            for (Plant.Device d : p.devices.values()) { // half an hour to look at
+                double v = d.kind.span * (0.3 + 0.05 * k++), last = v;
+                for (int i = 0; i < Plant.SAMPLES; i++) d.past[i] = (float) (last = Math.clamp(last + (v - last) * 0.03 + r.nextGaussian() * d.kind.span * 0.012, 0, d.kind.span));
+            }
+            p.samples = Plant.SAMPLES;
+            p.raise(0, "Filter on P-102 due", "test");
+            dev.trey.tfmgpetro.TfmgPetro.LOG.info("[shots] pumps dcs program: {}; {}", no, p.devices.values().stream().map(d -> d.tag + " " + d.values).toList());
+        } else if (step == 4) {
+            Plant p = Dcs.of(player.server).plants.lastEntry().getValue();
+            p.raise(1, "TK-3 low level", "test");
+            p.announce("Tanker leaves dock 2 in five minutes", "Trey");
+            for (String t : new String[]{"LP-1", "LP-2", "BT-1", "CB-1", "SN-1", "P-101", "P-102"}) dev.trey.tfmgpetro.TfmgPetro.LOG.info("[shots] pumps {} {}", t, p.devices.get(t).values);
+        } else if (step == 2) DcsNet.openMain(player, c);
+        else if (step == 3) DcsNet.openLink(player, new BlockPos(11, -59, 0), "");
+    }
+
+    private DcsSelfTest() {}
+}

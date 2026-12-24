@@ -1,0 +1,42 @@
+package dev.trey.tfmgpetro.valve;
+
+import dev.trey.tfmgpetro.PetroRegistry;
+import dev.trey.tfmgpetro.TfmgPetro;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** Registration of the control valve and the manifold. */
+public final class Valves {
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, TfmgPetro.MODID);
+    public static final DeferredBlock<ControlValveBlock> VALVE = PetroRegistry.BLOCKS.registerBlock("control_valve", ControlValveBlock::new, steel());
+    public static final DeferredItem<BlockItem> VALVE_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(VALVE);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ControlValveBlockEntity>> VALVE_ENTITY = ENTITIES.register("control_valve", () -> BlockEntityType.Builder.of(ControlValveBlockEntity::new, VALVE.get()).build(null));
+    public static final DeferredBlock<ManifoldBlock> MANIFOLD = PetroRegistry.BLOCKS.registerBlock("manifold", ManifoldBlock::new, steel());
+    public static final DeferredItem<BlockItem> MANIFOLD_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(MANIFOLD);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ManifoldBlockEntity>> MANIFOLD_ENTITY = ENTITIES.register("manifold", () -> BlockEntityType.Builder.of(ManifoldBlockEntity::new, MANIFOLD.get()).build(null));
+
+    private static BlockBehaviour.Properties steel() { return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 8).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops().noOcclusion(); }
+
+    public static void register(IEventBus modBus) {
+        ENTITIES.register(modBus);
+        modBus.addListener((RegisterCapabilitiesEvent e) -> {
+            e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, VALVE_ENTITY.get(), ControlValveBlockEntity::pipes);
+            e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, MANIFOLD_ENTITY.get(), ManifoldBlockEntity::pipes);
+        });
+    }
+
+    public static void init() {}
+
+    private Valves() {}
+}

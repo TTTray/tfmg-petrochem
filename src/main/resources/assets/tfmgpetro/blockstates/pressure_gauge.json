@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=south,wall=false": {
+      "model": "tfmgpetro:block/pressure_gauge"
+    },
+    "facing=south,wall=true": {
+      "model": "tfmgpetro:block/pressure_gauge_wall"
+    },
+    "facing=west,wall=false": {
+      "model": "tfmgpetro:block/pressure_gauge",
+      "y": 90
+    },
+    "facing=west,wall=true": {
+      "model": "tfmgpetro:block/pressure_gauge_wall",
+      "y": 90
+    },
+    "facing=north,wall=false": {
+      "model": "tfmgpetro:block/pressure_gauge",
+      "y": 180
+    },
+    "facing=north,wall=true": {
+      "model": "tfmgpetro:block/pressure_gauge_wall",
+      "y": 180
+    },
+    "facing=east,wall=false": {
+      "model": "tfmgpetro:block/pressure_gauge",
+      "y": 270
+    },
+    "facing=east,wall=true": {
+      "model": "tfmgpetro:block/pressure_gauge_wall",
+      "y": 270
+    }
+  }
+}

@@ -17,15 +17,28 @@ public final class TfmgPetro {
     public TfmgPetro(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
+        modBus.addListener(Config::loaded);
         LargeTanks.init();
         dev.trey.tfmgpetro.flare.Flares.init();
         dev.trey.tfmgpetro.pump.BigPumps.init();
+        dev.trey.tfmgpetro.motor.Motors.init();
+        dev.trey.tfmgpetro.plant.Instruments.init();
         dev.trey.tfmgpetro.pipeline.Pipelines.init();
+        dev.trey.tfmgpetro.dcs.Dcs.init();
+        dev.trey.tfmgpetro.power.Power.init();
+        dev.trey.tfmgpetro.arm.Arms.init();
+        dev.trey.tfmgpetro.valve.Valves.init();
         PetroRegistry.register(modBus);
         LargeTanks.register(modBus);
         dev.trey.tfmgpetro.flare.Flares.register(modBus);
         dev.trey.tfmgpetro.pump.BigPumps.register(modBus);
+        dev.trey.tfmgpetro.motor.Motors.register(modBus);
+        dev.trey.tfmgpetro.plant.Instruments.register(modBus);
         dev.trey.tfmgpetro.pipeline.Pipelines.register(modBus);
+        dev.trey.tfmgpetro.dcs.Dcs.register(modBus);
+        dev.trey.tfmgpetro.power.Power.register(modBus);
+        dev.trey.tfmgpetro.arm.Arms.register(modBus);
+        dev.trey.tfmgpetro.valve.Valves.register(modBus);
         modBus.addListener(PetroRegistry::registerCapabilities);
         if (SelfTest.ENABLED) NeoForge.EVENT_BUS.addListener(SelfTest::onServerStarted);
     }

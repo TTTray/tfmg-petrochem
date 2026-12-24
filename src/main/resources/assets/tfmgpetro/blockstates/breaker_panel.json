@@ -1,0 +1,394 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "south",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker_panel_steel"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker_panel"
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker_panel_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker_panel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker_panel_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker_panel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker_panel_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker_panel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "on1": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker1_on"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "on1": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker1_off"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "on2": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker2_on"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "on2": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker2_off"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "on3": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker3_on"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "on3": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker3_off"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "on4": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker4_on"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "on4": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker4_off"
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "on1": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker1_on",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "on1": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker1_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "on2": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker2_on",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "on2": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker2_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "on3": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker3_on",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "on3": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker3_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "on4": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker4_on",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "on4": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker4_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "on1": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker1_on",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "on1": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker1_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "on2": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker2_on",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "on2": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker2_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "on3": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker3_on",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "on3": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker3_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "on4": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker4_on",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "on4": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker4_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "on1": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker1_on",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "on1": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker1_off",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "on2": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker2_on",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "on2": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker2_off",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "on3": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker3_on",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "on3": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker3_off",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "on4": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker4_on",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "on4": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/breaker4_off",
+        "y": 270
+      }
+    }
+  ]
+}

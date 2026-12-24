@@ -1,0 +1,42 @@
+{
+  "parent": "tfmgpetro:control_room",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:light_post"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.night_shift"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.night_shift.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:light_post"
+          }
+        ]
+      }
+    },
+    "has_1": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:solar_light_post"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0",
+      "has_1"
+    ]
+  ]
+}

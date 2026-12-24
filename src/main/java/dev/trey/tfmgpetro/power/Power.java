@@ -1,0 +1,57 @@
+package dev.trey.tfmgpetro.power;
+
+import dev.trey.tfmgpetro.PetroRegistry;
+import dev.trey.tfmgpetro.TfmgPetro;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.List;
+
+/** Light posts, batteries, breakers and sirens. */
+public final class Power {
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, TfmgPetro.MODID);
+    public static final DeferredBlock<PostBlock> LIGHT_POST = PetroRegistry.BLOCKS.registerBlock("light_post", p -> new PostBlock(false, p), lamp());
+    public static final DeferredBlock<PostBlock> SOLAR_POST = PetroRegistry.BLOCKS.registerBlock("solar_light_post", p -> new PostBlock(true, p), lamp());
+    public static final DeferredBlock<BatteryBlock> BATTERY = PetroRegistry.BLOCKS.registerBlock("battery_cabinet", BatteryBlock::new, metal());
+    public static final DeferredBlock<BreakerBlock> BREAKER = PetroRegistry.BLOCKS.registerBlock("breaker_panel", BreakerBlock::new, metal());
+    public static final DeferredBlock<SirenBlock> SIREN = PetroRegistry.BLOCKS.registerBlock("siren", SirenBlock::new, metal().lightLevel(s -> s.getValue(SirenBlock.TONE) > 0 ? 9 : 0));
+    private static final List<DeferredItem<BlockItem>> ITEMS = List.of(item(LIGHT_POST), item(SOLAR_POST), item(BATTERY), item(BREAKER), item(SIREN));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PostBlockEntity>> POST = ENTITIES.register("light_post", () -> BlockEntityType.Builder.of(PostBlockEntity::new, LIGHT_POST.get(), SOLAR_POST.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BatteryBlockEntity>> BATTERY_ENTITY = ENTITIES.register("battery_cabinet", () -> BlockEntityType.Builder.of(BatteryBlockEntity::new, BATTERY.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BreakerBlockEntity>> BREAKER_ENTITY = ENTITIES.register("breaker_panel", () -> BlockEntityType.Builder.of(BreakerBlockEntity::new, BREAKER.get()).build(null));
+
+    private static DeferredItem<BlockItem> item(DeferredBlock<? extends Block> b) { return PetroRegistry.ITEMS.registerSimpleBlockItem(b); }
+    public static Item[] items() { return ITEMS.stream().map(DeferredItem::get).toArray(Item[]::new); }
+    private static BlockBehaviour.Properties metal() { return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.NETHERITE_BLOCK).noOcclusion(); }
+    private static BlockBehaviour.Properties lamp() { return metal().lightLevel(s -> s.getValue(PostBlock.LIT) && s.getValue(PostBlock.PART) == ((PostBlock) s.getBlock()).top() ? 15 : 0); }
+
+    public static void register(IEventBus modBus) {
+        ENTITIES.register(modBus);
+        modBus.addListener((RegisterTicketControllersEvent e) -> e.register(Posts.TICKETS));
+        modBus.addListener((RegisterCapabilitiesEvent e) -> {
+            e.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, POST.get(), (b, side) -> new Fe.Access(b, true, false));
+            e.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, BATTERY_ENTITY.get(), (b, side) -> new Fe.Access(b, true, true));
+            e.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, BREAKER_ENTITY.get(), (b, side) -> side == null || side == b.getBlockState().getValue(BreakerBlock.FACING).getOpposite() ? new Fe.Access(b, true, false) : null);
+        });
+        NeoForge.EVENT_BUS.addListener(Posts::spawn);
+    }
+
+    public static void init() {}
+
+    private Power() {}
+}

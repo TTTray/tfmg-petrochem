@@ -1,0 +1,238 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "south",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_cabinet_steel"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_cabinet"
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_cabinet_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_cabinet",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_cabinet_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_cabinet",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_cabinet_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_cabinet",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "charge": "1|2|3|4"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_bar1"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "charge": "2|3|4"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_bar2"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "charge": "3|4"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_bar3"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "charge": "4"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_bar4"
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "charge": "1|2|3|4"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_bar1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "charge": "2|3|4"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_bar2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "charge": "3|4"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_bar3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "charge": "4"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_bar4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "charge": "1|2|3|4"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_bar1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "charge": "2|3|4"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_bar2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "charge": "3|4"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_bar3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "charge": "4"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_bar4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "charge": "1|2|3|4"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_bar1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "charge": "2|3|4"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_bar2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "charge": "3|4"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_bar3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "charge": "4"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/battery_bar4",
+        "y": 270
+      }
+    }
+  ]
+}

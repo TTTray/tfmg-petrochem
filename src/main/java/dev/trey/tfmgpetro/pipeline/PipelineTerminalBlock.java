@@ -56,13 +56,22 @@ public class PipelineTerminalBlock extends Block implements IWrenchable {
     public BlockState getStateForPlacement(BlockPlaceContext c) {
         BlockState s = defaultBlockState();
         for (Direction d : Direction.Plane.HORIZONTAL)
-            if (c.getLevel().getBlockState(c.getClickedPos().relative(d)).getBlock() instanceof PipelineBlock) return s.setValue(FACING, d);
+            if (Pipelines.isPipe(c.getLevel().getBlockState(c.getClickedPos().relative(d)).getBlock())) return s.setValue(FACING, d);
         return s.setValue(FACING, c.getHorizontalDirection());
     }
 
     @Override
     protected void onPlace(BlockState s, Level level, BlockPos pos, BlockState old, boolean moving) {
-        if (level instanceof ServerLevel server && !old.is(this)) PipelineData.of(server).addTerminal(pos);
+        if (!(level instanceof ServerLevel server) || old.is(this)) return;
+        PipelineData.of(server).addTerminal(pos);
+        PipelineData.of(server).hold(pos, level.hasNeighborSignal(pos));
+    }
+
+    /** A redstone signal at either end stops the line. */
+    @Override
+    protected void neighborChanged(BlockState s, Level level, BlockPos pos, Block block, BlockPos from, boolean moving) {
+        super.neighborChanged(s, level, pos, block, from, moving);
+        if (level instanceof ServerLevel server) PipelineData.of(server).hold(pos, level.hasNeighborSignal(pos));
     }
 
     @Override
@@ -81,13 +90,7 @@ public class PipelineTerminalBlock extends Block implements IWrenchable {
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel server) {
-            PipelineData data = PipelineData.of(server);
-            PipelineData.Line l = data.line(pos);
-            if (player.isSecondaryUseActive() && l != null && l.whole) {
-                if (!player.mayBuild()) return InteractionResult.PASS;
-                String key = data.toggleKeep(server, l) ? Config.pipelineKeepRadius() < 0 ? "keep_config" : "keep_on" : "keep_off";
-                player.displayClientMessage(line(key).withStyle(key.equals("keep_on") ? ChatFormatting.GREEN : ChatFormatting.YELLOW), true);
-            } else report(server, pos).forEach(player::sendSystemMessage);
+            report(server, pos).forEach(player::sendSystemMessage);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -102,7 +105,7 @@ public class PipelineTerminalBlock extends Block implements IWrenchable {
         PipelineData.Line l = data.line(pos);
         Block front = level.getBlockState(pos.relative(s.getValue(FACING))).getBlock();
         if (l != null && l.whole) reverseLine(level, data, l, c.getPlayer());
-        else if (l == null && !(front instanceof PipelineBlock)) {
+        else if (l == null && !Pipelines.isPipe(front)) {
             level.setBlock(pos, s.setValue(FACING, s.getValue(FACING).getClockWise()), Block.UPDATE_ALL);
             IWrenchable.playRotateSound(level, pos);
         } else LineEnd.say(level, c.getPlayer(), "unfinished");
@@ -152,6 +155,41 @@ public class PipelineTerminalBlock extends Block implements IWrenchable {
         }
     }
 
+    /** For lamps and the control room: null if there is no line here. */
+    @Nullable
+    public static Boolean runs(ServerLevel level, BlockPos terminal) {
+        PipelineData.Line l = PipelineData.of(level).line(terminal);
+        return l == null ? null : PipelineData.of(level).flow(level, l) > 0;
+    }
+
+    /** For the control room: mB per tick, what the pumps allow, whether it may run. Works without the chunk. */
+    public static double[] remoteRead(ServerLevel level, BlockPos terminal) {
+        PipelineData data = PipelineData.of(level);
+        PipelineData.Line l = data.line(terminal);
+        int most = l == null ? 0 : data.flow(level, l);
+        return new double[]{most == 0 ? 0 : l.moved / (double) PipelineData.PERIOD, most, data.isStopped(terminal) ? 0 : 1};
+    }
+
+    /** Whether nothing comes to a pump that is part of a line, null if it is not. */
+    @Nullable
+    public static Boolean remoteDry(ServerLevel level, BlockPos pump) {
+        PipelineData.Line l = PipelineData.of(level).lineOfPump(pump);
+        return l == null ? null : l.moved == 0 && l.atStart == 0;
+    }
+
+    public static void remoteStop(ServerLevel level, BlockPos terminal, boolean stop) { PipelineData.of(level).stop(terminal, stop); }
+
+    /** 1 kept loaded, 0 not, -1 no line. */
+    public static int remoteKept(ServerLevel level, BlockPos terminal) {
+        PipelineData.Line l = PipelineData.of(level).line(terminal);
+        return l == null || !l.whole ? -1 : l.kept.isEmpty() ? 0 : 1;
+    }
+
+    public static void remoteKeep(ServerLevel level, BlockPos terminal) {
+        PipelineData.Line l = PipelineData.of(level).line(terminal);
+        if (l != null && l.whole) PipelineData.of(level).toggleKeep(level, l);
+    }
+
     static List<Component> report(ServerLevel level, BlockPos pos) {
         List<Component> out = new ArrayList<>();
         PipelineData data = PipelineData.of(level);
@@ -174,16 +212,20 @@ public class PipelineTerminalBlock extends Block implements IWrenchable {
             out.add(line("none_how").withStyle(ChatFormatting.GRAY));
             return out;
         }
+        data.support(level, l);
         boolean start = l.start == pos.asLong();
         BlockPos other = BlockPos.of(start ? l.end : l.start);
         out.add(line(start ? "sends" : "receives", l.length, other.getX(), other.getY(), other.getZ()).withStyle(ChatFormatting.GOLD));
         int flow = PipelineData.of(level).flow(level, l);
         if (!l.whole) out.add(line("broken").withStyle(ChatFormatting.RED));
-        else if (l.pumps.size() < l.pumpsNeeded()) out.add(line("pumps", l.pumps.size(), l.pumpsNeeded(), Config.pipelineBlocksPerPump()).withStyle(ChatFormatting.RED));
+        else if (data.isStopped(l)) out.add(Component.translatable("tfmgpetro.dcs.held").withStyle(ChatFormatting.RED));
+        else if (data.isHeld(l)) out.add(line("held").withStyle(ChatFormatting.YELLOW));
+        else if (PipelineData.of(level).reach(l) < l.length) out.add(line("pumps", l.pumps.size(), PipelineData.of(level).reach(l), l.length).withStyle(ChatFormatting.RED));
         else if (flow == 0) out.add(line("stopped").withStyle(ChatFormatting.RED));
         else out.add(line("flow", l.moved / PipelineData.PERIOD, flow).withStyle(ChatFormatting.GREEN));
         out.add(line("oil", l.empty() ? Component.translatable("tfmgpetro.large_tank.empty") : l.fluid.getHoverName(), l.inPipe() / 1000, l.capacity() / 1000,
                 l.length / Config.pipelineSpeed()).withStyle(ChatFormatting.GRAY));
+        if (l.mixed) out.add(line("mixed").withStyle(ChatFormatting.GRAY));
         if (start) out.add(line(l.kept.isEmpty() ? "asleep" : "awake", l.kept.size()).withStyle(ChatFormatting.GRAY));
         return out;
     }

@@ -1,0 +1,18 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "create:block/brass_casing"
+  },
+  "children": {
+    "base": {
+      "parent": "create:block/mechanical_arm/block"
+    },
+    "cog": {
+      "parent": "create:block/mechanical_arm/cog"
+    },
+    "arm": {
+      "parent": "tfmgpetro:block/loading_arm_item_steel"
+    }
+  }
+}

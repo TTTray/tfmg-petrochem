@@ -1,0 +1,718 @@
+{
+  "variants": {
+    "color=0,facing=south,open=false": {
+      "model": "tfmgpetro:block/utility_pump_steel"
+    },
+    "color=1,facing=south,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=2,facing=south,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=3,facing=south,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=4,facing=south,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=5,facing=south,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=6,facing=south,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=7,facing=south,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=8,facing=south,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=9,facing=south,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=10,facing=south,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=11,facing=south,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=12,facing=south,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=13,facing=south,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=14,facing=south,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=15,facing=south,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=16,facing=south,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=0,facing=south,open=true": {
+      "model": "tfmgpetro:block/utility_pump_steel"
+    },
+    "color=1,facing=south,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=2,facing=south,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=3,facing=south,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=4,facing=south,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=5,facing=south,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=6,facing=south,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=7,facing=south,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=8,facing=south,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=9,facing=south,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=10,facing=south,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=11,facing=south,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=12,facing=south,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=13,facing=south,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=14,facing=south,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=15,facing=south,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=16,facing=south,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=0,facing=west,open=false": {
+      "model": "tfmgpetro:block/utility_pump_steel",
+      "y": 90
+    },
+    "color=1,facing=west,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=2,facing=west,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=3,facing=west,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=4,facing=west,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=5,facing=west,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=6,facing=west,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=7,facing=west,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=8,facing=west,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=9,facing=west,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=10,facing=west,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=11,facing=west,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=12,facing=west,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=13,facing=west,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=14,facing=west,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=15,facing=west,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=16,facing=west,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=0,facing=west,open=true": {
+      "model": "tfmgpetro:block/utility_pump_steel",
+      "y": 90
+    },
+    "color=1,facing=west,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=2,facing=west,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=3,facing=west,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=4,facing=west,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=5,facing=west,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=6,facing=west,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=7,facing=west,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=8,facing=west,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=9,facing=west,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=10,facing=west,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=11,facing=west,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=12,facing=west,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=13,facing=west,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=14,facing=west,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=15,facing=west,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=16,facing=west,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 90
+    },
+    "color=0,facing=north,open=false": {
+      "model": "tfmgpetro:block/utility_pump_steel",
+      "y": 180
+    },
+    "color=1,facing=north,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=2,facing=north,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=3,facing=north,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=4,facing=north,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=5,facing=north,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=6,facing=north,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=7,facing=north,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=8,facing=north,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=9,facing=north,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=10,facing=north,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=11,facing=north,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=12,facing=north,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=13,facing=north,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=14,facing=north,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=15,facing=north,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=16,facing=north,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=0,facing=north,open=true": {
+      "model": "tfmgpetro:block/utility_pump_steel",
+      "y": 180
+    },
+    "color=1,facing=north,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=2,facing=north,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=3,facing=north,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=4,facing=north,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=5,facing=north,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=6,facing=north,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=7,facing=north,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=8,facing=north,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=9,facing=north,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=10,facing=north,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=11,facing=north,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=12,facing=north,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=13,facing=north,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=14,facing=north,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=15,facing=north,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=16,facing=north,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 180
+    },
+    "color=0,facing=east,open=false": {
+      "model": "tfmgpetro:block/utility_pump_steel",
+      "y": 270
+    },
+    "color=1,facing=east,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=2,facing=east,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=3,facing=east,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=4,facing=east,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=5,facing=east,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=6,facing=east,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=7,facing=east,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=8,facing=east,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=9,facing=east,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=10,facing=east,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=11,facing=east,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=12,facing=east,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=13,facing=east,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=14,facing=east,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=15,facing=east,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=16,facing=east,open=false": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=0,facing=east,open=true": {
+      "model": "tfmgpetro:block/utility_pump_steel",
+      "y": 270
+    },
+    "color=1,facing=east,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=2,facing=east,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=3,facing=east,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=4,facing=east,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=5,facing=east,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=6,facing=east,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=7,facing=east,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=8,facing=east,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=9,facing=east,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=10,facing=east,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=11,facing=east,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=12,facing=east,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=13,facing=east,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=14,facing=east,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=15,facing=east,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=16,facing=east,open=true": {
+      "model": "tfmgpetro:block/utility_pump",
+      "y": 270
+    },
+    "color=0,facing=up,open=false": {
+      "model": "tfmgpetro:block/utility_pump_steel"
+    },
+    "color=1,facing=up,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=2,facing=up,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=3,facing=up,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=4,facing=up,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=5,facing=up,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=6,facing=up,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=7,facing=up,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=8,facing=up,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=9,facing=up,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=10,facing=up,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=11,facing=up,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=12,facing=up,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=13,facing=up,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=14,facing=up,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=15,facing=up,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=16,facing=up,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=0,facing=up,open=true": {
+      "model": "tfmgpetro:block/utility_pump_steel"
+    },
+    "color=1,facing=up,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=2,facing=up,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=3,facing=up,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=4,facing=up,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=5,facing=up,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=6,facing=up,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=7,facing=up,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=8,facing=up,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=9,facing=up,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=10,facing=up,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=11,facing=up,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=12,facing=up,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=13,facing=up,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=14,facing=up,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=15,facing=up,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=16,facing=up,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=0,facing=down,open=false": {
+      "model": "tfmgpetro:block/utility_pump_steel"
+    },
+    "color=1,facing=down,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=2,facing=down,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=3,facing=down,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=4,facing=down,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=5,facing=down,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=6,facing=down,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=7,facing=down,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=8,facing=down,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=9,facing=down,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=10,facing=down,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=11,facing=down,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=12,facing=down,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=13,facing=down,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=14,facing=down,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=15,facing=down,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=16,facing=down,open=false": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=0,facing=down,open=true": {
+      "model": "tfmgpetro:block/utility_pump_steel"
+    },
+    "color=1,facing=down,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=2,facing=down,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=3,facing=down,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=4,facing=down,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=5,facing=down,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=6,facing=down,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=7,facing=down,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=8,facing=down,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=9,facing=down,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=10,facing=down,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=11,facing=down,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=12,facing=down,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=13,facing=down,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=14,facing=down,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=15,facing=down,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    },
+    "color=16,facing=down,open=true": {
+      "model": "tfmgpetro:block/utility_pump"
+    }
+  }
+}

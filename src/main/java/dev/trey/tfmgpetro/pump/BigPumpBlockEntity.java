@@ -18,23 +18,49 @@ public class BigPumpBlockEntity extends PumpBlockEntity {
     public static int reach;
     /** True once any big pump was loaded. Until then Create's own pipe updates stay exactly as they are. */
     public static boolean used;
+    public final PumpKind kind;
+    private boolean stopped;
 
     public BigPumpBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
-        used = true;
+        kind = ((BigPumpBlock) state.getBlock()).kind;
+        if (kind.range() > 0) used = true;
     }
 
     /** Everything that asks a pump for getSpeed() wants pressure. The shaft itself uses getTheoreticalSpeed(). */
-    @Override public float getSpeed() { return super.getSpeed() * Config.bigPumpFlow(); }
+    @Override public float getSpeed() { return stopped ? 0 : super.getSpeed() * kind.flow(); }
+
+    /** Held by the control room: the shaft turns, but nothing is moved. */
+    public boolean stopped() { return stopped; }
+
+    public void stop(boolean on) {
+        if (on == stopped) return;
+        stopped = on;
+        updatePressureChange();
+        setChanged();
+        sendData();
+    }
+
+    @Override
+    protected void write(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider r, boolean client) {
+        if (stopped) tag.putBoolean("Stopped", true);
+        super.write(tag, r, client);
+    }
+
+    @Override
+    protected void read(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider r, boolean client) {
+        stopped = tag.getBoolean("Stopped");
+        super.read(tag, r, client);
+    }
 
     /** For drawing the rotor. */
     public float shaftSpeed() { return super.getSpeed(); }
 
     @Override
     protected void distributePressureTo(Direction side) {
-        reach = Config.bigPumpRange();
+        reach = kind.range();
         try {
-            super.distributePressureTo(side);
+            super.distributePressureTo(side == getFront() ? side : kind.suction(getBlockState())); // Create means the opposite of the front
         } finally {
             reach = 0;
         }
@@ -43,9 +69,24 @@ public class BigPumpBlockEntity extends PumpBlockEntity {
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         super.addToGoggleTooltip(tooltip, sneaking);
+        if (stopped) tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.dcs.held").withStyle(ChatFormatting.RED)));
         tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.big_pump.flow", (int) (Math.abs(getSpeed()) / 2)).withStyle(ChatFormatting.AQUA)));
         return true;
     }
 
-    @Override protected AABB createRenderBoundingBox() { return new AABB(worldPosition).inflate(1, 1, 1); }
+    private boolean ours() { return getBlockState().getBlock() instanceof BigPumpBlock; }
+    @Override protected boolean isFront(Direction side) { return ours() && side == kind.discharge(getBlockState()); }
+    @Override protected Direction getFront() { return ours() ? kind.discharge(getBlockState()) : Direction.UP; }
+    @Override public boolean isSideAccessible(Direction side) { return ours() && (side == kind.discharge(getBlockState()) || side == kind.suction(getBlockState())); }
+
+    @Override
+    public void updatePressureChange() {
+        if (kind.bent && level != null) {
+            BlockPos in = worldPosition.relative(kind.suction(getBlockState()));
+            com.simibubi.create.content.fluids.FluidPropagator.propagateChangedPipe(level, in, level.getBlockState(in));
+        }
+        super.updatePressureChange();
+    }
+
+    @Override protected AABB createRenderBoundingBox() { return new AABB(worldPosition).inflate(Math.max(kind.side, kind.front), kind.height - 1, Math.max(kind.side, kind.front)); }
 }

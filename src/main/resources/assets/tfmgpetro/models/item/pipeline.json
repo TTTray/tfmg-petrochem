@@ -1,5 +1,5 @@
 {
-  "parent": "tfmgpetro:block/pipeline_straight",
+  "parent": "tfmgpetro:block/pipeline_item",
   "display": {
     "gui": {
       "rotation": [

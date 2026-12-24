@@ -56,7 +56,9 @@ final class LargeTankRenderer implements BlockEntityRenderer<LargeTankBlockEntit
         float room = box.h() - 2 * CAP, filled = Math.min(room, Math.max(room * tank.shownFill, 1 / 32F));
         float from = gas ? box.h() - CAP - filled : CAP, to = from + filled;
 
-        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        // In a Ponder scene the player's own eyes are somewhere else.
+        boolean scene = tank.getLevel() != Minecraft.getInstance().level;
+        Vec3 cam = scene ? box.aabb().getCenter().add(0, box.h(), 0) : Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         VertexConsumer out = buffers.getBuffer(Sheets.translucentCullBlockSheet());
         for (Direction side : Direction.Plane.HORIZONTAL) {
             boolean alongX = side.getAxis() == Direction.Axis.Z;
@@ -67,7 +69,7 @@ final class LargeTankRenderer implements BlockEntityRenderer<LargeTankBlockEntit
             };
             // Skip sides facing away.
             double ahead = alongX ? (cam.z - box.z() - plane) * side.getStepZ() : (cam.x - box.x() - plane) * side.getStepX();
-            if (ahead <= 0) continue;
+            if (ahead <= 0 && !scene) continue;
             int size = alongX ? box.w() : box.d();
             for (int col = 0; col < size; col++) {
                 int window = TankBox.window(size, col);
@@ -107,18 +109,18 @@ final class LargeTankRenderer implements BlockEntityRenderer<LargeTankBlockEntit
         }
     }
 
-    /** The Blender fire, up to nine of them over the lid, however big the tank. */
+    /** The flare's fire, up to nine of them over the lid, however big the tank. */
     private static void flames(LargeTankBlockEntity tank, TankBox box, float partial, PoseStack pose, MultiBufferSource buffers) {
-        VertexConsumer out = buffers.getBuffer(FlameModel.Type.FIRE);
+        VertexConsumer out = buffers.getBuffer(VoxelFire.Type.CUBES);
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         int nx = Mth.clamp(Math.round(box.w() / 3F), 1, 3), nz = Mth.clamp(Math.round(box.d() / 3F), 1, 3);
         float cellX = (float) box.w() / nx, cellZ = (float) box.d() / nz, cell = Math.max(cellX, cellZ);
-        float seconds = (tank.getLevel().getGameTime() % 1_000_000 + partial) / 20;
+        float ticks = tank.getLevel().getGameTime() % 1_000_000 + partial;
         for (int i = 0; i < nx; i++) for (int k = 0; k < nz; k++) {
             float seed = i * 2.7F + k * 5.1F + 1, x = (i + 0.5F) * cellX, z = (k + 0.5F) * cellZ, tall = cell * (1.35F + 0.3F * Mth.sin(seed * 3));
             pose.pushPose();
             pose.translate(x, box.h() - 0.05F * tall, z);
-            FlameModel.draw(pose.last(), out, tall, 1.8F, seconds, seed, 1, cam.x - box.x() - x, cam.y - box.y() - box.h(), cam.z - box.z() - z);
+            VoxelFire.flame(pose.last(), out, true, 1, tall * 5, tall, ticks, seed * 3, cam.x - box.x() - x, cam.y - box.y() - box.h(), cam.z - box.z() - z);
             pose.popPose();
         }
     }

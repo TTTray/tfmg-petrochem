@@ -16,10 +16,13 @@ final class FlareCapRenderer implements BlockEntityRenderer<FlareCapBlockEntity>
         boolean wide = cap.getBlockState().getValue(FlareCapBlock.WIDE);
         float tall = dev.trey.tfmgpetro.flare.FlareLights.height(cap.intensity() / 15F, wide, 100) * 0.45F;
         pose.pushPose();
-        pose.translate(0.5, 0.8, 0.5);
+        pose.translate(0.5, FlareRenderer.origin(wide), 0.5);
         // Scenes are looked at from the north-west and above.
-        FlameModel.draw(pose.last(), buffers.getBuffer(FlameModel.Type.FIRE), tall, wide ? 1.45F : 1.1F,
-                AnimationTickHolder.getRenderTime(cap.getLevel()) / 20, 3, 1, -60, 55, -60);
+        var out = buffers.getBuffer(VoxelFire.Type.CUBES);
+        float time = AnimationTickHolder.getRenderTime(cap.getLevel()), burn = cap.intensity() / 15F;
+        VoxelFire.flame(pose.last(), out, wide, burn, 0, tall, time, 4, -60, 55, -60);
+        VoxelFire.sparks(pose.last(), out, wide, tall, burn, time, 4, -60, 55, -60);
+        VoxelFire.steam(pose.last(), out, wide, tall, burn, 1, time, 4, -60, 55, -60);
         pose.popPose();
     }
 

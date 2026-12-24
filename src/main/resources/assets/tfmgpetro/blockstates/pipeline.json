@@ -3,7 +3,8 @@
     {
       "when": {
         "north": "true",
-        "south": "true"
+        "south": "true",
+        "window": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/pipeline_straight"
@@ -11,8 +12,19 @@
     },
     {
       "when": {
+        "north": "true",
+        "south": "true",
+        "window": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_window"
+      }
+    },
+    {
+      "when": {
         "east": "true",
-        "west": "true"
+        "west": "true",
+        "window": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/pipeline_straight",
@@ -21,112 +33,256 @@
     },
     {
       "when": {
+        "east": "true",
+        "west": "true",
+        "window": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_window",
+        "y": 90
+      }
+    },
+    {
+      "when": {
         "up": "true",
-        "down": "true"
+        "down": "true",
+        "window": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/pipeline_straight",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "down": "true",
+        "window": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_window",
         "x": 90
       }
     },
     {
       "when": {
         "north": "true",
-        "south": "false"
+        "east": "true"
       },
       "apply": {
-        "model": "tfmgpetro:block/pipeline_arm"
+        "model": "tfmgpetro:block/pipeline_bend"
       }
     },
     {
       "when": {
         "east": "true",
-        "west": "false"
+        "south": "true"
       },
       "apply": {
-        "model": "tfmgpetro:block/pipeline_arm",
+        "model": "tfmgpetro:block/pipeline_bend",
         "y": 90
       }
     },
     {
       "when": {
-        "up": "true",
-        "down": "false"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/pipeline_arm",
-        "x": 270
-      }
-    },
-    {
-      "when": {
         "south": "true",
-        "north": "false"
+        "west": "true"
       },
       "apply": {
-        "model": "tfmgpetro:block/pipeline_arm",
+        "model": "tfmgpetro:block/pipeline_bend",
         "y": 180
       }
     },
     {
       "when": {
         "west": "true",
-        "east": "false"
+        "north": "true"
       },
       "apply": {
-        "model": "tfmgpetro:block/pipeline_arm",
+        "model": "tfmgpetro:block/pipeline_bend",
         "y": 270
       }
     },
     {
       "when": {
         "down": "true",
-        "up": "false"
+        "east": "true"
       },
       "apply": {
-        "model": "tfmgpetro:block/pipeline_arm",
+        "model": "tfmgpetro:block/pipeline_bend",
         "x": 90
       }
     },
     {
       "when": {
-        "OR": [
-          {
-            "north": "true",
-            "south": "false"
-          },
-          {
-            "east": "true",
-            "west": "false"
-          },
-          {
-            "up": "true",
-            "down": "false"
-          },
-          {
-            "north": "false",
-            "south": "true"
-          },
-          {
-            "east": "false",
-            "west": "true"
-          },
-          {
-            "up": "false",
-            "down": "true"
-          },
-          {
-            "north": "false",
-            "south": "false",
-            "east": "false",
-            "west": "false",
-            "up": "false",
-            "down": "false"
-          }
-        ]
+        "down": "true",
+        "south": "true"
       },
       "apply": {
-        "model": "tfmgpetro:block/pipeline_joint"
+        "model": "tfmgpetro:block/pipeline_bend",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_bend",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_bend",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_bend",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_bend",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_bend",
+        "x": 270,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_bend",
+        "x": 270,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "south": "false",
+        "east": "false",
+        "west": "false",
+        "up": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_end"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "south": "true",
+        "east": "false",
+        "west": "false",
+        "up": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_end",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "false",
+        "up": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_end",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "true",
+        "up": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_end",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "false",
+        "up": "true",
+        "down": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_end",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "false",
+        "up": "false",
+        "down": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_end",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "false",
+        "up": "false",
+        "down": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_lone"
       }
     },
     {
@@ -148,6 +304,366 @@
       "apply": {
         "model": "tfmgpetro:block/pipeline_support",
         "y": 90
+      }
+    },
+    {
+      "when": {
+        "support": "girder",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_clamp"
+      }
+    },
+    {
+      "when": {
+        "support": "girder",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_clamp",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "support": "hanger",
+        "north": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_hanger"
+      }
+    },
+    {
+      "when": {
+        "support": "hanger",
+        "east": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_hanger",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "support": "true",
+        "north": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_support_bend"
+      }
+    },
+    {
+      "when": {
+        "support": "true",
+        "east": "true",
+        "south": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_support_bend",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "support": "true",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_support_bend",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "support": "true",
+        "west": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_support_bend",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "south": "true",
+        "window": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_window_band"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "west": "true",
+        "window": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_window_band",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "down": "true",
+        "window": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_window_band",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "east": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_bend_band"
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "south": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_bend_band",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "west": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_bend_band",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "north": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_bend_band",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "east": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_bend_band",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "south": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_bend_band",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "west": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_bend_band",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "down": "true",
+        "north": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_bend_band",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "east": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_bend_band",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "south": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_bend_band",
+        "x": 270,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "west": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_bend_band",
+        "x": 270,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "up": "true",
+        "north": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_bend_band",
+        "x": 270,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "south": "false",
+        "east": "false",
+        "west": "false",
+        "up": "false",
+        "down": "false",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_end_band"
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "south": "true",
+        "east": "false",
+        "west": "false",
+        "up": "false",
+        "down": "false",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_end_band",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "false",
+        "up": "false",
+        "down": "false",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_end_band",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "true",
+        "up": "false",
+        "down": "false",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_end_band",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "false",
+        "up": "true",
+        "down": "false",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_end_band",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "false",
+        "up": "false",
+        "down": "true",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_end_band",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "false",
+        "up": "false",
+        "down": "false",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipeline_end_band"
       }
     }
   ]

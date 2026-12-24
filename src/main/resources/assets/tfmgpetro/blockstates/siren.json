@@ -1,0 +1,82 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "south",
+        "tone": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/siren"
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "tone": "1|2|3"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/siren_on"
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "tone": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/siren",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "tone": "1|2|3"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/siren_on",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "tone": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/siren",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "tone": "1|2|3"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/siren_on",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "tone": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/siren",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "tone": "1|2|3"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/siren_on",
+        "y": 270
+      }
+    }
+  ]
+}
