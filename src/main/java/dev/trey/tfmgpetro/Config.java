@@ -128,6 +128,27 @@ public final class Config {
     public static int sirenRange() { return SIREN_RANGE.get(); }
     static { B.pop(); }
 
+    static { B.comment("The big units: columns, quench tower, cabin furnace, cooling tower, chiller.").push("units"); }
+    private static final ModConfigSpec.DoubleValue TALLNESS = B.comment("Height of columns: 1 makes the ethylene splitter 60 and the propylene splitter 72 blocks, 0.5 half of that.").defineInRange("columnTallness", 1.0, 0.2, 2);
+    private static final ModConfigSpec.IntValue COLUMN_RATE = B.comment("mB of feed a cooled column splits per tick. Without cooling two fifths of it.").defineInRange("columnRate", 40, 1, 10_000),
+            FURNACE_RATE = B.comment("mB of feed one furnace section cracks per tick.").defineInRange("furnaceRate", 10, 1, 10_000),
+            FURNACE_FUEL = B.comment("mB of fuel one furnace section burns per tick.").defineInRange("furnaceFuel", 5, 0, 10_000),
+            QUENCH_RATE = B.comment("mB of hot gas a quench tower cools per tick.").defineInRange("quenchRate", 120, 1, 10_000),
+            COOLING_RATE = B.comment("mB of warm water one cooling cell cools per tick at 256 RPM.").defineInRange("coolingRate", 100, 1, 10_000),
+            CHILLER_RATE = B.comment("mB of cooling fluid a chiller chills per tick at 256 RPM.").defineInRange("chillerRate", 40, 1, 10_000),
+            UNIT_REACH = B.comment("How far a unit on a ship may be off its foundation, in blocks, to be lowered onto it.").defineInRange("shipReach", 4, 0, 32);
+    private static final ModConfigSpec.BooleanValue CROWNS = B.comment("Let cooling towers take the hot water of the mod CROWNS. Its blocks are never touched, only the water.").define("crownsHotWater", false);
+    static { B.pop(); }
+    public static double columnTallness() { return TALLNESS.get(); }
+    public static int unitColumnRate() { return COLUMN_RATE.get(); }
+    public static int unitFurnaceRate() { return FURNACE_RATE.get(); }
+    public static int unitFurnaceFuel() { return FURNACE_FUEL.get(); }
+    public static int unitQuenchRate() { return QUENCH_RATE.get(); }
+    public static int unitCoolingRate() { return COOLING_RATE.get(); }
+    public static int unitChillerRate() { return CHILLER_RATE.get(); }
+    public static int unitReach() { return UNIT_REACH.get(); }
+    public static boolean unitCrowns() { return CROWNS.get(); }
+
     static { B.comment("The loading arm.").push("loadingArm"); }
     private static final ModConfigSpec.IntValue ARM_RATE = B.comment("mB per tick it moves at 64 RPM and more.").defineInRange("rate", 1000, 1, 16_000);
     private static final ModConfigSpec.DoubleValue ARM_STRESS = B.comment("Stress it needs, in SU per RPM. It works at full rate from 64 RPM on, slower below that, and swings faster the faster it turns.").defineInRange("stress", 8.0, 0, 1024);

@@ -49,6 +49,8 @@ public final class PetroClient {
                 (mod, parent) -> new net.createmod.catnip.config.ui.BaseConfigScreen(parent, TfmgPetro.MODID));
         event.enqueueWork(() -> {
             Moving.register(dev.trey.tfmgpetro.arm.Arms.ENTITY.get(), ArmRenderer.IT, at -> ArmRenderer.PARTS);
+            Moving.register(dev.trey.tfmgpetro.unit.Units.ENTITY.get(), UnitRenderer.IT, u -> UnitRenderer.PARTS.get(u.kind));
+            dev.trey.tfmgpetro.unit.Units.puff = UnitRenderer::puff;
             Moving.register(BigPumps.CORE_ENTITY.get(), BigPumpRenderer.IT, at -> BigPumpRenderer.PARTS.get(at.kind));
         });
         event.enqueueWork(() -> net.createmod.ponder.foundation.PonderIndex.addPlugin(new PonderScenes()));
@@ -79,7 +81,7 @@ public final class PetroClient {
     @SubscribeEvent
     static void reload(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) {
         // Flywheel loads the models of parts that are known by now.
-        var known = List.of(ArmRenderer.PARTS, BigPumpRenderer.PARTS);
+        var known = List.of(ArmRenderer.PARTS, BigPumpRenderer.PARTS, UnitRenderer.PARTS);
         event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) VoxelFire::load);
     }
 
@@ -92,6 +94,7 @@ public final class PetroClient {
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.plant.Instruments.ENTITY.get(), c -> new InstrumentRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.dcs.Dcs.SCREEN.get(), c -> new WallRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.arm.Arms.ENTITY.get(), c -> ArmRenderer.IT);
+        event.registerBlockEntityRenderer(dev.trey.tfmgpetro.unit.Units.ENTITY.get(), c -> UnitRenderer.IT);
         event.registerBlockEntityRenderer(Pipelines.SORTER_ENTITY.get(), c -> new SorterRenderer());
         event.registerBlockEntityRenderer(Pipelines.WINDOW_ENTITY.get(), c -> new PipelineWindowRenderer());
         event.registerBlockEntityRenderer(LargeTanks.GAUGE_ENTITY.get(), c -> new TankGaugeRenderer());

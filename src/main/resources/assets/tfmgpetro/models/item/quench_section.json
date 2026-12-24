@@ -1,0 +1,65 @@
+{
+  "parent": "tfmgpetro:block/unit_quench_spray",
+  "display": {
+    "gui": {
+      "rotation": [
+        25,
+        30,
+        0
+      ],
+      "translation": [
+        0,
+        -3,
+        0
+      ],
+      "scale": [
+        0.18,
+        0.18,
+        0.18
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.108,
+        0.108,
+        0.108
+      ]
+    },
+    "fixed": {
+      "scale": [
+        0.18,
+        0.18,
+        0.18
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "scale": [
+        0.108,
+        0.108,
+        0.108
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "scale": [
+        0.108,
+        0.108,
+        0.108
+      ]
+    }
+  }
+}

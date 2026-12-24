@@ -36,6 +36,9 @@ final class Moving {
     interface Machine<T extends BlockEntity> {
         void place(T at, float partial, PoseStack pose, Out out);
         int light(T at);
+        /** Nothing on it moves, so what was worked out last still holds until {@link #version} is another. */
+        default boolean still(T at) { return false; }
+        default int version(T at) { return 0; }
     }
 
     static PartialModel part(String name) { return PartialModel.of(ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "block/" + name)); }
@@ -88,11 +91,17 @@ final class Moving {
         }
 
         private long lit;
+        private boolean rests;
+        private int version;
 
         @Override
         public void beginFrame(DynamicVisual.Context c) {
             if (doDistanceLimitThisFrame(c)) return;
-            place(c.partialTick());
+            int v = machine.version(blockEntity);
+            boolean still = machine.still(blockEntity);
+            if (!still || !rests || v != version) place(c.partialTick());
+            rests = still;
+            version = v;
             // The light is taken from above the machine, which may be another chunk section than the one we are told about.
             long now = level.getGameTime() / 20;
             if (now != lit) {

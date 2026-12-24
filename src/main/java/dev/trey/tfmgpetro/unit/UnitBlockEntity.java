@@ -1,0 +1,524 @@
+package dev.trey.tfmgpetro.unit;
+
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import dev.trey.tfmgpetro.Config;
+import dev.trey.tfmgpetro.Near;
+import dev.trey.tfmgpetro.arm.Ports;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.SectionPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.items.IItemHandler;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+/** A whole unit: its sections, what is in it and what it does, once a second. All its other blocks are only there to be bumped into. */
+public class UnitBlockEntity extends KineticBlockEntity {
+    static final int ROOM = 16_000, CHARGE = 4_000, OUTS = 6;
+    public final UnitKind kind;
+    private int sections, store;
+    /** How far it still is from its place, up or down; and whether a new section is sliding in. */
+    public float shift, before;
+    public boolean sliding;
+    private boolean busy, runs;
+    private float heat;
+    private int rate;
+    private Component why = Component.empty();
+    /** What it splits, what cools it, what it burns, and what stays in it. */
+    final FluidTank feed = new FluidTank(ROOM), cool = new FluidTank(ROOM), fuel = new FluidTank(ROOM), charge = new FluidTank(CHARGE), back = new FluidTank(ROOM);
+    final FluidTank[] out = new FluidTank[OUTS];
+    private final double[] owed = new double[OUTS];
+    private double owedBack;
+    /** Client: which of its blocks the goggles are on. */
+    @Nullable BlockPos lookedAt;
+
+    public UnitBlockEntity(BlockPos p, BlockState s) {
+        super(Units.ENTITY.get(), p, s);
+        kind = ((UnitBlock) s.getBlock()).kind;
+        sections = start(kind);
+        for (int i = 0; i < OUTS; i++) out[i] = new FluidTank(ROOM);
+    }
+
+    // ---- where it stands
+
+    static int start(UnitKind k) { return k.tower ? 0 : 1; }
+    public int sections() { return sections; }
+    public Direction facing() { return getBlockState().getValue(UnitBlock.FACING); }
+    public int height() { return kind.tower ? sections * kind.high : kind.high; }
+    public boolean runs() { return runs; }
+    public float heat() { return heat; }
+
+    /** The blocks of some of its sections, the foundation block left out. */
+    static List<BlockPos> places(UnitKind k, BlockPos o, Direction front, int from, int to) {
+        List<BlockPos> l = new ArrayList<>();
+        Direction right = front.getCounterClockWise(), behind = front.getOpposite();
+        for (int s = from; s < to; s++) for (int u = 0; u < k.high; u++) for (int b = 0; b < k.deep; b++) for (int r = 0; r < k.wide; r++) {
+            BlockPos p = o.relative(right, k.left() + r + (k.tower ? 0 : s * k.wide)).relative(behind, b).above(u + (k.tower ? s * k.high : 0));
+            if (!p.equals(o)) l.add(p);
+        }
+        return l;
+    }
+
+    /** Right, up and back from the lower left front corner. */
+    private int[] inside(BlockPos p) {
+        Direction right = facing().getCounterClockWise(), behind = facing().getOpposite();
+        BlockPos d = p.subtract(worldPosition);
+        return new int[]{d.getX() * right.getStepX() + d.getZ() * right.getStepZ() - kind.left(), d.getY(), d.getX() * behind.getStepX() + d.getZ() * behind.getStepZ()};
+    }
+
+    boolean has(BlockPos p) {
+        if (p.equals(worldPosition)) return true;
+        int[] i = inside(p);
+        return i[0] >= 0 && i[0] < (kind.tower ? kind.wide : kind.wide * sections) && i[1] >= 0 && i[1] < height() && i[2] >= 0 && i[2] < kind.deep;
+    }
+
+    AABB box() {
+        Direction right = facing().getCounterClockWise(), behind = facing().getOpposite();
+        BlockPos a = worldPosition.relative(right, kind.left()), b = a.relative(right, (kind.tower ? 1 : Math.max(1, sections)) * kind.wide - 1).relative(behind, kind.deep - 1).above(Math.max(1, height()) - 1);
+        return AABB.encapsulatingFullBlocks(a, b);
+    }
+
+    Set<Long> sectionsTouched() {
+        Set<Long> s = new java.util.HashSet<>();
+        AABB b = box();
+        for (int x = SectionPos.blockToSectionCoord(b.minX); x <= SectionPos.blockToSectionCoord(b.maxX - 0.1); x++) for (int y = SectionPos.blockToSectionCoord(b.minY); y <= SectionPos.blockToSectionCoord(b.maxY - 0.1); y++)
+            for (int z = SectionPos.blockToSectionCoord(b.minZ); z <= SectionPos.blockToSectionCoord(b.maxZ - 0.1); z++) s.add(SectionPos.asLong(x, y, z));
+        return s;
+    }
+
+    @Override public void onLoad() { super.onLoad(); UnitIndex.of(level).put(this); }
+    @Override public void clearRemoved() { super.clearRemoved(); if (level != null) UnitIndex.of(level).put(this); }
+    @Override public void invalidate() { if (level != null) UnitIndex.of(level).drop(this); super.invalidate(); }
+    @Override public void onChunkUnloaded() { if (level != null) UnitIndex.of(level).drop(this); super.onChunkUnloaded(); }
+    @Override protected AABB createRenderBoundingBox() { return box().inflate(3, 14, 3); }
+
+    // ---- building it
+
+    void placed() { fillIn(0, sections); }
+
+    private void fillIn(int from, int to) {
+        UnitIndex.of(level).put(this);
+        for (BlockPos p : places(kind, worldPosition, facing(), from, to)) level.setBlock(p, Units.PART.get().defaultBlockState(), Block.UPDATE_ALL);
+        changed();
+    }
+
+    private void takeOut(int from, int to) {
+        busy = true;
+        for (BlockPos p : places(kind, worldPosition, facing(), from, to)) if (level.getBlockState(p).is(Units.PART.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        busy = false;
+    }
+
+    private void changed() {
+        UnitIndex.of(level).put(this);
+        setChanged();
+        if (hasNetwork()) getOrCreateNetwork().updateStressFor(this, calculateStressApplied());
+        sendData();
+    }
+
+    private boolean room(int from, int to) {
+        for (BlockPos p : places(kind, worldPosition, facing(), from, to)) if (!level.isInWorldBounds(p) || !level.isLoaded(p) || !level.getBlockState(p).canBeReplaced()) return false;
+        return true;
+    }
+
+    /** A section by hand. */
+    boolean take(ItemStack stack, Player player) {
+        if (Units.of(kind).section() == null || !stack.is(Units.of(kind).section().get())) return false;
+        if (level.isClientSide) return true;
+        int n = Math.min(stack.getCount(), kind.most - sections - store);
+        if (player.isShiftKeyDown()) n = Math.min(n, 1);
+        if (n > 0) {
+            store += n;
+            stack.consume(n, player);
+            level.playSound(null, worldPosition, SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1, 0.8F);
+            changed();
+        }
+        player.displayClientMessage(status(), true);
+        return true;
+    }
+
+    void giveBack(Player player) {
+        int n = 0;
+        if (store > 0) { n = store; store = 0; }
+        else if (sections > start(kind)) {
+            takeOut(sections - 1, sections);
+            sections--;
+            n = 1;
+        }
+        if (n > 0) player.getInventory().placeItemBackInInventory(new ItemStack(Units.of(kind).section().get(), n));
+        changed();
+    }
+
+    /** Somebody broke a piece of it: everything comes down as what it was made from. */
+    void fallApart() {
+        if (busy || level.isClientSide) return;
+        takeOut(0, sections);
+        busy = true;
+        UnitIndex.of(level).drop(this);
+        Block.popResource(level, worldPosition, Units.of(kind).item().get().getDefaultInstance());
+        int n = sections - start(kind) + store;
+        if (n > 0) Block.popResource(level, worldPosition, new ItemStack(Units.of(kind).section().get(), n));
+        sections = store = 0;
+        if (level.getBlockState(worldPosition).is(getBlockState().getBlock())) level.setBlock(worldPosition, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+    }
+
+    private float step() { return Math.abs(getSpeed()) / 64 * 0.06F; }
+
+    /** The jacks: the next section goes in once the last one has settled. */
+    private void lift() {
+        if (store == 0 || shift != 0 || getSpeed() == 0 || sections >= kind.most) return;
+        if (!room(sections, sections + 1)) return;
+        store--;
+        sections++;
+        shift = -kind.high;
+        sliding = true;
+        level.playSound(null, worldPosition, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 1.5F, 0.5F);
+        fillIn(sections - 1, sections);
+    }
+
+    /** A unit like this one on a ship that hovers over an empty foundation is lowered onto it, however tall it is. */
+    private void fromShip() {
+        if (sections != start(kind) || store > 0 || getSpeed() == 0 || shift != 0) return;
+        Vec3 here = worldPosition.getCenter();
+        for (UnitBlockEntity u : UnitIndex.of(level).all) {
+            if (u == this || u.kind != kind || u.sections <= sections || u.shift != 0) continue;
+            Vec3 there = Ports.where(level, u.worldPosition);
+            if (there == null || Math.hypot(there.x - here.x, there.z - here.z) > Config.unitReach() || there.y < here.y - 2 || there.y > here.y + 40) continue;
+            int n = u.sections;
+            if (!room(sections, n)) continue;
+            u.takeOut(0, n);
+            u.busy = true;
+            UnitIndex.of(level).drop(u);
+            for (int i = 0; i < OUTS; i++) out[i].setFluid(u.out[i].getFluid().copy());
+            feed.setFluid(u.feed.getFluid().copy());
+            cool.setFluid(u.cool.getFluid().copy());
+            fuel.setFluid(u.fuel.getFluid().copy());
+            charge.setFluid(u.charge.getFluid().copy());
+            back.setFluid(u.back.getFluid().copy());
+            level.setBlock(u.worldPosition, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            sections = n;
+            shift = (float) (there.y - here.y);
+            sliding = false;
+            level.playSound(null, worldPosition, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 1, 0.5F);
+            fillIn(start(kind), n);
+            return;
+        }
+    }
+
+    // ---- every tick
+
+    @Override
+    public void tick() {
+        super.tick();
+        before = shift;
+        if (shift != 0) {
+            float s = step();
+            shift = Math.abs(shift) <= s ? 0 : shift - Math.signum(shift) * s;
+            if (shift == 0) {
+                sliding = false;
+                if (!level.isClientSide) { level.playSound(null, worldPosition, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.5F, 0.5F); changed(); }
+            }
+        }
+        if (level.isClientSide) {
+            Units.puff.accept(this);
+            return;
+        }
+        if (shift == 0 && store > 0) lift();
+        if ((level.getGameTime() + worldPosition.hashCode()) % 20 == 0) second();
+    }
+
+    private void second() {
+        fromShip();
+        Mains.serve(this);
+        boolean was = runs;
+        rate = 0;
+        why = Component.empty();
+        runs = work();
+        setChanged();
+        if (was != runs || Near.anybody(level, worldPosition)) sendData();
+    }
+
+    @Nullable
+    private Job job() {
+        FluidStack f = feed.getFluid();
+        if (f.isEmpty()) return null;
+        for (Job j : Job.all(level, kind)) if (j.feed().test(f) && (kind != UnitKind.COLUMN || j.blocks() <= height())) return j;
+        return null;
+    }
+
+    private boolean stop(String key, Object... with) {
+        why = Component.translatable("tfmgpetro.unit." + key, with);
+        return false;
+    }
+
+    /** @return whether it did something */
+    private boolean work() {
+        if (sections < kind.least) return stop("short", sections, kind.least);
+        if (kind == UnitKind.FURNACE) burn();
+        if (feed.isEmpty()) return stop("no_feed");
+        Job j = job();
+        if (j == null) {
+            int needed = Job.all(level, kind).stream().filter(x -> x.feed().test(feed.getFluid())).mapToInt(Job::blocks).min().orElse(0);
+            return needed > 0 ? stop("too_low", needed, height()) : stop("no_feed");
+        }
+        double most, water = 0;
+        double part = 1;
+        FluidStack returns = Job.of("warm_water", 1);
+        float turn = testing ? 1 : Math.min(1, Math.abs(getSpeed()) / 256);
+        switch (kind) {
+            case COLUMN -> {
+                boolean right = !cool.isEmpty() && j.cold() == cool.getFluid().is(Job.fluid("chilled_coolant"));
+                most = Config.unitColumnRate() * 20 * (right ? 1 : 0.4);
+                if (right) {
+                    water = 1;
+                    if (j.cold()) returns = Job.of("tfmg:cooling_fluid", 1);
+                } else why = Component.translatable(j.cold() ? "tfmgpetro.unit.wants_cold" : "tfmgpetro.unit.wants_water");
+            }
+            case QUENCH -> {
+                most = Config.unitQuenchRate() * 20;
+                water = 2;
+                if (charge.getFluidAmount() < CHARGE / 2) { part = 0.8; why = Component.translatable("tfmgpetro.unit.wants_oil"); }
+            }
+            case FURNACE -> {
+                if (heat < 0.9F) return stop(fuel.isEmpty() ? "no_fuel" : "warming", Math.round(heat * 100));
+                most = Config.unitFurnaceRate() * 20 * sections;
+                water = 0.25;
+                returns = FluidStack.EMPTY; // it leaves with the gas
+            }
+            case COOLING -> {
+                if (turn == 0) return stop("no_rotation");
+                most = Config.unitCoolingRate() * 20 * sections * turn;
+                returns = FluidStack.EMPTY;
+            }
+            default -> {
+                if (turn == 0) return stop("no_rotation");
+                if (charge.getFluidAmount() < CHARGE) return stop("no_refrigerant");
+                boolean best = charge.getFluid().is(Job.fluid("tfmg:propylene")) || charge.getFluid().is(Job.fluid("tfmg:ethylene"));
+                most = Config.unitChillerRate() * 20 * turn * (best ? 1 : 0.6);
+                water = 2;
+            }
+        }
+        double n = Math.min(most, feed.getFluidAmount());
+        if (water > 0) {
+            if (cool.isEmpty() || j.cold() != cool.getFluid().is(Job.fluid("chilled_coolant"))) return stop("no_water");
+            n = Math.min(n, cool.getFluidAmount() / water);
+            if (!returns.isEmpty()) {
+                if (!back.isEmpty() && !FluidStack.isSameFluidSameComponents(back.getFluid(), returns)) return stop("return_full");
+                n = Math.min(n, back.getSpace() / water);
+                if (back.getSpace() < 1) return stop("return_full");
+            }
+        }
+        for (int i = 0; i < j.out().size() && i < OUTS; i++) {
+            FluidStack o = j.out().get(i);
+            if (!out[i].isEmpty() && !FluidStack.isSameFluidSameComponents(out[i].getFluid(), o)) return stop("full", out[i].getFluid().getHoverName());
+            n = Math.min(n, (out[i].getSpace() - owed[i]) * j.amount() / (o.getAmount() * part));
+        }
+        int take = (int) n;
+        if (take <= 0) {
+            for (int i = 0; i < j.out().size() && i < OUTS; i++) if (out[i].getSpace() < 20) return stop("full", out[i].getFluid().getHoverName());
+            return stop("no_feed");
+        }
+        feed.drain(take, IFluidHandler.FluidAction.EXECUTE);
+        if (water > 0) {
+            int w = (int) Math.ceil(take * water);
+            int got = cool.drain(w, IFluidHandler.FluidAction.EXECUTE).getAmount();
+            if (!returns.isEmpty()) {
+                owedBack += got;
+                int whole = (int) owedBack;
+                owedBack -= back.fill(returns.copyWithAmount(whole), IFluidHandler.FluidAction.EXECUTE);
+            }
+        }
+        for (int i = 0; i < j.out().size() && i < OUTS; i++) {
+            owed[i] += (double) j.out().get(i).getAmount() * part * take / j.amount();
+            int whole = (int) owed[i];
+            if (whole > 0) owed[i] -= out[i].fill(j.out().get(i).copyWithAmount(whole), IFluidHandler.FluidAction.EXECUTE);
+        }
+        rate = take / 20;
+        return true;
+    }
+
+    /** Warms up in a minute, cools in three. A warm furnace without a feed only idles. */
+    private void burn() {
+        boolean waiting = feed.isEmpty();
+        int wants = Config.unitFurnaceFuel() * 20 * sections / (waiting && heat >= 1 ? 5 : 1);
+        if (fuel.getFluidAmount() >= wants) {
+            fuel.drain(wants, IFluidHandler.FluidAction.EXECUTE);
+            heat = Math.min(1, heat + 1 / 60F);
+        } else heat = Math.max(0, heat - 1 / 180F);
+    }
+
+    @Override public float calculateStressApplied() {
+        float s = switch (kind) { case COOLING -> 8F * sections; case CHILLER -> 64; default -> 8; };
+        lastStressApplied = s;
+        return s;
+    }
+
+    // ---- fluids
+
+    private static boolean in(FluidTank t, FluidStack f) { return t.isEmpty() || FluidStack.isSameFluidSameComponents(t.getFluid(), f); }
+
+    /** The tank this fluid belongs in, null if it has no use for it. @param behind through its back */
+    @Nullable
+    FluidTank tankFor(FluidStack f, boolean behind) {
+        if (f.isEmpty()) return null;
+        boolean plain = f.isComponentsPatchEmpty();
+        if (kind != UnitKind.COOLING && plain && (f.is(Job.WATER) || kind == UnitKind.COLUMN && f.is(Job.fluid("chilled_coolant")))) return in(cool, f) ? cool : null;
+        if (kind == UnitKind.QUENCH && f.is(Job.fluid("pyrolysis_fuel_oil"))) return charge;
+        if (kind == UnitKind.CHILLER) for (String s : new String[]{"tfmg:propane", "tfmg:propylene", "ethane", "tfmg:ethylene"}) if (f.is(Job.fluid(s))) return in(charge, f) ? charge : null;
+        if (kind == UnitKind.FURNACE && behind) return f.is(Job.FUEL) && in(fuel, f) ? fuel : null;
+        for (Job j : Job.all(level, kind)) if (j.feed().test(f)) return in(feed, f) ? feed : null;
+        return kind == UnitKind.FURNACE && f.is(Job.FUEL) && in(fuel, f) ? fuel : null;
+    }
+
+    /** Products leave at the height they belong to, heaviest lowest; what cooled it leaves at the back. */
+    FluidTank outAt(BlockPos p, boolean behind) {
+        if (behind && kind != UnitKind.FURNACE && kind != UnitKind.COOLING) return back;
+        int used = 0;
+        for (int i = 0; i < OUTS; i++) if (!out[i].isEmpty()) used = i + 1;
+        Job j = job();
+        if (j != null) used = Math.max(used, j.out().size());
+        return out[used <= 1 ? 0 : Math.clamp((long) inside(p)[1] * used / Math.max(1, height()), 0, used - 1)];
+    }
+
+    record Access(UnitBlockEntity u, BlockPos p, @Nullable Direction side) implements IFluidHandler {
+        private boolean behind() { return side != null && side == u.facing().getOpposite(); }
+        @Override public int getTanks() { return 1; }
+        @Override public FluidStack getFluidInTank(int i) { return u.outAt(p, behind()).getFluid(); }
+        @Override public int getTankCapacity(int i) { return ROOM; }
+        @Override public boolean isFluidValid(int i, FluidStack f) { return u.tankFor(f, behind()) != null; }
+        @Override public int fill(FluidStack f, FluidAction a) {
+            // Hot water of CROWNS is water with a note on it. Only if the owner wants it.
+            if (u.kind == UnitKind.COOLING && f.is(Job.WATER) && !f.isComponentsPatchEmpty() && Config.unitCrowns()) f = Job.of("warm_water", f.getAmount());
+            FluidTank t = u.isRemoved() ? null : u.tankFor(f, behind());
+            int n = t == null ? 0 : t.fill(f, a);
+            if (n > 0 && a.execute()) u.setChanged();
+            return n;
+        }
+        @Override public FluidStack drain(FluidStack f, FluidAction a) { return u.isRemoved() ? FluidStack.EMPTY : done(u.outAt(p, behind()).drain(f, a), a); }
+        @Override public FluidStack drain(int n, FluidAction a) { return u.isRemoved() ? FluidStack.EMPTY : done(u.outAt(p, behind()).drain(n, a), a); }
+        private FluidStack done(FluidStack f, FluidAction a) { if (!f.isEmpty() && a.execute()) u.setChanged(); return f; }
+    }
+
+    /** Belts and hoppers bring sections. */
+    record Hatch(UnitBlockEntity u) implements IItemHandler {
+        @Override public int getSlots() { return 1; }
+        @Override public ItemStack getStackInSlot(int i) { return u.store == 0 || Units.of(u.kind).section() == null ? ItemStack.EMPTY : new ItemStack(Units.of(u.kind).section().get(), u.store); }
+        @Override public ItemStack insertItem(int i, ItemStack s, boolean simulate) {
+            if (!isItemValid(i, s)) return s;
+            int n = Math.min(s.getCount(), u.kind.most - u.sections - u.store);
+            if (n <= 0) return s;
+            if (!simulate) { u.store += n; u.changed(); }
+            return s.copyWithCount(s.getCount() - n);
+        }
+        @Override public ItemStack extractItem(int i, int n, boolean simulate) { return ItemStack.EMPTY; }
+        @Override public int getSlotLimit(int i) { return 64; }
+        @Override public boolean isItemValid(int i, ItemStack s) { return Units.of(u.kind).section() != null && s.is(Units.of(u.kind).section().get()); }
+    }
+
+    // ---- what it says
+
+    public MutableComponent status() {
+        if (store > 0 && getSpeed() == 0) return Component.translatable("tfmgpetro.unit.jacks").withStyle(ChatFormatting.YELLOW);
+        if (store > 0 && shift == 0 && !level.isClientSide && !room(sections, sections + 1)) return Component.translatable("tfmgpetro.unit.no_room").withStyle(ChatFormatting.RED);
+        if (store > 0 || shift != 0) return Component.translatable("tfmgpetro.unit.lifting", sections, sections + store).withStyle(ChatFormatting.AQUA);
+        if (runs) return Component.translatable("tfmgpetro.unit.runs", rate).withStyle(ChatFormatting.GREEN);
+        return (why.getString().isEmpty() ? Component.translatable("tfmgpetro.unit.no_feed") : why.copy()).withStyle(ChatFormatting.YELLOW);
+    }
+
+    private static void line(List<Component> t, String key, FluidTank tank) {
+        if (!tank.isEmpty()) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit." + key).withStyle(ChatFormatting.GRAY)).append(tank.getFluid().getHoverName().copy().withStyle(ChatFormatting.AQUA)).append(Component.literal("  " + tank.getFluidAmount() + " mB").withStyle(ChatFormatting.DARK_GRAY)));
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
+        t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        if (kind.most > 1) t.add(Component.literal("     ").append(Component.translatable(kind.tower ? "tfmgpetro.unit.tall" : "tfmgpetro.unit.long", sections, kind.most, kind.tower ? height() : sections * kind.wide).withStyle(ChatFormatting.GRAY)));
+        t.add(Component.literal("     ").append(status()));
+        if (runs && !why.getString().isEmpty()) t.add(Component.literal("     ").append(why.copy().withStyle(ChatFormatting.YELLOW)));
+        if (kind == UnitKind.FURNACE) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.heat", Math.round(heat * 100)).withStyle(ChatFormatting.GOLD)));
+        line(t, "in", feed);
+        line(t, "cooling", cool);
+        line(t, "fuel", fuel);
+        line(t, "charge", charge);
+        for (FluidTank o : out) line(t, "out", o);
+        line(t, "return", back);
+        if (lookedAt != null && has(lookedAt)) line(t, "here", outAt(lookedAt, false));
+        super.addToGoggleTooltip(t, sneaking);
+        return true;
+    }
+
+    // ---- saving
+
+    @Override
+    protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) {
+        super.write(t, r, client);
+        t.putInt("Sections", sections);
+        t.putInt("Store", store);
+        t.putFloat("Shift", shift);
+        t.putBoolean("Sliding", sliding);
+        t.putFloat("Heat", heat);
+        t.putBoolean("Runs", runs);
+        ListTag l = new ListTag();
+        for (FluidTank x : tanks()) l.add(x.writeToNBT(r, new CompoundTag()));
+        t.put("Tanks", l);
+        if (client) {
+            t.putInt("Rate", rate);
+            t.putString("Why", Component.Serializer.toJson(why, r));
+        }
+    }
+
+    private List<FluidTank> tanks() { List<FluidTank> l = new ArrayList<>(List.of(feed, cool, fuel, charge, back)); l.addAll(List.of(out)); return l; }
+
+    @Override
+    protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) {
+        super.read(t, r, client);
+        int had = sections;
+        sections = Math.clamp(t.getInt("Sections"), 0, kind.most);
+        store = t.getInt("Store");
+        // The client moves it by itself; only a new lift comes from the server.
+        if (!client || had != sections || t.getFloat("Shift") == 0) before = shift = t.getFloat("Shift");
+        sliding = t.getBoolean("Sliding");
+        heat = t.getFloat("Heat");
+        runs = t.getBoolean("Runs");
+        ListTag l = t.getList("Tanks", Tag.TAG_COMPOUND);
+        List<FluidTank> mine = tanks();
+        for (int i = 0; i < l.size() && i < mine.size(); i++) mine.get(i).readFromNBT(r, l.getCompound(i));
+        if (client) {
+            rate = t.getInt("Rate");
+            var c = Component.Serializer.fromJson(t.getString("Why"), r);
+            why = c == null ? Component.empty() : c;
+            if (had != sections && level != null) { UnitIndex.of(level).put(this); invalidateRenderBoundingBox(); }
+        }
+    }
+
+    static boolean testing;
+    void seconds(int n) { for (int i = 0; i < n; i++) second(); }
+    String look() { return status().getString() + " " + feed.getFluidAmount() + " in, " + java.util.Arrays.stream(out).map(FluidTank::getFluidAmount).toList() + " out, " + back.getFluidAmount() + " back"; }
+
+    /** Tests only. */
+    void grow(int n) {
+        int from = sections;
+        sections = n;
+        fillIn(from, n);
+    }
+}

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SFS",
+    "PMP",
+    "SCS"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "S": {
+      "item": "tfmg:steel_ingot"
+    },
+    "C": {
+      "item": "create:shaft"
+    },
+    "M": {
+      "item": "tfmg:steel_mechanism"
+    },
+    "F": {
+      "item": "create:propeller"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:cooling_tower",
+    "count": 1
+  }
+}

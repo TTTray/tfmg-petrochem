@@ -43,6 +43,8 @@ FLUIDS = [
     ("c3_cut",             "Propylene-Propane Mix",   0xE0C0D4, True,  280),
     ("syngas",             "Syngas",                  0xC8B8E0, True,  500),
     ("ethylene_oxide",     "Ethylene Oxide",          0xF0C8C0, True,  300),
+    ("hot_light_charge_gas", "Hot Light Charge Gas",  0xFFB060, True,  1100),
+    ("hot_heavy_charge_gas", "Hot Heavy Charge Gas",  0xE07A38, True,  1100),
     # liquids
     ("ethylbenzene",            "Ethylbenzene",              0xEEE6CC, False, 300, 870, 750),
     ("stabilized_crude",        "Stabilized Crude Oil",      0x2A2018, False, 300, 900, 4000),
@@ -61,6 +63,8 @@ FLUIDS = [
     ("ultra_low_sulfur_diesel", "Ultra-Low Sulfur Diesel",   0xE8D040, False, 300, 840, 1200),
     ("jet_fuel",                "Jet Fuel",                  0xD8E8A8, False, 300, 800, 1000),
     ("premium_gasoline",        "Premium Gasoline",          0xF08040, False, 300, 740, 700),
+    ("warm_water",              "Warm Water",                0x5C8CB0, False, 320, 990, 900),
+    ("chilled_coolant",         "Chilled Coolant",           0x9CE8F4, False, 230, 1050, 1400),
 ]
 
 # Gas items are TFMG's own gas tank with this colour as its band (TFMG's tanks differ only in that band too).
@@ -68,7 +72,7 @@ TANK_BANDS = {
     "methane": 0x3F86C8, "ethane": 0x4FA85A, "associated_gas": 0x9A8240, "tail_gas": 0x5C6670,
     "steam": 0xB9D6E6, "light_charge_gas": 0xE08A3C, "heavy_charge_gas": 0x8A4A22, "butadiene": 0xC8C03A,
     "hydrogen_sulfide": 0xE6D81E, "nitrogen": 0x3A4FC0, "oxygen": 0x35C4E8, "ammonia": 0x2FA79A,
-    "c2_cut": 0x1F7F6A, "c3_cut": 0xB0528C, "syngas": 0x7A4FB0, "ethylene_oxide": 0xD04848,
+    "c2_cut": 0x1F7F6A, "c3_cut": 0xB0528C, "syngas": 0x7A4FB0, "ethylene_oxide": 0xD04848, "hot_light_charge_gas": 0xF06A1C, "hot_heavy_charge_gas": 0xB03A10,
 }
 
 ITEMS = [
@@ -577,6 +581,15 @@ for _name, _pattern in (("flow_meter", ["PGP", "PRP", " S "]), ("pressure_gauge"
     _key = {"P": iin("tfmg:heavy_plate"), "G": iin("minecraft:glass_pane"), "R": iin("minecraft:redstone"), "S": iin("tfmg:steel_ingot"), "L": iin("minecraft:redstone_lamp")}
     RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "redstone", "pattern": _pattern,
                                     "key": {k: v for k, v in _key.items() if any(k in row for row in _pattern)}, "result": {"id": P + _name, "count": 2}}
+_S, _I, _PL = iin("tfmg:steel_ingot"), iin("tfmg:steel_mechanism"), iin("tfmg:heavy_plate")
+for _name, _pattern, _key, _count in (
+        ("distillation_column", ["PCP", "SMS", "PPP"], {"C": iin("create:shaft"), "M": _I}, 1), ("quench_tower", ["PCP", "SMS", "PTP"], {"C": iin("create:shaft"), "M": _I, "T": iin("create:fluid_pipe")}, 1),
+        ("cabin_furnace", ["PMP", "FBF", "SCS"], {"C": iin("create:shaft"), "M": _I, "F": iin("tfmg:fireproof_bricks"), "B": {"item": "create:blaze_burner"}}, 1),
+        ("cooling_tower", ["SFS", "PMP", "SCS"], {"C": iin("create:shaft"), "M": _I, "F": iin("create:propeller")}, 1), ("chiller", ["PCP", "TMT", "PPP"], {"C": iin("create:shaft"), "M": _I, "T": iin("tfmg:steel_fluid_tank")}, 1),
+        ("column_section", ["P P", "PSP", "P P"], {}, 2), ("quench_section", ["P P", "PTP", "P P"], {"T": iin("create:fluid_pipe")}, 2), ("furnace_section", ["PPP", "FTF", "S S"], {"F": iin("tfmg:fireproof_bricks"), "T": iin("create:fluid_pipe")}, 1),
+        ("cooling_cell", ["SFS", "PTP", "SSS"], {"F": iin("create:propeller"), "T": iin("create:fluid_pipe")}, 1), ("water_main", ["CCC", "C C", "CCC"], {"C": iin("minecraft:copper_ingot")}, 8)):
+    _all = {"P": _PL, "S": _S, **_key}
+    RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": _pattern, "key": {k: v for k, v in _all.items() if any(k in row for row in _pattern)}, "result": {"id": P + _name, "count": _count}}
 RECIPES["crafting/pipe_label"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["P", "H"], "key": {"P": iin("minecraft:paper"), "H": iin("tfmg:heavy_plate")}, "result": {"id": P + "pipe_label", "count": 8}}
 for _name, _pattern in (("light_post", ["LSL", " S ", "PRP"]), ("solar_light_post", ["GDG", "LSL", "PRP"]), ("battery_cabinet", ["PCP", "CAC", "PCP"]), ("breaker_panel", ["PVP", "VEV", "PVP"]), ("siren", [" P ", "PNR", " P "])):
     _key = {"P": iin("tfmg:heavy_plate"), "S": iin("tfmg:steel_ingot"), "R": iin("minecraft:redstone"), "L": iin("minecraft:glowstone"), "D": iin("minecraft:daylight_detector"), "A": iin("tfmg:accumulator"), "C": iin("minecraft:copper_ingot"),

@@ -1,0 +1,418 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "part": "0",
+        "down": "false",
+        "north": "false",
+        "south": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/lu_x"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "false",
+        "north": "true",
+        "south": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/ru_x"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "true",
+        "north": "false",
+        "south": "true",
+        "up": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/ld_x"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "true",
+        "north": "true",
+        "south": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/rd_x"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "true",
+        "north": "false",
+        "south": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/ud_x"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "false",
+        "north": "false",
+        "south": "false",
+        "up": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/u_x"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "true",
+        "north": "false",
+        "south": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/d_x"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "false",
+        "north": "true",
+        "south": "true",
+        "up": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/lr_x"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "false",
+        "north": "false",
+        "south": "true",
+        "up": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/l_x"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "false",
+        "north": "true",
+        "south": "false",
+        "up": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/r_x"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "east": "true",
+        "north": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/lu_y"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "east": "false",
+        "north": "false",
+        "south": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/ru_y"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "east": "true",
+        "north": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/ld_y"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "east": "false",
+        "north": "true",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/rd_y"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "east": "false",
+        "north": "true",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/ud_y"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "east": "false",
+        "north": "false",
+        "south": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/u_y"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "east": "false",
+        "north": "true",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/d_y"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "east": "true",
+        "north": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/lr_y"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "east": "true",
+        "north": "false",
+        "south": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/l_y"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "east": "false",
+        "north": "false",
+        "south": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/r_y"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "false",
+        "east": "true",
+        "up": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/lu_z"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "false",
+        "east": "false",
+        "up": "true",
+        "west": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/ru_z"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "true",
+        "east": "true",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/ld_z"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "true",
+        "east": "false",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/rd_z"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "true",
+        "east": "false",
+        "up": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/ud_z"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "false",
+        "east": "false",
+        "up": "true",
+        "west": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/u_z"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "true",
+        "east": "false",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/d_z"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "false",
+        "east": "true",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/lr_z"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "false",
+        "east": "true",
+        "up": "false",
+        "west": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/l_z"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "false",
+        "east": "false",
+        "up": "false",
+        "west": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/r_z"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "north": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/connection_north"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "south": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/connection_south"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "east": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/connection_east"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "west": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/connection_west"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "up": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/connection_up"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "down": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/water_main/connection_down"
+      }
+    }
+  ]
+}

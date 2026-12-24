@@ -130,6 +130,22 @@
     },
     {
       "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/hot_light_charge_gas_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/hot_light_charge_gas_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/hot_heavy_charge_gas_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/hot_heavy_charge_gas_flow"
+    },
+    {
+      "type": "minecraft:single",
       "resource": "tfmgpetro:fluid/ethylbenzene_still"
     },
     {
@@ -263,6 +279,22 @@
     {
       "type": "minecraft:single",
       "resource": "tfmgpetro:fluid/premium_gasoline_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/warm_water_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/warm_water_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/chilled_coolant_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/chilled_coolant_flow"
     },
     {
       "type": "tfmgpetro:dyeable_tank"

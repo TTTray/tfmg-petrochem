@@ -70,6 +70,13 @@ public final class Ports {
     @Nullable
     static Object ship(Level level, BlockPos p) { return sable == null ? null : call(containing, sable, level, p); }
 
+    /** Where a block on a ship is in the world now; null if it is on none. */
+    @Nullable
+    public static Vec3 where(Level level, BlockPos p) {
+        Object ship = ship(level, p);
+        return ship == null ? null : (Vec3) call(out, call(pose, ship), p.getCenter());
+    }
+
     /** Where a port on a ship is now; null when it is gone. */
     @Nullable
     static Spot spot(Level level, BlockPos p) {

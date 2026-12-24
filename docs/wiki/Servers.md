@@ -75,6 +75,20 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 | `breakerRate` | 16000 | FE per tick a breaker panel can hand on. |
 | `sirenRange` | 64 | How far sirens and announcements reach, in blocks. 0 for silence. |
 
+### [units]
+
+| Setting | Default | |
+|---|---|---|
+| `columnTallness` | 1.0 | Height of columns: 1 makes the ethylene splitter 60 and the propylene splitter 72 blocks, 0.5 half of that. |
+| `columnRate` | 40 | mB of feed a cooled column splits per tick. Without cooling two fifths of it. |
+| `furnaceRate` | 10 | mB of feed one furnace section cracks per tick. |
+| `furnaceFuel` | 5 | mB of fuel one furnace section burns per tick. |
+| `quenchRate` | 120 | mB of hot gas a quench tower cools per tick. |
+| `coolingRate` | 100 | mB of warm water one cooling cell cools per tick at 256 RPM. |
+| `chillerRate` | 40 | mB of cooling fluid a chiller chills per tick at 256 RPM. |
+| `shipReach` | 4 | How far a unit on a ship may be off its foundation, in blocks, to be lowered onto it. |
+| `crownsHotWater` | false | Let cooling towers take the hot water of the mod CROWNS. Its blocks are never touched, only the water. |
+
 ### [loadingArm]
 
 | Setting | Default | |

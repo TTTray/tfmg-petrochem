@@ -2,6 +2,108 @@
 
 Every block of the mod, in a normal crafting table. **Cost** is what one block takes, counted back to raw metal, so you can plan ahead. Parts marked **\*** need a small production line of their own; see [the harder parts](Getting-started.md).
 
+## Big units
+
+### Distillation Column
+
+| | | |
+|---|---|---|
+| Heavy Plate | Shaft | Heavy Plate |
+| Steel Ingot | Steel Mechanism \* | Steel Ingot |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+
+Cost: 10 steel, 2 nickel, 2 lead, 2 wood, 0.11 iron
+
+### Column Section (makes 2)
+
+| | | |
+|---|---|---|
+| Heavy Plate |   | Heavy Plate |
+| Heavy Plate | Steel Ingot | Heavy Plate |
+| Heavy Plate |   | Heavy Plate |
+
+Cost: 3.5 steel
+
+### Quench Tower
+
+| | | |
+|---|---|---|
+| Heavy Plate | Shaft | Heavy Plate |
+| Steel Ingot | Steel Mechanism \* | Steel Ingot |
+| Heavy Plate | Fluid Pipe | Heavy Plate |
+
+Cost: 9 steel, 2 nickel, 2 lead, 2 wood, 1 copper, 0.11 iron
+
+### Quench Tower Section (makes 2)
+
+| | | |
+|---|---|---|
+| Heavy Plate |   | Heavy Plate |
+| Heavy Plate | Fluid Pipe | Heavy Plate |
+| Heavy Plate |   | Heavy Plate |
+
+Cost: 3 steel, 0.5 copper
+
+### Cabin Furnace
+
+| | | |
+|---|---|---|
+| Heavy Plate | Steel Mechanism \* | Heavy Plate |
+| Fireproof Bricks | Blaze Burner | Fireproof Bricks |
+| Steel Ingot | Shaft | Steel Ingot |
+
+Cost: 8 brick, 7 steel, 4.1 iron, 2 nickel, 2 lead, 2 wood
+
+### Furnace Section
+
+| | | |
+|---|---|---|
+| Heavy Plate | Heavy Plate | Heavy Plate |
+| Fireproof Bricks | Fluid Pipe | Fireproof Bricks |
+| Steel Ingot |   | Steel Ingot |
+
+Cost: 8 brick, 5 steel, 1 copper
+
+### Cooling Tower
+
+| | | |
+|---|---|---|
+| Steel Ingot | Propeller | Steel Ingot |
+| Heavy Plate | Steel Mechanism \* | Heavy Plate |
+| Steel Ingot | Shaft | Steel Ingot |
+
+Cost: 9 steel, 5.1 iron, 2 nickel, 2 lead, 2 wood
+
+### Cooling Cell
+
+| | | |
+|---|---|---|
+| Steel Ingot | Propeller | Steel Ingot |
+| Heavy Plate | Fluid Pipe | Heavy Plate |
+| Steel Ingot | Steel Ingot | Steel Ingot |
+
+Cost: 7 steel, 5 iron, 1 copper
+
+### Chiller
+
+| | | |
+|---|---|---|
+| Heavy Plate | Shaft | Heavy Plate |
+| Steel Fluid Tank | Steel Mechanism \* | Steel Fluid Tank |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+
+Cost: 10 steel, 10 wood, 2 nickel, 2 lead, 0.11 iron
+
+### Water Main (makes 8)
+
+| | | |
+|---|---|---|
+| Copper Ingot | Copper Ingot | Copper Ingot |
+| Copper Ingot |   | Copper Ingot |
+| Copper Ingot | Copper Ingot | Copper Ingot |
+
+Cost: 1 copper
+
 ## Tanks
 
 ### Large Steel Tank (makes 8)

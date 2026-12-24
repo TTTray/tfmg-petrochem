@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "TMT",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "C": {
+      "item": "create:shaft"
+    },
+    "M": {
+      "item": "tfmg:steel_mechanism"
+    },
+    "T": {
+      "item": "tfmg:steel_fluid_tank"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:chiller",
+    "count": 1
+  }
+}

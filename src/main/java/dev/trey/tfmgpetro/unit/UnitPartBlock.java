@@ -1,0 +1,70 @@
+package dev.trey.tfmgpetro.unit;
+
+import com.simibubi.create.api.equipment.goggles.IProxyHoveringInformation;
+import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/** What a unit is made of, unseen: the foundation draws all of it. */
+public class UnitPartBlock extends Block implements IWrenchable, IProxyHoveringInformation {
+    public UnitPartBlock(Properties p) { super(p); }
+
+    @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.INVISIBLE; }
+    @Override protected boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos p) { return true; }
+    @Override protected float getShadeBrightness(BlockState s, BlockGetter l, BlockPos p) { return 1; }
+    @Override protected VoxelShape getVisualShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return Shapes.empty(); }
+
+    @Override
+    protected void onRemove(BlockState s, Level level, BlockPos p, BlockState now, boolean moving) {
+        if (!moving && !now.is(this) && !level.isClientSide && UnitIndex.of(level).get(p) instanceof UnitBlockEntity u) u.fallApart();
+        super.onRemove(s, level, p, now, moving);
+    }
+
+    @Override public BlockPos getInformationSource(Level level, BlockPos p, BlockState s) {
+        UnitBlockEntity u = UnitIndex.of(level).get(p);
+        if (u != null) u.lookedAt = p;
+        return u == null ? p : u.getBlockPos();
+    }
+
+    @Override public ItemStack getCloneItemStack(BlockState s, HitResult h, LevelReader level, BlockPos p, Player player) {
+        return level instanceof Level l && UnitIndex.of(l).get(p) instanceof UnitBlockEntity u ? Units.of(u.kind).item().get().getDefaultInstance() : ItemStack.EMPTY;
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos p, Player player, InteractionHand hand, BlockHitResult hit) {
+        return UnitIndex.of(level).get(p) instanceof UnitBlockEntity u && u.take(stack, player) ? ItemInteractionResult.sidedSuccess(level.isClientSide) : super.useItemOn(stack, s, level, p, player, hand, hit);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
+        if (!(UnitIndex.of(level).get(p) instanceof UnitBlockEntity u)) return InteractionResult.PASS;
+        if (!level.isClientSide) player.displayClientMessage(u.status(), true);
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override public InteractionResult onWrenched(BlockState s, UseOnContext c) { return InteractionResult.PASS; }
+
+    /** Takes the last section off again. */
+    @Override
+    public InteractionResult onSneakWrenched(BlockState s, UseOnContext c) {
+        if (!(UnitIndex.of(c.getLevel()).get(c.getClickedPos()) instanceof UnitBlockEntity u) || c.getPlayer() == null) return InteractionResult.PASS;
+        if (!c.getLevel().isClientSide) u.giveBack(c.getPlayer());
+        return InteractionResult.sidedSuccess(c.getLevel().isClientSide);
+    }
+}

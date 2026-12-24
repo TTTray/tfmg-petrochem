@@ -1,0 +1,76 @@
+package dev.trey.tfmgpetro.unit;
+
+import dev.trey.tfmgpetro.PetroRegistry;
+import dev.trey.tfmgpetro.TfmgPetro;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+
+/** Registration of the big units and the water mains. */
+public final class Units {
+    /** @param section null where nothing can be added */
+    public record Set(DeferredBlock<UnitBlock> block, DeferredItem<BlockItem> item, DeferredItem<Item> section) {}
+
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, TfmgPetro.MODID);
+    private static final Map<UnitKind, Set> KINDS = new EnumMap<>(UnitKind.class);
+    static {
+        for (UnitKind k : UnitKind.values()) {
+            DeferredBlock<UnitBlock> b = PetroRegistry.BLOCKS.registerBlock(k.id, p -> new UnitBlock(k, p), steel().noLootTable());
+            KINDS.put(k, new Set(b, PetroRegistry.ITEMS.registerSimpleBlockItem(b), k.section == null ? null : PetroRegistry.ITEMS.registerSimpleItem(k.section, new Item.Properties().stacksTo(16))));
+        }
+    }
+    public static final DeferredBlock<UnitPartBlock> PART = PetroRegistry.BLOCKS.registerBlock("unit_part", UnitPartBlock::new, steel().noLootTable().dynamicShape());
+    public static final DeferredBlock<MainBlock> MAIN = PetroRegistry.BLOCKS.registerBlock("water_main", MainBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(2, 6).sound(SoundType.COPPER).noOcclusion().noLootTable());
+    public static final DeferredItem<MainItem> MAIN_ITEM = PetroRegistry.ITEMS.register("water_main", () -> new MainItem(MAIN.get(), new Item.Properties()));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<UnitBlockEntity>> ENTITY = ENTITIES.register("unit",
+            () -> BlockEntityType.Builder.of(UnitBlockEntity::new, KINDS.values().stream().map(s -> s.block.get()).toArray(Block[]::new)).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MainBlockEntity>> MAIN_ENTITY = ENTITIES.register("water_main", () -> BlockEntityType.Builder.of(MainBlockEntity::new, MAIN.get()).build(null));
+
+    /** Steam and smoke, set by the client. */
+    public static Consumer<UnitBlockEntity> puff = u -> {};
+
+    private static BlockBehaviour.Properties steel() { return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(4, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false); }
+
+    public static Set of(UnitKind k) { return KINDS.get(k); }
+
+    public static List<Item> items() {
+        List<Item> l = new ArrayList<>();
+        for (Set s : KINDS.values()) { l.add(s.item.get()); if (s.section != null) l.add(s.section.get()); }
+        l.add(MAIN_ITEM.get());
+        return l;
+    }
+
+    public static void register(IEventBus modBus) {
+        ENTITIES.register(modBus);
+        modBus.addListener((RegisterCapabilitiesEvent e) -> {
+            Block[] all = java.util.stream.Stream.concat(KINDS.values().stream().map(s -> (Block) s.block.get()), java.util.stream.Stream.of(PART.get())).toArray(Block[]::new);
+            e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u ? new UnitBlockEntity.Access(u, p.immutable(), side) : null, all);
+            e.registerBlock(Capabilities.ItemHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && of(u.kind).section != null ? new UnitBlockEntity.Hatch(u) : null, all);
+            e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> Mains.at(l, p), MAIN.get());
+        });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> { if (e.getLevel() instanceof net.minecraft.world.level.Level l) UnitIndex.forget(l); });
+    }
+
+    public static void init() {}
+
+    private Units() {}
+}

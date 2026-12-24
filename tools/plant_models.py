@@ -36,6 +36,7 @@ RAMP={k:[hx(c) for c in v.split()] for k,v in dict(
  copper="5e2f26 8b4634 ae5d44 c97555 de9070 f2b596", brass="5a3a1c 8d5f2a b98439 d9a94e f1cf74 ffeeb0",
  andesite="42473f 5c6259 767c71 8f968a a8aea1 c6cbbe", wood="2e1f11 3f2b18 523a21 66492b 7b5a37 8d6a44",
  red="4a1212 701a18 952421 b93029 d64a3b ee7a62", dark="08090a 0d0e10 121316 1a1b1f 24262a 303236").items()}
+RAMP["blue"]=[tuple(int(h[i:i+2],16) for i in (0,2,4)) for h in "122c5c 1a3e7a 265496 3a70b2 5c94ce 96c2e8".split()]
 IM={}
 def tex(mat,style,w,h):
     k=f"{mat}_{style}_{w}x{h}"
@@ -744,6 +745,7 @@ def parts():
         q = ng(8, 2.6); loft(p, q, -5.4, q, -1.4, "y", m, "flat"); loft(p, q, -1.4, ng(8, 1.4), .2, "y", m, "flat")
         for a in (45, 135, 225, 315): x, z = 3.1 * math.cos(math.radians(a)), 3.1 * math.sin(math.radians(a)); p.box((x - .3, -5.4, z - .3), (x + .3, .6, z + .3), "iron", "flat")
         p.box((-2.6, .5, -2.6), (2.6, 1.3, 2.6), "iron", "bolt"); ring(p, "y", -3.6, -3, 2.7, 3.2, "iron", n=8)
+    import unit_models, sys as _s; unit_models.add(out, _s.modules[__name__])
     return out
 
 
@@ -818,7 +820,7 @@ def write(name, part, at, size, centred):
 
 if __name__ == "__main__":
     from PIL import Image
-    all_, size = parts(), 256
+    all_, size = parts(), 512
     for n in list(all_):
         if n.startswith("pipe_") and n.endswith(("band", "_x", "_y", "_z")): continue
         rims, paint = any(f[0].startswith("rim_") for f in all_[n].f), any(f[0].startswith("paint_") for f in all_[n].f)
@@ -833,4 +835,4 @@ if __name__ == "__main__":
         all_[n + "_far"] = Part(); all_[n + "_far"].f = [f for f in all_[n].f if size_of((f[0], [V(p) for p in f[1]], f[2])) > 5]
     sheet, at = pack(size)
     Image.fromarray(sheet.round().clip(0, 255).astype(np.uint8), "RGBA").save(OUT / "plant.png", optimize=True)
-    for n, p in all_.items(): write(n, p, at, size, 0 if n.startswith(("pump", "large")) or "motor" in n else 8)
+    for n, p in all_.items(): write(n, p, at, size, 0 if n.startswith(("pump", "large", "unit")) or "motor" in n else 8)

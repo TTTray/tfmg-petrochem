@@ -28,6 +28,7 @@ public final class TfmgPetro {
         dev.trey.tfmgpetro.power.Power.init();
         dev.trey.tfmgpetro.arm.Arms.init();
         dev.trey.tfmgpetro.valve.Valves.init();
+        dev.trey.tfmgpetro.unit.Units.init();
         PetroRegistry.register(modBus);
         LargeTanks.register(modBus);
         dev.trey.tfmgpetro.flare.Flares.register(modBus);
@@ -39,6 +40,7 @@ public final class TfmgPetro {
         dev.trey.tfmgpetro.power.Power.register(modBus);
         dev.trey.tfmgpetro.arm.Arms.register(modBus);
         dev.trey.tfmgpetro.valve.Valves.register(modBus);
+        dev.trey.tfmgpetro.unit.Units.register(modBus);
         modBus.addListener(PetroRegistry::registerCapabilities);
         if (SelfTest.ENABLED) NeoForge.EVENT_BUS.addListener(SelfTest::onServerStarted);
     }

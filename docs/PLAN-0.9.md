@@ -16,7 +16,7 @@ Full modpack (needs the owner's game closed: 13.6 GB of 30), second player at th
 Multiplayer rig: mp.sh + steps_mp.py in ~/.cache/tfmgpetro-old. A second player opened the control room and a motor.
 "Found unused register callbacks" at start: Registrate only throws in a development environment, a normal game logs it and goes on.
 
-## Next: the big units (owner said go on Dec 24, 2026; designs and wishes in docs/IDEAS.md). Nothing of this is coded yet
+## The big units, CODED in 0.9.2 (package `unit`, tools/unit_models.py, UnitSelfTest, UnitRenderer; scene steps_unit.py + shots_unit.sh). Water main = Create's fluid pipe model at double size. Left: ship delivery test, lag test, Ponder, manual
 - One system for all of them (package `unit`): a foundation block that is also the controller (KineticBlockEntity, shaft in front), invisible part blocks with collision, everything drawn by client/Moving.java
   (one instance per section, so lifting is only an offset). Boxes kept in an index like TankIndex; fluid capability on part blocks asks the index.
 - Kinds: column (3x3, sections of 3, up to 24), quench (5x5), cabin furnace (3 wide, sections of 3 long), cooling cell (4x5). Section items go in by hand, hopper or belt; rotation lifts.
@@ -25,3 +25,4 @@ Multiplayer rig: mp.sh + steps_mp.py in ~/.cache/tfmgpetro-old. A second player 
 - Water main: 2x2x2 elements, joined ones share one tank like battery cabinets do, no ticking.
 - From a ship: Ports.spot gives the place of a ship's block; the foundation takes over the sections of a unit of the same kind hovering above it.
 - Shapes: units.py (furnace, cooling), skyline.py (columns, quench) in ~/.cache/tfmgpetro-old.
+Left for 0.9.x: Ponder scenes for the big units, JEI pages for them, DCS links, selling valve, tablet, fertilizer, asphalt and plastic, export dock. Not tried: rows (furnace, cooling) from a ship, a ship that hovers by itself, full modpack, two players.

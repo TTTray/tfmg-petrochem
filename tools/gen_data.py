@@ -204,7 +204,7 @@ def write_tank_assets(lang):
                  f"{NS}.tower.tip": "Needs a tall tower: %s industrial pipes between outputs"})
     both = {"replace": False, "values": [f"{NS}:{b}" for b in (name, name + "_controller", "tank_level_gauge", "steel_catwalk", "dyeable_steel_ladder", "flare_stack", "flare_hull", "flare_base", "flare_inlet", "flare_cap", "big_pump",
                                                                       "big_pump_part", "big_pump_nozzle", "big_pump_shaft", "large_pump", "large_pump_part", "large_pump_nozzle", "large_pump_shaft", "utility_pump", "feed_pump",
-                                                                      "feed_pump_nozzle", "feed_pump_shaft", "small_motor", "medium_motor", "medium_motor_part", "large_motor", "large_motor_part", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "pipeline", "pipeline_terminal", "pipeline_tap", "control_computer", "lcd_panel", "control_desk", "control_box", "light_post", "solar_light_post", "battery_cabinet", "breaker_panel", "siren", "sorting_valve", "loading_arm", "buried_pipeline", "pipe_trestle", "pipe_bridge", "control_valve", "manifold")]}
+                                                                      "feed_pump_nozzle", "feed_pump_shaft", "small_motor", "medium_motor", "medium_motor_part", "large_motor", "large_motor_part", "distillation_column", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "unit_part", "water_main", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "pipeline", "pipeline_terminal", "pipeline_tap", "control_computer", "lcd_panel", "control_desk", "control_box", "light_post", "solar_light_post", "battery_cabinet", "breaker_panel", "siren", "sorting_valve", "loading_arm", "buried_pipeline", "pipe_trestle", "pipe_bridge", "control_valve", "manifold")]}
     write_json(DATA / "minecraft/tags/block/climbable.json", {"replace": False, "values": [f"{NS}:dyeable_steel_ladder"]})
     write_json(DATA / "minecraft/tags/block/mineable/pickaxe.json", both)
 
@@ -792,6 +792,44 @@ def write_tooltips(lang):
             lang[f"tooltip.{NS}.{item}.{i}"] = text
 
 
+def write_unit_assets(lang):
+    names = {"distillation_column": "Distillation Column", "quench_tower": "Quench Tower", "cabin_furnace": "Cabin Furnace", "cooling_tower": "Cooling Tower", "chiller": "Chiller", "water_main": "Water Main", "unit_part": "Plant Unit"}
+    lang.update({f"block.{NS}.{k}": v for k, v in names.items()})
+    lang.update({f"item.{NS}.{k}": v for k, v in {"column_section": "Column Section", "quench_section": "Quench Tower Section", "furnace_section": "Furnace Section", "cooling_cell": "Cooling Cell"}.items()})
+    u = f"{NS}.unit."
+    lang.update({u + k: v for k, v in {
+        "short": "Needs more sections: %s of at least %s", "too_low": "Too low for this feed: needs %s blocks, is %s", "no_feed": "Waiting for something to work on", "no_water": "Needs cooling: pipe water in", "wants_water": "Slow: water would cool it",
+        "wants_cold": "Slow: wants Chilled Coolant from a chiller", "wants_oil": "Wants 2,000 mB of Pyrolysis Fuel Oil as quench oil, loses a fifth without", "no_fuel": "Needs fuel: %s%% warm. Any firebox fuel, from the back if it could also be a feed", "warming": "Warming up: %s%%",
+        "no_rotation": "Needs rotation at the front", "no_refrigerant": "Needs 4,000 mB of refrigerant once: propane or ethane to start with, propylene or ethylene for full power", "full": "Full of %s", "return_full": "The return at the back is full",
+        "jacks": "The jacks need rotation at the front", "no_room": "Something is in the way of the next section", "lifting": "Lifting: %s of %s sections", "runs": "Runs, %s mB per tick", "tall": "%s of %s sections, %s blocks high", "long": "%s of %s sections, %s blocks long",
+        "heat": "Heat: %s%%", "in": "In: ", "cooling": "Cooling: ", "fuel": "Fuel: ", "charge": "Inside for good: ", "out": "Out: ", "return": "Back: ", "here": "Comes out here: "}.items()})
+    lang.update({f"{NS}.main.empty": "Water main of %s pieces, empty", f"{NS}.main.holds": "%s, %s of %s mB in %s pieces"})
+    parts = ["column_base", "column_top", "column_mid", "column_plat", "quench_base", "quench_top", "quench_plat", "quench_spray", "furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "chiller"]
+    for m in parts: plant_model("unit_" + m, "unit_" + m)
+    # Create's own fluid pipe, twice the size: which of its middles goes with which open sides (all sides it looks at, by first letter).
+    pipe = "lu_x:su:dnsu ru_x:nu:dnsu ld_x:ds:dnsu rd_x:dn:dnsu ud_x:du:dnsu u_x:u:dnsu d_x:d:dnsu lr_x:ns:dnsu l_x:s:dnsu r_x:n:dnsu lu_y:es:ensw ru_y:sw:ensw ld_y:en:ensw rd_y:nw:ensw ud_y:ns:ensw u_y:s:ensw d_y:n:ensw lr_y:ew:ensw l_y:e:ensw r_y:w:ensw lu_z:eu:deuw ru_z:uw:deuw ld_z:de:deuw rd_z:dw:deuw ud_z:du:deuw u_z:u:deuw d_z:d:deuw lr_z:ew:deuw l_z:e:deuw r_z:w:deuw"
+    side = {d[0]: d for d in ("north", "south", "east", "west", "up", "down")}
+    big = lambda m: write_json(ASSETS / f"models/block/water_main/{m.replace('/', '_')}.json", {"parent": f"create:block/fluid_pipe/{m}", "transform": {"origin": "corner", "scale": [2, 2, 2]}}) or f"{NS}:block/water_main/{m.replace('/', '_')}"
+    many = []
+    for row in pipe.split():
+        m, on, looks = row.split(":")
+        many.append({"when": {"part": "0", **{side[c]: str(c in on).lower() for c in looks}}, "apply": {"model": big(m)}})
+    # A flange at every end that does not go on; joints between pieces have the plain connection.
+    for d in side.values(): many.append({"when": {"part": "0", d: "true"}, "apply": {"model": big("connection/" + d)}})
+    write_json(ASSETS / "blockstates/water_main.json", {"multipart": many})
+    big("item")
+    for b in ("distillation_column", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "unit_part"): write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": "tfmg:block/steel_block"}}})
+    look = lambda model, size, up=0: {"parent": f"{NS}:block/{model}", "display": {"gui": {"rotation": [25, 30, 0], "translation": [0, up, 0], "scale": [size] * 3}, "ground": {"translation": [0, 2, 0], "scale": [size * .6] * 3}, "fixed": {"scale": [size] * 3},
+            "thirdperson_righthand": {"rotation": [75, 45, 0], "scale": [size * .6] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [size * .6] * 3}}}
+    for i, (m, s, up) in {"distillation_column": ("unit_column_base", .26, 0), "column_section": ("unit_column_plat", .26, -4), "quench_tower": ("unit_quench_base", .17, 0), "quench_section": ("unit_quench_spray", .18, -3), "cabin_furnace": ("unit_furnace_mid", .1, -6), "furnace_section": ("unit_furnace_mid", .1, -6),
+                             "cooling_tower": ("unit_cooling_mid", .13, -5), "cooling_cell": ("unit_cooling_mid", .13, -5), "chiller": ("unit_chiller", .3, 0), "water_main": ("water_main/item", .3, 0)}.items(): write_json(ASSETS / f"models/item/{i}.json", look(m, s, up))
+    for i, lines in {"distillation_column": ["Foundation of a column, 3 x 3. Click it with Column Sections, turn the shaft at its front: jacks lift the tower and the next section slides in below", "Runs every distillation recipe. Hard ones need a tall tower: 60 blocks for ethylene, 72 for propylene", "Products leave at their height, heaviest lowest. Cooling makes it two and a half times as fast"],
+                     "quench_tower": ["Foundation, 5 x 5, takes 8 sections. Cools the hot gas of a Cabin Furnace with water", "Keep 2,000 mB of Pyrolysis Fuel Oil in it as quench oil. Warm water leaves at the back"], "cabin_furnace": ["Cracks ethane, propane, LPG, butane, naphtha and diesel. Grows by Furnace Sections, up to 15 blocks long", "Needs a lot of firebox fuel and some water for its steam. Hot gas has to go through a Quench Tower"],
+                     "cooling_tower": ["Turns Warm Water back into water. Grows by Cooling Cells, up to 10", "Needs rotation at the front, the faster the better"], "chiller": ["Chills Cooling Fluid for the ethylene columns. Needs rotation, water and one filling of refrigerant", "Start with propane, change to propylene later"],
+                     "water_main": ["A pipe of 2 x 2 blocks. All joined pieces are one tank, however long", "Units take from and give to mains that touch their foot"]}.items():
+        for n, text in enumerate(lines, 1): lang[f"tooltip.{NS}.{i}.{n}"] = text
+
+
 def write_ponder_lang(lang):
     """Ponder reads captions from the language file; take them from the scenes so they are written only once."""
     src = "".join((ROOT / f"src/main/java/dev/trey/tfmgpetro/client/{f}.java").read_text() for f in ("PonderScenes", "PartScenes"))
@@ -874,6 +912,7 @@ def gen_assets(fluids):
     write_pipeline_assets(lang)
     write_sounds(lang)
     write_advancements(lang)
+    write_unit_assets(lang)
     write_ponder_lang(lang)
     write_tooltips(lang)
     write_json(ASSETS / "lang/en_us.json", dict(sorted(lang.items())))

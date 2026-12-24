@@ -79,6 +79,7 @@ public final class PetroRegistry {
                     for (Item i : dev.trey.tfmgpetro.plant.Instruments.items()) out.accept(i);
                     for (Item i : dev.trey.tfmgpetro.dcs.Dcs.items()) out.accept(i);
                     for (Item i : dev.trey.tfmgpetro.power.Power.items()) out.accept(i);
+                    for (Item i : dev.trey.tfmgpetro.unit.Units.items()) out.accept(i);
                     for (DeferredItem<Item> i : PLAIN_ITEMS) out.accept(i.get());
                 })
                 .build());

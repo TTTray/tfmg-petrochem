@@ -1,0 +1,11 @@
+{
+  "parent": "create:block/fluid_pipe/rd_x",
+  "transform": {
+    "origin": "corner",
+    "scale": [
+      2,
+      2,
+      2
+    ]
+  }
+}

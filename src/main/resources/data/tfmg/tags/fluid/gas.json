@@ -32,6 +32,10 @@
     "tfmgpetro:syngas",
     "tfmgpetro:flowing_syngas",
     "tfmgpetro:ethylene_oxide",
-    "tfmgpetro:flowing_ethylene_oxide"
+    "tfmgpetro:flowing_ethylene_oxide",
+    "tfmgpetro:hot_light_charge_gas",
+    "tfmgpetro:flowing_hot_light_charge_gas",
+    "tfmgpetro:hot_heavy_charge_gas",
+    "tfmgpetro:flowing_hot_heavy_charge_gas"
   ]
 }
