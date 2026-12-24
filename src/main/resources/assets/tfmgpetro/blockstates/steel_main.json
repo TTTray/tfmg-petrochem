@@ -1,0 +1,578 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "paint": "false",
+        "down": "none|foot",
+        "north": "none",
+        "south": "arm|rim",
+        "up": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/lu_x"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "none|foot",
+        "north": "arm|rim",
+        "south": "none",
+        "up": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/ru_x"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "arm|rim",
+        "north": "none",
+        "south": "arm|rim",
+        "up": "none"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/ld_x"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "arm|rim",
+        "north": "arm|rim",
+        "south": "none",
+        "up": "none"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/rd_x"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "arm|rim",
+        "north": "none",
+        "south": "none",
+        "up": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/ud_x"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "none|foot",
+        "north": "none",
+        "south": "none",
+        "up": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/u_x"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "arm|rim",
+        "north": "none",
+        "south": "none",
+        "up": "none"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/d_x"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "none|foot",
+        "north": "arm|rim",
+        "south": "arm|rim",
+        "up": "none"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/lr_x"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "none|foot",
+        "north": "none",
+        "south": "arm|rim",
+        "up": "none"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/l_x"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "none|foot",
+        "north": "arm|rim",
+        "south": "none",
+        "up": "none"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/r_x"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "east": "arm|rim",
+        "north": "none",
+        "south": "arm|rim",
+        "west": "none"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/lu_y"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "east": "none",
+        "north": "none",
+        "south": "arm|rim",
+        "west": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/ru_y"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "east": "arm|rim",
+        "north": "arm|rim",
+        "south": "none",
+        "west": "none"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/ld_y"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "east": "none",
+        "north": "arm|rim",
+        "south": "none",
+        "west": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/rd_y"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "east": "none",
+        "north": "arm|rim",
+        "south": "arm|rim",
+        "west": "none"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/ud_y"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "east": "none",
+        "north": "none",
+        "south": "arm|rim",
+        "west": "none"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/u_y"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "east": "none",
+        "north": "arm|rim",
+        "south": "none",
+        "west": "none"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/d_y"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "east": "arm|rim",
+        "north": "none",
+        "south": "none",
+        "west": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/lr_y"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "east": "arm|rim",
+        "north": "none",
+        "south": "none",
+        "west": "none"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/l_y"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "east": "none",
+        "north": "none",
+        "south": "none",
+        "west": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/r_y"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "none|foot",
+        "east": "arm|rim",
+        "up": "arm|rim",
+        "west": "none"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/lu_z"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "none|foot",
+        "east": "none",
+        "up": "arm|rim",
+        "west": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/ru_z"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "arm|rim",
+        "east": "arm|rim",
+        "up": "none",
+        "west": "none"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/ld_z"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "arm|rim",
+        "east": "none",
+        "up": "none",
+        "west": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/rd_z"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "arm|rim",
+        "east": "none",
+        "up": "arm|rim",
+        "west": "none"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/ud_z"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "none|foot",
+        "east": "none",
+        "up": "arm|rim",
+        "west": "none"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/u_z"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "arm|rim",
+        "east": "none",
+        "up": "none",
+        "west": "none"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/d_z"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "none|foot",
+        "east": "arm|rim",
+        "up": "none",
+        "west": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/lr_z"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "none|foot",
+        "east": "arm|rim",
+        "up": "none",
+        "west": "none"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/l_z"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "none|foot",
+        "east": "none",
+        "up": "none",
+        "west": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/r_z"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "north": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/connection_north"
+      }
+    },
+    {
+      "when": {
+        "north": "rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/rim_north"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "south": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/connection_south"
+      }
+    },
+    {
+      "when": {
+        "south": "rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/rim_south"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "east": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/connection_east"
+      }
+    },
+    {
+      "when": {
+        "east": "rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/rim_east"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "west": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/connection_west"
+      }
+    },
+    {
+      "when": {
+        "west": "rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/rim_west"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "up": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/connection_up"
+      }
+    },
+    {
+      "when": {
+        "up": "rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/rim_up"
+      }
+    },
+    {
+      "when": {
+        "paint": "false",
+        "down": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/connection_down"
+      }
+    },
+    {
+      "when": {
+        "down": "rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/rim_down"
+      }
+    },
+    {
+      "when": {
+        "paint": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/main_paint/bend"
+      }
+    },
+    {
+      "when": {
+        "paint": "true",
+        "north": "none",
+        "south": "none",
+        "east": "arm|rim",
+        "west": "arm|rim",
+        "up": "none",
+        "down": "none|foot"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/main_paint/x"
+      }
+    },
+    {
+      "when": {
+        "paint": "true",
+        "north": "none",
+        "south": "none",
+        "east": "none",
+        "west": "none",
+        "up": "arm|rim",
+        "down": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/main_paint/y"
+      }
+    },
+    {
+      "when": {
+        "paint": "true",
+        "north": "arm|rim",
+        "south": "arm|rim",
+        "east": "none",
+        "west": "none",
+        "up": "none",
+        "down": "none|foot"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/main_paint/z"
+      }
+    },
+    {
+      "when": {
+        "paint": "true",
+        "north": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/main_paint/north"
+      }
+    },
+    {
+      "when": {
+        "paint": "true",
+        "south": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/main_paint/south"
+      }
+    },
+    {
+      "when": {
+        "paint": "true",
+        "east": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/main_paint/east"
+      }
+    },
+    {
+      "when": {
+        "paint": "true",
+        "west": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/main_paint/west"
+      }
+    },
+    {
+      "when": {
+        "paint": "true",
+        "up": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/main_paint/up"
+      }
+    },
+    {
+      "when": {
+        "paint": "true",
+        "down": "arm|rim"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/main_paint/down"
+      }
+    },
+    {
+      "when": {
+        "down": "foot"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/main_paint/foot"
+      }
+    }
+  ]
+}

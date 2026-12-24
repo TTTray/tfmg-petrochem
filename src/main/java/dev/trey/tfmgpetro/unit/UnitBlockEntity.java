@@ -390,33 +390,81 @@ public class UnitBlockEntity extends KineticBlockEntity {
         return kind == UnitKind.FURNACE && f.is(Job.FUEL) && in(fuel, f) ? fuel : null;
     }
 
-    /** Products leave at the height they belong to, heaviest lowest; what cooled it leaves at the back. */
-    FluidTank outAt(BlockPos p, boolean behind) {
-        if (behind && kind != UnitKind.FURNACE && kind != UnitKind.COOLING) return back;
-        int used = 0;
-        for (int i = 0; i < OUTS; i++) if (!out[i].isEmpty()) used = i + 1;
-        Job j = job();
-        if (j != null) used = Math.max(used, j.out().size());
-        return out[used <= 1 ? 0 : Math.clamp((long) inside(p)[1] * used / Math.max(1, height()), 0, used - 1)];
+    /** How many products there are ports for: as many as the feed makes, or as there still are. */
+    private int products() {
+        int used = kind == UnitKind.COLUMN ? 2 : kind == UnitKind.QUENCH || kind == UnitKind.FURNACE ? 2 : 1;
+        for (int i = 0; i < OUTS; i++) if (!out[i].isEmpty()) used = Math.max(used, i + 1);
+        Job j = level == null ? null : job();
+        return j == null ? used : Math.max(used == 2 && j.out().size() == 1 ? 1 : used, j.out().size());
     }
 
-    record Access(UnitBlockEntity u, BlockPos p, @Nullable Direction side) implements IFluidHandler {
-        private boolean behind() { return side != null && side == u.facing().getOpposite(); }
+    private List<UnitPort> ports = List.of();
+    private int portsFor = -1;
+
+    public List<UnitPort> ports() {
+        int k = level != null && level.isClientSide ? shownProducts : products(), key = sections * 16 + k;
+        if (key != portsFor) {
+            ports = UnitPort.of(kind, sections, k);
+            portsFor = key;
+        }
+        return ports;
+    }
+    private int shownProducts = 1;
+
+    Direction side(UnitPort.Face f) {
+        Direction d = facing();
+        return switch (f) { case FRONT -> d; case BEHIND -> d.getOpposite(); case RIGHT -> d.getCounterClockWise(); case LEFT -> d.getClockWise(); case TOP -> Direction.UP; };
+    }
+
+    BlockPos at(UnitPort p) { return worldPosition.relative(facing().getCounterClockWise(), kind.left() + p.r()).relative(facing().getOpposite(), p.b()).above(p.u()); }
+
+    /** The blocks a flange lies on: one, or four of a big one. */
+    BlockPos[] cells(UnitPort p) {
+        BlockPos a = at(p);
+        if (!p.big()) return new BlockPos[]{a};
+        BlockPos b = p.face() == UnitPort.Face.LEFT || p.face() == UnitPort.Face.RIGHT ? a.relative(facing().getOpposite()) : a.relative(facing().getCounterClockWise());
+        return new BlockPos[]{a, b, a.above(), b.above()};
+    }
+
+    /** Where a big pipe goes that fits this flange: its corner with the lowest numbers. */
+    BlockPos mainAt(UnitPort p) {
+        BlockPos[] c = cells(p);
+        BlockPos low = c[0];
+        for (BlockPos q : c) low = BlockPos.min(low, q);
+        Direction d = side(p.face());
+        return low.relative(d, d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : 2);
+    }
+
+    @Nullable
+    UnitPort port(BlockPos p, @Nullable Direction side) {
+        for (UnitPort x : ports()) if (side == null || side(x.face()) == side) for (BlockPos c : cells(x)) if (c.equals(p)) return x;
+        return null;
+    }
+
+    FluidTank tank(UnitPort p) { return switch (p.role()) { case FEED -> feed; case COOL -> cool; case FUEL -> fuel; case CHARGE -> charge; case BACK -> back; case OUT -> out[Math.min(p.out(), OUTS - 1)]; }; }
+    boolean gives(UnitPort p) { return p.role() == UnitPort.Role.OUT || p.role() == UnitPort.Role.BACK; }
+
+    /** One flange: takes only what belongs there, or gives only what comes out there. */
+    record Access(UnitBlockEntity u, UnitPort port) implements IFluidHandler {
+        private FluidTank tank() { return u.tank(port); }
         @Override public int getTanks() { return 1; }
-        @Override public FluidStack getFluidInTank(int i) { return u.outAt(p, behind()).getFluid(); }
-        @Override public int getTankCapacity(int i) { return ROOM; }
-        @Override public boolean isFluidValid(int i, FluidStack f) { return u.tankFor(f, behind()) != null; }
+        @Override public FluidStack getFluidInTank(int i) { return tank().getFluid(); }
+        @Override public int getTankCapacity(int i) { return tank().getCapacity(); }
+        @Override public boolean isFluidValid(int i, FluidStack f) { return !u.gives(port) && u.tankFor(f, port.role() == UnitPort.Role.FUEL) == tank(); }
         @Override public int fill(FluidStack f, FluidAction a) {
             // Hot water of CROWNS is water with a note on it. Only if the owner wants it.
             if (u.kind == UnitKind.COOLING && f.is(Job.WATER) && !f.isComponentsPatchEmpty() && Config.unitCrowns()) f = Job.of("warm_water", f.getAmount());
-            FluidTank t = u.isRemoved() ? null : u.tankFor(f, behind());
-            int n = t == null ? 0 : t.fill(f, a);
+            if (u.isRemoved() || !isFluidValid(0, f)) return 0;
+            int n = tank().fill(f, a);
             if (n > 0 && a.execute()) u.setChanged();
             return n;
         }
-        @Override public FluidStack drain(FluidStack f, FluidAction a) { return u.isRemoved() ? FluidStack.EMPTY : done(u.outAt(p, behind()).drain(f, a), a); }
-        @Override public FluidStack drain(int n, FluidAction a) { return u.isRemoved() ? FluidStack.EMPTY : done(u.outAt(p, behind()).drain(n, a), a); }
-        private FluidStack done(FluidStack f, FluidAction a) { if (!f.isEmpty() && a.execute()) u.setChanged(); return f; }
+        @Override public FluidStack drain(FluidStack f, FluidAction a) { return FluidStack.isSameFluidSameComponents(f, tank().getFluid()) ? drain(f.getAmount(), a) : FluidStack.EMPTY; }
+        @Override public FluidStack drain(int n, FluidAction a) {
+            FluidStack f = u.isRemoved() || !u.gives(port) ? FluidStack.EMPTY : tank().drain(n, a);
+            if (!f.isEmpty() && a.execute()) u.setChanged();
+            return f;
+        }
     }
 
     /** Belts and hoppers bring sections. */
@@ -462,7 +510,8 @@ public class UnitBlockEntity extends KineticBlockEntity {
         line(t, "charge", charge);
         for (FluidTank o : out) line(t, "out", o);
         line(t, "return", back);
-        if (lookedAt != null && has(lookedAt)) line(t, "here", outAt(lookedAt, false));
+        UnitPort p = lookedAt == null ? null : port(lookedAt, null);
+        if (p != null) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.port." + p.role().name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GOLD)).append(tank(p).isEmpty() ? Component.empty() : tank(p).getFluid().getHoverName().copy().withStyle(ChatFormatting.AQUA)));
         super.addToGoggleTooltip(t, sneaking);
         return true;
     }
@@ -483,6 +532,7 @@ public class UnitBlockEntity extends KineticBlockEntity {
         t.put("Tanks", l);
         if (client) {
             t.putInt("Rate", rate);
+            t.putInt("Products", products());
             t.putString("Why", Component.Serializer.toJson(why, r));
         }
     }
@@ -505,12 +555,15 @@ public class UnitBlockEntity extends KineticBlockEntity {
         for (int i = 0; i < l.size() && i < mine.size(); i++) mine.get(i).readFromNBT(r, l.getCompound(i));
         if (client) {
             rate = t.getInt("Rate");
+            shownProducts = Math.max(1, t.getInt("Products"));
             var c = Component.Serializer.fromJson(t.getString("Why"), r);
             why = c == null ? Component.empty() : c;
             if (had != sections && level != null) { UnitIndex.of(level).put(this); invalidateRenderBoundingBox(); }
         }
     }
 
+    /** For the renderer: changes when a flange comes or goes. */
+    public int portsKey() { return sections * 16 + shownProducts; }
     static boolean testing;
     void seconds(int n) { for (int i = 0; i < n; i++) second(); }
     String look() { return status().getString() + " " + feed.getFluidAmount() + " in, " + java.util.Arrays.stream(out).map(FluidTank::getFluidAmount).toList() + " out, " + back.getFluidAmount() + " back"; }

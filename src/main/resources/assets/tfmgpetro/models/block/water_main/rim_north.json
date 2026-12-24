@@ -1,0 +1,16 @@
+{
+  "parent": "create:block/fluid_pipe/rim/north",
+  "transform": {
+    "origin": "corner",
+    "scale": [
+      2.6,
+      2.6,
+      2
+    ],
+    "translation": [
+      -0.3,
+      -0.3,
+      0
+    ]
+  }
+}

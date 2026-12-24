@@ -38,12 +38,16 @@ public final class Units {
         }
     }
     public static final DeferredBlock<UnitPartBlock> PART = PetroRegistry.BLOCKS.registerBlock("unit_part", UnitPartBlock::new, steel().noLootTable().dynamicShape());
-    public static final DeferredBlock<MainBlock> MAIN = PetroRegistry.BLOCKS.registerBlock("water_main", MainBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(2, 6).sound(SoundType.COPPER).noOcclusion().noLootTable());
+    public static final DeferredBlock<MainBlock> MAIN = PetroRegistry.BLOCKS.registerBlock("water_main", MainBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(2, 6).sound(SoundType.COPPER).noOcclusion().noLootTable().dynamicShape());
+    public static final DeferredBlock<MainBlock> STEEL_MAIN = PetroRegistry.BLOCKS.registerBlock("steel_main", MainBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 9).sound(SoundType.NETHERITE_BLOCK).noOcclusion().noLootTable().dynamicShape());
+    /** The seven blocks of a piece that only fill its room. */
+    public static final DeferredBlock<MainBlock.Rest> MAIN_REST = PetroRegistry.BLOCKS.registerBlock("main_part", MainBlock.Rest::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.COPPER).noOcclusion().noLootTable().dynamicShape());
+    public static final DeferredItem<MainItem> STEEL_MAIN_ITEM = PetroRegistry.ITEMS.register("steel_main", () -> new MainItem(STEEL_MAIN.get(), new Item.Properties()));
     public static final DeferredItem<MainItem> MAIN_ITEM = PetroRegistry.ITEMS.register("water_main", () -> new MainItem(MAIN.get(), new Item.Properties()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<UnitBlockEntity>> ENTITY = ENTITIES.register("unit",
             () -> BlockEntityType.Builder.of(UnitBlockEntity::new, KINDS.values().stream().map(s -> s.block.get()).toArray(Block[]::new)).build(null));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MainBlockEntity>> MAIN_ENTITY = ENTITIES.register("water_main", () -> BlockEntityType.Builder.of(MainBlockEntity::new, MAIN.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MainBlockEntity>> MAIN_ENTITY = ENTITIES.register("water_main", () -> BlockEntityType.Builder.of(MainBlockEntity::new, MAIN.get(), STEEL_MAIN.get()).build(null));
 
     /** Steam and smoke, set by the client. */
     public static Consumer<UnitBlockEntity> puff = u -> {};
@@ -56,6 +60,7 @@ public final class Units {
         List<Item> l = new ArrayList<>();
         for (Set s : KINDS.values()) { l.add(s.item.get()); if (s.section != null) l.add(s.section.get()); }
         l.add(MAIN_ITEM.get());
+        l.add(STEEL_MAIN_ITEM.get());
         return l;
     }
 
@@ -63,9 +68,9 @@ public final class Units {
         ENTITIES.register(modBus);
         modBus.addListener((RegisterCapabilitiesEvent e) -> {
             Block[] all = java.util.stream.Stream.concat(KINDS.values().stream().map(s -> (Block) s.block.get()), java.util.stream.Stream.of(PART.get())).toArray(Block[]::new);
-            e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u ? new UnitBlockEntity.Access(u, p.immutable(), side) : null, all);
+            e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && u.port(p, side) instanceof UnitPort x ? new UnitBlockEntity.Access(u, x) : null, all);
             e.registerBlock(Capabilities.ItemHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && of(u.kind).section != null ? new UnitBlockEntity.Hatch(u) : null, all);
-            e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> Mains.at(l, p), MAIN.get());
+            e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> Mains.at(l, p), MAIN.get(), STEEL_MAIN.get(), MAIN_REST.get());
         });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> { if (e.getLevel() instanceof net.minecraft.world.level.Level l) UnitIndex.forget(l); });
     }

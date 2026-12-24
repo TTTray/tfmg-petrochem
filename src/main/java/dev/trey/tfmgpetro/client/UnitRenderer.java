@@ -23,6 +23,8 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
     static final UnitRenderer IT = new UnitRenderer();
     static final Map<UnitKind, List<PartialModel>> PARTS = new EnumMap<>(UnitKind.class);
     private static final int WHITE = 0xFFFFFF;
+    /** Most flanges of a size on one unit. Each has a ring behind it that shows by its colour what it is for. */
+    private static final int SMALL = 9, BIG = 4;
 
     static {
         for (UnitKind k : UnitKind.values()) {
@@ -40,6 +42,8 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
                 for (int i = 0; i < k.most; i++) l.add(part(n + "_mid"));
                 for (int i = 0; i < (k == UnitKind.COOLING ? k.most : 1); i++) l.add(part(n + (k == UnitKind.COOLING ? "_fan" : "_stack")));
             }
+            for (String s : new String[]{"small", "small_ring"}) for (int i = 0; i < SMALL; i++) l.add(part("nozzle_" + s));
+            for (String s : new String[]{"big", "big_ring"}) for (int i = 0; i < BIG; i++) l.add(part("nozzle_" + s));
             PARTS.put(k, List.copyOf(l));
         }
     }
@@ -55,7 +59,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
     public int light(UnitBlockEntity u) { return u.getLevel() == null ? 0xF000F0 : LevelRenderer.getLightColor(u.getLevel(), u.getBlockPos().relative(u.facing())); }
 
     @Override public boolean still(UnitBlockEntity u) { return u.shift == 0 && u.before == 0 && (u.kind != UnitKind.COOLING || u.getSpeed() == 0); }
-    @Override public int version(UnitBlockEntity u) { return u.sections(); }
+    @Override public int version(UnitBlockEntity u) { return u.portsKey(); }
 
     @Override
     public void place(UnitBlockEntity u, float partial, PoseStack pose, Moving.Out to) {
@@ -66,6 +70,13 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-u.facing().toYRot())); // the models look south
         pose.translate(-0.5, 0, -0.5 - (k.deep - 1) / 2.0);
+        if (shift == 0) flanges(u, pose, to);
+        if (k == UnitKind.CHILLER) pose.translate(-0.5, 0, 0); // four wide, so its middle lies between two blocks
+        else if (!k.tower) { // a little room at both ends for the flanges
+            float l = n * k.wide;
+            pose.translate(0.25, 0, 0);
+            pose.scale((l - 0.5F) / l, 1, 1);
+        }
         if (k.tower) {
             to.put(0, WHITE, pose);
             // Counted from the top: a new section comes in below and the others keep their platforms.
@@ -74,7 +85,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
                 pose.pushPose();
                 pose.translate(0, i * k.high + (fresh ? 0 : shift), fresh ? slide * 1.5 : 0);
                 int down = n - 1 - i;
-                boolean floor = k == UnitKind.QUENCH ? down % 3 == 0 : down % 4 == 1;
+                boolean floor = i > 0 && (k == UnitKind.QUENCH ? down % 3 == 0 : down % 4 == 1);
                 to.put(2 + i + (floor ? k.most : 0), WHITE, pose);
                 pose.popPose();
             }
@@ -112,6 +123,24 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
             }
         }
         pose.popPose();
+    }
+
+    private static void flanges(UnitBlockEntity u, PoseStack pose, Moving.Out to) {
+        UnitKind k = u.kind;
+        int first = PARTS.get(k).size() - 2 * (SMALL + BIG), small = 0, big = 0;
+        for (dev.trey.tfmgpetro.unit.UnitPort p : u.ports()) {
+            if (p.big() ? big == BIG : small == SMALL) continue;
+            boolean side = p.face() == dev.trey.tfmgpetro.unit.UnitPort.Face.LEFT || p.face() == dev.trey.tfmgpetro.unit.UnitPort.Face.RIGHT;
+            double h = p.big() ? 0.5 : 0;
+            pose.pushPose();
+            pose.translate(k.left() + p.r() + (side ? 0 : h) + 0.5, p.u() + h + 0.5, (k.deep - 1) / 2.0 - p.b() - (side ? h : 0) + 0.5);
+            pose.mulPose(switch (p.face()) { case FRONT -> Axis.YP.rotationDegrees(0); case BEHIND -> Axis.YP.rotationDegrees(180); case RIGHT -> Axis.YP.rotationDegrees(90); case LEFT -> Axis.YP.rotationDegrees(-90); case TOP -> Axis.XP.rotationDegrees(-90); });
+            pose.translate(-0.5, -0.5, -0.5);
+            int i = first + (p.big() ? 2 * SMALL + big++ : small++);
+            to.put(i, WHITE, pose);
+            to.put(i + (p.big() ? BIG : SMALL), p.role().color, pose);
+            pose.popPose();
+        }
     }
 
     /** Steam over the fans, thin smoke over the stack. */

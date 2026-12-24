@@ -26,3 +26,12 @@ Multiplayer rig: mp.sh + steps_mp.py in ~/.cache/tfmgpetro-old. A second player 
 - From a ship: Ports.spot gives the place of a ship's block; the foundation takes over the sections of a unit of the same kind hovering above it.
 - Shapes: units.py (furnace, cooling), skyline.py (columns, quench) in ~/.cache/tfmgpetro-old.
 Left for 0.9.x: Ponder scenes for the big units, JEI pages for them, DCS links, selling valve, tablet, fertilizer, asphalt and plastic, export dock. Not tried: rows (furnace, cooling) from a ship, a ship that hovers by itself, full modpack, two players.
+
+## 0.9.3 (owner, Dec 24 evening): pipes and connections "broken", steel version, dye, texture on bands and small parts, steel "liney", proper inputs and outputs on machines
+- Main: core block (tri-state per side: none, arm, rim; plus foot, band) and filler block; copper = create:block/fluid_pipe, steel = tfmg:block/steel_pipe, both at double size; rims at bends, ends and machines;
+  saddle foot on solid ground; dye colours a collar (tint from the block entity), one dye for the whole line.
+- Ports: UnitPort lists where each kind takes and gives (role, block, side); fluid capability ONLY there; UnitRenderer draws flanged nozzles there; Mains.serve goes by ports, products too.
+  Column: feed left u=4; products right at their heights, top product also at the back foot (overhead line); coolant in/out back left/right u=1. Quench the same way, oil front. Furnace: feed left u=9, water left u=4, products right, fuel back u=0.
+  Cooling: warm in left end, cold out right end. Chiller: coolant left to right, water at the back, refrigerant on top.
+- Textures: shells with steel_fluid_tank, u running round the shell, one full texture for each block of height; bands "copper ph" with clamps; platforms and rails with texture.
+0.9.3 done: all of the above, checked in game (scene steps_unit.py). Repository is kept up with tools outside the project: one commit for each version.

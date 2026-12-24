@@ -129,6 +129,7 @@ public final class PetroClient {
             return dye < 0 ? -1 : DyeColor.byId(dye).getTextureDiffuseColor() | 0xFF000000;
         }, LargeTanks.TANK.get(), LargeTanks.CONTROLLER.get());
         // The ladder keeps TFMG's own texture while undyed; the catwalk is drawn in grey and always tinted.
+        event.register((state, level, pos, tint) -> level != null && pos != null && level.getBlockEntity(pos) instanceof dev.trey.tfmgpetro.unit.MainBlockEntity m ? dyed(m.color(), -1) : -1, dev.trey.tfmgpetro.unit.Units.MAIN.get(), dev.trey.tfmgpetro.unit.Units.STEEL_MAIN.get());
         event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), -1), LargeTanks.LADDER.get());
         event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), STEEL), LargeTanks.CATWALK.get());
         event.register((state, level, pos, tint) -> tint == 0 ? dyed(state.getValue(Dyeable.COLOR), STEEL) : TRIM, Flares.STACK.get(), Flares.HULL.get(), Flares.BASE.get());

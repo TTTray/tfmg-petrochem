@@ -2,11 +2,16 @@ package dev.trey.tfmgpetro.unit;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -70,7 +75,17 @@ final class Mains {
 
     static void loosen(Level level, BlockPos corner) {
         if (piece(level, corner) instanceof MainBlockEntity m) dissolve(m.net);
-        for (Direction d : Direction.values()) if (piece(level, corner.relative(d, 2)) instanceof MainBlockEntity m) dissolve(m.net);
+        for (BlockPos q : touching(level, corner)) if (piece(level, q) instanceof MainBlockEntity m) dissolve(m.net);
+    }
+
+    /** The pieces whose ends lie against this one, also those that are one block aside. */
+    static Set<BlockPos> touching(Level level, BlockPos corner) {
+        Set<BlockPos> l = new LinkedHashSet<>();
+        for (Direction d : Direction.values()) for (BlockPos q : MainBlock.before(corner, d)) if (level.isLoaded(q)) {
+            BlockState s = level.getBlockState(q);
+            if (MainBlock.is(s)) l.add(MainBlock.corner(s, q));
+        }
+        return l;
     }
 
     @Nullable private static MainBlockEntity piece(Level level, BlockPos p) { return level.isLoaded(p) && level.getBlockEntity(p) instanceof MainBlockEntity m && !m.isRemoved() ? m : null; }
@@ -78,7 +93,7 @@ final class Mains {
     @Nullable
     static Net at(Level level, BlockPos p) {
         BlockState s = level.getBlockState(p);
-        if (level.isClientSide || !(s.getBlock() instanceof MainBlock)) return null;
+        if (level.isClientSide || !MainBlock.is(s)) return null;
         MainBlockEntity m = piece(level, MainBlock.corner(s, p));
         return m == null ? null : m.net != null ? m.net : join(level, m);
     }
@@ -87,8 +102,7 @@ final class Mains {
         Set<BlockPos> seen = new HashSet<>(Set.of(first.getBlockPos()));
         List<MainBlockEntity> found = new ArrayList<>(List.of(first));
         FluidStack what = first.own;
-        for (int i = 0; i < found.size() && found.size() < LONGEST; i++) for (Direction d : Direction.values()) {
-            BlockPos q = found.get(i).getBlockPos().relative(d, 2);
+        for (int i = 0; i < found.size() && found.size() < LONGEST; i++) for (BlockPos q : touching(level, found.get(i).getBlockPos())) {
             if (!seen.add(q) || !(piece(level, q) instanceof MainBlockEntity o)) continue;
             dissolve(o.net);
             // Two mains with different fluids can touch without mixing.
@@ -109,27 +123,34 @@ final class Mains {
         return n;
     }
 
-    /** Units take what they need out of mains that touch their feet, and give back what comes out of them. */
+    /** At every flange with a main in front of it: takes what the unit needs there, or gives what comes out. */
     static void serve(UnitBlockEntity u) {
-        var box = u.box();
-        Set<Net> nets = new LinkedHashSet<>();
-        int top = (int) Math.min(box.maxY, box.minY + 4);
-        for (BlockPos p : BlockPos.betweenClosed((int) box.minX - 1, (int) box.minY, (int) box.minZ - 1, (int) box.maxX, top - 1, (int) box.maxZ))
-            if ((p.getX() < box.minX || p.getX() >= box.maxX) != (p.getZ() < box.minZ || p.getZ() >= box.maxZ) && u.getLevel().getBlockState(p).getBlock() instanceof MainBlock && at(u.getLevel(), p) instanceof Net n) nets.add(n);
-        if (nets.isEmpty()) return;
-        FluidTank gives = u.kind == UnitKind.COOLING ? u.out[0] : u.back;
-        boolean given = false;
-        for (Net n : nets) {
-            if (n.isEmpty()) continue;
-            if (!gives.isEmpty() && FluidStack.isSameFluidSameComponents(gives.getFluid(), n.fluid)) {
-                given = true;
-                gives.drain(n.fill(gives.getFluid(), IFluidHandler.FluidAction.EXECUTE), IFluidHandler.FluidAction.EXECUTE);
-            } else if (u.tankFor(n.fluid, false) instanceof FluidTank t) n.drain(t.fill(n.fluid, IFluidHandler.FluidAction.EXECUTE), IFluidHandler.FluidAction.EXECUTE);
+        for (UnitPort p : u.ports()) {
+            if (!p.big()) continue;
+            Direction d = u.side(p.face());
+            BlockPos q = null;
+            for (BlockPos c : u.cells(p)) if (u.getLevel().isLoaded(c.relative(d)) && MainBlock.is(u.getLevel().getBlockState(c.relative(d)))) { q = c.relative(d); break; }
+            if (q == null || !(at(u.getLevel(), q) instanceof Net n)) continue;
+            MainBlock.greet(u.getLevel(), q, d.getOpposite());
+            var door = new UnitBlockEntity.Access(u, p);
+            var go = IFluidHandler.FluidAction.EXECUTE;
+            if (u.gives(p)) door.drain(n.fill(door.getFluidInTank(0), go), go);
+            else n.drain(door.fill(n.fluid, go), go);
         }
-        if (!given && !gives.isEmpty()) for (Net n : nets) if (n.isEmpty()) {
-            gives.drain(n.fill(gives.getFluid(), IFluidHandler.FluidAction.EXECUTE), IFluidHandler.FluidAction.EXECUTE);
-            break;
-        }
+    }
+
+    /** One dye for everything that hangs together; a wet sponge takes it off. */
+    static boolean paint(Level level, BlockPos p, ItemStack stack, Player player) {
+        boolean clean = stack.is(Items.WET_SPONGE);
+        DyeColor dye = clean ? null : DyeColor.getColor(stack);
+        if (!clean && dye == null || !player.mayBuild()) return false;
+        if (level.isClientSide || !(at(level, p) instanceof Net n)) return true;
+        int c = clean ? 0 : dye.getId() + 1;
+        boolean any = false;
+        for (MainBlockEntity m : List.copyOf(n.members)) if (m.color != c) { any = true; MainBlock.paint(m, c); }
+        if (any && !clean) stack.consume(1, player);
+        if (any) level.playSound(null, p, clean ? SoundEvents.SPONGE_ABSORB : SoundEvents.DYE_USE, SoundSource.BLOCKS, 1, 1);
+        return true;
     }
 
     private Mains() {}

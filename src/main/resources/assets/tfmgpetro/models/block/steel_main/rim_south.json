@@ -1,0 +1,16 @@
+{
+  "parent": "tfmg:block/steel_pipe/rim/south",
+  "transform": {
+    "origin": "corner",
+    "scale": [
+      2.6,
+      2.6,
+      2
+    ],
+    "translation": [
+      -0.3,
+      -0.3,
+      0
+    ]
+  }
+}

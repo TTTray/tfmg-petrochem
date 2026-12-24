@@ -6,7 +6,7 @@ public enum UnitKind {
     QUENCH("quench_tower", "quench_section", 5, 5, 3, true, 8, 8),
     FURNACE("cabin_furnace", "furnace_section", 3, 3, 11, false, 1, 5),
     COOLING("cooling_tower", "cooling_cell", 4, 5, 7, false, 1, 10),
-    CHILLER("chiller", null, 3, 2, 2, false, 1, 1);
+    CHILLER("chiller", null, 4, 2, 2, false, 1, 1);
 
     public final String id, section;
     /** Blocks of one section to the right, to the back and up. */
@@ -27,5 +27,5 @@ public enum UnitKind {
     }
 
     /** Leftmost block of the footprint, counted from the foundation block. Towers have that in the middle of the front, rows at the left end. */
-    int left() { return tower || this == CHILLER ? -(wide / 2) : 0; }
+    public int left() { return tower || this == CHILLER ? -(wide / 2) : 0; }
 }

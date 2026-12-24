@@ -2,6 +2,6 @@ newmtl steel
 Kd 1 1 1
 map_Kd tfmgpetro:block/plant
 
-newmtl steel_fluid_tank
+newmtl steel_fluid_tank_connected
 Kd 1 1 1
-map_Kd tfmg:block/steel_fluid_tank
+map_Kd tfmg:block/steel_fluid_tank_connected

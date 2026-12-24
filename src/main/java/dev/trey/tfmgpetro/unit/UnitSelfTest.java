@@ -29,6 +29,26 @@ public final class UnitSelfTest {
         return h == null ? -1 : h.fill(Job.of(fluid, n), FluidAction.EXECUTE);
     }
 
+    /** Through whichever flange takes it. */
+    private static int fill(UnitBlockEntity u, String fluid, int n) {
+        int sum = 0;
+        for (UnitPort p : u.ports()) sum += Math.max(0, fill((ServerLevel) u.getLevel(), u.at(p), u.side(p.face()), fluid, n - sum));
+        return sum;
+    }
+
+    private static FluidStack out(UnitBlockEntity u, UnitPort.Role role, int product) {
+        for (UnitPort p : u.ports()) if (p.role() == role && p.out() == product) return at((ServerLevel) u.getLevel(), u.at(p), u.side(p.face()));
+        return FluidStack.EMPTY;
+    }
+
+    /** Low corner of the big pipe in front of a flange, counted like the flange itself. */
+    private static int[] before(UnitKind k, int n, UnitPort p) {
+        int wide = k.tower ? k.wide : k.wide * n;
+        return switch (p.face()) { case LEFT -> new int[]{-2, p.u(), p.b()}; case RIGHT -> new int[]{wide, p.u(), p.b()}; case BEHIND -> new int[]{p.r(), p.u(), k.deep}; case FRONT -> new int[]{p.r(), p.u(), -2}; case TOP -> new int[]{p.r(), k.high, p.b()}; };
+    }
+
+    private static MainBlock.End end(ServerLevel l, BlockPos corner, Direction d) { return l.getBlockState(corner).getValue(MainBlock.ENDS.get(d)); }
+
     private static FluidStack at(ServerLevel l, BlockPos p, @Nullable Direction side) { return l.getCapability(Capabilities.FluidHandler.BLOCK, p, side).getFluidInTank(0); }
     private static int parts(ServerLevel l, BlockPos a, BlockPos b) { int n = 0; for (BlockPos p : BlockPos.betweenClosed(a, b)) if (l.getBlockState(p).is(Units.PART.get())) n++; return n; }
 
@@ -39,8 +59,8 @@ public final class UnitSelfTest {
 
         // the ethylene splitter: too low first, then right
         UnitBlockEntity c2 = put(l, UnitKind.COLUMN, o, Direction.SOUTH, 10);
-        fill(l, o.above(5), null, "c2_cut", 8000);
-        fill(l, o.above(5), null, "chilled_coolant", 8000);
+        fill(c2, "c2_cut", 8000);
+        fill(c2, "chilled_coolant", 8000);
         c2.seconds(1);
         String low = c2.look();
         boolean waits = c2.feed.getFluidAmount() == 8000;
@@ -48,7 +68,9 @@ public final class UnitSelfTest {
         c2.seconds(1);
         int first = 8000 - c2.feed.getFluidAmount();
         c2.seconds(12);
-        FluidStack top = at(l, o.above(59), null), foot = at(l, o, null), ret = at(l, o.north(2).above(3), Direction.NORTH);
+        FluidStack top = out(c2, UnitPort.Role.OUT, 1), foot = out(c2, UnitPort.Role.OUT, 0), ret = out(c2, UnitPort.Role.BACK, 0);
+        boolean only = l.getCapability(Capabilities.FluidHandler.BLOCK, o.above(20), Direction.SOUTH) == null && at(l, o.offset(1, 58, -1), Direction.EAST).is(Job.fluid("tfmg:ethylene")) && at(l, o.offset(1, 1, -1), Direction.EAST).is(Job.fluid("ethane"));
+        check.accept("units: only flanges take and give, each what belongs there: ethylene high on the right, ethane low", only);
         TfmgPetro.LOG.info("[tfmgpetro selftest] units: column low '{}', then '{}', top {}, foot {}, back {}", low, c2.look(), top, foot, ret);
         check.accept("units: the ethylene splitter wants 60 blocks, then splits 800 mB a second, ethylene at the top, ethane below, coolant back", waits && first == 800 && c2.feed.isEmpty() && top.is(Job.fluid("tfmg:ethylene")) && top.getAmount() == 6000
                 && foot.is(Job.fluid("ethane")) && foot.getAmount() == 2000 && ret.is(Job.fluid("tfmg:cooling_fluid")) && ret.getAmount() == 8000);
@@ -61,29 +83,29 @@ public final class UnitSelfTest {
         // cracking: naphtha to hot gas, quenched
         BlockPos f = o.offset(0, 0, 20);
         UnitBlockEntity fur = put(l, UnitKind.FURNACE, f, Direction.SOUTH, 3);
-        fill(l, f.above(2), null, "tfmg:naphtha", 10_000);
-        fill(l, f.above(2), null, "minecraft:water", 10_000);
-        int fuel = fill(l, f.north(2).above(2), Direction.NORTH, "tail_gas", 16_000);
+        fill(fur, "tfmg:naphtha", 10_000);
+        fill(fur, "minecraft:water", 10_000);
+        int fuel = fill(fur, "tail_gas", 16_000);
         fur.seconds(30);
         boolean cold = fur.feed.getFluidAmount() == 10_000;
-        for (int i = 0; i < 40; i++) { fill(l, f.north(2).above(2), Direction.NORTH, "tail_gas", 16_000); fur.seconds(1); }
+        for (int i = 0; i < 40; i++) { fill(fur, "tail_gas", 16_000); fur.seconds(1); }
         int took = 10_000 - fur.feed.getFluidAmount();
         FluidStack hot = fur.out[0].getFluid();
         TfmgPetro.LOG.info("[tfmgpetro selftest] units: furnace '{}', out {} {}", fur.look(), hot, fur.out[1].getFluid());
         check.accept("units: the furnace warms up for a minute, then makes hot gas out of naphtha: " + took + " to " + hot.getAmount(), fuel == 16_000 && cold && took > 4000 && hot.is(Job.fluid("hot_heavy_charge_gas")) && Math.abs(hot.getAmount() - took * 1.2) < 3 && Math.abs(fur.out[1].getFluidAmount() - took * 0.1) < 3);
         BlockPos q = f.offset(20, 0, 0);
         UnitBlockEntity qu = put(l, UnitKind.QUENCH, q, Direction.EAST, 8);
-        fill(l, q.above(3), null, "hot_heavy_charge_gas", 2500);
-        fill(l, q.above(3), null, "pyrolysis_fuel_oil", 3000);
-        fill(l, q.above(3), null, "minecraft:water", 16_000);
+        fill(qu, "hot_heavy_charge_gas", 2500);
+        fill(qu, "pyrolysis_fuel_oil", 3000);
+        fill(qu, "minecraft:water", 16_000);
         qu.seconds(3);
         TfmgPetro.LOG.info("[tfmgpetro selftest] units: quench '{}', {} {}", qu.look(), qu.out[0].getFluid(), qu.out[1].getFluid());
         check.accept("units: the quench tower gives charge gas, some fuel oil and warm water", qu.out[0].getFluid().is(Job.fluid("heavy_charge_gas")) && qu.out[0].getFluidAmount() == 2500 && qu.out[1].getFluidAmount() == 150 && qu.back.getFluidAmount() == 5000 && qu.back.getFluid().is(Job.fluid("warm_water")));
 
         // the loop: quench - warm main - cooling tower - cold main - quench
-        BlockPos w = q.offset(1, 0, 8); // warm main runs east of the quench tower's foot
+        BlockPos w = q;
         UnitBlockEntity cool = put(l, UnitKind.COOLING, q.offset(6, 0, 0), Direction.SOUTH, 2);
-        fill(l, cool.getBlockPos(), null, "warm_water", 5000);
+        fill(cool, "warm_water", 5000);
         cool.seconds(2);
         check.accept("units: two cooling cells turn 5,000 warm into 4,900 cold", cool.out[0].getFluidAmount() == 4900 && cool.out[0].getFluid().is(Job.WATER));
         // mains
@@ -93,25 +115,45 @@ public final class UnitSelfTest {
         IFluidHandler end = l.getCapability(Capabilities.FluidHandler.BLOCK, m.offset(17, 1, 1), null);
         int in = end.fill(Job.of("minecraft:water", 100_001), FluidAction.EXECUTE), room = end.getTankCapacity(0);
         boolean same = at(l, m, null).getAmount() == 100_001;
+        boolean line = end(l, m, Direction.WEST) == MainBlock.End.RIM && end(l, m, Direction.EAST) == MainBlock.End.ARM && end(l, m.offset(2, 0, 0), Direction.EAST) == MainBlock.End.ARM && end(l, m.offset(8, 0, 0), Direction.UP) == MainBlock.End.RIM && end(l, m.offset(8, 0, 0), Direction.WEST) == MainBlock.End.RIM;
         l.destroyBlock(m.offset(9, 0, 1), false); // takes out the piece in the middle, with its tenth
+        boolean ends = end(l, m.offset(6, 0, 0), Direction.EAST) == MainBlock.End.RIM && end(l, m.offset(6, 0, 0), Direction.WEST) == MainBlock.End.ARM;
         int one = at(l, m, null).getAmount(), two = at(l, m.offset(16, 0, 0), null).getAmount(), three = at(l, m.offset(8, 2, 0), null).getAmount();
         MainItem.lay(l, m.offset(8, 0, 0));
         int again = at(l, m, null).getAmount();
         TfmgPetro.LOG.info("[tfmgpetro selftest] units: main {} of {}, parted {} {} {}, joined {}", in, room, one, two, three, again);
         check.accept("units: a water main is one tank from end to end, falls into fair shares and joins again", in == 100_001 && room == 640_000 && same && Math.abs(one - 40_000) < 5 && Math.abs(two - 40_000) < 5 && three > 9_990 && again == one + two + three);
 
-        // everything touching one main takes from it
+        boolean painted = Mains.paint(l, m.offset(5, 1, 1), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.RED_DYE), net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(l))
+                && l.getBlockState(m).getValue(MainBlock.PAINT) && l.getBlockEntity(m.offset(16, 0, 0)) instanceof MainBlockEntity pe && pe.color == 15;
+        check.accept("units: straight pieces go on, bends and ends have flanges, one dye colours the line: " + line + " " + ends + " " + painted, line && ends && painted);
+
+        // a chiller on a steel pipe that was put right onto its flange, and a small pipe on another
         BlockPos a = o.offset(-20, 0, 20);
         UnitBlockEntity ch = put(l, UnitKind.CHILLER, a, Direction.SOUTH, 1);
-        for (int i = 0; i < 3; i++) MainItem.lay(l, a.offset(2, 0, -i * 2));
-        fill(l, a.offset(2, 0, 0), null, "minecraft:water", 50_000);
-        fill(l, a, null, "tfmg:propane", 4000);
-        fill(l, a, null, "tfmg:cooling_fluid", 2000);
+        UnitPort in2 = ch.ports().stream().filter(p -> p.role() == UnitPort.Role.COOL).findFirst().orElseThrow();
+        BlockPos c = ch.mainAt(in2);
+        for (int i = 0; i < 3; i++) MainItem.lay(l, c.north(i * 2), Units.STEEL_MAIN.get(), Direction.NORTH, 0);
+        fill(l, c, null, "minecraft:water", 50_000);
+        fill(ch, "tfmg:propane", 4000);
+        fill(ch, "tfmg:cooling_fluid", 2000);
         ch.seconds(4);
-        TfmgPetro.LOG.info("[tfmgpetro selftest] units: chiller '{}'", ch.look());
-        check.accept("units: a chiller takes water from the main at its foot and chills with propane", ch.out[0].getFluid().is(Job.fluid("chilled_coolant")) && ch.out[0].getFluidAmount() > 1900 && ch.charge.getFluidAmount() == 4000 && at(l, a.offset(2, 0, 0), null).getAmount() < 50_000);
+        boolean joined = end(l, c, Direction.SOUTH) == MainBlock.End.RIM && end(l, c, Direction.NORTH) == MainBlock.End.ARM && end(l, c.north(4), Direction.NORTH) == MainBlock.End.RIM;
+        TfmgPetro.LOG.info("[tfmgpetro selftest] units: chiller '{}', pipe joined {}", ch.look(), joined);
+        check.accept("units: a chiller takes water from the steel pipe on its flange and chills with propane", joined && ch.out[0].getFluid().is(Job.fluid("chilled_coolant")) && ch.out[0].getFluidAmount() > 1900 && ch.charge.getFluidAmount() == 4000 && at(l, c, null).getAmount() < 50_000);
+        // pipes on neighbouring flanges must not run into each other
+        StringBuilder bad = new StringBuilder();
+        for (UnitKind k : UnitKind.values()) for (int n = k.tower ? k.least : 1; n <= k.most; n++) {
+            var big = UnitPort.of(k, n, 6).stream().filter(UnitPort::big).toList();
+            for (UnitPort x : big) for (UnitPort y : big) if (x != y) {
+                int[] a1 = before(k, n, x), b1 = before(k, n, y);
+                int[] d = {Math.abs(a1[0] - b1[0]), Math.abs(a1[1] - b1[1]), Math.abs(a1[2] - b1[2])};
+                if (java.util.Arrays.stream(d).filter(i -> i < 2).count() >= 2 && d[0] <= 2 && d[1] <= 2 && d[2] <= 2) bad.append(k).append(n).append(x.role()).append(y.role()).append(' ');
+            }
+        }
+        check.accept("units: big pipes on neighbouring flanges stay apart " + bad, bad.isEmpty());
         for (UnitBlockEntity u : java.util.List.copyOf(UnitIndex.of(l).all)) u.fallApart();
-        for (BlockPos p : BlockPos.betweenClosed(o.offset(-24, 0, -24), o.offset(40, 34, 30))) if (l.getBlockState(p).is(Units.MAIN.get())) l.setBlock(p, Blocks.AIR.defaultBlockState(), 18);
+        for (BlockPos p : BlockPos.betweenClosed(o.offset(-28, 0, -24), o.offset(40, 34, 30))) if (l.getBlockState(p).getBlock() instanceof MainBlock) l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
         l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(o).inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);
         UnitBlockEntity.testing = false;
     }
@@ -124,8 +166,15 @@ public final class UnitSelfTest {
         }
         BlockPos p = new BlockPos(Integer.parseInt(a[3]), Integer.parseInt(a[4]), Integer.parseInt(a[5]));
         switch (a[1]) {
-            case "main" -> MainItem.lay(l, p);
-            case "fill" -> TfmgPetro.LOG.info("[shots] pumps fill {}: {}", a[6], fill(l, p, a.length > 8 ? Direction.byName(a[8]) : null, a[6], Integer.parseInt(a[7])));
+            case "main", "steel" -> MainItem.lay(l, p, a[1].equals("main") ? Units.MAIN.get() : Units.STEEL_MAIN.get(), Direction.byName(a.length > 6 && Direction.byName(a[6]) != null ? a[6] : "north"), Integer.parseInt(a[2]));
+            case "port" -> { // a line of so many pieces out of the flange with this role: @unit port 5 x y z ROLE steel|copper colour
+                if (l.getBlockEntity(p) instanceof UnitBlockEntity u) for (UnitPort t : u.ports()) if (t.big() && t.role().name().equals(a[6])) {
+                    for (int i = 0; i < Integer.parseInt(a[2]); i++) MainItem.lay(l, u.mainAt(t).relative(u.side(t.face()), i * 2), a[7].equals("steel") ? Units.STEEL_MAIN.get() : Units.MAIN.get(), u.side(t.face()), Integer.parseInt(a[8]));
+                    TfmgPetro.LOG.info("[shots] pumps port {} {} at {}", u.kind.id, a[6], u.mainAt(t).toShortString());
+                    break;
+                }
+            }
+            case "fill" -> { if (l.getBlockEntity(p) instanceof UnitBlockEntity u) TfmgPetro.LOG.info("[shots] pumps fill {}: {}", a[6], fill(u, a[6], Integer.parseInt(a[7]))); else TfmgPetro.LOG.info("[shots] pumps fill {}: {}", a[6], fill(l, p, a.length > 8 ? Direction.byName(a[8]) : null, a[6], Integer.parseInt(a[7]))); }
             case "add" -> { if (l.getCapability(Capabilities.ItemHandler.BLOCK, p, null) instanceof net.neoforged.neoforge.items.IItemHandler h && l.getBlockEntity(p) instanceof UnitBlockEntity u) h.insertItem(0, new net.minecraft.world.item.ItemStack(Units.of(u.kind).section().get(), Integer.parseInt(a[2])), false); }
             case "look" -> { if (l.getBlockEntity(p) instanceof UnitBlockEntity u) TfmgPetro.LOG.info("[shots] pumps unit {} {}: {}", u.kind.id, u.sections(), u.look()); else TfmgPetro.LOG.info("[shots] pumps unit none at {}", p); }
             default -> put(l, UnitKind.valueOf(a[1]), p, Direction.byName(a[6]), Integer.parseInt(a[2]));

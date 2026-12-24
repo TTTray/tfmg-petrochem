@@ -1,0 +1,11 @@
+{
+  "parent": "tfmg:block/steel_pipe/l_y",
+  "transform": {
+    "origin": "corner",
+    "scale": [
+      2,
+      2,
+      2
+    ]
+  }
+}

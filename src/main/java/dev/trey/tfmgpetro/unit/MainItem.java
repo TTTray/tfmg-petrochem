@@ -20,7 +20,10 @@ public class MainItem extends BlockItem {
         BlockPos clicked = c.getClickedPos().relative(face, -1);
         BlockState s = level.getBlockState(clicked);
         BlockPos corner;
-        if (s.getBlock() instanceof MainBlock) corner = MainBlock.corner(s, clicked).relative(face, 2);
+        UnitBlockEntity unit = UnitIndex.of(level).get(clicked);
+        UnitPort port = unit == null ? null : unit.port(clicked, face);
+        if (MainBlock.is(s)) corner = MainBlock.corner(s, clicked).relative(face, 2);
+        else if (port != null && port.big()) corner = unit.mainAt(port); // right onto the flange
         else {
             // On the ground: away from the player, so it does not end up where they stand.
             corner = c.getClickedPos();
@@ -36,17 +39,25 @@ public class MainItem extends BlockItem {
             if (!level.isInWorldBounds(p) || !level.getBlockState(p).canBeReplaced() || !level.isUnobstructed(getBlock().defaultBlockState(), p, net.minecraft.world.phys.shapes.CollisionContext.empty())) return InteractionResult.FAIL;
         }
         if (!level.isClientSide) {
-            lay(level, corner);
+            lay(level, corner, getBlock(), face.getAxis().isVertical() ? c.getHorizontalDirection() : face, MainBlock.is(s) && level.getBlockEntity(MainBlock.corner(s, clicked)) instanceof MainBlockEntity m ? m.color : 0);
             level.playSound(null, corner, net.minecraft.sounds.SoundEvents.COPPER_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 1, 0.7F);
         }
         c.getItemInHand().consume(1, c.getPlayer());
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    static void lay(Level level, BlockPos corner) {
-        for (int i = 0; i < 8; i++) level.setBlock(MainBlock.at(corner, i), Units.MAIN.get().defaultBlockState().setValue(MainBlock.PART, i), Block.UPDATE_ALL);
+    static void lay(Level level, BlockPos corner) { lay(level, corner, Units.MAIN.get(), Direction.NORTH, 0); }
+
+    /** @param way which way it lies as long as it is joined to nothing
+     *  @param color goes on in the colour of the piece it was put onto */
+    static void lay(Level level, BlockPos corner, Block what, Direction way, int color) {
+        BlockState s = what.defaultBlockState().setValue(MainBlock.PAINT, color > 0);
+        for (Direction d : Direction.values()) s = s.setValue(MainBlock.ENDS.get(d), d.getAxis() == way.getAxis() ? MainBlock.End.RIM : MainBlock.End.NONE);
+        level.setBlock(corner, s, Block.UPDATE_ALL);
+        if (color > 0 && level.getBlockEntity(corner) instanceof MainBlockEntity m) m.color(color);
+        for (int i = 1; i < 8; i++) level.setBlock(MainBlock.at(corner, i), Units.MAIN_REST.get().defaultBlockState().setValue(MainBlock.Rest.PART, i), Block.UPDATE_ALL);
         MainBlock.arms(level, corner);
-        for (Direction d : Direction.values()) MainBlock.arms(level, corner.relative(d, 2));
+        for (BlockPos q : Mains.touching(level, corner)) MainBlock.arms(level, q);
         Mains.loosen(level, corner);
     }
 }

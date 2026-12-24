@@ -19,9 +19,12 @@ slides in below, rows grow to the right. Sneak + wrench takes the last section o
 
 - **Height.** Hard separations need a tall column: 60 blocks for ethylene and ethane, 72 for propylene and propane, 42 for charge gas. A column that is too low says how much is missing.
 - **Cooling.** A cooled column works two and a half times as fast. Ordinary ones take water, those for charge gas, ethylene and propylene take chilled coolant.
-- **Pipes.** Coolant and warm water leave at the **back**, products at the front and sides. The furnace takes fuel from the back. Goggles tell what comes out where you look.
+- **Flanges.** Pipes go only on the flanges you see. The ring behind one tells what it is for: yellow takes feed, fuel or a first filling, blue takes cooling, green gives a product, red gives the coolant back.
+  Goggles name the flange you look at. Small flanges are for ordinary pipes, large ones for big pipes; an ordinary pipe works there too.
 - **Starting without propylene.** Fill the chiller with propane or ethane from the associated gas. Propylene or ethylene later give full power.
-- **Water Main.** Create's fluid pipe at double size, 2 x 2 blocks. All joined pieces are one tank of 64 buckets each. Units take water from a main at their foot and give warm water back to one.
+- **Big Copper Pipe, Big Steel Pipe.** Create's and TFMG's fluid pipe at double size, 2 x 2 blocks. Click a large flange and the pipe starts right on it; click a piece to go on. Bends and ends get flanges, a pipe on the
+  ground gets saddles. All joined pieces are one tank of 64 buckets each. One dye colours the whole line, a wet sponge takes it off. Keep units an even number of blocks apart, then lines from both meet exactly; one block aside
+  they still join, but do not look as neat.
 - **CROWNS.** Cooling towers can cool that mod's hot water, off by default (`crownsHotWater`).
 
 Config: `[units]`.
@@ -32,6 +35,10 @@ Config: `[units]`.
 
 ![A column on a ship over its foundation](img/unit_ship.webp)
 
-![Cabin furnace and quench tower](img/unit_furnace.webp)
+![Cabin furnace with its gas line](img/unit_furnace.webp)
+
+![Quench tower with water in and warm water out](img/unit_quench.webp)
+
+![Dyed big pipe, and an ordinary pipe on a steel one](img/unit_pipes.webp)
 
 ![Cooling row on a water main](img/unit_cooling.webp)

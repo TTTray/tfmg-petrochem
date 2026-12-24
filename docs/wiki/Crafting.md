@@ -94,7 +94,7 @@ Cost: 7 steel, 5 iron, 1 copper
 
 Cost: 10 steel, 10 wood, 2 nickel, 2 lead, 0.11 iron
 
-### Water Main (makes 8)
+### Big Copper Pipe (makes 8)
 
 | | | |
 |---|---|---|
@@ -103,6 +103,16 @@ Cost: 10 steel, 10 wood, 2 nickel, 2 lead, 0.11 iron
 | Copper Ingot | Copper Ingot | Copper Ingot |
 
 Cost: 1 copper
+
+### Big Steel Pipe (makes 8)
+
+| | | |
+|---|---|---|
+| Steel Ingot | Steel Ingot | Steel Ingot |
+| Steel Ingot |   | Steel Ingot |
+| Steel Ingot | Steel Ingot | Steel Ingot |
+
+Cost: 1 steel
 
 ## Tanks
 

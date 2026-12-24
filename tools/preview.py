@@ -6,7 +6,7 @@ def outside(t):
     """A texture of Create or TFMG, if the environment variable REF points at a folder with their assets; else plain grey."""
     import os
     n, x, y, w, h = P.EXT[t]; mod, n = n.split(":") if ":" in n else ("tfmg", n); f = os.path.join(os.environ.get("REF", ""), mod, "textures/block", n + ".png")
-    return np.array(Image.open(f).convert("RGBA"), float)[y:y + h, x:x + w] if os.path.exists(f) else np.full((4, 4, 4), 255.) * (.4, .4, .4, 1)
+    return np.array(Image.open(f).convert("RGBA"), float)[int(y):max(int(y) + 1, round(y + h)), int(x):max(int(x) + 1, round(x + w))] if os.path.exists(f) else np.full((4, 4, 4), 255.) * (.4, .4, .4, 1)
 def view(parts, S=420, yaw=-35, pitch=28, tint=(63, 116, 166)):
     a, b = math.radians(yaw), math.radians(pitch); F = [f for p in parts for f in p.f]; A = np.array([v for f in F for v in f[1]], float); mid = (A.min(0) + A.max(0)) / 2
     R = np.array(((math.cos(a), 0, math.sin(a)), (-math.sin(a) * -math.sin(b), math.cos(b), -math.cos(a) * math.sin(b)), (-math.sin(a) * math.cos(b), math.sin(b), math.cos(a) * math.cos(b))))

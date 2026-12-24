@@ -64,6 +64,14 @@ def tex(mat,style,w,h):
             t=rng.integers(1,max(2,T-1));l=rng.integers(0,L);q[t,l:l+rng.integers(2,6)]-=1
         g=q if style=="ph" else q.T
     if style=="flat": g[:]=4
+    if style=="worn":   # painted or bare metal that has seen weather: a lit upper edge, scuffs, a few chips down to the primer
+        g[:]=4; m=rng.random((h,w)); g[m<.22]=3; g[m>.93]=5; g[m<.045]=2
+        if h>=3: g[-1]=np.minimum(g[-1],3); g[-1,m[-1]<.3]=2
+        if w>=3 and h>w: g[:,-1]=np.minimum(g[:,-1],3)
+        if min(w,h)>=6: g[1,1]=g[1,-2]=g[-2,1]=g[-2,-2]=1
+    if style=="grate":  # walkway: bars with the dark showing through
+        for y in range(h):
+            for x in range(w): g[y,x]=5 if y%4==0 else 3 if x%3==0 else 0
     if style=="plank":
         for y in range(h):
             for x in range(w): g[y,x]=1 if x%4==3 else 3 if rng.random()<.25 else 2
@@ -110,6 +118,7 @@ RAMP["plain"]=[hx(c) for c in "272c30 3f464b 5f666b 70777b 888f92 a4aaac".split(
 RAMP["worn"]=[hx(c) for c in "26282a 383b3d 494d50 5b6063 6c7174 7c8183".split()]
 RAMP["oldbrass"]=[hx(c) for c in "3a2712 573c1d 755429 8f6a35 a57f43 b8935a".split()]
 RAMP["rim"]=RAMP["plain"] # flanges: always drawn with TFMG's steel, see steeled()
+RAMP["ring"]=[np.full(3,v) for v in (120.,160.,196.,222.,244.,255.)]
 RAMP["glassy"]=[hx(c) for c in "4c8ea0 6fb0c0 8fcbd8 a9dbe0 c4ebee e4f8fa".split()]
 Q={"north":lambda a,b:[(b[0],b[1],a[2]),(a[0],b[1],a[2]),(a[0],a[1],a[2]),(b[0],a[1],a[2])],
  "south":lambda a,b:[(a[0],b[1],b[2]),(b[0],b[1],b[2]),(b[0],a[1],b[2]),(a[0],a[1],b[2])],
@@ -765,13 +774,31 @@ def pack(size):
 FAR = ["loading_arm_steel", "loading_arm_plain", "loading_arm_paint", "loading_arm_boom", "loading_arm_reach", "loading_arm_drop", "pump_impeller", "large_pump_impeller"]
 
 
-def steeled(part, what):
+PLATE = "steel_fluid_tank_connected"  # TFMG's large tank: plates 46 x 32 with rivets and seams, from (17, 8) in a sheet of 64
+
+
+def shell(p, qa, ta, qb, tb, axis="y", per=46):
+    """Wall of a round vessel from qa (at ta, below) to qb (at tb, above): TFMG's tank plates laid round it, seams and rivets in line."""
+    f = MAP[axis]; n = len(qa); round_ = max(sum(math.dist(q[i], q[(i + 1) % n]) for i in range(n)) for q in (qa, qb)); plates = min((k for k in range(1, n + 1) if n % k == 0), key=lambda k: abs(round_ / k - per)); each = n // plates
+    up = math.dist((*qa[0], ta), (*qb[0], tb)); C = (f(*mid(qa), ta) + f(*mid(qb), tb)) / 2; done = 0.
+    while done < up - .01:
+        h = min(32., up - done); g0, g1 = 1 - done / up, 1 - (done + h) / up; at = lambda i, g: f(*[qa[i % n][j] + (qb[i % n][j] - qa[i % n][j]) * g for j in (0, 1)], ta + (tb - ta) * g)
+        for i in range(n):
+            k = each - 1 - i % each; pts = [at(i + 1, g0), at(i, g0), at(i, g1), at(i + 1, g1)]
+            tq(p, tf(17 + 46 * k / each, 8, 46 / each, h, PLATE), pts, sum(pts, V((0, 0, 0))) / 4 - C)
+        done += h
+    return p
+
+
+def steeled(part, what, plates=False):
     """The same part with the materials in `what` in TFMG's own steel: the pipe texture on anything slim, the tank's plating on anything wide.
     Round things get the shine of a pipe: brightest where they face straight up or sideways, soft in between."""
     p = Part()
     for t, pts, uv in part.f:
         mat, _, style = t.rpartition("_")[0].partition("_") if t[-1].isdigit() and "x" in t.rsplit("_", 1)[-1] else (*t.partition("_")[:2], t.partition("_")[2])
         if t.split("_")[0] not in what: p.f.append((t, pts, uv)); continue
+        pipes = "create:pipes" if t.startswith("copper") else "steel_pipes"  # Create's copper pipe is laid out the same way
+        tf = lambda x, y, w, h, sheet=None: globals()["tf"](x, y, w, h, sheet or pipes)
         if style[:1] == "l" and style[1:].isdigit():  # one even tone: rims and end plates
             p.f.append((tf(*{0: (9, 2), 1: (7, 4), 2: (6, 5), 3: (5, 6), 4: (2, 5), 5: (3, 5)}[int(style[1:])], 1, 1), pts, [(.5, .5)] * len(pts))); continue
         if len(pts) != 4: p.f.append((tf(6, 5, 1, 1), pts, [(.5, .5)] * len(pts))); continue
@@ -781,10 +808,18 @@ def steeled(part, what):
         a, b, d, c = at[(0, 1)], at[(1, 1)], at[(0, 0)], at[(1, 0)]
         n = (pts[1] - pts[0]).cross(pts[2] - pts[0]); n = n + (pts[2] - pts[0]).cross(pts[3] - pts[0]); n = n / max(1e-9, n.length)
         w = max((b - a).length, (c - d).length); L = max((d - a).length, (c - b).length); k = int(np.argmax(np.abs(n))); flat = abs(n[k]) > .999
-        if flat and w > L: a, b, d, c = b, c, a, d; w, L = L, w
+        if (flat or plates and w > 1.4 * L) and w > L: a, b, d, c = b, c, a, d; w, L = L, w
         card = V([float(np.sign(n[i])) if i == k else 0. for i in range(3)]); side = float(np.dot(n - card, (b - a) + (c - d))); lean = 0 if flat else math.degrees(math.acos(min(1, abs(n[k])))) / 45 * (1 if side > 0 else -1)
-        if w <= 3.6: sheet, lo, hi, y0, rows, mid_, reach = "steel_pipes", 1, 7, 0, 16, 4, 3
-        elif flat and w <= 7: sheet, lo, hi, y0, rows, mid_, reach = "steel_pipes", 1, 7, 0, 16, 4, 0
+        if plates and w > 7 and not t.startswith("copper"):
+            if flat and k != 1 and abs((d - a).y) < abs((b - a).y): a, b, d, c = d, a, c, b; w, L = L, w  # plates stand upright on walls
+            nu, nv = max(1, round(w / 46)), max(1, math.ceil(L / 32 - .1)); cw = w / nu; x0, xw = (17, 46) if cw >= 26 else (40 - cw / 2, cw)
+            at_ = lambda s, g: (a + (b - a) * s) * (1 - g) + (d + (c - d) * s) * g
+            for i in range(nu):
+                for j in range(nv): tq(p, tf(x0, 8, xw, min(32, L / nv), PLATE), [at_(i / nu, j / nv), at_((i + 1) / nu, j / nv), at_((i + 1) / nu, (j + 1) / nv), at_(i / nu, (j + 1) / nv)], n)
+            continue
+        if w <= 3.6: sheet, lo, hi, y0, rows, mid_, reach = pipes, 1, 7, 0, 16, 4, 3
+        elif flat and w <= 7: sheet, lo, hi, y0, rows, mid_, reach = pipes, 1, 7, 0, 16, 4, 0
+        elif pipes != "steel_pipes": sheet, lo, hi, y0, rows, mid_, reach = pipes, 1, 7, 0, 16, 4, 3
         else: sheet, lo, hi, y0, rows, mid_, reach = "steel_fluid_tank", 1, 15, 4, 8, 8, 7
         wide = max(1, min(hi - lo, round(w))); x = round(max(lo, min(hi - wide, mid_ + lean * reach - wide / 2))); parts_ = max(1, math.ceil(L / rows - .2))
         for i in range(parts_):
@@ -808,7 +843,7 @@ def write(name, part, at, size, centred):
             n = V((0, 0, 0))
             for i in range(1, len(pts) - 1): n = n + (pts[i] - pts[0]).cross(pts[i + 1] - pts[0])
             if n.length < 1e-6: continue
-            n = n / n.length; (x, y, w, h), size_ = (EXT[t][1:], 32 if EXT[t][0] == "steel_pipes" else 16) if t in EXT else (at[t], size)
+            n = n / n.length; (x, y, w, h), size_ = (EXT[t][1:], 32 if EXT[t][0].endswith("pipes") else 64 if EXT[t][0].endswith("connected") else 16) if t in EXT else (at[t], size)
             for i in range(1, len(pts) - 1, 2):  # the game takes four corners at most
                 k = [0, i, i + 1] + ([i + 2] if i + 2 < len(pts) else [])
                 lines.append("f " + " ".join("%d/%d/%d" % (idx(vs, "%.5f %.5f %.5f" % ((pts[a][0] + 8) / 16, (pts[a][1] + centred) / 16, (pts[a][2] + 8) / 16)),
@@ -825,7 +860,7 @@ if __name__ == "__main__":
         if n.startswith("pipe_") and n.endswith(("band", "_x", "_y", "_z")): continue
         rims, paint = any(f[0].startswith("rim_") for f in all_[n].f), any(f[0].startswith("paint_") for f in all_[n].f)
         if paint: all_[n + "_steel"] = steeled(all_[n], ("rim", "paint"))  # undyed; tools/gen_data.py picks it for color 0
-        if rims: all_[n] = steeled(all_[n], ("rim",))
+        if rims or n.startswith("unit"): all_[n] = steeled(all_[n], ("rim", "copper"), True) if n.startswith("unit") else steeled(all_[n], ("rim",))
     # The arm's column turns, so the game cannot tint parts of it: what takes dye is a model of its own, in white, coloured as a whole.
     col = all_["loading_arm"]
     for n, keep in (("loading_arm_paint", True), ("loading_arm_plain", False)): all_[n] = Part(); all_[n].f = [f for f in col.f if f[0].startswith("paint_") == keep]
