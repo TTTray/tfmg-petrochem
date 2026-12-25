@@ -251,10 +251,17 @@ Two tanks side by side join if they line up exactly. Dye them differently, or le
 
 **Fires** are switched off unless you want them, see *Fires and firefighting*.
 
+**The same plant, old and new.** Six pipelines with big pumps, 24 large tanks, 2 big flares and 12 TFMG steel tanks with fluid going in and out took 2.0 ms per server tick with version 0.7.4 and takes 0.5 ms now, and a third less processor time for drawing it. Nearly all of the first is the fix for TFMG's own tanks.
+
 **Why it doesn't lag.** Every block of a Create tank has its own data and ticks, and every pump stroke goes over all of
 them. Here one corner block holds the whole tank and the rest are plain blocks. Clients are updated at most twice a second,
 comparators only when their signal changes. Measured in the self-test: 0.1 microseconds per pump stroke for a 48x48x48
 tank, against about 50 for Create's largest (3x3x32).
+
+## How many vats?
+
+A chemical vat does **one batch at a time, however large it is**. More speed means more vats, not bigger ones. For one crude column at full rate and two cabin furnaces of five sections
+(one on ethane, one on naphtha) no step needs more than three vats. `python3 tools/check_balance.py` prints the whole list and also checks that nothing sells for less than what went into it.
 
 ## Fires and firefighting
 
@@ -375,6 +382,7 @@ New Age, so running their generators from it gains nothing.
 
 - A **Control Tablet** is the control room in your hand. Click a computer or screen with it once, then use it anywhere, in any dimension (config `tabletRange`).
 - **PLANT**: every device with its reading. Drag them where you want them, draw pipes between them, click one to start, stop or set it.
+- **START**: what is linked, what is still missing and what to do next. A new plant opens on it, and a click on a line goes to the right page.
 - **FARM**: tank farm and pipelines, see below. **POWER**: batteries, power lines and motors, and what happens when power is short, see below.
 - **TRENDS** (30 minutes), **ALARMS** (three priorities, acknowledge), **LOG** (who or what changed something), **SETUP** (players who may change things).
 - **BLOCKS** and **SCRIPT** are the same program: drag blocks together, or type and paste text. *Dry run* tells what would happen without doing it.
@@ -521,7 +529,7 @@ The **POWER** page shows what the motors use, how full batteries and power lines
 - It pays as it comes in, and a quarter on top when an order is complete. Every 1,000 blocks from spawn add 10 %, up to double: a reason to have ships.
 - All docks of a player share the same orders, so more docks do not mean more money.
 - It does not pay in money but in things nobody can farm: ancient debris, budding amethyst, sculk catalysts and shriekers, reinforced deepslate, echo shards, ore blocks and the like. Every order says what it gives.
-- **Huge orders:** about one new order in ten asks for a huge amount of one fluid and pays with a single **Sponge** (1,000 to 5,000 buckets) or **Heavy Core** (5,000 to 25,000 buckets), depending on how much the fluid is worth. There is one at a time, it pays when all of it is there, without any extra, and once you have begun it is never taken back.
+- **Huge orders:** about one new order in ten asks for a huge amount of one fluid and pays with a single **Sponge** (450 to 2,500 buckets) or **Heavy Core** (2,300 to 12,500 buckets), depending on how much the fluid is worth. There is one at a time, it pays when all of it is there, without any extra, and once you have begun it is never taken back.
 - Rewards, prices, sizes and what can be ordered are in the config under `[trade]`. `rewards` and `prices` are lists of `id=points`. A reward worth more than `largestOrder` comes only as a huge order, and `hugeOrderChance` sets how often.
 
 Both can be linked to a control system.
@@ -616,7 +624,7 @@ Config, `[pipeline]`: `blocksPerPump`, `blocksPerSecond`, `keepLoadedRadius` (-1
 
 Hold W on any block of this mod for its Ponder scene: 28 of them, from the first tank to the control room. The buckets of steam and
 charge gas and TFMG's ethylene show steam power, cracking and the tall towers. An advancement tab walks through the refinery from crude oil
-to jet fuel. With JEI, every big unit has a page with what goes in and what comes out. The full manual is in [docs/wiki](docs/wiki/Home.md), also as one page to open in a browser: `docs/wiki/index.html`.
+to jet fuel. With JEI, every big unit has a page with what goes in and what comes out, and the Export Dock has one for everything it takes, with what a usual and a huge order pay (from the config on your own computer). The full manual is in [docs/wiki](docs/wiki/Home.md), also as one page to open in a browser: `docs/wiki/index.html`.
 
 ## Recipes
 

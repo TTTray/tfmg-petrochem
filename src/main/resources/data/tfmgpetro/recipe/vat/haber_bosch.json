@@ -24,7 +24,7 @@
       "amount": 500
     }
   ],
-  "processing_time": 100,
+  "processing_time": 35,
   "heat_level": 2,
   "pressure": 2,
   "allowed_vat_types": [

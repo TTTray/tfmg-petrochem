@@ -120,3 +120,10 @@ gas tower give pure ethylene and propylene.
 | Ethylene oxide | 250 ethylene, 125 O2 | 250 ethylene oxide | vat, heat 1, pressure 1, gold ingot, *no mixer* |
 | Ethylene glycol | 250 ethylene oxide, 250 steam | 250 ethylene glycol | vat, heat 1 |
 | Coolant | 250 glycol + 250 water | 500 TFMG cooling fluid | Create mixer |
+
+
+
+## How many vats?
+
+A chemical vat does **one batch at a time, however large it is**. More speed means more vats, not bigger ones. For one crude column at full rate and two cabin furnaces of five sections
+(one on ethane, one on naphtha) no step needs more than three vats. `python3 tools/check_balance.py` prints the whole list and also checks that nothing sells for less than what went into it.

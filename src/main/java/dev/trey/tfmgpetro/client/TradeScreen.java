@@ -18,8 +18,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Buying at a metering valve, and the orders of an export dock. */
 final class TradeScreen extends Screen {
-    private static final int W = 260, TEXT = 0xFFE8EDF0, DIM = 0xFF8A989F, GOLD = 0xFFF2C21A, GREEN = 0xFF56D678;
+    private static final int TEXT = 0xFFE8EDF0, DIM = 0xFF8A989F, GOLD = 0xFFF2C21A, GREEN = 0xFF56D678;
     private TradePanel.View view;
+    /** The dock has more to say. */
+    private int W = 260;
     private int age, x, y, h, mouseX, mouseY;
     private Component tip;
     /** What the buttons depend on. */
@@ -28,6 +30,7 @@ final class TradeScreen extends Screen {
     private TradeScreen(TradePanel.View v) {
         super(Component.translatable("block.tfmgpetro." + (v.dock() ? "export_dock" : "metering_valve")));
         view = v;
+        if (v.dock()) W = 330;
     }
 
     static void show(TradePanel.View v) {
@@ -111,7 +114,7 @@ final class TradeScreen extends Screen {
 
     private void till(int at) {
         button(view.dock() ? "Take it all" : "Take the money", x + 8, at, 92, () -> send("till", 0));
-        button(d().getBoolean("Hoppers") ? "Hoppers may empty it" : "Hoppers may not empty it", x + 104, at, 148, () -> send("hoppers", 0));
+        button(d().getBoolean("Hoppers") ? "Hoppers may empty it" : "Hoppers may not empty it", x + 104, at, W - 112, () -> send("hoppers", 0));
     }
 
     @Override public void tick() { if (++age % 10 == 0) send("poll", 0); }
@@ -179,13 +182,16 @@ final class TradeScreen extends Screen {
             boolean big = o.getBoolean("Big");
             String t = big && done > 0 ? "waits" : days == 0 ? "last day" : days == 1 ? "1 day left" : days + (big ? " days" : " days left");
             g.drawString(font, t, x + 138 - font.width(t), ly + 10, days < 2 ? 0xFFD9A040 : DIM, false);
+            if (big) g.fill(x + 3, ly - 2, x + 5, ly + 21, 0xFFE08A3C);
             g.fill(x + 8, ly + 19, x + 138, ly + 21, 0xFF14181B);
             g.fill(x + 8, ly + 19, x + 8 + (int) (130L * done / amount), ly + 21, GREEN);
             ItemStack pay = ItemStack.parseOptional(Minecraft.getInstance().level.registryAccess(), o.getCompound("Reward"));
-            g.renderItem(pay, x + 144, ly + 1);
+            g.renderItem(pay, x + 146, ly + 1);
             boolean swap = mine() && d().getBoolean("Swap") && done == 0;
-            g.drawString(font, cut(o.getInt("Pays") + " " + pay.getHoverName().getString(), swap ? 50 : 92), x + 163, ly + 6, GOLD, false);
-            if (mouseX >= x + 142 && mouseX < x + W - (swap ? 46 : 6) && mouseY >= ly && mouseY < ly + 18) tip = Component.literal(o.getInt("Pays") + " " + pay.getHoverName().getString() + (big ? ", paid when all of it is there. Once begun it is never taken back" : ""));
+            String gives = o.getInt("Pays") + " " + pay.getHoverName().getString();
+            g.drawString(font, cut(gives, W - 166 - (swap ? 48 : 8)), x + 166, big ? ly + 1 : ly + 6, GOLD, false);
+            if (big) g.drawString(font, "HUGE ORDER", x + 166, ly + 11, 0xFFE08A3C, false);
+            if (mouseX >= x + 144 && mouseX < x + W - (swap ? 46 : 6) && mouseY >= ly && mouseY < ly + 20) tip = Component.literal(gives + (big ? ", paid when all of it is there. Once begun it is never taken back" : ""));
         }
         if (orders().isEmpty()) g.drawString(font, "No orders. New ones come in the morning", x + 8, y + 28, DIM, false);
         int at = y + h - 60;

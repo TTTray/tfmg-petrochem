@@ -24,7 +24,7 @@
       "amount": 250
     }
   ],
-  "processing_time": 60,
+  "processing_time": 30,
   "heat_level": 1,
   "pressure": 1
 }

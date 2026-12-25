@@ -23,3 +23,5 @@ RELEASED 0.10.0
 0.12.0: `fire/` (Fires = list of what burns, FireMonitor, Extinguisher, `fires_on` recipe condition), `unit/UnitFire`, `tankFires.mode` default OFF; CROWNS water checked against the real mod in the pack test (`unit/FireSelfTest`), option `crownsHotWater` stays off.
 
 VERSIONS (owner, Dec 25): they have only ever played 0.7.6, so everything since is one update, 0.8. What was built as 0.9.x to 0.12.0 is 0.8.21; stay on 0.8.x until they have played it.
+
+0.8.22: polish. Dock window wider, JEI page for the dock (`jei/DockCategory`, `trade/PriceList`), START page (`client/StartPage`), 14 slow vat steps faster and prices by effort (`tools/check_balance.py`), lag of the same plant 2.0 -> 0.5 ms a tick against 0.7.4.

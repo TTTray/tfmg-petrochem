@@ -29,7 +29,7 @@
       "amount": 250
     }
   ],
-  "processing_time": 100,
+  "processing_time": 35,
   "heat_level": 2,
   "allowed_vat_types": [
     "tfmg:steel",

@@ -18,7 +18,7 @@
       "count": 3
     }
   ],
-  "processing_time": 60,
+  "processing_time": 35,
   "machines": [
     "tfmg:mixer"
   ],

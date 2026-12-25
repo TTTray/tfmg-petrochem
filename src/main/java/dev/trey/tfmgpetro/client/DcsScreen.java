@@ -27,7 +27,7 @@ import java.util.Set;
 
 /** The window of the control system. */
 final class DcsScreen extends Screen {
-    enum Tab { PLANT, FARM, POWER, TRENDS, ALARMS, BLOCKS, SCRIPT, LOG, SETUP }
+    enum Tab { START, PLANT, FARM, POWER, TRENDS, ALARMS, BLOCKS, SCRIPT, LOG, SETUP }
 
     private static final int SIDE = 128;
     private static Tab tab = Tab.PLANT;
@@ -64,6 +64,7 @@ final class DcsScreen extends Screen {
         super(Component.literal(v.data().getString("Name")));
         view = v;
         live = new Live(v.data());
+        if (live.devices.isEmpty()) tab = Tab.START;
     }
 
     static void show(DcsNet.View v) {
@@ -163,6 +164,7 @@ final class DcsScreen extends Screen {
         if (draft == null) send("text");
         int side = x + w - SIDE + 4, sw = SIDE - 8, foot = y + h - 20;
         switch (tab) {
+            case START -> button("Write a program", side, foot, sw, () -> { go(Tab.BLOCKS); write(); }).active = may() && !live.devices.isEmpty();
             case PLANT -> {
                 if (chosen != null && live.devices.get(chosen) != null) device(side, sw);
                 else {
@@ -620,6 +622,11 @@ final class DcsScreen extends Screen {
             }
             tx += tw + 2;
         }
+        if (tab == Tab.START && mx >= x + 4 && mx < x + w - SIDE && my >= listAt) {
+            Tab to = StartPage.at(font, live, view.data(), draft, w - SIDE - 8, my - listAt);
+            if (to != null) go(to);
+            return true;
+        }
         if (mx >= x + 4 && mx < x + w - SIDE && my >= listAt && my < y + h - 12) {
             if (tab == Tab.FARM) {
                 int i = (int) (my - listAt + scroll) / FarmPage.ROUTE;
@@ -834,6 +841,10 @@ final class DcsScreen extends Screen {
         if (side) g.fill(sx, y + 17, x + w, y + h, Lcd.PANEL);
         g.enableScissor(x, y + 17, x + w, y + h);
         switch (tab) {
+            case START -> {
+                listAt = StartPage.draw(g, font, c, live, view.data(), draft, x + 6, y + 21, w - SIDE - 8, mx, my);
+                StartPage.side(g, font, live, view.data(), sx + 5, y + 22);
+            }
             case PLANT -> {
                 Lcd.plant(c, x + 2, y + 18, w - SIDE - 2, h - 34, live, view.data(), drawing ? pipeFrom : chosen);
                 if (dragging && moved) g.renderOutline(mx - 14, my - 12, 28, 24, 0xFFFFFFFF);

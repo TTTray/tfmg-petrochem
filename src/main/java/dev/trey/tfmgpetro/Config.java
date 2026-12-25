@@ -208,9 +208,9 @@ public final class Config {
                     "minecraft:heart_of_the_sea=40", "minecraft:gilded_blackstone=3", "minecraft:diamond_ore=12", "minecraft:emerald_ore=6", "minecraft:mycelium=2", "tfmg:lithium_ore=5", "tfmg:nickel_ore=4", "tfmg:lead_ore=4", "create:zinc_ore=3", "minecraft:sponge=500", "minecraft:heavy_core=2500"),
                     () -> "minecraft:ancient_debris=24", x -> x instanceof String s && s.contains("="));
     private static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> DOCK_PRICES = B.comment("What can be ordered: id=points for a bucket of a fluid or for one item. Lines for things that do not exist are skipped.")
-            .defineList("prices", java.util.List.of("tfmg:diesel=0.2", "tfmg:kerosene=0.2", "tfmg:gasoline=0.25", "tfmg:lubrication_oil=0.35", "tfmg:ethylene=0.25", "tfmg:propylene=0.3", "tfmg:cooling_fluid=0.3",
-                    "tfmgpetro:ultra_low_sulfur_diesel=0.35", "tfmgpetro:jet_fuel=0.5", "tfmgpetro:premium_gasoline=0.5", "tfmgpetro:benzene=0.3", "tfmgpetro:xylene=0.3", "tfmgpetro:styrene=0.45", "tfmgpetro:butadiene=0.4",
-                    "tfmgpetro:ethylene_glycol=0.4", "tfmgpetro:methanol=0.2", "tfmgpetro:ammonia=0.3", "tfmgpetro:nitric_acid=0.35", "tfmgpetro:fertilizer=0.1", "tfmg:plastic_sheet=0.05", "tfmg:rubber_sheet=0.1", "tfmgpetro:carbon_black=0.1"),
+            .defineList("prices", java.util.List.of("tfmg:diesel=0.2", "tfmg:kerosene=0.2", "tfmg:gasoline=0.25", "tfmg:lubrication_oil=0.35", "tfmg:ethylene=0.5", "tfmg:propylene=0.6", "tfmg:cooling_fluid=0.5",
+                    "tfmgpetro:ultra_low_sulfur_diesel=0.3", "tfmgpetro:jet_fuel=0.4", "tfmgpetro:premium_gasoline=0.45", "tfmgpetro:benzene=0.4", "tfmgpetro:xylene=0.4", "tfmgpetro:styrene=1.1", "tfmgpetro:butadiene=0.8",
+                    "tfmgpetro:ethylene_glycol=0.8", "tfmgpetro:methanol=0.25", "tfmgpetro:ammonia=0.3", "tfmgpetro:nitric_acid=0.45", "tfmgpetro:fertilizer=0.1", "tfmg:plastic_sheet=0.12", "tfmg:rubber_sheet=0.15", "tfmgpetro:carbon_black=0.1"),
                     () -> "minecraft:water=0.01", x -> x instanceof String s && s.contains("="));
     static { B.pop(); }
     public static int meterRate() { return METER_RATE.get(); }

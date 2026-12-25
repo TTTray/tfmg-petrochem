@@ -298,7 +298,7 @@ def mixing(path, fluids_in=(), items_in=(), fluids_out=(), items_out=(), heat=No
 # Centrifuge flashes the dissolved gas out of raw crude. Stabilized crude is NOT in #c:crude_oil, so it cannot loop.
 vat("crude_stabilization", fluids_in=[("#c:crude_oil", 1000)],
     fluids_out=[("stabilized_crude", 900), ("associated_gas", 300)],
-    heat=1, machines=["tfmg:centrifuge"], time=100)
+    heat=1, machines=["tfmg:centrifuge"], time=60)
 
 tower("associated_gas", "associated_gas", 200,
       [("tfmg:butane", 15), ("tfmg:propane", 25), ("ethane", 50), ("methane", 110)], 400)
@@ -404,7 +404,7 @@ vat("toluene_disproportionation", fluids_in=[("toluene", 200)], fluids_out=[("be
 # Vacuum (a depressurizing compressor) lets heavy oil be split without cracking it. Needs pressure <= -1, so TFMG's
 # rubber recipe (heavy oil + sulfur, heat 2) and hydrocracking (pressure >= 2) can never share a vat with it.
 vat("vacuum_distillation", fluids_in=[("#c:heavy_oil", 1000)],
-    fluids_out=[("vacuum_gas_oil", 600), ("vacuum_residue", 400)], heat=2, pressure=-1, time=200)
+    fluids_out=[("vacuum_gas_oil", 600), ("vacuum_residue", 400)], heat=2, pressure=-1, time=150)
 
 vat("hydrocracking_vgo", fluids_in=[("vacuum_gas_oil", 500), ("tfmg:hydrogen", 150)],
     fluids_out=[("tfmg:diesel", 200), ("tfmg:kerosene", 150), ("tfmg:naphtha", 100), ("tfmg:lpg", 50)],
@@ -464,20 +464,20 @@ vat("claus_process", fluids_in=[("hydrogen_sulfide", 300), (AIR, 300)],
 # ---------------------------------------------------------------------------------------------------------------------
 vat("air_separation", fluids_in=[(AIR, 1000)],
     fluids_out=[("nitrogen", 780), ("oxygen", 210), ("tfmg:neon", 2)],
-    heat=-2, pressure=1, machines=["tfmg:freezer", "tfmg:freezer"], time=100)
+    heat=-2, pressure=1, machines=["tfmg:freezer", "tfmg:freezer"], time=18)
 
 vat("haber_bosch", fluids_in=[("nitrogen", 250), ("tfmg:hydrogen", 750)], fluids_out=[("ammonia", 500)],
-    catalyst=IRON, heat=2, pressure=2, time=100, vat_types=STEEL_VAT)
+    catalyst=IRON, heat=2, pressure=2, time=35, vat_types=STEEL_VAT)
 
 # Ostwald: ammonia burnt on a noble-metal gauze, absorbed in steam/water.
 vat("ostwald_process", fluids_in=[("ammonia", 250), ("oxygen", 500), ("steam", 250)],
-    fluids_out=[("nitric_acid", 250)], catalyst=GOLD, heat=2, time=100, vat_types=ACID_VAT)
+    fluids_out=[("nitric_acid", 250)], catalyst=GOLD, heat=2, time=35, vat_types=ACID_VAT)
 
 vat("ammonium_nitrate", fluids_in=[("nitric_acid", 250), ("ammonia", 250)], items_out=[("tfmg:nitrate_dust", 3)],
-    machines=["tfmg:mixer"], time=60, vat_types=ACID_VAT)
+    machines=["tfmg:mixer"], time=35, vat_types=ACID_VAT)
 
 # Fertilizer, two ways: urea straight from ammonia and carbon dioxide, or nitrate and sulfur blended with bone meal for the phosphate.
-vat("urea", fluids_in=[("ammonia", 250), ("#c:carbon_dioxide", 125)], items_out=[("fertilizer", 2)], heat=1, pressure=2, time=80, vat_types=STEEL_VAT)
+vat("urea", fluids_in=[("ammonia", 250), ("#c:carbon_dioxide", 125)], items_out=[("fertilizer", 2)], heat=1, pressure=2, time=40, vat_types=STEEL_VAT)
 mixing("fertilizer", items_in=["tfmg:nitrate_dust", "tfmg:nitrate_dust", "#c:dusts/sulfur", "minecraft:bone_meal"], items_out=[("fertilizer", 8)])
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -485,9 +485,9 @@ mixing("fertilizer", items_in=["tfmg:nitrate_dust", "tfmg:nitrate_dust", "#c:dus
 #     CO2 + 3 H2 -> CH3OH + H2O, which uses up the CO2 every other unit makes.
 # ---------------------------------------------------------------------------------------------------------------------
 vat("methanol_from_syngas", fluids_in=[("syngas", 1000)], fluids_out=[("methanol", 250), ("tfmg:hydrogen", 250)],
-    catalyst=COPPER, heat=2, pressure=2, time=80, vat_types=STEEL_VAT)
+    catalyst=COPPER, heat=2, pressure=2, time=40, vat_types=STEEL_VAT)
 vat("methanol_synthesis", fluids_in=[("#c:carbon_dioxide", 250), ("tfmg:hydrogen", 750)],
-    fluids_out=[("methanol", 250), (WATER, 250)], catalyst=COPPER, heat=2, pressure=2, time=100,
+    fluids_out=[("methanol", 250), (WATER, 250)], catalyst=COPPER, heat=2, pressure=2, time=50,
     vat_types=STEEL_VAT)
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -496,9 +496,9 @@ vat("methanol_synthesis", fluids_in=[("#c:carbon_dioxide", 250), ("tfmg:hydrogen
 # Alkylation on zeolite, then dehydrogenation in steam on iron oxide. No mixer on the first one: TFMG's ethylene
 # polymerization could run in a hot vat with a mixer.
 vat("ethylbenzene", fluids_in=[("benzene", 250), ("#c:ethylene", 250)], fluids_out=[("ethylbenzene", 250)],
-    catalyst=LAPIS, heat=1, pressure=1, time=80)
+    catalyst=LAPIS, heat=1, pressure=1, time=30)
 vat("styrene", fluids_in=[("ethylbenzene", 250), ("steam", 250)],
-    fluids_out=[("styrene", 250), ("tfmg:hydrogen", 250)], catalyst=IRON, heat=2, time=100)
+    fluids_out=[("styrene", 250), ("tfmg:hydrogen", 250)], catalyst=IRON, heat=2, time=30)
 
 # SBR: heat 1 exactly; polystyrene below needs heat 2, so an SBR vat at heat 1 never polymerizes its styrene.
 vat("styrene_butadiene_rubber", fluids_in=[("butadiene", 300), ("styrene", 100)],
@@ -508,13 +508,13 @@ vat("polystyrene", fluids_in=[("styrene", 250)], fluids_out=[("tfmg:molten_plast
     heat=2, machines=["tfmg:mixer"], time=30)
 
 vat("pet_plastic", fluids_in=[("xylene", 250), ("ethylene_glycol", 250), ("oxygen", 250)],
-    fluids_out=[("tfmg:molten_plastic", 500)], heat=2, machines=["tfmg:mixer"], time=60)
+    fluids_out=[("tfmg:molten_plastic", 500)], heat=2, machines=["tfmg:mixer"], time=30)
 
 # Epoxidation on a noble metal (silver in real life), then hydration.
 vat("ethylene_oxide", fluids_in=[("#c:ethylene", 250), ("oxygen", 125)], fluids_out=[("ethylene_oxide", 250)],
-    catalyst=GOLD, heat=1, pressure=1, time=60)
+    catalyst=GOLD, heat=1, pressure=1, time=30)
 vat("ethylene_glycol", fluids_in=[("ethylene_oxide", 250), ("steam", 250)], fluids_out=[("ethylene_glycol", 250)],
-    heat=1, time=60)
+    heat=1, time=30)
 
 # Firefighting: only there while fires are switched on in the config.
 mixing("fire_foam", fluids_in=[("ethylene_glycol", 50), (WATER, 950)], fluids_out=[("fire_foam", 1000)])

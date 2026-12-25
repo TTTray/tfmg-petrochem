@@ -168,7 +168,7 @@ public final class TradeSelfTest {
             all.forget(owner.getUUID());
             b = all.book(l.getServer(), owner.getUUID());
             var bigs = b.open.stream().filter(x -> x.big).toList();
-            lots &= b.open.size() == 4 && bigs.size() == 1 && bigs.getFirst().fluid && bigs.getFirst().amount >= (bigs.getFirst().pay.endsWith("sponge") ? 850_000 : 4_000_000);
+            lots &= b.open.size() == 4 && bigs.size() == 1 && bigs.getFirst().fluid && bigs.getFirst().amount >= (bigs.getFirst().pay.endsWith("sponge") ? 400_000 : 2_000_000);
             if (bigs.size() == 1 && kinds.add(bigs.getFirst().pay)) huge.append(bigs.getFirst().amount / 1000).append(" B ").append(bigs.getFirst().id).append(" = ").append(bigs.getFirst().pay).append(", ");
         }
         check.accept("dock: a huge order asks for a lot and there is only one at a time: " + huge, lots && kinds.equals(java.util.Set.of("minecraft:sponge", "minecraft:heavy_core")));

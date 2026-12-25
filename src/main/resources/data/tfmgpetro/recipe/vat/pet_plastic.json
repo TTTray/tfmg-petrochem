@@ -23,7 +23,7 @@
       "amount": 500
     }
   ],
-  "processing_time": 60,
+  "processing_time": 30,
   "heat_level": 2,
   "machines": [
     "tfmg:mixer"

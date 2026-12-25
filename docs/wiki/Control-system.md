@@ -9,6 +9,7 @@
 
 - A **Control Tablet** is the control room in your hand. Click a computer or screen with it once, then use it anywhere, in any dimension (config `tabletRange`).
 - **PLANT**: every device with its reading. Drag them where you want them, draw pipes between them, click one to start, stop or set it.
+- **START**: what is linked, what is still missing and what to do next. A new plant opens on it, and a click on a line goes to the right page.
 - **FARM**: tank farm and pipelines, see below. **POWER**: batteries, power lines and motors, and what happens when power is short, see below.
 - **TRENDS** (30 minutes), **ALARMS** (three priorities, acknowledge), **LOG** (who or what changed something), **SETUP** (players who may change things).
 - **BLOCKS** and **SCRIPT** are the same program: drag blocks together, or type and paste text. *Dry run* tells what would happen without doing it.
@@ -93,6 +94,8 @@ Setting something by hand puts it on MANUAL, the program leaves it alone until y
 files: `/tfmgpetro dcs list`, `export <code>`, `import <code>`, `reload` (`<world>/tfmgpetro/dcs/<code>.txt`; a file with a mistake changes nothing).
 
 ## Big units on the screen
+
+![The start page of a new plant](img/dcs_start.webp)
 
 ![A cracking plant: furnace, exchanger, quench tower, columns, cooling tower and chiller](img/dcs_units.webp)
 

@@ -17,7 +17,7 @@
       "amount": 300
     }
   ],
-  "processing_time": 100,
+  "processing_time": 60,
   "heat_level": 1,
   "machines": [
     "tfmg:centrifuge"
