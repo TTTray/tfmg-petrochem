@@ -24,6 +24,9 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
     private int target = 64, redstone, energy, shown;
     private boolean on = true, running;
     private double owed, use;
+    /** Share of its speed the control room leaves it while power is short; forgotten when nobody repeats it. */
+    private float share = 1;
+    private long shareUntil;
 
     public MotorBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -39,7 +42,15 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
     /** FE per tick right now. */
     public double use() { return use; }
     /** What it is told to do: the set speed, turned down by redstone (0 all of it, 15 stop). */
-    public float wanted() { return on ? target * (15 - redstone) / 15F : 0; }
+    public float wanted() { return on ? target * (15 - redstone) / 15F * share : 0; }
+    public float share() { return share; }
+
+    public void slow(float s) {
+        shareUntil = level.getGameTime() + 100;
+        if (s == share) return;
+        share = s;
+        changed();
+    }
 
     /** From the settings window, a wrench or the control room. */
     public void set(int speed, boolean on) {
@@ -85,6 +96,10 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
                 redstone = s;
                 changed();
             }
+        }
+        if (share != 1 && level.getGameTime() > shareUntil) {
+            share = 1;
+            changed();
         }
         float speed = wanted();
         // Starts on half a buffer, so a weak supply gives long runs and pauses instead of a flicker.
@@ -146,6 +161,7 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         tag.putBoolean("Running", running);
         tag.putInt("Redstone", redstone);
         tag.putInt("Energy", energy);
+        tag.putFloat("Share", share);
         if (client) tag.putDouble("Use", use);
         super.write(tag, r, client);
     }
@@ -159,6 +175,7 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         running = tag.getBoolean("Running");
         redstone = tag.getInt("Redstone");
         energy = tag.getInt("Energy");
+        share = tag.contains("Share") ? tag.getFloat("Share") : 1;
         if (client) use = tag.getDouble("Use");
         super.read(tag, r, client);
     }
@@ -170,6 +187,7 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         if (target == 0) return Component.translatable("tfmgpetro.motor.zero").withStyle(ChatFormatting.YELLOW);
         if (!running) return Component.translatable("tfmgpetro.motor.power", energy * 100 / Math.max(1, kind.buffer() / 2)).withStyle(ChatFormatting.YELLOW);
         if (overStressed) return Component.translatable("tfmgpetro.motor.over").withStyle(ChatFormatting.RED);
+        if (share < 1) return Component.translatable("tfmgpetro.motor.slowed", Math.round(Math.abs(getSpeed())), Math.round(use), Math.round(share * 100)).withStyle(ChatFormatting.YELLOW);
         return Component.translatable("tfmgpetro.motor.runs", Math.round(Math.abs(getSpeed())), Math.round(use), Math.round(load() * 100)).withStyle(ChatFormatting.GREEN);
     }
 

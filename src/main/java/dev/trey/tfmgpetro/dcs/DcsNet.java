@@ -212,6 +212,25 @@ public final class DcsNet {
                     Plant.Pipe one = new Plant.Pipe(a.get(0), a.get(1)), back = new Plant.Pipe(a.get(1), a.get(0));
                     if (!plant.pipes.remove(one) && !plant.pipes.remove(back) && plant.pipes.size() < 200) plant.pipes.add(one);
                 }
+                case "route" -> no = plant.farm.add(plant, a.get(0), a.get(1), a.get(2), a.get(3));
+                case "farm" -> {
+                    int i = Integer.parseInt(a.get(0)), n = a.size() > 2 ? Integer.parseInt(a.get(2)) : 0;
+                    if (i < 0 || i >= plant.farm.routes.size()) break;
+                    Farm.Route r = plant.farm.routes.get(i);
+                    if (!r.from.equals(a.get(3)) || !r.to.equals(a.get(4))) break; // the list has changed since
+                    switch (a.get(1)) {
+                        case "send" -> no = plant.farm.send(plant, r, n);
+                        case "auto" -> { r.auto = n != 0; if (r.auto) r.restUntil = 0; }
+                        case "full" -> r.full = Math.clamp(n, 1, 100);
+                        case "keep" -> r.keep = Math.clamp(n, 0, 99);
+                        case "lot" -> r.lot = Math.clamp(n, 1, 100_000);
+                        case "stop" -> { r.auto = false; plant.farm.stop(plant, r); }
+                        case "drop" -> plant.farm.drop(plant, r);
+                        default -> {}
+                    }
+                }
+                case "saver" -> { plant.saver.enabled = a.getFirst().equals("1"); plant.log("Slowing down on low power switched " + (plant.saver.enabled ? "on" : "off") + " by " + who); }
+                case "rank" -> { if (d != null) plant.saver.ranks.put(d.tag, Math.clamp(Integer.parseInt(a.get(1)), 0, 3)); }
                 case "drop" -> { if (d != null) plant.unlink(d, who); }
                 case "name" -> { if (!a.getFirst().isBlank()) plant.name = a.getFirst().strip().substring(0, Math.min(24, a.getFirst().strip().length())); }
                 case "member" -> {
@@ -250,6 +269,9 @@ public final class DcsNet {
             if (old) c.putBoolean("Old", true);
             if (d.gone) c.putBoolean("Gone", true);
             if (!d.blocked.isEmpty()) c.putString("Blocked", d.blocked);
+            if (all && !d.what.isEmpty()) c.putString("What", d.what);
+            if (all && d.kind == Kind.MOTOR) c.putFloat("Share", (float) p.saver.share(d.tag));
+            if (all && d.kind == Kind.LINE && p.server() != null && p.server().getLevel(d.level) instanceof net.minecraft.server.level.ServerLevel l) c.put("Strip", Plant.strings(PipelineTerminalBlock.remoteContents(l, d.pos, 40)));
             CompoundTag v = new CompoundTag();
             for (String r : d.kind.reads) if (all || d.kind.reads.getFirst().equals(r) || r.equals("on")) v.putFloat(r, Math.round(d.values.getOrDefault(r, 0.0) * 10) / 10F);
             c.put("Values", v);
@@ -283,6 +305,8 @@ public final class DcsNet {
             t.putString("Owner", p.ownerName);
             t.putInt("Revision", p.revision);
             t.putString("Error", p.error);
+            t.put("Farm", p.farm.save(p));
+            t.put("Saver", p.saver.save());
         }
         return t;
     }

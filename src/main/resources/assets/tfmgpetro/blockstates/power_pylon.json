@@ -1,0 +1,1208 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "part": "0",
+        "facing": "south",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon0_steel"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "facing": "south",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon0"
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "facing": "west",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon0_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "facing": "west",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "facing": "north",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon0_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "facing": "north",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "facing": "east",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon0_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "facing": "east",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "1",
+        "facing": "south",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon1_steel"
+      }
+    },
+    {
+      "when": {
+        "part": "1",
+        "facing": "south",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon1"
+      }
+    },
+    {
+      "when": {
+        "part": "1",
+        "facing": "west",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon1_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "1",
+        "facing": "west",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "1",
+        "facing": "north",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon1_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "1",
+        "facing": "north",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "1",
+        "facing": "east",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon1_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "1",
+        "facing": "east",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "2",
+        "facing": "south",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon2_steel"
+      }
+    },
+    {
+      "when": {
+        "part": "2",
+        "facing": "south",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon2"
+      }
+    },
+    {
+      "when": {
+        "part": "2",
+        "facing": "west",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon2_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "2",
+        "facing": "west",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "2",
+        "facing": "north",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon2_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "2",
+        "facing": "north",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "2",
+        "facing": "east",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon2_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "2",
+        "facing": "east",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "3",
+        "facing": "south",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon3_steel"
+      }
+    },
+    {
+      "when": {
+        "part": "3",
+        "facing": "south",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon3"
+      }
+    },
+    {
+      "when": {
+        "part": "3",
+        "facing": "west",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon3_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "3",
+        "facing": "west",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "3",
+        "facing": "north",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon3_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "3",
+        "facing": "north",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "3",
+        "facing": "east",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon3_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "3",
+        "facing": "east",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon3",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "4",
+        "facing": "south",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon4_steel"
+      }
+    },
+    {
+      "when": {
+        "part": "4",
+        "facing": "south",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon4"
+      }
+    },
+    {
+      "when": {
+        "part": "4",
+        "facing": "west",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon4_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "4",
+        "facing": "west",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon4",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "4",
+        "facing": "north",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon4_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "4",
+        "facing": "north",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon4",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "4",
+        "facing": "east",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon4_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "4",
+        "facing": "east",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon4",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "south",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon5_steel"
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "south",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon5"
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "west",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon5_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "west",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon5",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "north",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon5_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "north",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon5",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "east",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon5_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "east",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon5",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "6",
+        "facing": "south",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon6_steel"
+      }
+    },
+    {
+      "when": {
+        "part": "6",
+        "facing": "south",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon6"
+      }
+    },
+    {
+      "when": {
+        "part": "6",
+        "facing": "west",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon6_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "6",
+        "facing": "west",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon6",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "6",
+        "facing": "north",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon6_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "6",
+        "facing": "north",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon6",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "6",
+        "facing": "east",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon6_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "6",
+        "facing": "east",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon6",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "7",
+        "facing": "south",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon7_steel"
+      }
+    },
+    {
+      "when": {
+        "part": "7",
+        "facing": "south",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon7"
+      }
+    },
+    {
+      "when": {
+        "part": "7",
+        "facing": "west",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon7_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "7",
+        "facing": "west",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon7",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "7",
+        "facing": "north",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon7_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "7",
+        "facing": "north",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon7",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "7",
+        "facing": "east",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon7_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "7",
+        "facing": "east",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon7",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "8",
+        "facing": "south",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon8_steel"
+      }
+    },
+    {
+      "when": {
+        "part": "8",
+        "facing": "south",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon8"
+      }
+    },
+    {
+      "when": {
+        "part": "8",
+        "facing": "west",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon8_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "8",
+        "facing": "west",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon8",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "8",
+        "facing": "north",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon8_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "8",
+        "facing": "north",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon8",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "8",
+        "facing": "east",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon8_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "8",
+        "facing": "east",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon8",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "9",
+        "facing": "south",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon9_steel"
+      }
+    },
+    {
+      "when": {
+        "part": "9",
+        "facing": "south",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon9"
+      }
+    },
+    {
+      "when": {
+        "part": "9",
+        "facing": "west",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon9_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "9",
+        "facing": "west",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon9",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "9",
+        "facing": "north",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon9_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "9",
+        "facing": "north",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon9",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "9",
+        "facing": "east",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon9_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "9",
+        "facing": "east",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon9",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "10",
+        "facing": "south",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon10_steel"
+      }
+    },
+    {
+      "when": {
+        "part": "10",
+        "facing": "south",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon10"
+      }
+    },
+    {
+      "when": {
+        "part": "10",
+        "facing": "west",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon10_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "10",
+        "facing": "west",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon10",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "10",
+        "facing": "north",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon10_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "10",
+        "facing": "north",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon10",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "10",
+        "facing": "east",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon10_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "10",
+        "facing": "east",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon10",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "11",
+        "facing": "south",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon11_steel"
+      }
+    },
+    {
+      "when": {
+        "part": "11",
+        "facing": "south",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon11"
+      }
+    },
+    {
+      "when": {
+        "part": "11",
+        "facing": "west",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon11_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "11",
+        "facing": "west",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon11",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "11",
+        "facing": "north",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon11_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "11",
+        "facing": "north",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon11",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "11",
+        "facing": "east",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon11_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "11",
+        "facing": "east",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon11",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "12",
+        "facing": "south",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon12_steel"
+      }
+    },
+    {
+      "when": {
+        "part": "12",
+        "facing": "south",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon12"
+      }
+    },
+    {
+      "when": {
+        "part": "12",
+        "facing": "west",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon12_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "12",
+        "facing": "west",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon12",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "12",
+        "facing": "north",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon12_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "12",
+        "facing": "north",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon12",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "12",
+        "facing": "east",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon12_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "12",
+        "facing": "east",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon12",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "13",
+        "facing": "south",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon13_steel"
+      }
+    },
+    {
+      "when": {
+        "part": "13",
+        "facing": "south",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon13"
+      }
+    },
+    {
+      "when": {
+        "part": "13",
+        "facing": "west",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon13_steel",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "13",
+        "facing": "west",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon13",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "13",
+        "facing": "north",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon13_steel",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "13",
+        "facing": "north",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon13",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "13",
+        "facing": "east",
+        "color": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon13_steel",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "13",
+        "facing": "east",
+        "color": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_pylon13",
+        "y": 270
+      }
+    }
+  ]
+}

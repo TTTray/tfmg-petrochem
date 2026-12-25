@@ -632,6 +632,32 @@ def parts():
     for ax in "xyz":
         for s in (-1, 1): cyl(p, ax, *sorted((s * 5.4, s * 6.8)), 3.8, mat=C); fl(p, ax, *sorted((s * 6.6, s * 8)), 5, k=6); face(p, ng(12, 2.8), ax, s * 8.05, "dark", s)
     p = out["manifold_in"] = Part(); cyl(p, "z", -6.7, -5.35, 4.5, mat="green")
+    # Pylon: a tapering lattice, one piece for every block of height. The arms go along x, the wires along z. Client PylonRenderer.ENDS says where they hang.
+    def bar(p, a, b, t, mat=C):
+        a, b = V(a), V(b); d = b - a; L = d.length; u = (d.cross(V((0, 1, 0))) if abs(d.y) < L * .9 else d.cross(V((1, 0, 0)))); u = u / u.length * t; w = d.cross(u); w = w / w.length * t; sk = tex(mat, "worn", max(1, round(L)), max(1, round(2 * t)))
+        for o, s in ((u, w), (w, u), (u * -1, w), (w * -1, u)): p.poly(sk, [a + o - s, b + o - s, b + o + s, a + o + s], [(0, 1), (1, 1), (1, 0), (0, 0)], o)
+    wide = lambda g: 17 - 11 * (g + 8) / 138 if g < 130 else 6 if g < 200 else max(.4, 6 * (222 - g) / 22)
+    whole = Part()
+    for k in range(14):
+        p = Part(); g0, g1 = 16 * k - 8, (16 * k + 8 if k < 13 else 222); a, b = wide(g0), wide(g1); at_ = lambda x, g, z: (x, g, z)
+        q0, q1 = [(-a, -a), (a, -a), (a, a), (-a, a)], [(-b, -b), (b, -b), (b, b), (-b, b)]
+        for i in range(4):
+            j = (i + 1) % 4; bar(p, (q0[i][0], g0, q0[i][1]), (q1[i][0], g1, q1[i][1]), 1.1 if k < 8 else .9)
+            (m, n) = (i, j) if k % 2 else (j, i); bar(p, (q0[m][0], g0, q0[m][1]), (q1[n][0], g1, q1[n][1]), .55)
+            if k % 2 and k < 13: bar(p, (q1[i][0], g1, q1[i][1]), (q1[j][0], g1, q1[j][1]), .6)
+        for arm, reach, h in ((150, 52, 14), (198, 36, 12)):
+            if not g0 <= arm < g1 + (.1 if k == 13 else 0): continue
+            for s in (-1, 1):
+                tip = (s * (reach + 2), arm, 0)
+                for z in (-1, 1): bar(p, (s * 6, arm, z * 6), tip, .8); bar(p, (s * 6, arm + h, z * wide(arm + h)), (s * (reach + 2), arm + .8, 0), .6)
+                for f in (.33, .66): x = s * (6 + (reach - 4) * f); z = 6 * (1 - f); bar(p, (x, arm, -z), (x, arm, z), .45); bar(p, (x, arm, 0), (x, arm + h * (1 - f) + .4, 0), .45)
+                cyl(p, "y", arm - 11.5, arm, .6, (s * reach, 0), "iron", 6); [cyl(p, "y", arm - 3 - i * 3, arm - 1.4 - i * 3, 1.9, (s * reach, 0), "brass" if i == 1 else "white", 8) for i in range(3)]
+        if k == 0:
+            for x in (-1, 1):
+                for z in (-1, 1): p.box((x * 17 - 3, -8, z * 17 - 3), (x * 17 + 3, -5.5, z * 17 + 3), "andesite", "frame")
+            p.box((-6, -8, -5), (6, 5, 5), C, "coat"); p.box((-6.5, 5, -5.5), (6.5, 6.2, 5.5), "iron", "frame"); p.box((-3, -3, 5), (3, 2.4, 5.5), "iron", "bolt"); p.box((-1.2, -.6, 5.5), (1.2, 1.2, 5.8), "amber", "flat"); [cyl(p, "y", 6.2, 9.4, 1.2, (x, 0), "brass", 8) for x in (-3.4, 3.4)]
+        whole.add(p, (0, 0, 0)); out[f"power_pylon{k}"] = Part().add(p, (0, -16 * k, 0))
+    out["power_pylon_item"] = whole
     # Lattice under pipes: a tower, and a truss along z.
     p = out["pipe_trestle"] = Part()
     for x in (-1, 1):

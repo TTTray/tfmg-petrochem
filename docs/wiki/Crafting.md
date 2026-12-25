@@ -627,3 +627,23 @@ Cost: 13 lead, 5 copper, 4 steel, 1 aluminum
 | Heavy Plate | Lever | Heavy Plate |
 
 Cost: 8 redstone, 4 steel, 4 wood, 1 iron, 1 quartz
+
+### Power Pylon (makes 2)
+
+| | | |
+|---|---|---|
+| Glass Insulator Segment | Steel Ingot | Glass Insulator Segment |
+| Steel Ingot | Steel Truss | Steel Ingot |
+| Heavy Plate | Redstone | Heavy Plate |
+
+Cost: 2.7 steel, 1 glass, 0.5 redstone, 0.11 copper
+
+### Power Line Cable (makes 16)
+
+| | | |
+|---|---|---|
+| Aluminum Wire | Aluminum Wire | Aluminum Wire |
+| Aluminum Wire | Steel Ingot | Aluminum Wire |
+| Aluminum Wire | Aluminum Wire | Aluminum Wire |
+
+Cost: 0.25 aluminum

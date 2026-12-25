@@ -130,15 +130,18 @@ public final class TradeSelfTest {
         all.forget(owner.getUUID()); // the world of the last run
         all.forget(buyer.getUUID());
         Orders.Book b = all.book(l.getServer(), owner.getUUID());
-        boolean four = b.open.size() == Config.dockOrders() && b.open.stream().map(x -> x.id).distinct().count() == 4 && b.open.stream().allMatch(x -> x.worth(x.amount) > Config.dockLeast() * 0.8 && x.worth(x.amount) < Config.dockMost() * 1.2);
+        boolean four = b.open.size() == Config.dockOrders() && b.open.stream().map(x -> x.id).distinct().count() == 4 && b.open.stream().allMatch(x -> x.worth(x.amount) * price(x) > Config.dockLeast() * 0.8 && x.worth(x.amount) * price(x) < Config.dockMost() * 1.2);
         StringBuilder seen = new StringBuilder();
-        for (Orders.Order x : b.open) seen.append(x.amount).append(' ').append(x.id).append(" = ").append(Math.round(x.worth(x.amount))).append(", ");
+        java.util.Map<String, Double> points = new java.util.HashMap<>();
+        for (Orders.Price x : Orders.rewards()) points.put(x.id(), x.each());
+        boolean rare = b.open.stream().map(x -> x.pay).distinct().count() == 4 && points.size() == 15 && points.keySet().stream().noneMatch(x -> x.contains("coin"));
+        for (Orders.Order x : b.open) seen.append(x.amount).append(' ').append(x.id).append(" = ").append(Math.round(x.worth(x.amount) * 10) / 10.0).append(' ').append(x.pay).append(", ");
         String was = b.open.getFirst().id;
         boolean swaps = all.swap(l.getServer(), b, 0) && b.open.stream().noneMatch(x -> x.id.equals(was)) && !all.swap(l.getServer(), b, 0);
-        check.accept("dock: four orders a player, each worth the same whatever it is, one a day can be swapped: " + seen, four && swaps);
+        check.accept("dock: four orders a player, each worth about the same and paid with something else that nobody can farm, one a day can be swapped: " + seen, four && swaps && rare);
         b.open.clear();
-        b.open.add(new Orders.Order("minecraft:water", true, 10_000, 0, 2, Long.MAX_VALUE));
-        b.open.add(new Orders.Order("minecraft:wheat", false, 64, 0, 0.5, Long.MAX_VALUE));
+        b.open.add(new Orders.Order("minecraft:water", true, 10_000, 0, 2, Long.MAX_VALUE, "minecraft:ancient_debris"));
+        b.open.add(new Orders.Order("minecraft:wheat", false, 64, 0, 0.01, Long.MAX_VALUE, "minecraft:budding_amethyst"));
         var in = l.getCapability(Capabilities.FluidHandler.BLOCK, d, Direction.NORTH);
         boolean only = in.fill(new FluidStack(Fluids.LAVA, 1000), FluidAction.SIMULATE) == 0;
         int took = 0;
@@ -149,7 +152,7 @@ public final class TradeSelfTest {
         var belt = l.getCapability(Capabilities.ItemHandler.BLOCK, d, Direction.UP);
         ItemStack left = belt.insertItem(0, new ItemStack(Items.WHEAT, 40), false), more = belt.insertItem(0, new ItemStack(Items.WHEAT, 40), false);
         TfmgPetro.LOG.info("[tfmgpetro selftest] dock: took {}, {} coins of {}, far x{}, then {} coins", took, coins, dock.till.all(), dock.farPay(), dock.till.count());
-        check.accept("dock: takes only what was ordered, pays as it comes in and more for a full order, by pipe and by belt", only && paidOut && left.isEmpty() && more.getCount() == 16 && b.open.isEmpty() && b.earned == dock.till.count());
+        check.accept("dock: takes only what was ordered, pays as it comes in and more for a full order, by pipe and by belt", only && paidOut && left.isEmpty() && more.getCount() == 16 && b.open.isEmpty() && b.filled == 2 && dock.till.count(new ItemStack(Items.ANCIENT_DEBRIS)) == coins && dock.till.count(new ItemStack(Items.BUDDING_AMETHYST)) == 1);
         b.day = Long.MIN_VALUE;
         check.accept("dock: new orders the next morning, the same for every dock", dock.orders() == 4 && all.book(l.getServer(), buyer.getUUID()) != b);
         var saved = all.save(new net.minecraft.nbt.CompoundTag(), l.registryAccess());
@@ -171,6 +174,8 @@ public final class TradeSelfTest {
         for (BlockPos p : BlockPos.betweenClosed(o.offset(-2, -1, -4), o.offset(26, 6, 10))) l.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
         l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(o).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
     }
+
+    private static double price(Orders.Order o) { return Orders.rewards().stream().filter(x -> x.id().equals(o.pay)).findFirst().map(Orders.Price::each).orElse(0.0); }
 
     /** Saved and loaded. */
     private static MeterBlockEntity again(ServerLevel l, BlockPos p, MeterBlockEntity m) {

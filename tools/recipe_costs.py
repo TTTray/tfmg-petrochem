@@ -8,6 +8,7 @@ import content as C  # noqa: E402
 
 # TFMG 1.3.3a and Create 6: what the parts cost. Zinc, lead and nickel are counted as "other metal".
 PARTS = {
+    "tfmg:glass_insulator_segment": {"glass": 1, "steel": F(1, 9), "copper": F(1, 9)}, "tfmg:steel_truss": {"steel": F(7, 36)}, "tfmg:aluminum_wire": {"aluminum": F(1, 2)},
     "tfmg:heavy_plate": {"steel": 1}, "tfmg:steel_ingot": {"steel": 1}, "create:shaft": {"iron": F(1, 9)}, "create:cogwheel": {"iron": F(1, 9), "wood": 1},
     "tfmg:screw": {"steel": F(1, 4)}, "tfmg:steel_fluid_tank": {"steel": 1, "wood": 4}, "tfmg:steel_ladder": {"steel": F(1, 3)},
     "tfmg:steel_mechanism": {"steel": 3, "nickel": 2, "lead": 2, "wood": 2, "STEEL MECHANISM": 1}, "tfmg:steel_mechanical_pump": {"steel": 1, "wood": 1},

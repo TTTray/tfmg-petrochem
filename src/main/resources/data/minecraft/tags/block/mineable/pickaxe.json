@@ -63,6 +63,7 @@
     "tfmgpetro:battery_cabinet",
     "tfmgpetro:breaker_panel",
     "tfmgpetro:siren",
+    "tfmgpetro:power_pylon",
     "tfmgpetro:sorting_valve",
     "tfmgpetro:loading_arm",
     "tfmgpetro:buried_pipeline",

@@ -204,7 +204,7 @@ def write_tank_assets(lang):
                  f"{NS}.tower.tip": "Needs a tall tower: %s industrial pipes between outputs"})
     both = {"replace": False, "values": [f"{NS}:{b}" for b in (name, name + "_controller", "tank_level_gauge", "steel_catwalk", "dyeable_steel_ladder", "flare_stack", "flare_hull", "flare_base", "flare_inlet", "flare_cap", "big_pump",
                                                                       "big_pump_part", "big_pump_nozzle", "big_pump_shaft", "large_pump", "large_pump_part", "large_pump_nozzle", "large_pump_shaft", "utility_pump", "feed_pump",
-                                                                      "feed_pump_nozzle", "feed_pump_shaft", "small_motor", "medium_motor", "medium_motor_part", "large_motor", "large_motor_part", "distillation_column", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "metering_valve", "export_dock", "road", "road_slab", "caged_ladder", "catwalk_stairs", "pipe_rack", "safety_sign", "bulkhead_light", "striped_steel", "unit_part", "water_main", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "pipeline", "pipeline_terminal", "pipeline_tap", "control_computer", "lcd_panel", "control_desk", "control_box", "light_post", "solar_light_post", "battery_cabinet", "breaker_panel", "siren", "sorting_valve", "loading_arm", "buried_pipeline", "pipe_trestle", "pipe_bridge", "control_valve", "manifold")]}
+                                                                      "feed_pump_nozzle", "feed_pump_shaft", "small_motor", "medium_motor", "medium_motor_part", "large_motor", "large_motor_part", "distillation_column", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "metering_valve", "export_dock", "road", "road_slab", "caged_ladder", "catwalk_stairs", "pipe_rack", "safety_sign", "bulkhead_light", "striped_steel", "unit_part", "water_main", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "pipeline", "pipeline_terminal", "pipeline_tap", "control_computer", "lcd_panel", "control_desk", "control_box", "light_post", "solar_light_post", "battery_cabinet", "breaker_panel", "siren", "power_pylon", "sorting_valve", "loading_arm", "buried_pipeline", "pipe_trestle", "pipe_bridge", "control_valve", "manifold")]}
     write_json(DATA / "minecraft/tags/block/climbable.json", {"replace": False, "values": [f"{NS}:dyeable_steel_ladder", f"{NS}:caged_ladder"]})
     write_json(DATA / "minecraft/tags/block/mineable/pickaxe.json", both)
 
@@ -621,6 +621,27 @@ def write_power_assets(lang, turn):
         write_json(ASSETS / f"blockstates/{k}.json", {"multipart": parts})
         write_json(DATA / f"{NS}/loot_table/blocks/{k}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:{k}"}], "conditions": [
             {"condition": "minecraft:block_state_property", "block": f"{NS}:{k}", "properties": {"part": "0"}}, {"condition": "minecraft:survives_explosion"}]}]})
+    lang.update({f"block.{NS}.power_pylon": "Power Pylon", f"item.{NS}.power_cable": "Power Line Cable", **{n + "pylon." + k: v for k, v in {
+        "in": "Takes power in here", "out": "Gives power out here", "line": "Whole line: %s FE in, %s FE out per tick, %s%% full", "short": "More is wanted than comes in", "keeps": "Keeps 3 x 3 chunks loaded", "keeps_not": "Does not keep its chunks loaded",
+        "too_many": "%s pylons keep chunks loaded in this dimension already", "begun": "Now click the next pylon", "done": "Joined, %s cable. Click the next one, or sneak and click to stop", "ended": "Wire ended", "far": "Too far, at most %s blocks", "cable": "That takes %s cable",
+        "joined": "Those are joined already. The wire goes on from here", "many": "No room for another wire there", "gone": "That pylon is gone"}.items()}})
+    lang[n + "motor.slowed"] = "%s RPM, uses %s FE per tick. Slowed to %s%% by the control room, power is short"
+    for k in range(14): plant_model(f"power_pylon{k}", f"power_pylon{k}")
+    plant_model("power_pylon_whole", "power_pylon_item")
+    write_json(ASSETS / "blockstates/power_pylon.json", {"multipart": [{"when": {"part": str(k), "facing": f}, "apply": {"model": f"{NS}:block/power_pylon{k}", **rot(f)}} for k in range(14) for f in turn]})
+    write_json(DATA / f"{NS}/loot_table/blocks/power_pylon.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:power_pylon"}], "conditions": [
+        {"condition": "minecraft:block_state_property", "block": f"{NS}:power_pylon", "properties": {"part": "0"}}, {"condition": "minecraft:survives_explosion"}]}]})
+    write_json(ASSETS / "models/item/power_pylon.json", {"parent": f"{NS}:block/power_pylon_whole", "display": {"gui": {"rotation": [10, 30, 0], "translation": [0, -6.2, 0], "scale": [.066] * 3}, "ground": {"translation": [0, 1, 0], "scale": [.06] * 3}, "fixed": {"translation": [0, -6, 0], "scale": [.066] * 3},
+        "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 0, 0], "scale": [.08] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "translation": [0, -3, 0], "scale": [.08] * 3}}})
+    from PIL import Image
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            r = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** .5
+            if 2.6 < r < 7.4: img.putpixel((x, y), ((52, 55, 60), (74, 78, 84), (112, 118, 126), (60, 63, 69))[int(r * 1.6 + (0 if x + y < 15 else 1)) % 4] + (255,))
+    for x, y in ((12, 12), (13, 13), (14, 13), (15, 14)): img.putpixel((x, y), (201, 128, 78, 255))
+    write_png(ASSETS / "textures/item/power_cable.png", img)
+    write_json(ASSETS / "models/item/power_cable.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/power_cable"}})
     for m in ["battery_cabinet", "breaker_panel", "siren", "siren_on"] + [f"battery_bar{i}" for i in range(1, 5)] + [f"breaker{i}_{s}" for i in range(1, 5) for s in ("on", "off")]: plant_model(m, m)
     for k in ("battery_cabinet", "breaker_panel", "siren"): simple_drop(k)
     write_json(ASSETS / "blockstates/battery_cabinet.json", {"multipart": [{"when": {"facing": f}, "apply": {"model": f"{NS}:block/battery_cabinet", **rot(f)}} for f in turn]
@@ -776,6 +797,8 @@ def write_tooltips(lang):
         "light_post": ["Lights 32 blocks around, stops monsters from appearing there and keeps its chunk loaded", "Takes FE at its foot, lasts five minutes without. Click: on or off, wrench: chunk loading", "Runs dry in a place nobody visits? Then it cannot start again by itself"],
         "solar_light_post": ["Like the Light Post, 24 blocks, and makes its own power under open sky", "Its battery lasts a night and a rainy day. Click: on or off, wrench: chunk loading"],
         "battery_cabinet": ["Holds 4,000,000 FE, takes and gives 4,000 FE per tick", "Cabinets that touch work as one. Feeds machines next to it, cables can take from it"],
+        "power_pylon": ["Carries FE over any distance, through unloaded chunks too. 14 blocks high, up to 128 between two", "Click: takes power in or gives it out here. Wrench: keeps its chunks loaded. Shears take the wires off", "Put one up with cable in the other hand and the line goes on by itself. Can be linked to a control system"],
+        "power_cable": ["Click one pylon, then the next, and so on. Sneak + click to stop", "One for every 16 blocks"],
         "breaker_panel": ["Power in at the back, out at the top, left, right and bottom, in that order of importance", "Too little power: the last ones are shed first and tried again after a while. Click a breaker to switch it"],
         "siren": ["Link it to a control system: sounds for its alarms and speaks its announcements", "Click to choose which alarms. Quiet once somebody acknowledges them"],
         "control_computer": ["Runs a whole plant: tags, rules, alarms and an emergency stop", "Placing it gives you a plant code. Sneak + click devices with empty hands to link them", "Click it to see everything. Works with nobody near, too"],
@@ -1068,7 +1091,7 @@ def write_site_assets(lang):
     img.putpixel((7, 13), (201, 64, 48, 255)); img.putpixel((8, 13), (201, 64, 48, 255)); write_png(d / "control_tablet.png", img)
     for i in ("fertilizer", "control_tablet"): write_json(ASSETS / f"models/item/{i}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/{i}"}})
     for i, lines in {"metering_valve": ["Click to set how many buckets. Every redstone pulse lets exactly that much through, from back to front, then it shuts", "Comparator: a signal while it runs. Can be linked to a control system", "Can also sell: switch it on in its window, then it opens for whoever pays"],
-                     "export_dock": ["Orders for fluids and goods, new ones every morning. Pays in coins as it comes in, more when an order is complete", "Bring it by pipe, belt or with a loading arm from a ship. The further from spawn, the better it pays", "All docks of a player share the same orders"],
+                     "export_dock": ["Orders for fluids and goods, new ones every morning. Pays in things you cannot farm, more when an order is complete", "Bring it by pipe, belt or with a loading arm from a ship. The further from spawn, the better it pays", "All docks of a player share the same orders"],
                      "road": ["A fifth faster to walk on. White or yellow dye paints a line, again for the next kind. Wrench turns it", "New blocks go on with the line of the one they are put against"], "road_slab": ["A fifth faster to walk on. White or yellow dye paints a line, again for the next kind. Wrench turns it"],
                      "fertilizer": ["Bone meal for a field of 5 x 5 blocks. Works in dispensers and deployers"], "control_tablet": ["The control room in your hand. Click a control computer or screen to link it, then use it anywhere"],
                      "caged_ladder": ["Takes dye, one dye for everything connected"], "catwalk_stairs": ["Puts up its own railings. Takes dye, one dye for everything connected"], "pipe_rack": ["Next to each other they become one wide frame. Takes dye"], "safety_sign": ["Click with an empty hand for the next sign"], "bulkhead_light": ["Goes on walls, ceilings and floors. A redstone signal switches it off"]}.items():

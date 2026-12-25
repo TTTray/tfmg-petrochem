@@ -170,6 +170,19 @@ public class PipelineTerminalBlock extends Block implements IWrenchable {
         return new double[]{most == 0 ? 0 : l.moved / (double) PipelineData.PERIOD, most, data.isStopped(terminal) ? 0 : 1};
     }
 
+    /** Seconds from one end to the other. */
+    public static double remoteTravel(ServerLevel level, BlockPos terminal) {
+        PipelineData.Line l = PipelineData.of(level).line(terminal);
+        return l == null ? 0 : l.length / dev.trey.tfmgpetro.Config.pipelineSpeed();
+    }
+
+    /** What is in the line, cut into pieces from start to end: fluids, empty where there is nothing. */
+    public static List<String> remoteContents(ServerLevel level, BlockPos terminal, int pieces) {
+        PipelineData data = PipelineData.of(level);
+        PipelineData.Line l = data.line(terminal);
+        return l == null ? List.of() : l.contents(data.clock, pieces);
+    }
+
     /** Whether nothing comes to a pump that is part of a line, null if it is not. */
     @Nullable
     public static Boolean remoteDry(ServerLevel level, BlockPos pump) {

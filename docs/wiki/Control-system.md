@@ -3,12 +3,13 @@
 ![The plant page](img/plant.webp)
 
 1. Place a **Control Computer**. It gives you a 4-digit **plant code**.
-2. **Sneak + click** a motor, pump, tap, tank, flare, flow meter, pressure gauge, valve, loading arm, big unit, export dock, control redstone box or pipeline terminal **with empty hands**.
+2. **Sneak + click** a motor, pump, tap, tank, flare, flow meter, pressure gauge, valve, loading arm, big unit, export dock, power pylon, control redstone box or pipeline terminal **with empty hands**.
    Type the code and a tag such as `TK-1`. No transmitters, any distance, any dimension. Create's and TFMG's fluid tanks work too.
 3. Click the computer, a **Control Desk** or a wall of **LCD Panels** (they join up like display boards; wrench = next page).
 
 - A **Control Tablet** is the control room in your hand. Click a computer or screen with it once, then use it anywhere, in any dimension (config `tabletRange`).
 - **PLANT**: every device with its reading. Drag them where you want them, draw pipes between them, click one to start, stop or set it.
+- **FARM**: tank farm and pipelines, see below. **POWER**: batteries, power lines and motors, and what happens when power is short, see below.
 - **TRENDS** (30 minutes), **ALARMS** (three priorities, acknowledge), **LOG** (who or what changed something), **SETUP** (players who may change things).
 - **BLOCKS** and **SCRIPT** are the same program: drag blocks together, or type and paste text. *Dry run* tells what would happen without doing it.
 - The red button (window or desk) is the **emergency stop**: motors and pumps first, then taps and lines, then flares burn off what is left. It

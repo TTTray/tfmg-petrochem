@@ -20,7 +20,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 final class TradeScreen extends Screen {
     private static final int W = 260, TEXT = 0xFFE8EDF0, DIM = 0xFF8A989F, GOLD = 0xFFF2C21A, GREEN = 0xFF56D678;
     private TradePanel.View view;
-    private int age, x, y, h;
+    private int age, x, y, h, mouseX, mouseY;
+    private Component tip;
     /** What the buttons depend on. */
     private String made = "";
 
@@ -109,7 +110,7 @@ final class TradeScreen extends Screen {
     }
 
     private void till(int at) {
-        button("Take the money", x + 8, at, 92, () -> send("till", 0));
+        button(view.dock() ? "Take what is there" : "Take the money", x + 8, at, 92, () -> send("till", 0));
         button(d().getBoolean("Hoppers") ? "Hoppers may empty it" : "Hoppers may not empty it", x + 104, at, 148, () -> send("hoppers", 0));
     }
 
@@ -133,7 +134,11 @@ final class TradeScreen extends Screen {
         g.drawString(font, title, x + 6, y + 5, TEXT, false);
         String who = view.dock() || selling() ? d().getString("Owner") : "";
         g.drawString(font, who, x + W - 6 - font.width(who), y + 5, DIM, false);
+        mouseX = mx;
+        mouseY = my;
+        tip = null;
         if (view.dock()) dock(g); else meter(g);
+        if (tip != null) g.renderTooltip(font, tip, mx, my);
     }
 
     private void batch(GuiGraphics g, String what) {
@@ -163,7 +168,6 @@ final class TradeScreen extends Screen {
     }
 
     private void dock(GuiGraphics g) {
-        ItemStack coin = stack("Coin");
         for (int i = 0; i < orders().size(); i++) {
             CompoundTag o = orders().getCompound(i);
             int ly = y + 24 + i * 24, amount = o.getInt("Amount"), done = o.getInt("Done"), days = o.getInt("Days");
@@ -176,12 +180,15 @@ final class TradeScreen extends Screen {
             g.drawString(font, t, x + 138 - font.width(t), ly + 10, days < 2 ? 0xFFD9A040 : DIM, false);
             g.fill(x + 8, ly + 19, x + 138, ly + 21, 0xFF14181B);
             g.fill(x + 8, ly + 19, x + 8 + (int) (130L * done / amount), ly + 21, GREEN);
-            g.renderItem(coin, x + 146, ly + 1);
-            g.drawString(font, "x " + o.getInt("Pay"), x + 164, ly + 6, GOLD, false);
+            ItemStack pay = ItemStack.parseOptional(Minecraft.getInstance().level.registryAccess(), o.getCompound("Reward"));
+            g.renderItem(pay, x + 144, ly + 1);
+            boolean swap = mine() && d().getBoolean("Swap") && done == 0;
+            g.drawString(font, cut(o.getInt("Pays") + " " + pay.getHoverName().getString(), swap ? 50 : 92), x + 163, ly + 6, GOLD, false);
+            if (mouseX >= x + 142 && mouseX < x + W - (swap ? 46 : 6) && mouseY >= ly && mouseY < ly + 18) tip = Component.literal(o.getInt("Pays") + " " + pay.getHoverName().getString());
         }
         if (orders().isEmpty()) g.drawString(font, "No orders. New ones come in the morning", x + 8, y + 28, DIM, false);
         int at = y + h - 60;
-        g.drawString(font, "In the price: distance +" + d().getInt("Far") + "%, full order +" + d().getInt("Bonus") + "%", x + 8, at, DIM, false);
-        g.drawString(font, (mine() ? "In the till: " + d().getInt("Till") + "     " : "") + "Earned: " + d().getLong("Earned") + (d().getInt("Flow") > 0 ? "     " + d().getInt("Flow") + " mB per tick" : ""), x + 8, at + 14, GOLD, false);
+        g.drawString(font, "On top: distance +" + d().getInt("Far") + "%, full order +" + d().getInt("Bonus") + "%", x + 8, at, DIM, false);
+        g.drawString(font, (mine() ? "In the till: " + d().getInt("Till") + "     " : "") + "Orders filled: " + d().getLong("Filled") + (d().getInt("Flow") > 0 ? "     " + d().getInt("Flow") + " mB per tick" : ""), x + 8, at + 14, GOLD, false);
     }
 }

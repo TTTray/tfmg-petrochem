@@ -97,6 +97,7 @@ public final class PetroClient {
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.arm.Arms.ENTITY.get(), c -> ArmRenderer.IT);
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.unit.Units.ENTITY.get(), c -> UnitRenderer.IT);
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.trade.Trade.METER_ENTITY.get(), c -> new MeterRenderer());
+        event.registerBlockEntityRenderer(dev.trey.tfmgpetro.power.Power.PYLON_ENTITY.get(), c -> new PylonRenderer());
         event.registerBlockEntityRenderer(Pipelines.SORTER_ENTITY.get(), c -> new SorterRenderer());
         event.registerBlockEntityRenderer(Pipelines.WINDOW_ENTITY.get(), c -> new PipelineWindowRenderer());
         event.registerBlockEntityRenderer(LargeTanks.GAUGE_ENTITY.get(), c -> new TankGaugeRenderer());
@@ -139,7 +140,7 @@ public final class PetroClient {
         event.register((state, level, pos, tint) -> TRIM, Flares.CAP.get());
         event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), PLANT), BigPumps.cores());
         event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), PLANT), dev.trey.tfmgpetro.motor.Motors.cores());
-        event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), PLANT), dev.trey.tfmgpetro.dcs.Dcs.COMPUTER.get(), dev.trey.tfmgpetro.dcs.Dcs.DESK.get(), dev.trey.tfmgpetro.power.Power.LIGHT_POST.get(), dev.trey.tfmgpetro.power.Power.SOLAR_POST.get(), dev.trey.tfmgpetro.power.Power.BATTERY.get(), dev.trey.tfmgpetro.power.Power.BREAKER.get(), Pipelines.PIPE.get(), Pipelines.TERMINAL.get(), Pipelines.TAP.get(), Pipelines.SORTER.get(), dev.trey.tfmgpetro.valve.Valves.VALVE.get(), dev.trey.tfmgpetro.valve.Valves.MANIFOLD.get(), Pipelines.TRESTLE.get(), Pipelines.BRIDGE.get(), dev.trey.tfmgpetro.arm.Arms.ARM.get());
+        event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), PLANT), dev.trey.tfmgpetro.dcs.Dcs.COMPUTER.get(), dev.trey.tfmgpetro.dcs.Dcs.DESK.get(), dev.trey.tfmgpetro.power.Power.LIGHT_POST.get(), dev.trey.tfmgpetro.power.Power.SOLAR_POST.get(), dev.trey.tfmgpetro.power.Power.BATTERY.get(), dev.trey.tfmgpetro.power.Power.BREAKER.get(), dev.trey.tfmgpetro.power.Power.PYLON.get(), Pipelines.PIPE.get(), Pipelines.TERMINAL.get(), Pipelines.TAP.get(), Pipelines.SORTER.get(), dev.trey.tfmgpetro.valve.Valves.VALVE.get(), dev.trey.tfmgpetro.valve.Valves.MANIFOLD.get(), Pipelines.TRESTLE.get(), Pipelines.BRIDGE.get(), dev.trey.tfmgpetro.arm.Arms.ARM.get());
     }
 
     @SubscribeEvent
@@ -161,7 +162,7 @@ public final class PetroClient {
         event.register((stack, tint) -> TRIM, Flares.CAP_ITEM.get());
         event.register((stack, tint) -> tint == 0 ? PLANT : -1, java.util.Arrays.stream(dev.trey.tfmgpetro.pump.PumpKind.values()).map(k -> BigPumps.of(k).item().get()).toArray(net.minecraft.world.item.Item[]::new));
         event.register((stack, tint) -> tint == 0 ? PLANT : -1, dev.trey.tfmgpetro.motor.Motors.items());
-        event.register((stack, tint) -> tint == 0 ? PLANT : -1, dev.trey.tfmgpetro.dcs.Dcs.COMPUTER.get(), dev.trey.tfmgpetro.dcs.Dcs.DESK.get(), dev.trey.tfmgpetro.power.Power.LIGHT_POST.get(), dev.trey.tfmgpetro.power.Power.SOLAR_POST.get(), dev.trey.tfmgpetro.power.Power.BATTERY.get(), dev.trey.tfmgpetro.power.Power.BREAKER.get(), Pipelines.PIPE_ITEM.get(), Pipelines.TERMINAL_ITEM.get(), Pipelines.TAP_ITEM.get(), Pipelines.SORTER_ITEM.get(), dev.trey.tfmgpetro.valve.Valves.VALVE_ITEM.get(), dev.trey.tfmgpetro.valve.Valves.MANIFOLD_ITEM.get(), Pipelines.TRESTLE_ITEM.get(), Pipelines.BRIDGE_ITEM.get(), dev.trey.tfmgpetro.arm.Arms.ITEM.get());
+        event.register((stack, tint) -> tint == 0 ? PLANT : -1, dev.trey.tfmgpetro.dcs.Dcs.COMPUTER.get(), dev.trey.tfmgpetro.dcs.Dcs.DESK.get(), dev.trey.tfmgpetro.power.Power.LIGHT_POST.get(), dev.trey.tfmgpetro.power.Power.SOLAR_POST.get(), dev.trey.tfmgpetro.power.Power.BATTERY.get(), dev.trey.tfmgpetro.power.Power.BREAKER.get(), dev.trey.tfmgpetro.power.Power.PYLON.get(), Pipelines.PIPE_ITEM.get(), Pipelines.TERMINAL_ITEM.get(), Pipelines.TAP_ITEM.get(), Pipelines.SORTER_ITEM.get(), dev.trey.tfmgpetro.valve.Valves.VALVE_ITEM.get(), dev.trey.tfmgpetro.valve.Valves.MANIFOLD_ITEM.get(), Pipelines.TRESTLE_ITEM.get(), Pipelines.BRIDGE_ITEM.get(), dev.trey.tfmgpetro.arm.Arms.ITEM.get());
     }
 
     private PetroClient() {}

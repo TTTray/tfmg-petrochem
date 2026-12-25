@@ -45,6 +45,9 @@ Two things help almost everywhere: **click the block with an empty hand**, and *
 
 | Problem | Check |
 |---|---|
+| Motors run slower than they are set | Look at the POWER page. Power is short, and it slows them down until there is enough. |
+| A route does not send | The FARM page says why under the route. Most often the valve is on MANUAL or an end is not loaded. |
+| Nothing comes out of a power line | Click the last pylon with an empty hand, so it gives power out. The end where power goes in has to be loaded. |
 | A device is grey | Its chunk is not loaded. You see the last value, and orders wait for it. A [Light Post](Power) can keep it loaded. |
 | My program ignores a device | You set it by hand, so it is on MANUAL. Press AUTO. |
 | Everything stopped | Somebody pressed the emergency stop. Press *Reset stop*. |

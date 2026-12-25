@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "GSG",
+    "STS",
+    "PRP"
+  ],
+  "key": {
+    "G": {
+      "item": "tfmg:glass_insulator_segment"
+    },
+    "S": {
+      "item": "tfmg:steel_ingot"
+    },
+    "T": {
+      "item": "tfmg:steel_truss"
+    },
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:power_pylon",
+    "count": 2
+  }
+}

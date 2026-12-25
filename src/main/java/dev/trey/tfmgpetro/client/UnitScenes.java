@@ -127,12 +127,12 @@ final class UnitScenes {
         Vec3 top = u.vector().topOf(4, 1, 3);
         show(s, u.select().position(4, 1, 3), Direction.DOWN);
         click(s, top, ItemStack.EMPTY);
-        say(s, "Click an Export Dock to see who wants what. New orders come in every morning and stay open for a few days", top);
+        say(s, "Click an Export Dock to see who wants what and what they give for it: things you cannot farm. New orders come in every morning", top);
         show(s, u.select().fromTo(4, 1, 4, 4, 1, 5), Direction.NORTH);
         Selection t = u.select().fromTo(3, 1, 6, 5, 2, 8);
         show(s, t, Direction.DOWN);
         tank(s, u.grid().at(3, 1, 6), t, "tfmg:diesel", 0.7F);
-        say(s, "Pipe in what was ordered, or let a Loading Arm take it off a ship. It pays in coins as it comes in, and more when an order is complete", u.vector().centerOf(4, 1, 4));
+        say(s, "Pipe in what was ordered, or let a Loading Arm take it off a ship. It pays as it comes in, and more when an order is complete", u.vector().centerOf(4, 1, 4));
         show(s, u.select().fromTo(5, 1, 3, 5, 2, 3), Direction.DOWN);
         say(s, "Plastic, rubber, fertilizer and other goods go in from belts and hoppers", u.vector().topOf(5, 2, 3));
         say(s, "All your docks share the same orders. The further a dock is from spawn, the better it pays", top);

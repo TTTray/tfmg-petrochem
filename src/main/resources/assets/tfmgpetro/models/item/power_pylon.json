@@ -1,0 +1,80 @@
+{
+  "parent": "tfmgpetro:block/power_pylon_whole_steel",
+  "display": {
+    "gui": {
+      "rotation": [
+        10,
+        30,
+        0
+      ],
+      "translation": [
+        0,
+        -6.2,
+        0
+      ],
+      "scale": [
+        0.066,
+        0.066,
+        0.066
+      ]
+    },
+    "ground": {
+      "translation": [
+        0,
+        1,
+        0
+      ],
+      "scale": [
+        0.06,
+        0.06,
+        0.06
+      ]
+    },
+    "fixed": {
+      "translation": [
+        0,
+        -6,
+        0
+      ],
+      "scale": [
+        0.066,
+        0.066,
+        0.066
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.08,
+        0.08,
+        0.08
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        -3,
+        0
+      ],
+      "scale": [
+        0.08,
+        0.08,
+        0.08
+      ]
+    }
+  }
+}

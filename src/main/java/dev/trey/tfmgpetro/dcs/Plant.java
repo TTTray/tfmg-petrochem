@@ -51,6 +51,8 @@ public final class Plant implements Expr.Env, Script.Tags {
         /** Place on the plant page, -1 = not put anywhere yet. */
         int x = -1, y = -1;
         String blocked = "";
+        /** What is in a tank, empty if nothing. */
+        String what = "";
         final float[] past = new float[SAMPLES];
 
         Device(String tag, Kind kind, ResourceKey<Level> level, BlockPos pos) {
@@ -131,6 +133,8 @@ public final class Plant implements Expr.Env, Script.Tags {
     /** Seconds since the emergency stop, -1 if there was none. */
     int tripped = -1;
     String why = "";
+    final Saver saver = new Saver();
+    final Farm farm = new Farm();
     private final List<Run> runs = new ArrayList<>();
     final Set<String> automatic = new HashSet<>();
     @Nullable private MinecraftServer server;
@@ -145,6 +149,8 @@ public final class Plant implements Expr.Env, Script.Tags {
         this.code = code;
         this.name = name;
     }
+
+    @Nullable MinecraftServer server() { return server; }
 
     // ---- every second
 
@@ -184,6 +190,10 @@ public final class Plant implements Expr.Env, Script.Tags {
                 break;
             }
         }
+        if (computer != null || testing) {
+            farm.second(this);
+            saver.second(this);
+        }
         for (Device d : devices.values()) if (!d.blocked.isEmpty() && d.kind.sets.contains("on") && d.values.getOrDefault("on", 0.0) != 0) tell(d, "on", 0);
         horns();
     }
@@ -217,6 +227,7 @@ public final class Plant implements Expr.Env, Script.Tags {
         if (d.gone == there) log(d.tag + (there ? " is back" : " is gone"));
         d.gone = !there;
         if (!there) return;
+        if (d.kind == Kind.TANK) d.what = Kind.what(level, d.pos);
         d.seen = clock;
         if (d.waiting.isEmpty()) return;
         d.waiting.forEach((p, v) -> d.kind.write(level, d.pos, p, v));
@@ -311,6 +322,7 @@ public final class Plant implements Expr.Env, Script.Tags {
         revision++;
         runs.clear();
         automatic.clear();
+        for (Farm.Route r : farm.routes) automatic.add(r.way);
         for (Alarm a : alarms) if (a.active && (a.by.startsWith("rule ") || a.by.startsWith("sequence "))) over(a);
         error = "";
         try {
@@ -667,7 +679,7 @@ public final class Plant implements Expr.Env, Script.Tags {
         log("ALARM " + text);
     }
 
-    private void clear(String text, String by) { for (Alarm a : alarms) if (a.active && a.text.equals(text) && a.by.equals(by)) over(a); }
+    void clear(String text, String by) { for (Alarm a : alarms) if (a.active && a.text.equals(text) && a.by.equals(by)) over(a); }
 
     private void over(Alarm a) {
         a.active = false;
@@ -757,6 +769,9 @@ public final class Plant implements Expr.Env, Script.Tags {
         Device d = new Device(tag, kind, level, pos);
         if (had != null) {
             devices.remove(had.tag);
+            farm.renamed(had.tag, tag);
+            if (saver.ranks.remove(had.tag) instanceof Integer r) saver.ranks.put(tag, r);
+            d.what = had.what;
             d.x = had.x;
             d.y = had.y;
             for (Pipe p : List.copyOf(pipes)) if (p.from.equals(had.tag) || p.to.equals(had.tag)) {
@@ -771,6 +786,8 @@ public final class Plant implements Expr.Env, Script.Tags {
     }
 
     void unlink(Device d, String who) {
+        farm.gone(this, d.tag);
+        saver.ranks.remove(d.tag);
         devices.remove(d.tag);
         pipes.removeIf(p -> p.from.equals(d.tag) || p.to.equals(d.tag));
         clear(d.tag + ": NO SIGNAL", "system");
@@ -817,6 +834,7 @@ public final class Plant implements Expr.Env, Script.Tags {
             c.putString("Level", d.level.location().toString());
             c.putLong("Pos", d.pos.asLong());
             c.putBoolean("Auto", d.auto);
+            if (!d.what.isEmpty()) c.putString("What", d.what);
             c.putInt("X", d.x);
             c.putInt("Y", d.y);
             c.put("Values", numbers(d.values));
@@ -839,6 +857,8 @@ public final class Plant implements Expr.Env, Script.Tags {
         t.put("Alarms", as);
         t.put("Pipes", ps);
         t.put("Memory", numbers(memory));
+        t.put("Saver", saver.save());
+        t.put("Farm", farm.save(null));
         return t;
     }
 
@@ -855,6 +875,7 @@ public final class Plant implements Expr.Env, Script.Tags {
             if (kind == null) continue;
             Device d = new Device(c.getString("Tag"), kind, level(c.getString("Level")), BlockPos.of(c.getLong("Pos")));
             d.auto = c.getBoolean("Auto");
+            d.what = c.getString("What");
             d.x = c.getInt("X");
             d.y = c.getInt("Y");
             for (String k : c.getCompound("Values").getAllKeys()) d.values.put(k, c.getCompound("Values").getDouble(k));
@@ -874,6 +895,8 @@ public final class Plant implements Expr.Env, Script.Tags {
             if (s.length == 2) p.pipes.add(new Pipe(s[0], s[1]));
         }
         for (String k : t.getCompound("Memory").getAllKeys()) p.memory.put(k, t.getCompound("Memory").getDouble(k));
+        p.saver.load(t.getCompound("Saver"));
+        p.farm.load(p, t.getCompound("Farm"));
         p.load(t.getString("Text"), t.getBoolean("Enabled"), "");
         p.tripped = t.contains("Tripped") ? t.getInt("Tripped") : -1;
         p.why = t.getString("Why");

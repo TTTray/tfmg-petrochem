@@ -16,3 +16,6 @@ Status
 - Plastic blocks: molten plastic from any of the vat recipes; no pellets, no silo.
 - Not done: full modpack CLIENT (owner's game was open), real train, moving ship.
 RELEASED 0.10.0
+
+0.10.1: metering valve lets a set amount through for every redstone pulse; selling is a switch.
+0.11.0 (Dec 25): coins gone, dock pays things nobody can farm (`[trade] rewards`); power pylons (`power/Grid`, `PylonBlock`, `CableItem`, `client/PylonRenderer`); DCS `Saver` (low power) and `Farm` (tank farm, pipelines), pages FARM and POWER (`client/FarmPage`), tests `GridSelfTest`, `FarmSelfTest`.

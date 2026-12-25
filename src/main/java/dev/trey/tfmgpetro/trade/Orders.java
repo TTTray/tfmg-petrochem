@@ -11,12 +11,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.saveddata.SavedData;
 
-import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -31,11 +31,16 @@ final class Orders extends SavedData {
         /** mB or items. */
         final int amount;
         int done;
-        /** Coins for a bucket or an item, and the day it is taken back. */
+        /** How much of the reward a bucket or an item is worth, and the day it is taken back. */
         final double each;
         final long until;
+        /** What it pays with, and the part of one that is still owed. */
+        final String pay;
+        double owed;
+        int paid;
 
-        Order(String id, boolean fluid, int amount, int done, double each, long until) {
+        Order(String id, boolean fluid, int amount, int done, double each, long until, String pay) {
+            this.pay = pay;
             this.id = id;
             this.fluid = fluid;
             this.amount = amount;
@@ -47,6 +52,7 @@ final class Orders extends SavedData {
         int left() { return amount - done; }
         double worth(int n) { return n * each / (fluid ? 1000 : 1); }
         Fluid what() { return BuiltInRegistries.FLUID.get(ResourceLocation.parse(id)); }
+        ItemStack reward(int n) { return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(pay)), n); }
         Item item() { return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)); }
 
         CompoundTag save() {
@@ -57,16 +63,25 @@ final class Orders extends SavedData {
             t.putInt("Done", done);
             t.putDouble("Each", each);
             t.putLong("Until", until);
+            t.putString("Pay", pay);
+            t.putDouble("Owed", owed);
+            t.putInt("Paid", paid);
             return t;
         }
 
-        static Order load(CompoundTag t) { return new Order(t.getString("Id"), t.getBoolean("Fluid"), t.getInt("Amount"), t.getInt("Done"), t.getDouble("Each"), t.getLong("Until")); }
+        static Order load(CompoundTag t) {
+            Order o = new Order(t.getString("Id"), t.getBoolean("Fluid"), t.getInt("Amount"), t.getInt("Done"), t.getDouble("Each"), t.getLong("Until"), t.contains("Pay") ? t.getString("Pay") : "minecraft:air");
+            o.owed = t.getDouble("Owed");
+            o.paid = t.getInt("Paid");
+            return o;
+        }
     }
 
     static final class Book {
         final List<Order> open = new ArrayList<>();
         long day = Long.MIN_VALUE, swapped = Long.MIN_VALUE;
-        long earned;
+        /** Orders filled so far. */
+        long filled;
     }
 
     private final Map<UUID, Book> books = new HashMap<>();
@@ -108,43 +123,51 @@ final class Orders extends SavedData {
         List<Price> all = prices().stream().filter(p -> !p.id.equals(not) && b.open.stream().noneMatch(o -> o.id.equals(p.id))).toList();
         if (all.isEmpty()) return false;
         Price p = all.get(r.nextInt(all.size()));
-        // Worth so many coins, whatever it is; the last tenth or so is haggling.
-        double coins = Config.dockLeast() + r.nextDouble() * Math.max(0, Config.dockMost() - Config.dockLeast()), each = p.each * (0.9 + r.nextDouble() * 0.3);
+        // Worth so many points, whatever it is; the last tenth or so is haggling.
+        double points = Config.dockLeast() + r.nextDouble() * Math.max(0, Config.dockMost() - Config.dockLeast()), each = p.each * (0.9 + r.nextDouble() * 0.3);
         int step = p.fluid ? 1000 : 8;
-        int amount = (int) Math.clamp(Math.round(coins / each * (p.fluid ? 1000 : 1) / step) * step, step, p.fluid ? 4_000_000 : 4096);
-        b.open.add(new Order(p.id, p.fluid, amount, 0, each, today + Config.dockDays()));
+        int amount = (int) Math.clamp(Math.round(points / each * (p.fluid ? 1000 : 1) / step) * step, step, p.fluid ? 4_000_000 : 4096);
+        // Something that is worth no more than the order, and nothing a second order pays already as long as there is a choice.
+        List<Price> pays = rewards().stream().filter(x -> x.each <= points * 1.1).toList(), other = pays.stream().filter(x -> b.open.stream().noneMatch(o -> o.pay.equals(x.id))).toList();
+        if (!other.isEmpty()) pays = other;
+        if (pays.isEmpty()) return false;
+        Price pay = pays.get(r.nextInt(pays.size()));
+        b.open.add(new Order(p.id, p.fluid, amount, 0, each / pay.each, today + Config.dockDays(), pay.id));
         return true;
     }
 
     record Price(String id, boolean fluid, double each) {}
 
-    private static List<? extends String> known;
-    private static List<Price> prices = List.of();
+    private static List<? extends String> known, knownRewards;
+    private static List<Price> prices = List.of(), rewards = List.of();
 
     /** What is written in the config and exists here. */
     static List<Price> prices() {
         List<? extends String> now = Config.dockPrices();
         if (now == known) return prices;
+        known = now;
+        return prices = read(now);
+    }
+
+    static List<Price> rewards() {
+        List<? extends String> now = Config.dockRewards();
+        if (now == knownRewards) return rewards;
+        knownRewards = now;
+        return rewards = read(now).stream().filter(p -> !p.fluid).toList();
+    }
+
+    private static List<Price> read(List<? extends String> now) {
         List<Price> l = new ArrayList<>();
         for (String line : now) {
             String[] x = line.split("=");
             ResourceLocation id = x.length == 2 ? ResourceLocation.tryParse(x[0].strip()) : null;
             double each = 0;
             try { each = Double.parseDouble(x[x.length - 1].strip()); } catch (NumberFormatException ignored) {}
-            if (id == null || !(each > 0)) { TfmgPetro.LOG.warn("Export dock: '{}' is not id=coins", line); continue; }
+            if (id == null || !(each > 0)) { TfmgPetro.LOG.warn("Export dock: '{}' is not id=points", line); continue; }
             boolean fluid = BuiltInRegistries.FLUID.containsKey(id) && BuiltInRegistries.FLUID.get(id) != Fluids.EMPTY;
             if (fluid || BuiltInRegistries.ITEM.containsKey(id) && BuiltInRegistries.ITEM.get(id) != Items.AIR) l.add(new Price(id.toString(), fluid, each));
         }
-        known = now;
-        return prices = List.copyOf(l);
-    }
-
-    @Nullable static Item coin() {
-        for (String s : new String[]{Config.dockCoin(), "minecraft:emerald"}) {
-            ResourceLocation id = ResourceLocation.tryParse(s.strip());
-            if (id != null && BuiltInRegistries.ITEM.containsKey(id)) return BuiltInRegistries.ITEM.get(id);
-        }
-        return Items.EMERALD;
+        return List.copyOf(l);
     }
 
     private static Orders load(CompoundTag t, HolderLookup.Provider r) {
@@ -154,10 +177,10 @@ final class Orders extends SavedData {
             Book b = new Book();
             b.day = c.getLong("Day");
             b.swapped = c.getLong("Swapped");
-            b.earned = c.getLong("Earned");
+            b.filled = c.getLong("Filled");
             for (Tag o : c.getList("Open", Tag.TAG_COMPOUND)) b.open.add(Order.load((CompoundTag) o));
             // Something of a mod that is gone now.
-            b.open.removeIf(o -> o.fluid ? o.what() == Fluids.EMPTY : o.item() == Items.AIR);
+            b.open.removeIf(o -> o.reward(1).isEmpty() || (o.fluid ? o.what() == Fluids.EMPTY : o.item() == Items.AIR));
             all.books.put(c.getUUID("Who"), b);
         }
         return all;
@@ -171,7 +194,7 @@ final class Orders extends SavedData {
             c.putUUID("Who", who);
             c.putLong("Day", b.day);
             c.putLong("Swapped", b.swapped);
-            c.putLong("Earned", b.earned);
+            c.putLong("Filled", b.filled);
             ListTag o = new ListTag();
             for (Order x : b.open) o.add(x.save());
             c.put("Open", o);

@@ -343,12 +343,13 @@ New Age, so running their generators from it gains nothing.
 ## Control system (DCS)
 
 1. Place a **Control Computer**. It gives you a 4-digit **plant code**.
-2. **Sneak + click** a motor, pump, tap, tank, flare, flow meter, pressure gauge, valve, loading arm, big unit, export dock, control redstone box or pipeline terminal **with empty hands**.
+2. **Sneak + click** a motor, pump, tap, tank, flare, flow meter, pressure gauge, valve, loading arm, big unit, export dock, power pylon, control redstone box or pipeline terminal **with empty hands**.
    Type the code and a tag such as `TK-1`. No transmitters, any distance, any dimension. Create's and TFMG's fluid tanks work too.
 3. Click the computer, a **Control Desk** or a wall of **LCD Panels** (they join up like display boards; wrench = next page).
 
 - A **Control Tablet** is the control room in your hand. Click a computer or screen with it once, then use it anywhere, in any dimension (config `tabletRange`).
 - **PLANT**: every device with its reading. Drag them where you want them, draw pipes between them, click one to start, stop or set it.
+- **FARM**: tank farm and pipelines, see below. **POWER**: batteries, power lines and motors, and what happens when power is short, see below.
 - **TRENDS** (30 minutes), **ALARMS** (three priorities, acknowledge), **LOG** (who or what changed something), **SETUP** (players who may change things).
 - **BLOCKS** and **SCRIPT** are the same program: drag blocks together, or type and paste text. *Dry run* tells what would happen without doing it.
 - The red button (window or desk) is the **emergency stop**: motors and pumps first, then taps and lines, then flares burn off what is left. It
@@ -440,6 +441,30 @@ The pipe is steel with a bolted joint every four blocks. Dye colours its **bands
 - **Pipe Trestle**: click the underside of a pipe and it goes down to the ground by itself (up to 64 blocks). **Pipe Bridge**: a truss that runs along
   below the pipe across a gap. Pipes clamp to both by themselves, a dye colours everything connected.
 
+## Tank farm and pipelines
+
+The **FARM** page of the control system sends several products down one line, one after the other. It shows every linked tank with what is in it, and every line with what is on its way.
+
+1. Build it once: every tank at the sending end gets a Control Valve (or Metering Valve, tap or pump) that leads to the same Pipeline Terminal. At the far end a **Sorting Valve** shares the products out to their tanks. It has room for three products, and a fourth outlet for the rest.
+2. Link the tanks, the valves and one terminal of the line.
+3. On the FARM page choose *From*, *Through*, *Pipeline* and *To* and press *Add route*, one for each product. Click a route to change it.
+
+- **AUTO**: whenever the line is free, the far tank that is lowest gets the next lot (200 buckets unless you change it). It stops at 95 % and counts what is still in the pipe, so nothing runs over. The near tank keeps 5 %.
+- **Send**: type how many buckets and it sends that much once, before anything on AUTO. With a Metering Valve that is exact to the bucket, with others it can be off by a second's flow.
+- It never sends into a tank with another product in it. When nothing flows for a minute it raises an alarm, tries the next route and comes back after two minutes.
+- Both ends have to be loaded while it works, the line between them does not. A Light Post keeps an end loaded.
+- Working a valve by hand puts it on MANUAL, and the farm leaves it alone until you press AUTO there.
+
+## When power is short
+
+The **POWER** page shows what the motors use, how full batteries and power lines are, and slows motors down by itself while there is too little.
+
+- **Power is short** when a linked battery is below 20 % and falling, when a linked power line cannot give what is wanted, or when a linked motor does not get enough.
+- It then goes down in ten steps, three seconds each, until it is enough. Click a motor on the page to choose whether it is slowed **first**, in the **middle**, **last** or **never**. No motor goes below a quarter of the speed it is set to, and that setting is kept.
+- When there is enough again and batteries are back at 35 %, it goes up again step by step. If that was too early it waits longer the next time.
+- An alarm tells about it. Programs can read `$saving`, 0 to 10, to stop other things as well. The button on the page switches all of it off.
+- Only what turns is slowed. Lights and other mods' machines are left to the Breaker Panel.
+
 ## Control valve and manifold
 
 - **Control Valve**: lets exactly the set amount through, from back to front, up to 3,072 mB per tick (click to set). Works with Create pipes, tanks and
@@ -465,11 +490,12 @@ The pipe is steel with a bolted joint every four blocks. Dye colours its **bands
 - While it sells, only you can take the money, change it, turn it or break it. Hoppers may empty the till if you allow it. A redstone signal keeps it shut.
 - *Stop selling, use redstone* gives you what is in the till and turns it back into a plain metering valve.
 
-**Export Dock.** Orders for fluids and goods. Every player has four at a time, and new ones come in every morning; one a day can be swapped for another.
+**Export Dock.** Orders for fluids and goods, paid with rare blocks. Every player has four at a time, and new ones come in every morning; one a day can be swapped for another.
 - Pipe the fluid in from any side, or let a loading arm take it off a ship. Plastic, rubber, fertilizer and carbon black go in from belts and hoppers.
 - It pays as it comes in, and a quarter on top when an order is complete. Every 1,000 blocks from spawn add 10 %, up to double: a reason to have ships.
 - All docks of a player share the same orders, so more docks do not mean more money.
-- It pays in Create Deco's gold coins, or emeralds without that mod. Coin, prices, sizes and what can be ordered are in the config under `[trade]`.
+- It does not pay in money but in things nobody can farm: ancient debris, budding amethyst, sculk catalysts and shriekers, reinforced deepslate, echo shards, ore blocks and the like. Every order says what it gives.
+- Rewards, prices, sizes and what can be ordered are in the config under `[trade]`. `rewards` and `prices` are lists of `id=points`.
 
 Both can be linked to a control system.
 
@@ -507,6 +533,11 @@ empties the tanks that touch the port or hang on pipes from it, no pump needed. 
   cables can take power out.
 - **Breaker Panel**: power in at the back, out at the top, left, right and bottom, in that order of importance. With too little power the last
   outputs are shed first and tried again after 30 seconds. Click a breaker to switch it.
+- **Power Pylon**: FE over any distance, **also through unloaded chunks**, for next to no lag: the line is only numbers saved with the world.
+  - Put up pylons (14 blocks high, up to 128 blocks apart). Click one with **Power Line Cable**, then the next, and so on; sneak + click to stop. With cable in the other hand every new pylon joins the line by itself. One cable for 16 blocks.
+  - Bring power to the foot of one pylon. At the other end click the foot with an empty hand, so it **gives power out**: it feeds whatever stands beside or below it, and cables can take from it. A line may have several of both.
+  - A line carries 32,000 FE per tick and loses 2 % on every 1,000 blocks. It is no battery, put cabinets at the end if you need some in reserve.
+  - The chunks between do not matter. Where power goes in or out has to be loaded: a **wrench** makes a pylon keep 3 x 3 chunks loaded, at most 8 of them per dimension. Shears take the wires off.
 - **Plant Siren**: link it to a control system. Sounds for its alarms until somebody acknowledges them and speaks its announcements (ALARMS page or
   `announce "text"`). Click to choose which alarms.
 - All of them can be linked and used in programs. Pumps also have a `dry` reading, which makes a standby pump two lines:

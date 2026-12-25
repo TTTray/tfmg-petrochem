@@ -46,6 +46,14 @@ public final class PipelineSelfTest {
         for (long p : line.pumps) if (level.getBlockEntity(BlockPos.of(p)) instanceof BigPumpBlockEntity b) b.setSpeed(speed);
     }
 
+    /** For scenes of other parts: a sorting valve with its fluids. */
+    public static void sorter(ServerLevel level, BlockPos p, Direction d, String... fluids) {
+        level.setBlock(p, Pipelines.SORTER.get().defaultBlockState().setValue(SorterBlock.FACING, d), 3);
+        for (int i = 0; i < fluids.length; i++) if (!fluids[i].isEmpty()) ((SorterBlockEntity) level.getBlockEntity(p)).filter(i, new FluidStack(BuiltInRegistries.FLUID.get(ResourceLocation.parse(fluids[i])), 1));
+    }
+
+    public static void sceneTank(ServerLevel level, BlockPos corner, String fluid, int percent) { tank(level, corner, fluid, percent); }
+
     private static LargeTankBlockEntity tank(ServerLevel level, BlockPos corner, String fluid, int percent) {
         for (BlockPos p : BlockPos.betweenClosed(corner, corner.offset(4, 4, 4))) level.setBlock(p, LargeTanks.TANK.get().defaultBlockState(), 18);
         TankBuilder.of(level).endOfTick();

@@ -18,7 +18,7 @@ Turn the crude oil your pumpjacks already pump into fuels, plastics, rubber, fer
 | Know which fuel to burn | [Fuels](Fuels.md) |
 | Bring oil home from far away | [Pipelines](Pipelines.md) |
 | Build the big units: furnace, towers, chillers | [Big units](Big-units.md) |
-| Sell fuel and fill orders for coins | [Selling](Selling.md) |
+| Sell fuel and fill orders for rare blocks | [Selling](Selling.md) |
 | Lay roads and dress up the plant | [Roads and dressing](Roads-and-dressing.md) |
 | Run it all from one room | [Control system](Control-system.md) |
 | Find out why something stands still | [Troubleshooting](Troubleshooting.md) |

@@ -73,6 +73,10 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 | `batteryCapacity` | 4000000 | FE one battery cabinet holds. |
 | `batteryRate` | 4000 | FE per tick each cabinet takes and gives. |
 | `breakerRate` | 16000 | FE per tick a breaker panel can hand on. |
+| `pylonSpan` | 128 | Blocks a wire between two pylons may be long. |
+| `powerLineRate` | 32000 | FE per tick a power line carries, all of its pylons together. |
+| `powerLineLoss` | 2 | Percent lost on every 1,000 blocks of wire. |
+| `pylonsLoading` | 8 | Pylons that may keep 3 x 3 chunks loaded, in each dimension. A wrench switches that for one pylon. |
 | `sirenRange` | 64 | How far sirens and announcements reach, in blocks. 0 for silence. |
 
 ### [units]
@@ -105,13 +109,13 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 | `dockRate` | 1000 | mB per tick an export dock takes. |
 | `orders` | 4 | Orders each player has open at a time. All docks of a player share them. |
 | `orderDays` | 5 | Days (of 20 minutes) before an order is taken back. |
-| `smallestOrder` | 16 | Coins the smallest order is worth, without bonus. |
+| `smallestOrder` | 16 | What the smallest order is worth in points, without bonus. Prices and rewards are in the same points. |
 | `largestOrder` | 64 | And the largest. |
 | `fullOrderBonus` | 25 | Percent on top when an order is filled completely. |
 | `farBonusPer1000` | 10 | Percent more for every 1,000 blocks between the dock and the world's spawn point. |
 | `farBonusMost` | 100 | At most this many percent. |
-| `coin` | "createdeco:gold_coin" | What a dock pays with. Emeralds if this item does not exist. |
-| `prices` | a list | What can be ordered at an export dock: `id=coins` for a bucket of a fluid or for one item. Lines for things that do not exist are skipped. |
+| `prices` | a list | What can be ordered at an export dock: `id=points` for a bucket of a fluid or for one item. Lines for things that do not exist are skipped. |
+| `rewards` | a list | What orders are paid with: `id=points` for one of it. Things nobody can farm are a good choice. |
 
 ### [loadingArm]
 

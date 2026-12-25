@@ -8,11 +8,12 @@
 - While it sells, only you can take the money, change it, turn it or break it. Hoppers may empty the till if you allow it. A redstone signal keeps it shut.
 - *Stop selling, use redstone* gives you what is in the till and turns it back into a plain metering valve.
 
-**Export Dock.** Orders for fluids and goods. Every player has four at a time, and new ones come in every morning; one a day can be swapped for another.
+**Export Dock.** Orders for fluids and goods, paid with rare blocks. Every player has four at a time, and new ones come in every morning; one a day can be swapped for another.
 - Pipe the fluid in from any side, or let a loading arm take it off a ship. Plastic, rubber, fertilizer and carbon black go in from belts and hoppers.
 - It pays as it comes in, and a quarter on top when an order is complete. Every 1,000 blocks from spawn add 10 %, up to double: a reason to have ships.
 - All docks of a player share the same orders, so more docks do not mean more money.
-- It pays in Create Deco's gold coins, or emeralds without that mod. Coin, prices, sizes and what can be ordered are in the config under `[trade]`.
+- It does not pay in money but in things nobody can farm: ancient debris, budding amethyst, sculk catalysts and shriekers, reinforced deepslate, echo shards, ore blocks and the like. Every order says what it gives.
+- Rewards, prices, sizes and what can be ordered are in the config under `[trade]`. `rewards` and `prices` are lists of `id=points`.
 
 Both can be linked to a control system.
 

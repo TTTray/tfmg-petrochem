@@ -629,6 +629,8 @@ for _name, _pattern in (("light_post", ["LSL", " S ", "PRP"]), ("solar_light_pos
             "V": iin("minecraft:lever"), "E": iin("create:electron_tube"), "N": iin("minecraft:note_block"), "G": iin("minecraft:glass_pane")}
     RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "redstone", "pattern": _pattern,
                                     "key": {k: v for k, v in _key.items() if any(k in row for row in _pattern)}, "result": {"id": P + _name, "count": 1}}
+RECIPES["crafting/power_pylon"] = {"type": "minecraft:crafting_shaped", "category": "redstone", "pattern": ["GSG", "STS", "PRP"], "key": {"G": iin("tfmg:glass_insulator_segment"), "S": iin("tfmg:steel_ingot"), "T": iin("tfmg:steel_truss"), "P": iin("tfmg:heavy_plate"), "R": iin("minecraft:redstone")}, "result": {"id": P + "power_pylon", "count": 2}}
+RECIPES["crafting/power_cable"] = {"type": "minecraft:crafting_shaped", "category": "redstone", "pattern": ["AAA", "ASA", "AAA"], "key": {"A": iin("tfmg:aluminum_wire"), "S": iin("tfmg:steel_ingot")}, "result": {"id": P + "power_cable", "count": 16}}
 for _name, _pattern, _count in (("control_computer", ["PGP", "RMR", "PEP"], 1), ("lcd_panel", ["PGP", "GRG", "PEP"], 6), ("control_desk", ["GLB", "PEP", "P P"], 1), ("control_box", [" R ", "PEP", " R "], 1)):
     _key = {"P": iin("tfmg:heavy_plate"), "G": iin("minecraft:glass_pane"), "R": iin("minecraft:redstone"), "M": iin("tfmg:steel_mechanism"), "E": iin("create:electron_tube"), "L": iin("lcd_panel"), "B": iin("minecraft:stone_button")}
     RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "redstone", "pattern": _pattern,
@@ -697,6 +699,7 @@ ADVANCEMENTS = [
     ("control_room", "tank", "control_computer", "Nobody Touch Anything", "Build a control computer and run the plant from a chair", "control_computer"),
     ("night_shift", "control_room", "light_post", "Night Shift", "Light up the plant. Nothing spawns on your watch", ["light_post", "solar_light_post"]),
     ("battery", "control_room", "battery_cabinet", "Rainy Day Fund", "Put some power aside in a battery cabinet", "battery_cabinet"),
+    ("pylon", "battery", "power_pylon", "High Voltage", "Put up a power pylon and send power across the map", "power_pylon"),
     ("exchanger", "cracking", "heat_exchanger", "Waste Not", "Build a heat exchanger and get your steam for nothing", "heat_exchanger"),
     ("farmer", "ammonia", "fertilizer", "Feed the World", "Make fertilizer from ammonia", "fertilizer"),
     ("road", "vacuum", "road", "Road to Nowhere", "Lay some road made from the bottom of the barrel", "road"),

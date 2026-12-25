@@ -119,6 +119,23 @@ public final class PipelineData extends SavedData {
             for (Batch b : old.moving) moving.addFirst(new Batch(now + travel - Math.clamp(b.due - now, 0, travel), b.amount, b.fluid));
         }
 
+        List<String> contents(long now, int pieces) {
+            String[] out = new String[pieces];
+            java.util.Arrays.fill(out, "");
+            double travel = Math.max(1, length * 20.0 / Config.pipelineSpeed());
+            for (Batch b : moving) {
+                String id = name(b.fluid);
+                // A batch is what went in during one second, so it is that long.
+                int to = Math.clamp((int) ((1 - (b.due - now) / travel) * pieces), 0, pieces - 1), from = Math.clamp((int) ((1 - (b.due - now + PERIOD) / travel) * pieces), 0, to);
+                for (int i = from; i <= to; i++) out[i] = id;
+            }
+            if (atStart > 0) out[0] = name(fluid);
+            if (atEnd > 0) out[pieces - 1] = name(endFluid);
+            return List.of(out);
+        }
+
+        private static String name(FluidStack f) { return net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(f.getFluid()).toString(); }
+
         /** One second of pumping at {@code flow} mB per tick. */
         void move(long now, int flow) {
             if (flow <= 0) {

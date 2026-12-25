@@ -105,7 +105,7 @@ public final class Config {
         return 1;
     }
 
-    static { B.comment("Light posts, batteries, breakers and sirens. FE is meant to come back at about 80% of the rotation that made it.").push("power"); }
+    static { B.comment("Light posts, batteries, breakers, sirens and power lines. FE is meant to come back at about 80% of the rotation that made it.").push("power"); }
     private static final ModConfigSpec.IntValue POST_USE = B.comment("FE per tick of the wired light post with everything on.").defineInRange("lightPostUse", 40, 1, 10_000),
             SOLAR_USE = B.comment("The same for the solar one. Its panel gives up to five times this at noon.").defineInRange("solarPostUse", 20, 1, 10_000),
             POST_RADIUS = B.comment("Blocks around the wired post that are lit and free of new monsters.").defineInRange("lightPostRadius", 32, 8, 64),
@@ -115,6 +115,10 @@ public final class Config {
             BATTERY_ROOM = B.comment("FE one battery cabinet holds.").defineInRange("batteryCapacity", 4_000_000, 1000, 100_000_000),
             BATTERY_RATE = B.comment("FE per tick each cabinet takes and gives.").defineInRange("batteryRate", 4000, 1, 1_000_000),
             BREAKER_RATE = B.comment("FE per tick a breaker panel can hand on.").defineInRange("breakerRate", 16_000, 1, 1_000_000),
+            LINE_SPAN = B.comment("Blocks a wire between two pylons may be long.").defineInRange("pylonSpan", 128, 8, 512),
+            LINE_RATE = B.comment("FE per tick a power line carries, all of its pylons together.").defineInRange("powerLineRate", 32_000, 1, 10_000_000),
+            LINE_LOSS = B.comment("Percent lost on every 1,000 blocks of wire.").defineInRange("powerLineLoss", 2, 0, 50),
+            PYLONS_KEEP = B.comment("Pylons that may keep 3 x 3 chunks loaded, in each dimension. A wrench switches that for one pylon.").defineInRange("pylonsLoading", 8, 0, 1000),
             SIREN_RANGE = B.comment("How far sirens and announcements reach, in blocks. 0 for silence.").defineInRange("sirenRange", 64, 0, 256);
     public static int postUse() { return POST_USE.get(); }
     public static int solarUse() { return SOLAR_USE.get(); }
@@ -124,6 +128,10 @@ public final class Config {
     public static int postsMost() { return POSTS_MOST.get(); }
     public static int batteryCapacity() { return BATTERY_ROOM.get(); }
     public static int batteryRate() { return BATTERY_RATE.get(); }
+    public static int lineSpan() { return LINE_SPAN.get(); }
+    public static int lineRate() { return LINE_RATE.get(); }
+    public static int lineLoss() { return LINE_LOSS.get(); }
+    public static int pylonsKeep() { return PYLONS_KEEP.get(); }
     public static int breakerRate() { return BREAKER_RATE.get(); }
     public static int sirenRange() { return SIREN_RANGE.get(); }
     static { B.pop(); }
@@ -174,13 +182,16 @@ public final class Config {
             DOCK_RATE = B.comment("mB per tick an export dock takes.").defineInRange("dockRate", 1000, 1, 16_000),
             DOCK_ORDERS = B.comment("Orders each player has open at a time. All docks of a player share them.").defineInRange("orders", 4, 1, 12),
             DOCK_DAYS = B.comment("Days (of 20 minutes) before an order is taken back.").defineInRange("orderDays", 5, 1, 100),
-            DOCK_LEAST = B.comment("Coins the smallest order is worth, without bonus.").defineInRange("smallestOrder", 16, 1, 100_000),
+            DOCK_LEAST = B.comment("What the smallest order is worth in points, without bonus. Prices and rewards are in the same points.").defineInRange("smallestOrder", 16, 1, 100_000),
             DOCK_MOST = B.comment("And the largest.").defineInRange("largestOrder", 64, 1, 100_000),
             DOCK_BONUS = B.comment("Percent on top when an order is filled completely.").defineInRange("fullOrderBonus", 25, 0, 1000),
             DOCK_FAR = B.comment("Percent more for every 1,000 blocks between the dock and the world's spawn point.").defineInRange("farBonusPer1000", 10, 0, 1000),
             DOCK_FAR_MOST = B.comment("At most this many percent.").defineInRange("farBonusMost", 100, 0, 10_000);
-    private static final ModConfigSpec.ConfigValue<String> DOCK_COIN = B.comment("What a dock pays with. Emeralds if this item does not exist.").define("coin", "createdeco:gold_coin");
-    private static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> DOCK_PRICES = B.comment("What can be ordered: id=coins for a bucket of a fluid or for one item. Lines for things that do not exist are skipped.")
+    private static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> DOCK_REWARDS = B.comment("What orders are paid with: id=points for one of it. Things nobody can farm are a good choice. Lines for things that do not exist are skipped.")
+            .defineList("rewards", java.util.List.of("minecraft:ancient_debris=24", "minecraft:budding_amethyst=32", "minecraft:echo_shard=8", "minecraft:sculk_catalyst=12", "minecraft:sculk_shrieker=24", "minecraft:reinforced_deepslate=12",
+                    "minecraft:heart_of_the_sea=40", "minecraft:gilded_blackstone=3", "minecraft:diamond_ore=12", "minecraft:emerald_ore=6", "minecraft:mycelium=2", "tfmg:lithium_ore=5", "tfmg:nickel_ore=4", "tfmg:lead_ore=4", "create:zinc_ore=3"),
+                    () -> "minecraft:ancient_debris=24", x -> x instanceof String s && s.contains("="));
+    private static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> DOCK_PRICES = B.comment("What can be ordered: id=points for a bucket of a fluid or for one item. Lines for things that do not exist are skipped.")
             .defineList("prices", java.util.List.of("tfmg:diesel=0.2", "tfmg:kerosene=0.2", "tfmg:gasoline=0.25", "tfmg:lubrication_oil=0.35", "tfmg:ethylene=0.25", "tfmg:propylene=0.3", "tfmg:cooling_fluid=0.3",
                     "tfmgpetro:ultra_low_sulfur_diesel=0.35", "tfmgpetro:jet_fuel=0.5", "tfmgpetro:premium_gasoline=0.5", "tfmgpetro:benzene=0.3", "tfmgpetro:xylene=0.3", "tfmgpetro:styrene=0.45", "tfmgpetro:butadiene=0.4",
                     "tfmgpetro:ethylene_glycol=0.4", "tfmgpetro:methanol=0.2", "tfmgpetro:ammonia=0.3", "tfmgpetro:nitric_acid=0.35", "tfmgpetro:fertilizer=0.1", "tfmg:plastic_sheet=0.05", "tfmg:rubber_sheet=0.1", "tfmgpetro:carbon_black=0.1"),
@@ -195,7 +206,7 @@ public final class Config {
     public static int dockBonus() { return DOCK_BONUS.get(); }
     public static int dockFar() { return DOCK_FAR.get(); }
     public static int dockFarMost() { return DOCK_FAR_MOST.get(); }
-    public static String dockCoin() { return DOCK_COIN.get(); }
+    public static java.util.List<? extends String> dockRewards() { return DOCK_REWARDS.get(); }
     public static java.util.List<? extends String> dockPrices() { return DOCK_PRICES.get(); }
 
     static { B.comment("The loading arm.").push("loadingArm"); }

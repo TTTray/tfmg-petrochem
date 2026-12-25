@@ -27,7 +27,7 @@ import java.util.Set;
 
 /** The window of the control system. */
 final class DcsScreen extends Screen {
-    enum Tab { PLANT, TRENDS, ALARMS, BLOCKS, SCRIPT, LOG, SETUP }
+    enum Tab { PLANT, FARM, POWER, TRENDS, ALARMS, BLOCKS, SCRIPT, LOG, SETUP }
 
     private static final int SIDE = 128;
     private static Tab tab = Tab.PLANT;
@@ -47,6 +47,9 @@ final class DcsScreen extends Screen {
     private EditBox field;
     private String setting = "";
     private final Set<String> pens = new HashSet<>();
+    // farm page: what the new route is made of, and the route that is picked
+    private final String[] pick = {"", "", "", ""};
+    private int route = -1, listAt;
     // block page
     private Script script = new Script();
     private final ArrayDeque<String> undo = new ArrayDeque<>();
@@ -74,7 +77,7 @@ final class DcsScreen extends Screen {
         String[] a = to.split(":");
         if (Minecraft.getInstance().screen instanceof DcsScreen s) {
             s.go(Tab.valueOf(a[0]));
-            if (a.length > 1) s.choose(a[1]);
+            if (a.length > 1 && s.tab == Tab.FARM) { s.route = 0; s.rebuildWidgets(); } else if (a.length > 1) s.choose(a[1]);
         }
     }
 
@@ -177,6 +180,11 @@ final class DcsScreen extends Screen {
                     else button("EMERGENCY STOP", side, foot, sw, () -> send("stop")).active = may();
                 }
             }
+            case FARM -> farmButtons(side, sw, foot);
+            case POWER -> {
+                boolean on = view.data().getCompound("Saver").getBoolean("On");
+                button(on ? "Slowing down: ON" : "Slowing down: OFF", side, foot, sw, () -> { send("saver", on ? "0" : "1"); later(); }).active = may();
+            }
             case ALARMS -> {
                 field = addRenderableWidget(new EditBox(font, side, foot - 44, sw, 16, Component.empty()));
                 field.setMaxLength(120);
@@ -219,6 +227,50 @@ final class DcsScreen extends Screen {
             }
             default -> {}
         }
+    }
+
+    private CompoundTag farm() { return view.data().getCompound("Farm"); }
+    private ListTag routes() { return farm().getList("Routes", Tag.TAG_COMPOUND); }
+
+    /** Tags that fit a place of a route: from, through, pipeline, to. */
+    private List<String> fits(int i) {
+        List<String> l = new ArrayList<>(live.devices.values().stream().filter(d -> i == 0 || i == 3 ? d.kind() == dev.trey.tfmgpetro.dcs.Kind.TANK : i == 2 ? d.kind() == dev.trey.tfmgpetro.dcs.Kind.LINE
+                : List.of("VALVE", "METER", "TAP", "PUMP", "LINE").contains(d.kind().name())).map(Live.Dev::tag).toList());
+        if (i == 2) l.addFirst("");
+        return l;
+    }
+
+    private void farmButtons(int side, int sw, int foot) {
+        int at = y + 34;
+        if (route >= routes().size()) route = -1;
+        if (route < 0) {
+            String[] names = {"From", "Through", "Pipeline", "To"};
+            for (int i = 0; i < 4; i++) {
+                int n = i;
+                List<String> l = fits(i);
+                if (!l.contains(pick[i])) pick[i] = l.isEmpty() ? "" : l.get(i == 3 && l.size() > 1 ? 1 : 0);
+                button(names[i] + ": " + (pick[i].isEmpty() ? i == 2 ? "none" : "-" : pick[i]), side, at + i * 20, sw, () -> { int k = l.indexOf(pick[n]); if (!l.isEmpty()) pick[n] = l.get((k + (hasShiftDown() ? l.size() - 1 : 1)) % l.size()); rebuildWidgets(); }).active = !l.isEmpty();
+            }
+            button("Add route", side, at + 84, sw, () -> { send("route", pick); later(); }).active = may() && !pick[0].isEmpty() && !pick[1].isEmpty() && !pick[3].isEmpty();
+            return;
+        }
+        CompoundTag r = routes().getCompound(route);
+        java.util.function.BiConsumer<String, String> tell = (what, n) -> { send("farm", String.valueOf(route), what, n, r.getString("From"), r.getString("To")); later(); };
+        String[][] set = {{"send", ""}, {"full", r.getInt("Full") + ""}, {"keep", r.getInt("Keep") + ""}, {"lot", r.getInt("Lot") + ""}};
+        for (int i = 0; i < set.length; i++) {
+            String what = set[i][0];
+            EditBox e = addRenderableWidget(new EditBox(font, side + 44, at + i * 20 + 1, 40, 16, Component.literal(what)));
+            e.setMaxLength(6);
+            e.setFilter(s -> s.matches("[0-9]*"));
+            e.setValue(set[i][1]);
+            button(i == 0 ? "Send" : "Set", side + 88, at + i * 20, sw - 88, () -> { if (!e.getValue().isEmpty()) tell.accept(what, e.getValue()); }).active = may();
+        }
+        boolean auto = r.getBoolean("Auto");
+        button(auto ? "AUTO (to by hand)" : "By hand (to AUTO)", side, at + 84, sw, () -> tell.accept("auto", auto ? "0" : "1")).active = may();
+        int b = (sw - 4) / 2;
+        button("Stop", side, foot - 22, sw, () -> tell.accept("stop", "0")).active = may();
+        button("Remove", side, foot, b, () -> { tell.accept("drop", "0"); route = -1; }).active = may();
+        button("Back", side + b + 4, foot, b, () -> { route = -1; rebuildWidgets(); });
     }
 
     /** The buttons are made anew when a step is done. */
@@ -568,6 +620,22 @@ final class DcsScreen extends Screen {
             }
             tx += tw + 2;
         }
+        if (mx >= x + 4 && mx < x + w - SIDE && my >= listAt && my < y + h - 12) {
+            if (tab == Tab.FARM) {
+                int i = (int) (my - listAt + scroll) / FarmPage.ROUTE;
+                route = i < routes().size() && i != route ? i : -1;
+                rebuildWidgets();
+                return true;
+            }
+            List<Live.Dev> m = FarmPage.motors(live);
+            int i = (int) (my - listAt + scroll) / FarmPage.MOTOR;
+            if (tab == Tab.POWER && may() && i < m.size()) {
+                CompoundTag ranks = view.data().getCompound("Saver").getCompound("Ranks");
+                String t = m.get(i).tag();
+                send("rank", t, String.valueOf(((ranks.contains(t) ? ranks.getInt(t) : 2) + 1) % 4));
+                return true;
+            }
+        }
         if (tab == Tab.BLOCKS && may()) {
             if (mx >= x + 4 && mx < x + TOOLS && my >= rowsY() && script != null && draft != null) {
                 int i = (int) (my - rowsY()) / pitch();
@@ -778,6 +846,19 @@ final class DcsScreen extends Screen {
                 g.drawString(font, "Last 30 min. Click:", sx + 4, y + 20, Lcd.DIM, false);
                 list(g, live.devices.values().stream().map(d -> new String[]{(pens.contains(d.tag()) ? "> " : "") + d.tag(), d.text(), pens.contains(d.tag()) ? "1" : ""}).toList(), sx, y + 30, y + h - 4);
             }
+            case FARM -> {
+                listAt = FarmPage.farm(g, font, c, live, farm(), x + 6, y + 21, w - SIDE - 8, y + h - 14, route, scroll = Math.clamp(scroll, 0, Math.max(0, routes().size() * FarmPage.ROUTE - 40)));
+                g.drawString(font, Lcd.cut(c, message, w - SIDE - 10), x + 5, y + h - 11, Lcd.RED, false);
+                g.drawString(font, route < 0 ? "New route" : "Route " + routes().getCompound(Math.min(route, Math.max(0, routes().size() - 1))).getString("From") + " > " + routes().getCompound(Math.min(route, Math.max(0, routes().size() - 1))).getString("To"), sx + 5, y + 22, Lcd.AMBER, false);
+                if (route >= 0) { String[] s = {"Buckets", "Fill to %", "Keep %", "One lot"}; for (int i = 0; i < 4; i++) g.drawString(font, s[i], sx + 5, y + 39 + i * 20, Lcd.TEXT, false); }
+                else { String[] s = {"Click a name for", "the next one.", "Click a route to", "send, change or", "remove it."}; for (int i = 0; i < s.length; i++) g.drawString(font, s[i], sx + 5, y + 146 + i * 11, Lcd.DIM, false); }
+            }
+            case POWER -> {
+                listAt = FarmPage.power(g, font, c, live, view.data().getCompound("Saver"), x + 6, y + 21, w - SIDE - 8, y + h - 6, scroll = Math.clamp(scroll, 0, Math.max(0, FarmPage.motors(live).size() * FarmPage.MOTOR - 40)));
+                double use = FarmPage.motors(live).stream().filter(d -> !d.old()).mapToDouble(d -> d.get("power")).sum();
+                String[] s = {"Motors use", Live.show(use) + " FE/t", "", "Click a motor to", "choose when it is", "slowed: first, in the", "middle, last, never.", "", "Never below a quarter", "of its speed."};
+                for (int i = 0; i < s.length; i++) g.drawString(font, s[i], sx + 5, y + 22 + i * 11, i == 1 ? Lcd.AMBER : Lcd.DIM, false);
+            }
             case ALARMS -> {
                 alarms(g, c);
                 String[] what = {"Blue: low", "Amber: high", "Red: critical", "", "Grey ones are over.", "Blinking ones wait", "to be acknowledged."};
@@ -821,7 +902,7 @@ final class DcsScreen extends Screen {
         ly += 4;
         for (String p : d.kind().reads) {
             g.drawString(font, p, sx, ly += 11, Lcd.DIM, false);
-            String v = p.startsWith("on") || p.equals("dry") || p.equals("match") || p.equals("joined") || p.equals("trip") || p.equals("run") || d.kind() == dev.trey.tfmgpetro.dcs.Kind.LIGHT && p.equals("load") ? d.get(p) != 0 ? "yes" : "no" : Live.show(d.get(p));
+            String v = p.startsWith("on") || p.equals("dry") || p.equals("match") || p.equals("joined") || p.equals("trip") || p.equals("run") || p.equals("short") || d.kind() == dev.trey.tfmgpetro.dcs.Kind.LIGHT && p.equals("load") ? d.get(p) != 0 ? "yes" : "no" : Live.show(d.get(p));
             g.drawString(font, v, sx + SIDE - 10 - font.width(v), ly, Lcd.TEXT, false);
         }
         // Names of the boxes; they stand where device() puts them.

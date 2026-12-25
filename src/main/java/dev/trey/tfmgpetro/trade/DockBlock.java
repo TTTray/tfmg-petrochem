@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** The counter of the export dock: pipes, belts and a loading arm bring what was ordered, coins come out. */
+/** The counter of the export dock: pipes, belts and a loading arm bring what was ordered, the reward comes out. */
 public class DockBlock extends TradeBlock {
     public DockBlock(Properties p) { super(p); }
 

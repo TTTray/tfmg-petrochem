@@ -22,8 +22,6 @@ import java.util.List;
 
 /** Takes what somebody has ordered and pays for it as it comes in. */
 public class DockBlockEntity extends TradeBlockEntity implements IFluidHandler, IHaveGoggleInformation {
-    /** Coins it owes that do not make a whole one yet. */
-    private double owed;
     private int moved, flow, allowed;
     private int openCount;
 
@@ -47,7 +45,7 @@ public class DockBlockEntity extends TradeBlockEntity implements IFluidHandler, 
 
     public int flow() { return flow; }
     public int orders() { Orders.Book b = book(); return b == null ? 0 : b.open.size(); }
-    public long earned() { Orders.Book b = book(); return b == null ? 0 : b.earned; }
+    public long filled() { Orders.Book b = book(); return b == null ? 0 : b.filled; }
     /** mB of all fluids still wanted. */
     public long left() { Orders.Book b = book(); return b == null ? 0 : b.open.stream().filter(o -> o.fluid).mapToLong(Orders.Order::left).sum(); }
     int signal() { return flow > 0 ? 15 : 0; }
@@ -58,12 +56,10 @@ public class DockBlockEntity extends TradeBlockEntity implements IFluidHandler, 
         return 1 + Math.min(Config.dockFarMost(), d / 1000 * Config.dockFar()) / 100;
     }
 
-    private ItemStack coin() { return new ItemStack(Orders.coin()); }
-
     /** @return how much of it is taken */
     private int deliver(Orders.Book b, Orders.Order o, int n, boolean really) {
         n = Math.min(n, o.left());
-        if (n <= 0 || till.room(coin()) < Math.ceil(owed + o.worth(n) * 1.5 * farPay()) + 1) return 0;
+        if (n <= 0 || till.room(o.reward(1)) < Math.ceil(o.owed + o.worth(n) * 1.5 * farPay()) + 1) return 0;
         if (!really) return n;
         o.done += n;
         moved += o.fluid ? n : 0;
@@ -71,15 +67,17 @@ public class DockBlockEntity extends TradeBlockEntity implements IFluidHandler, 
         if (o.left() == 0) {
             pay += o.worth(o.amount) * farPay() * Config.dockBonus() / 100;
             b.open.remove(o);
+            b.filled++;
             level.playSound(null, worldPosition, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.8F, 1);
             changed();
         }
-        owed += pay;
-        int whole = (int) owed;
+        o.owed += pay;
+        // At the end the last bit is rounded, but nobody goes away with nothing.
+        int whole = o.left() > 0 ? (int) o.owed : Math.max(o.paid == 0 ? 1 : 0, (int) Math.round(o.owed));
         if (whole > 0) {
-            owed -= whole;
-            b.earned += whole;
-            till.put(coin(), whole);
+            o.owed -= whole;
+            o.paid += whole;
+            till.put(o.reward(1), whole);
         }
         Orders.of(level.getServer()).setDirty();
         setChanged();
@@ -111,7 +109,7 @@ public class DockBlockEntity extends TradeBlockEntity implements IFluidHandler, 
         return n;
     }
 
-    // ---- items, and the coins
+    // ---- items, and what it pays
 
     private int brought(ItemStack s, boolean simulate) {
         Orders.Book b = book();
@@ -131,19 +129,19 @@ public class DockBlockEntity extends TradeBlockEntity implements IFluidHandler, 
         long today = Orders.day(p.server);
         if (b != null) for (Orders.Order o : b.open) {
             CompoundTag c = o.save();
-            c.putInt("Pay", (int) Math.round(o.worth(o.amount) * farPay() * (1 + Config.dockBonus() / 100.0)));
+            c.putInt("Pays", Math.max(1, (int) Math.round(o.worth(o.amount) * farPay() * (1 + Config.dockBonus() / 100.0))));
+            c.put("Reward", o.reward(1).save(p.registryAccess()));
             c.putInt("Days", (int) (o.until - today));
             l.add(c);
         }
         t.put("Orders", l);
         t.putInt("Till", till.count());
-        t.putLong("Earned", b == null ? 0 : b.earned);
+        t.putLong("Filled", b == null ? 0 : b.filled);
         t.putBoolean("Hoppers", hoppers);
         t.putBoolean("Swap", b != null && b.swapped != today);
         t.putInt("Far", (int) Math.round((farPay() - 1) * 100));
         t.putInt("Bonus", Config.dockBonus());
         t.putInt("Flow", flow);
-        t.put("Coin", coin().save(p.registryAccess()));
         return t;
     }
 
@@ -170,7 +168,6 @@ public class DockBlockEntity extends TradeBlockEntity implements IFluidHandler, 
     @Override
     protected void saveAdditional(CompoundTag t, HolderLookup.Provider r) {
         super.saveAdditional(t, r);
-        t.putDouble("Owed", owed);
         t.putInt("Flow", flow);
         t.putInt("Count", openCount);
     }
@@ -178,7 +175,6 @@ public class DockBlockEntity extends TradeBlockEntity implements IFluidHandler, 
     @Override
     protected void loadAdditional(CompoundTag t, HolderLookup.Provider r) {
         super.loadAdditional(t, r);
-        owed = t.getDouble("Owed");
         flow = t.getInt("Flow");
         openCount = t.getInt("Count");
     }

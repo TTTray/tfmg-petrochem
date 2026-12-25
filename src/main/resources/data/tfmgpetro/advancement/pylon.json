@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:battery",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:power_pylon"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.pylon"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.pylon.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:power_pylon"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}
