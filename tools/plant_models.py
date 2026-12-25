@@ -778,13 +778,17 @@ PLATE = "steel_fluid_tank_connected"  # TFMG's large tank: plates 46 x 32 with r
 
 
 def shell(p, qa, ta, qb, tb, axis="y", per=46):
-    """Wall of a round vessel from qa (at ta, below) to qb (at tb, above): TFMG's tank plates laid round it, seams and rivets in line."""
+    """Wall of a round vessel from qa (at ta, below) to qb (at tb, above): TFMG's tank plates laid round it, seams and rivets in line.
+    A wide eight-sided one has a plate of its own on every side, so that the seams and rivets run along the corners."""
     f = MAP[axis]; n = len(qa); round_ = max(sum(math.dist(q[i], q[(i + 1) % n]) for i in range(n)) for q in (qa, qb)); plates = min((k for k in range(1, n + 1) if n % k == 0), key=lambda k: abs(round_ / k - per)); each = n // plates
     up = math.dist((*qa[0], ta), (*qb[0], tb)); C = (f(*mid(qa), ta) + f(*mid(qb), tb)) / 2; done = 0.
     while done < up - .01:
         h = min(32., up - done); g0, g1 = 1 - done / up, 1 - (done + h) / up; at = lambda i, g: f(*[qa[i % n][j] + (qb[i % n][j] - qa[i % n][j]) * g for j in (0, 1)], ta + (tb - ta) * g)
         for i in range(n):
             k = each - 1 - i % each; pts = [at(i + 1, g0), at(i, g0), at(i, g1), at(i + 1, g1)]
+            if n == 8 and 14 <= round_ / 8 <= 46:
+                w = round_ / 16; m0, m1 = (pts[0] + pts[1]) / 2, (pts[2] + pts[3]) / 2; o = sum(pts, V((0, 0, 0))) / 4 - C
+                tq(p, tf(17, 8, w, h, PLATE), [pts[0], m0, m1, pts[3]], o); tq(p, tf(63 - w, 8, w, h, PLATE), [m0, pts[1], pts[2], m1], o); continue
             tq(p, tf(17 + 46 * k / each, 8, 46 / each, h, PLATE), pts, sum(pts, V((0, 0, 0))) / 4 - C)
         done += h
     return p

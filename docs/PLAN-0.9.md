@@ -39,3 +39,4 @@ Left for 0.9.x: Ponder scenes for the big units, JEI pages for them, DCS links, 
 0.9.5: chiller train (UnitKind.TRAIN, scene steps_train.py), small flanges on column, furnace and skid, DoorBlockEntity: Create's pipes only join blocks with a block entity, before this they did not take hold of flanges. Idea: a cover plate where a small pipe sits on a big one.
 
 0.9.6: a small pipe on a big one gets a small nozzle (MainBlock.End.PORT and Rest.PORTS, model `port`) in place of a full-size open flange; line ends with a small pipe get a blind flange (`cap_*`). Scene steps_port.py.
+0.9.7: columns, quench tower and both chillers are eight-sided (ng(8, …) in unit_models.py); wide ones get one plate per side in shell(). Pumps, motors, gauges, furnace stack and cooling fans stay round.
