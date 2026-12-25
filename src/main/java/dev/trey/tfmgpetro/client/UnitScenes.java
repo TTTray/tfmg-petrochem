@@ -135,6 +135,7 @@ final class UnitScenes {
         say(s, "Pipe in what was ordered, or let a Loading Arm take it off a ship. It pays as it comes in, and more when an order is complete", u.vector().centerOf(4, 1, 4));
         show(s, u.select().fromTo(5, 1, 3, 5, 2, 3), Direction.DOWN);
         say(s, "Plastic, rubber, fertilizer and other goods go in from belts and hoppers", u.vector().topOf(5, 2, 3));
+        say(s, "Now and then somebody wants a huge amount and gives a Sponge or a Heavy Core for it. Once you have begun, such an order waits for you", top);
         say(s, "All your docks share the same orders. The further a dock is from spawn, the better it pays", top);
         s.markAsFinished();
     }

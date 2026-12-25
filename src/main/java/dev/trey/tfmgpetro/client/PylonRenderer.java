@@ -36,7 +36,8 @@ final class PylonRenderer implements BlockEntityRenderer<PylonBlockEntity> {
         BlockPos p = at.getBlockPos();
         boolean x = PylonBlock.alongX(at.getBlockState());
         int l = net.minecraft.client.renderer.LevelRenderer.getLightColor(at.getLevel(), p.above(PylonBlock.TOP + 1));
-        Vec3 eye = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        // In a Ponder scene the camera of the world says nothing.
+        Vec3 eye = at.getLevel() != net.minecraft.client.Minecraft.getInstance().level ? Vec3.atCenterOf(p) : net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         // Never thinner than a pixel or so, or it falls into dots.
         float thick = (float) Math.max(1, Math.sqrt(eye.distanceToSqr(Vec3.atCenterOf(p))) / 45);
         boolean far = eye.distanceToSqr(Vec3.atCenterOf(p)) > 96 * 96;

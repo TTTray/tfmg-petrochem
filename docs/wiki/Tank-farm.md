@@ -4,6 +4,8 @@
 
 ![Two products on one line. Each far tank is filled in turn](img/dcs_farm.webp)
 
+![How it is built, from the Ponder scene of the Sorting Valve](img/ponder_tank_farm.webp)
+
 The **FARM** page of the control system sends several products down one line, one after the other. It shows every linked tank with what is in it, and every line with what is on its way.
 
 1. Build it once: every tank at the sending end gets a Control Valve (or Metering Valve, tap or pump) that leads to the same Pipeline Terminal. At the far end a **Sorting Valve** shares the products out to their tanks. It has room for three products, and a fourth outlet for the rest.

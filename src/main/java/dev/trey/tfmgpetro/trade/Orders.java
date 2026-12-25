@@ -38,6 +38,8 @@ final class Orders extends SavedData {
         final String pay;
         double owed;
         int paid;
+        /** One reward for a huge amount, paid at the end. Once begun it is never taken back. */
+        boolean big;
 
         Order(String id, boolean fluid, int amount, int done, double each, long until, String pay) {
             this.pay = pay;
@@ -52,6 +54,7 @@ final class Orders extends SavedData {
         int left() { return amount - done; }
         double worth(int n) { return n * each / (fluid ? 1000 : 1); }
         Fluid what() { return BuiltInRegistries.FLUID.get(ResourceLocation.parse(id)); }
+        boolean late(long today) { return until < today && !(big && done > 0); }
         ItemStack reward(int n) { return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(pay)), n); }
         Item item() { return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)); }
 
@@ -66,6 +69,7 @@ final class Orders extends SavedData {
             t.putString("Pay", pay);
             t.putDouble("Owed", owed);
             t.putInt("Paid", paid);
+            t.putBoolean("Big", big);
             return t;
         }
 
@@ -73,6 +77,7 @@ final class Orders extends SavedData {
             Order o = new Order(t.getString("Id"), t.getBoolean("Fluid"), t.getInt("Amount"), t.getInt("Done"), t.getDouble("Each"), t.getLong("Until"), t.contains("Pay") ? t.getString("Pay") : "minecraft:air");
             o.owed = t.getDouble("Owed");
             o.paid = t.getInt("Paid");
+            o.big = t.getBoolean("Big");
             return o;
         }
     }
@@ -99,7 +104,7 @@ final class Orders extends SavedData {
         long today = day(s);
         if (b.day == today) return b;
         b.day = today;
-        b.open.removeIf(o -> o.until < today);
+        b.open.removeIf(o -> o.late(today));
         fill(s, b, today);
         setDirty();
         return b;
@@ -122,6 +127,7 @@ final class Orders extends SavedData {
         RandomSource r = s.overworld().getRandom();
         List<Price> all = prices().stream().filter(p -> !p.id.equals(not) && b.open.stream().noneMatch(o -> o.id.equals(p.id))).toList();
         if (all.isEmpty()) return false;
+        if (r.nextInt(100) < Config.dockBig() && b.open.stream().noneMatch(o -> o.big) && big(b, today, all, r)) return true;
         Price p = all.get(r.nextInt(all.size()));
         // Worth so many points, whatever it is; the last tenth or so is haggling.
         double points = Config.dockLeast() + r.nextDouble() * Math.max(0, Config.dockMost() - Config.dockLeast()), each = p.each * (0.9 + r.nextDouble() * 0.3);
@@ -133,6 +139,18 @@ final class Orders extends SavedData {
         if (pays.isEmpty()) return false;
         Price pay = pays.get(r.nextInt(pays.size()));
         b.open.add(new Order(p.id, p.fluid, amount, 0, each / pay.each, today + Config.dockDays(), pay.id));
+        return true;
+    }
+
+    /** Worth more than any other order pays, so it takes a whole tank farm of something. Fluids only: nobody wants to belt in 40,000 plates. */
+    private static boolean big(Book b, long today, List<Price> all, RandomSource r) {
+        List<Price> pays = rewards().stream().filter(x -> x.each > Config.dockMost() * 1.1).toList(), what = all.stream().filter(p -> p.fluid).toList();
+        if (pays.isEmpty() || what.isEmpty()) return false;
+        Price pay = pays.get(r.nextInt(pays.size())), p = what.get(r.nextInt(what.size()));
+        int buckets = (int) Math.clamp(Math.round(pay.each / p.each * (0.9 + r.nextDouble() * 0.2) / 50) * 50, 50, 1_000_000);
+        Order o = new Order(p.id, true, buckets * 1000, 0, 1.0 / buckets, today + Config.dockDays(), pay.id);
+        o.big = true;
+        b.open.add(o);
         return true;
     }
 

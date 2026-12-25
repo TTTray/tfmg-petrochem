@@ -1105,6 +1105,7 @@ def write_ponder_lang(lang):
         scene, title = part.split('"')[0], part.split('"')[2]
         lang[f"{NS}.ponder.{scene}.header"] = title
         for n, text in enumerate(re.findall(r'(?:\.text|say|warn)\((?:s, )?"([^"]*)"', part), 1):
+            if "%" in text: raise SystemExit(f"Ponder cannot show %: {text}")
             lang[f"{NS}.ponder.{scene}.text_{n}"] = text
 
 

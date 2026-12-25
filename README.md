@@ -495,7 +495,8 @@ The **POWER** page shows what the motors use, how full batteries and power lines
 - It pays as it comes in, and a quarter on top when an order is complete. Every 1,000 blocks from spawn add 10 %, up to double: a reason to have ships.
 - All docks of a player share the same orders, so more docks do not mean more money.
 - It does not pay in money but in things nobody can farm: ancient debris, budding amethyst, sculk catalysts and shriekers, reinforced deepslate, echo shards, ore blocks and the like. Every order says what it gives.
-- Rewards, prices, sizes and what can be ordered are in the config under `[trade]`. `rewards` and `prices` are lists of `id=points`.
+- **Huge orders:** about one new order in ten asks for a huge amount of one fluid and pays with a single **Sponge** (1,000 to 5,000 buckets) or **Heavy Core** (5,000 to 25,000 buckets), depending on how much the fluid is worth. There is one at a time, it pays when all of it is there, without any extra, and once you have begun it is never taken back.
+- Rewards, prices, sizes and what can be ordered are in the config under `[trade]`. `rewards` and `prices` are lists of `id=points`. A reward worth more than `largestOrder` comes only as a huge order, and `hugeOrderChance` sets how often.
 
 Both can be linked to a control system.
 
@@ -587,7 +588,7 @@ Config, `[pipeline]`: `blocksPerPump`, `blocksPerSecond`, `keepLoadedRadius` (-1
 
 ## In-game help
 
-Hold W on any block of this mod for its Ponder scene: 25 of them, from the first tank to the control room. The buckets of steam and
+Hold W on any block of this mod for its Ponder scene: 27 of them, from the first tank to the control room. The buckets of steam and
 charge gas and TFMG's ethylene show steam power, cracking and the tall towers. An advancement tab walks through the refinery from crude oil
 to jet fuel. With JEI, every big unit has a page with what goes in and what comes out. The full manual is in [docs/wiki](docs/wiki/Home.md), also as one page to open in a browser: `docs/wiki/index.html`.
 

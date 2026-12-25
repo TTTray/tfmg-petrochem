@@ -4,6 +4,8 @@
 
 ![A power line on pylons](img/pylons.webp)
 
+![Power in at one end, out at the other, from the Ponder scene of the pylon](img/ponder_pylons.webp)
+
 - **Light Post** (FE at its foot) and **Solar Light Post** (own panel, needs open sky): light the area (32 / 24 blocks around), stop monsters from
   appearing there by themselves and keep their chunk loaded. Click = on/off, wrench = chunk loading, at most 16 loading posts per dimension.
   With power running out the light goes first, then the monster guard, the chunk last. The wired one lasts about 7 minutes without power, the

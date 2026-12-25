@@ -129,12 +129,13 @@ public final class TradeSelfTest {
         Orders all = Orders.of(l.getServer());
         all.forget(owner.getUUID()); // the world of the last run
         all.forget(buyer.getUUID());
+        Config.testBig = 0;
         Orders.Book b = all.book(l.getServer(), owner.getUUID());
         boolean four = b.open.size() == Config.dockOrders() && b.open.stream().map(x -> x.id).distinct().count() == 4 && b.open.stream().allMatch(x -> x.worth(x.amount) * price(x) > Config.dockLeast() * 0.8 && x.worth(x.amount) * price(x) < Config.dockMost() * 1.2);
         StringBuilder seen = new StringBuilder();
         java.util.Map<String, Double> points = new java.util.HashMap<>();
         for (Orders.Price x : Orders.rewards()) points.put(x.id(), x.each());
-        boolean rare = b.open.stream().map(x -> x.pay).distinct().count() == 4 && points.size() == 15 && points.keySet().stream().noneMatch(x -> x.contains("coin"));
+        boolean rare = b.open.stream().map(x -> x.pay).distinct().count() == 4 && points.size() == 17 && points.keySet().stream().noneMatch(x -> x.contains("coin"));
         for (Orders.Order x : b.open) seen.append(x.amount).append(' ').append(x.id).append(" = ").append(Math.round(x.worth(x.amount) * 10) / 10.0).append(' ').append(x.pay).append(", ");
         String was = b.open.getFirst().id;
         boolean swaps = all.swap(l.getServer(), b, 0) && b.open.stream().noneMatch(x -> x.id.equals(was)) && !all.swap(l.getServer(), b, 0);
@@ -157,6 +158,35 @@ public final class TradeSelfTest {
         check.accept("dock: new orders the next morning, the same for every dock", dock.orders() == 4 && all.book(l.getServer(), buyer.getUUID()) != b);
         var saved = all.save(new net.minecraft.nbt.CompoundTag(), l.registryAccess());
         check.accept("dock: orders are saved", saved.getList("Books", 10).size() == 2 && saved.toString().contains("Amount"));
+
+        // a huge one: a lot of one fluid, one reward, no bonus, and it waits once it is begun
+        Config.testBig = 100;
+        StringBuilder huge = new StringBuilder();
+        boolean lots = true;
+        java.util.Set<String> kinds = new java.util.HashSet<>();
+        for (int i = 0; i < 40; i++) {
+            all.forget(owner.getUUID());
+            b = all.book(l.getServer(), owner.getUUID());
+            var bigs = b.open.stream().filter(x -> x.big).toList();
+            lots &= b.open.size() == 4 && bigs.size() == 1 && bigs.getFirst().fluid && bigs.getFirst().amount >= (bigs.getFirst().pay.endsWith("sponge") ? 850_000 : 4_000_000);
+            if (bigs.size() == 1 && kinds.add(bigs.getFirst().pay)) huge.append(bigs.getFirst().amount / 1000).append(" B ").append(bigs.getFirst().id).append(" = ").append(bigs.getFirst().pay).append(", ");
+        }
+        check.accept("dock: a huge order asks for a lot and there is only one at a time: " + huge, lots && kinds.equals(java.util.Set.of("minecraft:sponge", "minecraft:heavy_core")));
+        dock.till.empty(owner);
+        b.open.clear();
+        Orders.Order core = new Orders.Order("minecraft:water", true, 20_000, 0, 1.0 / 20, 0, "minecraft:heavy_core"), begun = core;
+        core.big = true;
+        b.open.add(core);
+        boolean waits2 = core.late(5);
+        int got = 0, early = 0;
+        for (int i = 0; i < 100 && !b.open.isEmpty(); i++) {
+            if (got >= 19_000) early = Math.max(early, dock.till.count());
+            dock.tick();
+            got += in.fill(new FluidStack(Fluids.WATER, Math.min(4000, 20_000 - got)), FluidAction.EXECUTE);
+        }
+        check.accept("dock: a huge order pays exactly one at the end and is not taken back once begun: " + got + " " + dock.till.all(), waits2 && !begun.late(5) && got == 20_000 && early == 0 && dock.till.count() == 1 && dock.till.count(new ItemStack(Items.HEAVY_CORE)) == 1);
+        dock.till.empty(owner);
+        Config.testBig = -1;
 
         // a field
         BlockPos f = o.offset(20, 0, 0);

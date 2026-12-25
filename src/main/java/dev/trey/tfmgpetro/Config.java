@@ -186,10 +186,11 @@ public final class Config {
             DOCK_MOST = B.comment("And the largest.").defineInRange("largestOrder", 64, 1, 100_000),
             DOCK_BONUS = B.comment("Percent on top when an order is filled completely.").defineInRange("fullOrderBonus", 25, 0, 1000),
             DOCK_FAR = B.comment("Percent more for every 1,000 blocks between the dock and the world's spawn point.").defineInRange("farBonusPer1000", 10, 0, 1000),
-            DOCK_FAR_MOST = B.comment("At most this many percent.").defineInRange("farBonusMost", 100, 0, 10_000);
-    private static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> DOCK_REWARDS = B.comment("What orders are paid with: id=points for one of it. Things nobody can farm are a good choice. Lines for things that do not exist are skipped.")
+            DOCK_FAR_MOST = B.comment("At most this many percent.").defineInRange("farBonusMost", 100, 0, 10_000),
+            DOCK_BIG = B.comment("Percent of new orders that are huge ones, one at a time for a player. They ask for a lot of one fluid and pay with a single reward that is worth more than the largest order.").defineInRange("hugeOrderChance", 10, 0, 100);
+    private static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> DOCK_REWARDS = B.comment("What orders are paid with: id=points for one of it. Things nobody can farm are a good choice. What is worth more than the largest order comes only as a huge order. Lines for things that do not exist are skipped.")
             .defineList("rewards", java.util.List.of("minecraft:ancient_debris=24", "minecraft:budding_amethyst=32", "minecraft:echo_shard=8", "minecraft:sculk_catalyst=12", "minecraft:sculk_shrieker=24", "minecraft:reinforced_deepslate=12",
-                    "minecraft:heart_of_the_sea=40", "minecraft:gilded_blackstone=3", "minecraft:diamond_ore=12", "minecraft:emerald_ore=6", "minecraft:mycelium=2", "tfmg:lithium_ore=5", "tfmg:nickel_ore=4", "tfmg:lead_ore=4", "create:zinc_ore=3"),
+                    "minecraft:heart_of_the_sea=40", "minecraft:gilded_blackstone=3", "minecraft:diamond_ore=12", "minecraft:emerald_ore=6", "minecraft:mycelium=2", "tfmg:lithium_ore=5", "tfmg:nickel_ore=4", "tfmg:lead_ore=4", "create:zinc_ore=3", "minecraft:sponge=500", "minecraft:heavy_core=2500"),
                     () -> "minecraft:ancient_debris=24", x -> x instanceof String s && s.contains("="));
     private static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> DOCK_PRICES = B.comment("What can be ordered: id=points for a bucket of a fluid or for one item. Lines for things that do not exist are skipped.")
             .defineList("prices", java.util.List.of("tfmg:diesel=0.2", "tfmg:kerosene=0.2", "tfmg:gasoline=0.25", "tfmg:lubrication_oil=0.35", "tfmg:ethylene=0.25", "tfmg:propylene=0.3", "tfmg:cooling_fluid=0.3",
@@ -204,6 +205,9 @@ public final class Config {
     public static int dockLeast() { return DOCK_LEAST.get(); }
     public static int dockMost() { return DOCK_MOST.get(); }
     public static int dockBonus() { return DOCK_BONUS.get(); }
+    /** Self-test only. */
+    public static int testBig = -1;
+    public static int dockBig() { return testBig >= 0 ? testBig : DOCK_BIG.get(); }
     public static int dockFar() { return DOCK_FAR.get(); }
     public static int dockFarMost() { return DOCK_FAR_MOST.get(); }
     public static java.util.List<? extends String> dockRewards() { return DOCK_REWARDS.get(); }

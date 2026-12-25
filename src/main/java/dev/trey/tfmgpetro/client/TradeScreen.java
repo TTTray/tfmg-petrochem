@@ -110,7 +110,7 @@ final class TradeScreen extends Screen {
     }
 
     private void till(int at) {
-        button(view.dock() ? "Take what is there" : "Take the money", x + 8, at, 92, () -> send("till", 0));
+        button(view.dock() ? "Take it all" : "Take the money", x + 8, at, 92, () -> send("till", 0));
         button(d().getBoolean("Hoppers") ? "Hoppers may empty it" : "Hoppers may not empty it", x + 104, at, 148, () -> send("hoppers", 0));
     }
 
@@ -125,7 +125,7 @@ final class TradeScreen extends Screen {
     }
 
     private static Component fluid(String id) { return new FluidStack(BuiltInRegistries.FLUID.get(ResourceLocation.parse(id)), 1).getHoverName(); }
-    private static String much(int n, boolean fluid) { return fluid ? n % 1000 == 0 ? n / 1000 + "" : String.format(java.util.Locale.ROOT, "%.1f", n / 1000.0) : Integer.toString(n); }
+    private static String much(int n, boolean fluid) { return fluid ? n % 1000 == 0 || n >= 1_000_000 ? String.format(java.util.Locale.ROOT, "%,d", n / 1000) : String.format(java.util.Locale.ROOT, "%.1f", n / 1000.0) : Integer.toString(n); }
     private String cut(String s, int w) { return font.width(s) <= w ? s : font.plainSubstrByWidth(s, w - 6) + ".."; }
 
     @Override
@@ -176,7 +176,8 @@ final class TradeScreen extends Screen {
             g.drawString(font, cut(name, 128), x + 8, ly, TEXT, false);
             String n = much(done, fluid) + " / " + much(amount, fluid) + (fluid ? " B" : "");
             g.drawString(font, n, x + 8, ly + 10, DIM, false);
-            String t = days == 0 ? "last day" : days == 1 ? "1 day left" : days + " days left";
+            boolean big = o.getBoolean("Big");
+            String t = big && done > 0 ? "waits" : days == 0 ? "last day" : days == 1 ? "1 day left" : days + (big ? " days" : " days left");
             g.drawString(font, t, x + 138 - font.width(t), ly + 10, days < 2 ? 0xFFD9A040 : DIM, false);
             g.fill(x + 8, ly + 19, x + 138, ly + 21, 0xFF14181B);
             g.fill(x + 8, ly + 19, x + 8 + (int) (130L * done / amount), ly + 21, GREEN);
@@ -184,7 +185,7 @@ final class TradeScreen extends Screen {
             g.renderItem(pay, x + 144, ly + 1);
             boolean swap = mine() && d().getBoolean("Swap") && done == 0;
             g.drawString(font, cut(o.getInt("Pays") + " " + pay.getHoverName().getString(), swap ? 50 : 92), x + 163, ly + 6, GOLD, false);
-            if (mouseX >= x + 142 && mouseX < x + W - (swap ? 46 : 6) && mouseY >= ly && mouseY < ly + 18) tip = Component.literal(o.getInt("Pays") + " " + pay.getHoverName().getString());
+            if (mouseX >= x + 142 && mouseX < x + W - (swap ? 46 : 6) && mouseY >= ly && mouseY < ly + 18) tip = Component.literal(o.getInt("Pays") + " " + pay.getHoverName().getString() + (big ? ", paid when all of it is there. Once begun it is never taken back" : ""));
         }
         if (orders().isEmpty()) g.drawString(font, "No orders. New ones come in the morning", x + 8, y + 28, DIM, false);
         int at = y + h - 60;

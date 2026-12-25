@@ -10,6 +10,7 @@ import dev.trey.tfmgpetro.plant.InstrumentBlockEntity;
 import dev.trey.tfmgpetro.plant.LampBlock;
 import dev.trey.tfmgpetro.power.BreakerBlock;
 import dev.trey.tfmgpetro.power.PostBlock;
+import dev.trey.tfmgpetro.power.PylonBlockEntity;
 import dev.trey.tfmgpetro.steel.Dyeable;
 import dev.trey.tfmgpetro.tank.LargeTankBlockEntity;
 import net.createmod.catnip.math.Pointing;
@@ -46,14 +47,16 @@ final class PartScenes {
         helper.forComponents(id("large_pump")).addStoryBoard("large_pump", PartScenes::largePump).addStoryBoard("pipeline", PonderScenes::pipeline);
         helper.forComponents(id("small_motor"), id("medium_motor"), id("large_motor")).addStoryBoard("motors", PartScenes::motors);
         helper.forComponents(id("flow_meter"), id("pressure_gauge"), id("pipe_label"), id("alarm_lamp")).addStoryBoard("instruments", PartScenes::instruments);
-        helper.forComponents(id("pipeline_tap"), id("sorting_valve")).addStoryBoard("taps", PartScenes::taps);
+        helper.forComponents(id("pipeline_tap"), id("sorting_valve")).addStoryBoard("taps", PartScenes::taps).addStoryBoard("tank_farm", PartScenes::tankFarm);
         helper.forComponents(id("pipe_trestle"), id("pipe_bridge")).addStoryBoard("supports", PartScenes::supports);
         helper.forComponents(id("pipeline")).addStoryBoard("supports", PartScenes::supports).addStoryBoard("taps", PartScenes::taps);
-        helper.forComponents(id("control_valve"), id("manifold")).addStoryBoard("valves", PartScenes::valves);
+        helper.forComponents(id("control_valve"), id("manifold")).addStoryBoard("valves", PartScenes::valves).addStoryBoard("tank_farm", PartScenes::tankFarm);
         helper.forComponents(id("control_computer"), id("control_box"), id("control_desk"), id("lcd_panel"), id("siren"), id("control_tablet"))
-                .addStoryBoard("dcs_link", PartScenes::dcsLink).addStoryBoard("dcs_screens", PartScenes::dcsScreens);
+                .addStoryBoard("dcs_link", PartScenes::dcsLink).addStoryBoard("dcs_screens", PartScenes::dcsScreens).addStoryBoard("tank_farm", PartScenes::tankFarm);
+        helper.forComponents(id("pipeline_terminal")).addStoryBoard("tank_farm", PartScenes::tankFarm);
+        helper.forComponents(id("power_pylon"), id("power_cable")).addStoryBoard("pylons", PartScenes::pylons).addStoryBoard("power", PartScenes::power);
         helper.forComponents(id("loading_arm")).addStoryBoard("loading_arm", PartScenes::loadingArm);
-        helper.forComponents(id("light_post"), id("solar_light_post"), id("battery_cabinet"), id("breaker_panel")).addStoryBoard("power", PartScenes::power);
+        helper.forComponents(id("light_post"), id("solar_light_post"), id("battery_cabinet"), id("breaker_panel")).addStoryBoard("power", PartScenes::power).addStoryBoard("pylons", PartScenes::pylons);
         helper.forComponents(id("steel_catwalk"), id("dyeable_steel_ladder")).addStoryBoard("walkways", PartScenes::walkways);
     }
 
@@ -384,6 +387,76 @@ final class PartScenes {
         say(s, "A Breaker Panel takes power at the back and gives it out at the top, left, right and bottom, in that order of importance", u.vector().centerOf(4, 1, 5));
         s.world().modifyBlock(u.grid().at(4, 1, 5), x -> x.trySetValue(BreakerBlock.ON[3], false).trySetValue(BreakerBlock.ON[2], false), false);
         warn(s, "When power runs short it drops the last ones first, and tries them again after 30 seconds", u.vector().centerOf(4, 1, 5));
+        s.markAsFinished();
+    }
+
+    private static void wires(CreateSceneBuilder s, BlockPos at, BlockPos... to) {
+        long[] all = java.util.Arrays.stream(to).mapToLong(BlockPos::asLong).toArray();
+        s.world().modifyBlockEntity(at, PylonBlockEntity.class, p -> p.show(all, false));
+    }
+
+    private static void pylons(SceneBuilder b, SceneBuildingUtil u) {
+        b.title("pylons", "Carrying power with Pylons");
+        CreateSceneBuilder s = open(b, 21, 0.35F, 5);
+        BlockPos one = u.grid().at(3, 1, 10), two = u.grid().at(17, 1, 10);
+        for (BlockPos p : new BlockPos[]{one, two}) wires(s, p);
+        show(s, u.select().fromTo(3, 1, 10, 3, 14, 10), Direction.DOWN);
+        show(s, u.select().fromTo(17, 1, 10, 17, 14, 10), Direction.DOWN);
+        say(s, "Power Pylons carry Forge Energy over any distance. They may stand up to 128 blocks apart", u.vector().centerOf(3, 8, 10));
+        ItemStack cable = new ItemStack(BuiltInRegistries.ITEM.get(id("power_cable")));
+        click(s, u.vector().centerOf(3, 2, 10), cable);
+        s.idle(25);
+        click(s, u.vector().centerOf(17, 2, 10), cable);
+        wires(s, one, two);
+        wires(s, two, one);
+        say(s, "Click one with Power Line Cable, then the next. Every 16 blocks take one cable, and shears take the wires off", u.vector().centerOf(10, 12, 10));
+        show(s, u.select().fromTo(1, 1, 9, 2, 2, 11), Direction.DOWN);
+        say(s, "Bring power to the foot of a pylon at one end, from batteries, generators or cables", u.vector().topOf(2, 2, 10));
+        click(s, u.vector().centerOf(17, 2, 10), ItemStack.EMPTY);
+        say(s, "At the other end click the foot with an empty hand, so it gives power out to whatever touches it", u.vector().centerOf(17, 1, 10));
+        BlockPos core = u.grid().at(17, 1, 9);
+        Selection turning = u.select().fromTo(17, 1, 7, 17, 1, 9);
+        show(s, turning, Direction.SOUTH);
+        motor(s, core, turning, 128);
+        say(s, "The chunks between do not have to be loaded. A wrench makes a pylon keep its own end loaded", u.vector().centerOf(10, 12, 10));
+        motor(s, core, turning, 32);
+        warn(s, "A line carries 32,000 FE per tick. When it cannot give enough, a control system slows the motors down by itself", u.vector().topOf(17, 1, 9));
+        s.markAsFinished();
+    }
+
+    private static void tankFarm(SceneBuilder b, SceneBuildingUtil u) {
+        b.title("tank_farm", "Several products through one Pipeline");
+        CreateSceneBuilder s = open(b, 19, 0.44F, -2);
+        Selection near1 = u.select().fromTo(1, 1, 4, 3, 2, 6), near2 = u.select().fromTo(1, 1, 12, 3, 2, 14), far1 = u.select().fromTo(14, 1, 3, 16, 2, 5), far2 = u.select().fromTo(14, 1, 13, 16, 2, 15);
+        BlockPos n1 = u.grid().at(1, 1, 4), n2 = u.grid().at(1, 1, 12), f1 = u.grid().at(14, 1, 3), f2 = u.grid().at(14, 1, 13);
+        show(s, near1.add(near2), Direction.DOWN);
+        tank(s, n1, near1, "tfmg:diesel", 0.9F);
+        tank(s, n2, near2, "tfmgpetro:jet_fuel", 0.9F);
+        show(s, u.select().fromTo(4, 1, 5, 5, 1, 13), Direction.DOWN);
+        show(s, u.select().fromTo(6, 1, 9, 14, 1, 9), Direction.DOWN);
+        say(s, "Many tanks can share one Pipeline. Each gets a Control Valve that leads to the same Pipeline Terminal", u.vector().topOf(5, 1, 7));
+        show(s, u.select().fromTo(15, 1, 6, 15, 1, 12).add(u.select().position(15, 2, 9)), Direction.DOWN);
+        show(s, far1.add(far2), Direction.DOWN);
+        tank(s, f1, far1, "tfmg:diesel", 0.1F);
+        tank(s, f2, far2, "tfmgpetro:jet_fuel", 0.1F);
+        say(s, "At the far end a Sorting Valve shares the products out to their tanks", u.vector().topOf(15, 1, 9));
+        show(s, u.select().fromTo(9, 1, 3, 9, 2, 3), Direction.DOWN);
+        say(s, "Link tanks, valves and one terminal to a control system, and add a route for each product on its FARM page", u.vector().topOf(9, 2, 3));
+        for (int i = 1; i <= 4; i++) {
+            float x = i * 0.18F;
+            tank(s, n1, near1, "tfmg:diesel", 0.9F - x);
+            tank(s, f1, far1, "tfmg:diesel", 0.1F + x);
+            s.idle(12);
+        }
+        say(s, "On AUTO the far tank that is lowest gets the next 200 buckets. One product at a time, so nothing mixes", u.vector().topOf(15, 2, 4));
+        for (int i = 1; i <= 4; i++) {
+            float x = i * 0.18F;
+            tank(s, n2, near2, "tfmgpetro:jet_fuel", 0.9F - x);
+            tank(s, f2, far2, "tfmgpetro:jet_fuel", 0.1F + x);
+            s.idle(12);
+        }
+        say(s, "It stops at 95 percent and counts what is still in the pipe, so nothing runs over. Or type how much to send once", u.vector().topOf(15, 2, 14));
+        warn(s, "Both ends have to be loaded while it works, the line between them does not. A Light Post keeps an end loaded", u.vector().topOf(10, 1, 9));
         s.markAsFinished();
     }
 

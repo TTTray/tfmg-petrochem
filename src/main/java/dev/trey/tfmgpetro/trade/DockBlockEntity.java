@@ -59,13 +59,13 @@ public class DockBlockEntity extends TradeBlockEntity implements IFluidHandler, 
     /** @return how much of it is taken */
     private int deliver(Orders.Book b, Orders.Order o, int n, boolean really) {
         n = Math.min(n, o.left());
-        if (n <= 0 || till.room(o.reward(1)) < Math.ceil(o.owed + o.worth(n) * 1.5 * farPay()) + 1) return 0;
+        if (n <= 0 || till.room(o.reward(1)) < (o.big ? 1 : Math.ceil(o.owed + o.worth(n) * 1.5 * farPay()) + 1)) return 0;
         if (!really) return n;
         o.done += n;
         moved += o.fluid ? n : 0;
-        double pay = o.worth(n) * farPay();
+        double pay = o.big ? 0 : o.worth(n) * farPay();
         if (o.left() == 0) {
-            pay += o.worth(o.amount) * farPay() * Config.dockBonus() / 100;
+            pay += o.big ? 1 : o.worth(o.amount) * farPay() * Config.dockBonus() / 100;
             b.open.remove(o);
             b.filled++;
             level.playSound(null, worldPosition, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.8F, 1);
@@ -129,7 +129,7 @@ public class DockBlockEntity extends TradeBlockEntity implements IFluidHandler, 
         long today = Orders.day(p.server);
         if (b != null) for (Orders.Order o : b.open) {
             CompoundTag c = o.save();
-            c.putInt("Pays", Math.max(1, (int) Math.round(o.worth(o.amount) * farPay() * (1 + Config.dockBonus() / 100.0))));
+            c.putInt("Pays", o.big ? 1 : Math.max(1, (int) Math.round(o.worth(o.amount) * farPay() * (1 + Config.dockBonus() / 100.0))));
             c.put("Reward", o.reward(1).save(p.registryAccess()));
             c.putInt("Days", (int) (o.until - today));
             l.add(c);
