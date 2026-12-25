@@ -163,9 +163,12 @@ public final class UnitSelfTest {
         l.setBlock(above.above(), Blocks.AIR.defaultBlockState(), 3);
         l.setBlock(above, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("create:fluid_pipe")).defaultBlockState(), 3);
         l.setBlock(above.above(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("create:fluid_pipe")).defaultBlockState(), 3);
-        boolean holds = l.getBlockState(above).getValue(net.minecraft.world.level.block.PipeBlock.DOWN) && end(l, c, Direction.UP) == MainBlock.End.RIM;
+        boolean holds = l.getBlockState(above).getValue(net.minecraft.world.level.block.PipeBlock.DOWN);
+        boolean small = end(l, c, Direction.UP) == MainBlock.End.NONE && l.getBlockState(above.below()).getValue(MainBlock.Rest.PORTS.get(Direction.Axis.Y)) && !l.getBlockState(MainBlock.at(c, 3)).getValue(MainBlock.Rest.PORTS.get(Direction.Axis.Y));
         l.setBlock(above.above(), Blocks.AIR.defaultBlockState(), 3);
         l.setBlock(above, Blocks.AIR.defaultBlockState(), 3);
+        small &= end(l, c, Direction.UP) == MainBlock.End.NONE && !l.getBlockState(above.below()).getValue(MainBlock.Rest.PORTS.get(Direction.Axis.Y));
+        check.accept("units: a small pipe gets a small nozzle on a big one, which goes away with it", small);
         check.accept("units: Create's pipes join every flange and every side of a big pipe " + loose + holds, loose.isEmpty() && holds);
         // pipes on neighbouring flanges must not run into each other
         StringBuilder bad = new StringBuilder();

@@ -797,7 +797,7 @@ def write_mains():
     side = {d[0]: d for d in ("north", "south", "east", "west", "up", "down")}; axis = {"n": 2, "s": 2, "e": 0, "w": 0, "u": 1, "d": 1}
     # Which of the pipe's middles goes with which open sides (all sides it looks at, by first letter).
     middles = "lu_x:su:dnsu ru_x:nu:dnsu ld_x:ds:dnsu rd_x:dn:dnsu ud_x:du:dnsu u_x:u:dnsu d_x:d:dnsu lr_x:ns:dnsu l_x:s:dnsu r_x:n:dnsu lu_y:es:ensw ru_y:sw:ensw ld_y:en:ensw rd_y:nw:ensw ud_y:ns:ensw u_y:s:ensw d_y:n:ensw lr_y:ew:ensw l_y:e:ensw r_y:w:ensw lu_z:eu:deuw ru_z:uw:deuw ld_z:de:deuw rd_z:dw:deuw ud_z:du:deuw u_z:u:deuw d_z:d:deuw lr_z:ew:deuw l_z:e:deuw r_z:w:deuw"
-    is_ = lambda c, open_: {side[c]: "arm|rim" if open_ else "none|foot" if c == "d" else "none"}
+    is_ = lambda c, open_: {side[c]: "arm|rim" if open_ else {"d": "none|foot|port", "n": "none|port", "w": "none|port"}.get(c, "none")}
     # the coat: chunky like the pipes, lit along the middle; left the straight pipe, right the plate at a bend
     img = Image.new("RGBA", (16, 16)); rnd = random.Random(7); row = (128, 184, 222, 246, 240, 218, 184, 122)
     for y in range(8):
@@ -824,6 +824,12 @@ def write_mains():
         painted.append(({k: v for c in "nsewud" for k, v in is_(c, c in (p, q)).items()}, paint("xyz"[ax], [box(a, b, ax)])))
     for c, d in side.items():
         a, b = [8] * 3, [24] * 3; k = axis[c]; a[k], b[k] = (0, 8) if c in "nwd" else (24, 32); painted.append((is_(c, True), paint(d, [box(a, b, k)])))
+    # A small pipe gets a nozzle of its own size: flange, neck, and a pad where it is welded onto the big one. Blind flange: the closed end of a line.
+    turn = {"north": {}, "east": {"y": 90}, "south": {"y": 180}, "west": {"y": 270}, "up": {"x": 270}, "down": {"x": 90}}; rest = []
+    def disc(a, b, face=(11, 11, 16, 16)):
+        return {"from": a, "to": b, "faces": {f: {"texture": "#0", "uv": list(face)} if f in ("north", "south") else {"texture": "#0", "uv": [9.5, 11, 10.5, 16]} | ({"rotation": 90} if f in ("up", "down") else {}) for f in side.values()}}
+    def neck(a, b):
+        return {"from": a, "to": b, "faces": {f: {"texture": "#0", "uv": [0, 0, 4, 2], "rotation": 90 if f in ("east", "west") else 180} for f in ("east", "west", "up", "down")}}
     for block, src in (("water_main", "create:block/fluid_pipe"), ("steel_main", "tfmg:block/steel_pipe")):
         def big(m, **t): return write_json(ASSETS / f"models/block/{block}/{m.replace('/', '_')}.json", {"parent": f"{src}/{m}", "transform": {"origin": "corner", "scale": [2, 2, 2]} | t}) or f"{NS}:block/{block}/{m.replace('/', '_')}"
         many = []
@@ -834,7 +840,19 @@ def write_mains():
             # The rim is a bit wider than Create's, so that a small pipe on one of the four blocks still sits on it.
             many.append({"when": {d: "rim"}, "apply": {"model": big("rim/" + d, scale=[2 if i == axis[c] else 2.6 for i in range(3)], translation=[0 if i == axis[c] else -.3 for i in range(3)])}})
         many += [{"when": {"paint": "true"} | w, "apply": {"model": m}} for w, m in painted] + [{"when": {"down": "foot"}, "apply": {"model": f"{NS}:block/main_paint/foot"}}]
+        tex = {"water_main": "create:block/pipes", "steel_main": "tfmg:block/steel_pipes"}[block]
+        def own(n, els): return write_json(ASSETS / f"models/block/{block}/{n}.json", {"textures": {"0": tex, "particle": tex}, "elements": els}) or f"{NS}:block/{block}/{n}"
+        port = own("port", [disc([3, 3, 0], [13, 13, 2]), neck([4, 4, 2], [12, 12, 5.5]), disc([2.5, 2.5, 5.5], [13.5, 13.5, 11], (4, 8, 8, 12))])
+        for d in ("north", "west", "down"): many.append({"when": {d: "port"}, "apply": {"model": port} | turn[d]})
+        for i in range(1, 8):
+            for k, ax in enumerate("xyz"):
+                rest.append({"when": {"part": str(i), "steel": str(block == "steel_main").lower(), ax: "true"}, "apply": {"model": port} | turn[(("west", "east"), ("down", "up"), ("north", "south"))[k][i >> k & 1]]})
+        for c, d in side.items():
+            a, b = [6] * 3, [26] * 3; k = axis[c]; a[k], b[k] = (6.5, 9) if c in "nwd" else (23, 25.5)
+            cap = {"from": a, "to": b, "faces": {f: {"texture": "#0", "uv": [4, 8, 8, 12]} if axis[f[0]] == k else {"texture": "#0", "uv": [9.5, 11, 10.5, 16]} | ({} if {0: 1, 1: 2, 2: 1}[k] != axis[f[0]] and k != 1 else {"rotation": 90}) for f in side.values()}}
+            many.append({"when": {x: y for o in "nsewud" if axis[o] != k or o == c for x, y in is_(o, False).items()}, "apply": {"model": own("cap_" + d, [cap])}})
         write_json(ASSETS / f"blockstates/{block}.json", {"multipart": many}); big("item")
+    write_json(ASSETS / "blockstates/main_part.json", {"multipart": rest})
 
 
 def write_unit_assets(lang):
@@ -853,7 +871,7 @@ def write_unit_assets(lang):
     parts = ["column_base", "column_top", "column_mid", "column_plat", "quench_base", "quench_top", "quench_mid", "quench_plat", "quench_spray", "furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "chiller", "train_mid", "train_left", "train_right", "nozzle_small", "nozzle_small_ring", "nozzle_big", "nozzle_big_ring"]
     for m in parts: plant_model("unit_" + m, "unit_" + m)
     write_mains()
-    for b in ("distillation_column", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "chiller_train", "unit_part", "main_part"): write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": "tfmg:block/steel_block"}}})
+    for b in ("distillation_column", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "chiller_train", "unit_part"): write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": "tfmg:block/steel_block"}}})
     look = lambda model, size, up=0: {"parent": f"{NS}:block/{model}", "display": {"gui": {"rotation": [25, 30, 0], "translation": [0, up, 0], "scale": [size] * 3}, "ground": {"translation": [0, 2, 0], "scale": [size * .6] * 3}, "fixed": {"scale": [size] * 3},
             "thirdperson_righthand": {"rotation": [75, 45, 0], "scale": [size * .6] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [size * .6] * 3}}}
     for i, (m, s, up) in {"distillation_column": ("unit_column_base", .26, 0), "column_section": ("unit_column_plat", .26, -4), "quench_tower": ("unit_quench_base", .17, 0), "quench_section": ("unit_quench_spray", .18, -3), "cabin_furnace": ("unit_furnace_mid", .1, -6), "furnace_section": ("unit_furnace_mid", .1, -6),

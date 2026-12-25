@@ -37,15 +37,16 @@ import java.util.Map;
 
 /** A piece of big pipe: two by two by two blocks. This one is the corner with the lowest numbers and draws all of it, {@link Rest} are the others. */
 public class MainBlock extends Block implements EntityBlock, IWrenchable {
-    /** NONE: closed. ARM: goes on. RIM: ends in a flange. FOOT: closed, and stands on a saddle. */
+    /** NONE: closed. ARM: goes on. RIM: ends in a flange. FOOT: closed, and stands on a saddle. PORT: closed, with a small nozzle on this very block; {@link Rest} has those of the others. */
     public enum End implements StringRepresentable {
-        NONE, ARM, RIM, FOOT;
+        NONE, ARM, RIM, FOOT, PORT;
         @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
         boolean open() { return this == ARM || this == RIM; }
     }
 
     public static final Map<Direction, EnumProperty<End>> ENDS = new EnumMap<>(Direction.class);
-    static { for (Direction d : Direction.values()) ENDS.put(d, d == Direction.DOWN ? EnumProperty.create("down", End.class) : EnumProperty.create(d.getName(), End.class, End.NONE, End.ARM, End.RIM)); }
+    static { for (Direction d : Direction.values()) ENDS.put(d, d == Direction.DOWN ? EnumProperty.create("down", End.class)
+            : d.getAxisDirection() == Direction.AxisDirection.NEGATIVE ? EnumProperty.create(d.getName(), End.class, End.NONE, End.ARM, End.RIM, End.PORT) : EnumProperty.create(d.getName(), End.class, End.NONE, End.ARM, End.RIM)); }
     public static final BooleanProperty PAINT = BooleanProperty.create("paint");
 
     public MainBlock(Properties p) {
@@ -58,7 +59,11 @@ public class MainBlock extends Block implements EntityBlock, IWrenchable {
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(PAINT); ENDS.values().forEach(b::add); }
     @Override protected boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos p) { return true; }
     @Override protected float getShadeBrightness(BlockState s, BlockGetter l, BlockPos p) { return 1; }
-    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return shape(s, 0); }
+    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+        VoxelShape all = shape(s, 0);
+        for (Direction d : Direction.values()) if (s.getValue(ENDS.get(d)) == End.PORT) all = Shapes.or(all, NOZZLES[d.ordinal()]);
+        return all;
+    }
     @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new MainBlockEntity(p, s); }
 
     // ---- where its blocks are
@@ -73,6 +78,12 @@ public class MainBlock extends Block implements EntityBlock, IWrenchable {
         BlockPos[] l = new BlockPos[4];
         for (int i = 0, n = 0; i < 8; i++) if ((i >> bit & 1) == (d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : 0)) l[n++] = at(corner, i).relative(d);
         return l;
+    }
+
+    /** Where a small pipe goes on, by the way it leaves. */
+    private static final VoxelShape[] NOZZLES = new VoxelShape[6];
+    static {
+        for (Direction d : Direction.values()) NOZZLES[d.ordinal()] = Shapes.box(d == Direction.WEST ? 0 : 0.25, d == Direction.DOWN ? 0 : 0.25, d == Direction.NORTH ? 0 : 0.25, d == Direction.EAST ? 1 : 0.75, d == Direction.UP ? 1 : 0.75, d == Direction.SOUTH ? 1 : 0.75);
     }
 
     private static final VoxelShape[][] SHAPES = new VoxelShape[128][8];
@@ -94,42 +105,76 @@ public class MainBlock extends Block implements EntityBlock, IWrenchable {
 
     // ---- what it is joined to
 
-    /** Whether something with a fluid in it lies in front of this block of an end. */
-    private static End end(Level level, BlockState me, BlockPos corner, Direction d) {
-        for (BlockPos q : before(corner, d)) {
-            if (!level.isLoaded(q)) return me.getValue(ENDS.get(d)).open() ? me.getValue(ENDS.get(d)) : End.NONE;
+    /** What one side is joined to: another big one or a big flange takes all of it, a small pipe only a nozzle on the block it touches.
+     *  @param ports the blocks of the piece that have a nozzle to this side, one bit each */
+    private record Side(End end, int ports) {}
+
+    private static Side look(Level level, BlockState me, BlockPos corner, Direction d) {
+        BlockPos[] front = before(corner, d);
+        for (BlockPos q : front) if (!level.isLoaded(q)) return new Side(me.getValue(ENDS.get(d)).open() ? me.getValue(ENDS.get(d)) : End.NONE, ports(level, me, corner, d));
+        int ports = 0, tanks = 0;
+        for (BlockPos q : front) {
             BlockState o = level.getBlockState(q);
             if (o.isAir()) continue;
-            if (is(o)) return corner(o, q).equals(corner.relative(d, 2)) && level.getBlockState(corner(o, q)).is(me.getBlock()) ? End.ARM : End.RIM;
+            if (is(o)) return new Side(corner(o, q).equals(corner.relative(d, 2)) && level.getBlockState(corner(o, q)).is(me.getBlock()) ? End.ARM : End.RIM, 0);
+            UnitBlockEntity unit = UnitIndex.of(level).get(q);
+            if (unit != null && unit.port(q, d.getOpposite()) instanceof UnitPort p && p.big()) return new Side(End.RIM, 0);
             FluidTransportBehaviour pipe = BlockEntityBehaviour.get(level, q, FluidTransportBehaviour.TYPE);
-            if (pipe != null ? pipe.canHaveFlowToward(o, d.getOpposite()) : level.getCapability(Capabilities.FluidHandler.BLOCK, q, d.getOpposite()) != null) return End.RIM;
+            if (pipe != null ? !pipe.canHaveFlowToward(o, d.getOpposite()) : level.getCapability(Capabilities.FluidHandler.BLOCK, q, d.getOpposite()) == null) continue;
+            if (pipe == null) tanks++;
+            ports |= 1 << part(corner, q.relative(d, -1));
         }
-        return End.NONE;
+        return tanks == 4 ? new Side(End.RIM, 0) : new Side(End.NONE, ports);
     }
 
-    /** Looks around and shows what it finds: goes straight on, a flange at every bend, end and machine. */
+    private static int part(BlockPos corner, BlockPos p) { return p.getX() - corner.getX() | p.getY() - corner.getY() << 1 | p.getZ() - corner.getZ() << 2; }
+
+    /** The nozzles it has now. */
+    private static int ports(Level level, BlockState me, BlockPos corner, Direction d) {
+        int l = me.getValue(ENDS.get(d)) == End.PORT ? 1 : 0;
+        for (BlockPos q : before(corner, d)) {
+            BlockState o = level.getBlockState(q.relative(d, -1));
+            if (o.getBlock() instanceof Rest && o.getValue(Rest.PORTS.get(d.getAxis()))) l |= 1 << o.getValue(Rest.PART);
+        }
+        return l;
+    }
+
+    /** Looks around and shows what it finds: goes straight on, a flange at every bend, end and machine, a nozzle for every small pipe. */
     static void arms(Level level, BlockPos corner) {
         BlockState s = level.getBlockState(corner);
         if (level.isClientSide || !(s.getBlock() instanceof MainBlock)) return;
         End[] e = new End[6];
+        int[] ports = new int[6];
         int n = 0;
         Direction one = null;
-        for (Direction d : Direction.values()) if ((e[d.ordinal()] = end(level, s, corner, d)).open()) { n++; one = d; }
-        if (n == 0) { // alone: keeps the way it was laid
-            for (Direction d : Direction.values()) if (s.getValue(ENDS.get(d)).open()) one = d;
-            if (one == null) one = Direction.NORTH;
-            e[one.ordinal()] = End.RIM;
+        for (Direction d : Direction.values()) {
+            Side side = look(level, s, corner, d);
+            ports[d.ordinal()] = side.ports;
+            if ((e[d.ordinal()] = side.end).open()) { n++; one = d; }
         }
-        if (n <= 1) e[one.getOpposite().ordinal()] = End.RIM;
-        boolean straight = n <= 2 && e[one.getOpposite().ordinal()].open();
+        if (n == 0) { // alone: keeps the way it was laid, as long as there is no small pipe on that end
+            for (Direction d : Direction.values()) if (s.getValue(ENDS.get(d)).open() && ports[d.ordinal()] == 0) one = d;
+            if (one == null && ports[2] == 0) one = Direction.NORTH;
+            if (one != null) e[one.ordinal()] = End.RIM;
+        }
+        if (n <= 1 && one != null && ports[one.getOpposite().ordinal()] == 0) e[one.getOpposite().ordinal()] = End.RIM;
+        boolean straight = n == 1 || n == 2 && e[one.getOpposite().ordinal()].open();
         for (int i = 0; i < 6; i++) if (!straight && e[i] == End.ARM) e[i] = End.RIM;
-        if (e[0] == End.NONE) for (int i : new int[]{0, 1, 4, 5}) {
+        if (e[0] == End.NONE && ports[0] == 0) for (int i : new int[]{0, 1, 4, 5}) {
             BlockPos q = at(corner, i).below();
             if (level.isLoaded(q) && level.getBlockState(q).isFaceSturdy(level, q, Direction.UP)) e[0] = End.FOOT;
         }
         BlockState now = s;
-        for (Direction d : Direction.values()) now = now.setValue(ENDS.get(d), e[d.ordinal()]);
+        for (Direction d : Direction.values()) now = now.setValue(ENDS.get(d), (ports[d.ordinal()] & 1) == 1 ? End.PORT : e[d.ordinal()]);
         if (now != s) level.setBlock(corner, now, Block.UPDATE_CLIENTS);
+        for (int i = 1; i < 8; i++) {
+            BlockPos p = at(corner, i);
+            BlockState o = level.isLoaded(p) ? level.getBlockState(p) : null;
+            if (o == null || !(o.getBlock() instanceof Rest) || o.getValue(Rest.PART) != i) continue;
+            BlockState t = o.setValue(Rest.STEEL, s.is(Units.STEEL_MAIN.get()));
+            for (Direction.Axis a : Direction.Axis.values()) t = t.setValue(Rest.PORTS.get(a), (ports[Rest.out(i, a).ordinal()] >> i & 1) == 1);
+            if (t != o) level.setBlock(p, t, Block.UPDATE_CLIENTS);
+        }
     }
 
     /** A machine has come to this side of it. */
@@ -173,22 +218,31 @@ public class MainBlock extends Block implements EntityBlock, IWrenchable {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    /** The seven other blocks of a piece, unseen. */
+    /** The seven other blocks of a piece. Unseen, but for a nozzle where a small pipe goes on. */
     public static class Rest extends Block implements EntityBlock, IWrenchable {
         @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new DoorBlockEntity(p, s); }
         public static final IntegerProperty PART = IntegerProperty.create("part", 1, 7);
+        /** A nozzle to its outer side of each axis. */
+        public static final Map<Direction.Axis, BooleanProperty> PORTS = new EnumMap<>(Direction.Axis.class);
+        static { for (Direction.Axis a : Direction.Axis.values()) PORTS.put(a, BooleanProperty.create(a.getName())); }
+        public static final BooleanProperty STEEL = BooleanProperty.create("steel");
 
-        public Rest(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(PART, 1)); }
+        static Direction out(int part, Direction.Axis a) { return Direction.fromAxisAndDirection(a, (part >> a.ordinal() & 1) == 1 ? Direction.AxisDirection.POSITIVE : Direction.AxisDirection.NEGATIVE); }
 
-        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(PART); }
-        @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.INVISIBLE; }
+        public Rest(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(PART, 1).setValue(STEEL, false).setValue(PORTS.get(Direction.Axis.X), false).setValue(PORTS.get(Direction.Axis.Y), false).setValue(PORTS.get(Direction.Axis.Z), false)); }
+
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(PART, STEEL); PORTS.values().forEach(b::add); }
+        @Override protected RenderShape getRenderShape(BlockState s) { for (var o : PORTS.values()) if (s.getValue(o)) return RenderShape.MODEL; return RenderShape.INVISIBLE; }
         @Override protected boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos p) { return true; }
         @Override protected float getShadeBrightness(BlockState s, BlockGetter l, BlockPos p) { return 1; }
 
         @Override
         protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
             BlockState m = l.getBlockState(corner(s, p));
-            return m.getBlock() instanceof MainBlock ? shape(m, s.getValue(PART)) : Shapes.block();
+            if (!(m.getBlock() instanceof MainBlock)) return Shapes.block();
+            VoxelShape all = shape(m, s.getValue(PART));
+            for (var o : PORTS.entrySet()) if (s.getValue(o.getValue())) all = Shapes.or(all, NOZZLES[out(s.getValue(PART), o.getKey()).ordinal()]);
+            return all;
         }
 
         @Override protected void neighborChanged(BlockState s, Level level, BlockPos p, Block b, BlockPos from, boolean moving) { super.neighborChanged(s, level, p, b, from, moving); if (!moving) arms(level, corner(s, p)); }

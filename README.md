@@ -197,7 +197,7 @@ slides in below, rows grow to the right. Sneak + wrench takes the last section o
 - **Power for chilling**, at 256 RPM: the skid 16,384 SU (a medium motor), each section of a train 30,720 SU (one section a medium motor, three a large one). Each cooling cell takes 2,048 SU.
 - **The chiller loop.** Yellow flange: coolant back from the columns. Green: chilled coolant to them. Red: warm water to the cooling tower. Blue: cold water from it. Fill in cooling fluid and water once; the cooling tower loses 2 % of the water.
 - **Which pipe?** Ordinary pipes up to about 100 mB per tick: columns, the furnace, the skid. Big pipes for main lines: cooling water, the quench tower, a chiller train. A big flange passes up to 1,600 mB per tick and needs no pump. Branch off a
-  big pipe with an ordinary one and a pump.
+  big pipe with an ordinary one and a pump. Where it touches, the big pipe gets a small nozzle; it stays closed otherwise.
 - **Starting without propylene.** Fill the chiller with propane or ethane from the associated gas. Propylene or ethylene later give full power.
 - **Big Copper Pipe, Big Steel Pipe.** Create's and TFMG's fluid pipe at double size, 2 x 2 blocks. Click a large flange and the pipe starts right on it; click a piece to go on. Bends and ends get flanges, a pipe on the
   ground gets saddles. All joined pieces are one tank of 64 buckets each. One dye colours the whole line, a wet sponge takes it off. Keep units an even number of blocks apart, then lines from both meet exactly; one block aside

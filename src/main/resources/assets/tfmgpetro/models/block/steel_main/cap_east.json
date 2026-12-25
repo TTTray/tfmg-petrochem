@@ -1,0 +1,78 @@
+{
+  "textures": {
+    "0": "tfmg:block/steel_pipes",
+    "particle": "tfmg:block/steel_pipes"
+  },
+  "elements": [
+    {
+      "from": [
+        23,
+        6,
+        6
+      ],
+      "to": [
+        25.5,
+        26,
+        26
+      ],
+      "faces": {
+        "north": {
+          "texture": "#0",
+          "uv": [
+            9.5,
+            11,
+            10.5,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#0",
+          "uv": [
+            9.5,
+            11,
+            10.5,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#0",
+          "uv": [
+            4,
+            8,
+            8,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#0",
+          "uv": [
+            4,
+            8,
+            8,
+            12
+          ]
+        },
+        "up": {
+          "texture": "#0",
+          "uv": [
+            9.5,
+            11,
+            10.5,
+            16
+          ],
+          "rotation": 90
+        },
+        "down": {
+          "texture": "#0",
+          "uv": [
+            9.5,
+            11,
+            10.5,
+            16
+          ],
+          "rotation": 90
+        }
+      }
+    }
+  ]
+}

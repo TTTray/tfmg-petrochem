@@ -1,0 +1,80 @@
+{
+  "textures": {
+    "0": "create:block/pipes",
+    "particle": "create:block/pipes"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        23,
+        6
+      ],
+      "to": [
+        26,
+        25.5,
+        26
+      ],
+      "faces": {
+        "north": {
+          "texture": "#0",
+          "uv": [
+            9.5,
+            11,
+            10.5,
+            16
+          ],
+          "rotation": 90
+        },
+        "south": {
+          "texture": "#0",
+          "uv": [
+            9.5,
+            11,
+            10.5,
+            16
+          ],
+          "rotation": 90
+        },
+        "east": {
+          "texture": "#0",
+          "uv": [
+            9.5,
+            11,
+            10.5,
+            16
+          ],
+          "rotation": 90
+        },
+        "west": {
+          "texture": "#0",
+          "uv": [
+            9.5,
+            11,
+            10.5,
+            16
+          ],
+          "rotation": 90
+        },
+        "up": {
+          "texture": "#0",
+          "uv": [
+            4,
+            8,
+            8,
+            12
+          ]
+        },
+        "down": {
+          "texture": "#0",
+          "uv": [
+            4,
+            8,
+            8,
+            12
+          ]
+        }
+      }
+    }
+  ]
+}
