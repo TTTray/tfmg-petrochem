@@ -150,6 +150,11 @@ public class UnitBlockEntity extends KineticBlockEntity {
 
     /** A section by hand. */
     boolean take(ItemStack stack, Player player) {
+        if (stack.is(net.minecraft.world.item.Items.WATER_BUCKET) && fire.burning()) {
+            if (!level.isClientSide) fire.putOut();
+            return true;
+        }
+        if (stack.is(net.minecraft.world.item.Items.FLINT_AND_STEEL) || stack.is(net.minecraft.world.item.Items.FIRE_CHARGE)) return !level.isClientSide && fire.light();
         if (Units.of(kind).section() == null || !stack.is(Units.of(kind).section().get())) return false;
         if (level.isClientSide) return true;
         int n = Math.min(stack.getCount(), kind.most - sections - store);
@@ -248,12 +253,17 @@ public class UnitBlockEntity extends KineticBlockEntity {
         }
         if (level.isClientSide) {
             Units.puff.accept(this);
+            fire.show(level);
             return;
         }
         if (shift == 0 && store > 0) lift();
         if ((level.getGameTime() + worldPosition.hashCode()) % 20 == 0) second();
     }
 
+    /** Self-test only. */
+    void testSecond() { second(); }
+    final UnitFire fire = new UnitFire(this);
+    public boolean burns() { return fire.burning(); }
     private int doorsFor = -1;
 
     /** Gives the blocks of its flanges what Create's pipes look for, and tells the pipes when flanges have moved. */
@@ -285,7 +295,9 @@ public class UnitBlockEntity extends KineticBlockEntity {
         boolean was = runs;
         rate = 0;
         why = Component.empty();
-        if (!trip.isEmpty()) { relieve(); runs = stop("tripped", Component.translatable("tfmgpetro.unit.trip_" + trip)); }
+        fire.second((net.minecraft.server.level.ServerLevel) level);
+        if (fire.burning()) runs = stop("fire");
+        else if (!trip.isEmpty()) { relieve(); runs = stop("tripped", Component.translatable("tfmgpetro.unit.trip_" + trip)); }
         else runs = stopped ? stop("held") : work();
         if ((stopped || !trip.isEmpty()) && kind == UnitKind.FURNACE) heat = Math.max(0, heat - 1 / 180F);
         warm();
@@ -577,6 +589,14 @@ public class UnitBlockEntity extends KineticBlockEntity {
     FluidTank tank(UnitPort p) { return switch (p.role()) { case FEED -> feed; case COOL -> cool; case FUEL -> fuel; case CHARGE -> charge; case BACK -> back; case OUT -> out[Math.min(p.out(), OUTS - 1)]; }; }
     boolean gives(UnitPort p) { return p.role() == UnitPort.Role.OUT || p.role() == UnitPort.Role.BACK; }
 
+    private static boolean crowns(FluidStack f) {
+        for (var e : f.getComponentsPatch().entrySet()) {
+            var id = net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(e.getKey());
+            if (id != null && id.getNamespace().equals("crowns")) return true;
+        }
+        return false;
+    }
+
     /** One flange: takes only what belongs there, or gives only what comes out there. */
     record Access(UnitBlockEntity u, UnitPort port) implements IFluidHandler {
         private FluidTank tank() { return u.tank(port); }
@@ -586,7 +606,7 @@ public class UnitBlockEntity extends KineticBlockEntity {
         @Override public boolean isFluidValid(int i, FluidStack f) { return !u.gives(port) && u.tankFor(f, port.role() == UnitPort.Role.FUEL) == tank(); }
         @Override public int fill(FluidStack f, FluidAction a) {
             // Hot water of CROWNS is water with a note on it. Only if the owner wants it.
-            if (u.kind == UnitKind.COOLING && f.is(Job.WATER) && !f.isComponentsPatchEmpty() && Config.unitCrowns()) f = Job.of("warm_water", f.getAmount());
+            if (u.kind == UnitKind.COOLING && f.is(Job.WATER) && Config.unitCrowns() && crowns(f)) f = Job.of("warm_water", f.getAmount());
             if (u.isRemoved() || !isFluidValid(0, f)) return 0;
             int n = tank().fill(f, a);
             if (n > 0 && a.execute()) u.setChanged();
@@ -662,6 +682,7 @@ public class UnitBlockEntity extends KineticBlockEntity {
         t.putBoolean("Sliding", sliding);
         t.putFloat("Heat", heat);
         t.putBoolean("Runs", runs);
+        if (fire.left > 0) { t.putInt("Fire", fire.left); t.putInt("Fuse", fire.fuse); }
         t.putBoolean("Held", stopped);
         t.putBoolean("Cooled", cooled);
         t.putInt("Limit", limit);
@@ -678,7 +699,7 @@ public class UnitBlockEntity extends KineticBlockEntity {
         }
     }
 
-    private List<FluidTank> tanks() { List<FluidTank> l = new ArrayList<>(List.of(feed, cool, fuel, charge, back)); l.addAll(List.of(out)); return l; }
+    List<FluidTank> tanks() { List<FluidTank> l = new ArrayList<>(List.of(feed, cool, fuel, charge, back)); l.addAll(List.of(out)); return l; }
 
     @Override
     protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) {
@@ -691,6 +712,8 @@ public class UnitBlockEntity extends KineticBlockEntity {
         sliding = t.getBoolean("Sliding");
         heat = t.getFloat("Heat");
         runs = t.getBoolean("Runs");
+        fire.left = t.getInt("Fire");
+        fire.fuse = t.getInt("Fuse");
         stopped = t.getBoolean("Held");
         cooled = t.getBoolean("Cooled");
         limit = t.contains("Limit") ? t.getInt("Limit") : 100;

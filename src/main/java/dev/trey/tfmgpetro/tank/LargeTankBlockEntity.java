@@ -32,7 +32,13 @@ import java.util.function.Consumer;
  * Moving fluid only changes a number here. Clients hear about it at most twice a second, and comparators only when
  * their signal really changes, so the cost of pumping does not depend on the size of the tank.
  */
-public class LargeTankBlockEntity extends BlockEntity implements IFluidHandler, IHaveGoggleInformation {
+public class LargeTankBlockEntity extends BlockEntity implements IFluidHandler, IHaveGoggleInformation, dev.trey.tfmgpetro.fire.Fires.Burning {
+    @Override public net.minecraft.world.phys.AABB hot() { return box == null ? new net.minecraft.world.phys.AABB(worldPosition) : box.aabb(); }
+    /** Ponder scenes only. */
+    public void showFire(boolean on) { extras = extras.withFire(on ? 1000 : 0, 0); }
+    @Override public boolean burning() { return extras.fire() > 0 && box != null && !isRemoved(); }
+    @Override public void putOut() { TankFire.extinguish(this); }
+
     private static final int SYNC_TICKS = 10;
     /** Set by the client: re-mesh this area. */
     public static Consumer<TankBox> clientRedraw = b -> {};

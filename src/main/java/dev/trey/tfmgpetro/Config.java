@@ -36,22 +36,29 @@ public final class Config {
             .comment("How far (in blocks) a display link on a large tank looks for other large tanks to list.")
             .defineInRange("displayBoardTankRange", 96, 0, 512);
 
-    /** OFF: tanks never burn. SAFE: flames, noise and lost fuel, but no block is ever damaged. FULL: the real thing. */
+    /** OFF: nothing ever burns. SAFE: flames, noise and lost fuel, but no block is ever damaged. FULL: the real thing. */
     public enum TankFires { OFF, SAFE, FULL }
 
-    static { B.comment("Large steel tanks holding fuel can catch fire: from an explosion, a burning arrow, or flint and steel.",
+    static { B.comment("Fires, explosions and firefighting. All of it is off unless mode is SAFE or FULL; use /reload afterwards for the recipes of the firefighting gear.",
+            "Large steel tanks and big units holding fuel can catch fire: from an explosion, lightning, a burning arrow, or flint and steel.",
             "Oils and diesels only burn. Gases and light fuels like gasoline go up with a bang.").push("tankFires"); }
     private static final ModConfigSpec.EnumValue<TankFires> FIRES = B
-            .comment("OFF = tanks never burn. SAFE = fire and bangs, hurts whoever stands close, never breaks or ignites blocks.",
+            .comment("OFF = nothing ever burns. SAFE = fire and bangs, hurts whoever stands close, never breaks or ignites blocks.",
                     "FULL = explosions break blocks and fire spreads.")
-            .defineEnum("mode", TankFires.SAFE);
+            .defineEnum("mode", TankFires.OFF);
     private static final ModConfigSpec.BooleanValue EXPLOSIONS = B
             .comment("Let gases and light fuels explode. If false they only burn, like oil.").define("explosions", true);
     private static final ModConfigSpec.BooleanValue IGNITE_BY_EXPLOSION = B
             .comment("Explosions (creepers, TNT, shells) that hit a tank set it on fire.").define("explosionsIgniteTanks", true);
     private static final ModConfigSpec.IntValue BURN_SECONDS = B
-            .comment("How long a tank burns before the fire dies by itself. A water bucket puts it out at once.")
-            .defineInRange("burnSeconds", 30, 1, 3600);
+            .comment("How long something burns before the fire dies by itself. A water bucket puts it out at once.")
+            .defineInRange("burnSeconds", 120, 1, 3600);
+    private static final ModConfigSpec.IntValue FUSE = B.comment("Seconds until gases and light fuels go off. Water or foam that comes down on them holds that up.").defineInRange("fuseSeconds", 5, 1, 600);
+    private static final ModConfigSpec.BooleanValue LIGHTNING = B.comment("Lightning lights what it hits. A lightning rod close by draws it away.").define("lightningIgnites", true),
+            SPREAD = B.comment("A fire that nobody fights goes over to tanks and units within 4 blocks after ten seconds.").define("spreadToNeighbours", true),
+            UNITS_BURN = B.comment("Columns, furnaces, quench towers and exchangers can burn too. They stand still while they do and are never damaged by it.").define("bigUnitsBurn", true);
+    private static final ModConfigSpec.IntValue MONITOR_RATE = B.comment("mB of water or foam a fire monitor uses per tick while it sprays.").defineInRange("monitorRate", 200, 1, 1600),
+            MONITOR_RANGE = B.comment("How far away a fire monitor sees a fire, in blocks.").defineInRange("monitorRange", 48, 4, 128);
     private static final ModConfigSpec.DoubleValue BURN_RATE = B
             .comment("Percent of the tank's capacity a fire uses up per second.").defineInRange("burnPercentPerSecond", 0.25, 0, 100);
     private static final ModConfigSpec.DoubleValue MAX_POWER = B
@@ -63,6 +70,13 @@ public final class Config {
     public static int flareOverflowPercent() { return FLARE_OVERFLOW.get(); }
     public static int tankListRange() { return TANK_LIST_RANGE.get(); }
     public static TankFires tankFires() { return FIRES.get(); }
+    public static boolean firesOn() { return FIRES.get() != TankFires.OFF; }
+    public static int fuseSeconds() { return FUSE.get(); }
+    public static boolean lightningIgnites() { return LIGHTNING.get(); }
+    public static boolean firesSpread() { return SPREAD.get(); }
+    public static boolean unitsBurn() { return UNITS_BURN.get(); }
+    public static int monitorRate() { return MONITOR_RATE.get(); }
+    public static int monitorRange() { return MONITOR_RANGE.get(); }
     public static boolean tankExplosions() { return EXPLOSIONS.get(); }
     public static boolean explosionsIgniteTanks() { return IGNITE_BY_EXPLOSION.get(); }
     public static int burnSeconds() { return BURN_SECONDS.get(); }
@@ -175,7 +189,8 @@ public final class Config {
     /** Self-test only. */
     public static int testStartup = -1;
     public static boolean testTrips;
-    public static boolean unitCrowns() { return CROWNS.get(); }
+    public static boolean testCrowns;
+    public static boolean unitCrowns() { return testCrowns || CROWNS.get(); }
 
     static { B.comment("Selling: the metering valve and the export dock.").push("trade"); }
     private static final ModConfigSpec.IntValue METER_RATE = B.comment("mB per tick a metering valve lets through.").defineInRange("meterRate", 500, 1, 16_000),

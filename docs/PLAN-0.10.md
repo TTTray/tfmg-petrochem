@@ -20,3 +20,4 @@ RELEASED 0.10.0
 0.10.1: metering valve lets a set amount through for every redstone pulse; selling is a switch.
 0.11.0 (Dec 25): coins gone, dock pays things nobody can farm (`[trade] rewards`); power pylons (`power/Grid`, `PylonBlock`, `CableItem`, `client/PylonRenderer`); DCS `Saver` (low power) and `Farm` (tank farm, pipelines), pages FARM and POWER (`client/FarmPage`), tests `GridSelfTest`, `FarmSelfTest`.
 0.11.1: huge orders (`Orders.big`, `[trade] hugeOrderChance`) pay a sponge or a heavy core; Ponder scenes `pylons` and `tank_farm`. Enchanted golden apple left out: Create: New Age can craft it (`sequenced_assembly/enchanted_golden_apple`).
+0.12.0: `fire/` (Fires = list of what burns, FireMonitor, Extinguisher, `fires_on` recipe condition), `unit/UnitFire`, `tankFires.mode` default OFF; CROWNS water checked against the real mod in the pack test (`unit/FireSelfTest`), option `crownsHotWater` stays off.

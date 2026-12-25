@@ -36,19 +36,7 @@ Two tanks side by side join if they line up exactly. Dye them differently, or le
 - **Dyeable Steel Ladder** and **Steel Catwalk:** take the same dyes; one dye does everything connected. The catwalk puts up its
   own railings, and a wrench opens or closes one side.
 
-**Fires.** Tanks of fuel can catch fire from an explosion, a burning arrow, or flint and steel. They never light by themselves.
-Oils, diesels, kerosene and jet fuel burn. Gases, naphtha, gasoline and other light fuels explode after three seconds. A
-water bucket puts a fire out, and it dies by itself after 30 seconds. Config, `[tankFires]`:
-
-| Setting | Default | |
-|---|---|---|
-| `mode` | `SAFE` | `OFF`: tanks never burn. `SAFE`: fire and bangs that hurt whoever is close but never touch blocks. `FULL`: explosions break blocks and fire spreads. |
-| `explosions` | `true` | `false`: light fuels only burn too |
-| `explosionsIgniteTanks` | `true` | Whether creepers, TNT and shells light tanks |
-| `burnSeconds` | 30 | |
-| `burnPercentPerSecond` | 0.25 | How fast a fire uses up the tank |
-| `maxExplosionPower` | 8 | TNT is 4 |
-| `explosionFluidLossPercent` | 20 | |
+**Fires** are switched off unless you want them, see *Fires and firefighting*.
 
 **Why it doesn't lag.** Every block of a Create tank has its own data and ticks, and every pump stroke goes over all of
 them. Here one corner block holds the whole tank and the rest are plain blocks. Clients are updated at most twice a second,

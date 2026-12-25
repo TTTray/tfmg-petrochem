@@ -19,6 +19,7 @@
     "tfmgpetro:jet_fuel_bucket",
     "tfmgpetro:premium_gasoline_bucket",
     "tfmgpetro:warm_water_bucket",
+    "tfmgpetro:fire_foam_bucket",
     "tfmgpetro:chilled_coolant_bucket"
   ]
 }

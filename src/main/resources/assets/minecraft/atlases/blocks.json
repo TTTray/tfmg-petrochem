@@ -306,6 +306,14 @@
     },
     {
       "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/fire_foam_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/fire_foam_flow"
+    },
+    {
+      "type": "minecraft:single",
       "resource": "tfmgpetro:fluid/chilled_coolant_still"
     },
     {

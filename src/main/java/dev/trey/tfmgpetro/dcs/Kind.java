@@ -37,7 +37,7 @@ public enum Kind {
     PUMP("P", "mB/t", 3072, List.of("flow", "rpm", "on", "dry"), List.of("on")),
     LINE("PL", "mB/t", 3072, List.of("flow", "most", "on"), List.of("on")),
     TAP("TP", "mB/t", 3072, List.of("flow", "amount", "on"), List.of("amount", "on")),
-    TANK("TK", "%", 100, List.of("level", "amount", "most"), List.of()),
+    TANK("TK", "%", 100, List.of("level", "amount", "most", "fire"), List.of()),
     FLOW("FT", "mB/t", 1024, List.of("flow", "most", "match"), List.of()),
     PRESSURE("PT", "bar", InstrumentBlockEntity.BAR, List.of("pressure"), List.of()),
     FLARE("FL", "mB/t", 1000, List.of("flow", "limit", "start"), List.of("limit", "start")),
@@ -52,12 +52,14 @@ public enum Kind {
     /** Shares of the outlets, by side. */
     MANIFOLD("MF", "mB/t", 1024, List.of("flow", "down", "up", "north", "south", "west", "east"), List.of("down", "up", "north", "south", "west", "east")),
     /** Columns, furnaces, towers, chillers. All but flow, on, speed and trip in percent; full is its fullest outlet. */
-    UNIT("U", "mB/t", 400, List.of("flow", "on", "limit", "heat", "ready", "feed", "cooling", "fuel", "full", "speed", "trip"), List.of("limit", "on")),
+    UNIT("U", "mB/t", 400, List.of("flow", "on", "limit", "heat", "ready", "feed", "cooling", "fuel", "full", "speed", "trip", "fire"), List.of("limit", "on")),
     /** open: mB still to come of this batch or of what was paid for; sold: all it ever let through, in buckets; batch: how much a batch is, in buckets; run: starts one. */
     METER("MV", "mB/t", 1024, List.of("flow", "open", "sold", "on", "batch", "run"), List.of("on", "batch", "run")),
     DOCK("XD", "mB/t", 1024, List.of("flow", "orders", "left", "filled"), List.of()),
     /** One end of a power line: what goes in and out here, how full the line is, and what it carries altogether. short: more is wanted than comes in. */
-    PYLON("PY", "FE/t", 32_000, List.of("flow", "in", "out", "level", "short", "on"), List.of("on"));
+    PYLON("PY", "FE/t", 32_000, List.of("flow", "in", "out", "level", "short", "on"), List.of("on")),
+    /** A water cannon. fire: 1 while something in its reach burns. */
+    MONITOR("FM", "mB/t", 200, List.of("flow", "fire", "level", "on"), List.of("on"));
 
     /** Tanks of other mods that may be linked. */
     static final TagKey<Block> TANKS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "linkable_tanks"));
@@ -88,8 +90,8 @@ public enum Kind {
         return write ? k.sets.isEmpty() ? tag + " can only be read" : tag + " has nothing called " + prop + " to set, only " + String.join(", ", k.sets) : tag + " has no reading " + prop + ", only " + String.join(", ", k.reads);
     }
 
-    double span(String prop) { if (this == UNIT && !prop.equals("flow")) return prop.equals("speed") ? 256 : prop.equals("on") || prop.equals("trip") ? 1 : 100;
-        return switch (prop) { case "speed", "rpm" -> 256; case "load", "energy", "level", "start", "charge" -> 100; case "stored" -> 1e7; case "dry", "match", "joined", "run", "short" -> 1; case "batch" -> 1000; case "most" -> this == TANK ? 1_000_000 : span; case "amount" -> this == TANK ? 1_000_000 : span; case "on" -> 1; default -> span; }; }
+    double span(String prop) { if (this == UNIT && !prop.equals("flow")) return prop.equals("speed") ? 256 : prop.equals("on") || prop.equals("trip") || prop.equals("fire") ? 1 : 100;
+        return switch (prop) { case "speed", "rpm" -> 256; case "load", "energy", "level", "start", "charge" -> 100; case "stored" -> 1e7; case "fire", "dry", "match", "joined", "run", "short" -> 1; case "batch" -> 1000; case "most" -> this == TANK ? 1_000_000 : span; case "amount" -> this == TANK ? 1_000_000 : span; case "on" -> 1; default -> span; }; }
 
     /** A device by the block it is read from. */
     public record At(Kind kind, BlockPos pos, String prefix) { At(Kind kind, BlockPos pos) { this(kind, pos, kind.prefix); } }
@@ -114,6 +116,7 @@ public enum Kind {
         if (b instanceof BatteryBlock) return new At(BATTERY, p.immutable());
         if (b instanceof BreakerBlock) return new At(BREAKER, p.immutable());
         if (b instanceof PylonBlock) return new At(PYLON, PylonBlock.foot(s, p).immutable());
+        if (b instanceof dev.trey.tfmgpetro.fire.FireMonitorBlock) return new At(MONITOR, p.immutable());
         if (b instanceof SirenBlock) return new At(SIREN, p.immutable());
         if (b instanceof dev.trey.tfmgpetro.unit.UnitBlock || b instanceof dev.trey.tfmgpetro.unit.UnitPartBlock) return dev.trey.tfmgpetro.unit.UnitBlockEntity.of(level, p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u ? new At(UNIT, u.getBlockPos().immutable(), u.kind.prefix()) : null;
         BlockPos cap = FlareRemote.cap(level, p);
@@ -122,6 +125,9 @@ public enum Kind {
         if (tank != null) return new At(TANK, tank);
         return s.is(TANKS) ? new At(TANK, p.immutable()) : null;
     }
+
+    /** Self-test only. */
+    public void testRead(ServerLevel l, BlockPos p, Map<String, Double> to) { read(l, p, to); }
 
     /** Puts the readings into the map. False if it is not there any more. Only ask for places that are loaded, except for lines. */
     boolean read(ServerLevel level, BlockPos p, Map<String, Double> to) {
@@ -151,7 +157,7 @@ public enum Kind {
                     in += h.getFluidInTank(i).getAmount();
                     most += h.getTankCapacity(i);
                 }
-                put(to, most == 0 ? 0 : in * 100 / most, in, most);
+                put(to, most == 0 ? 0 : in * 100 / most, in, most, dev.trey.tfmgpetro.tank.TankRemote.fire(level, p));
             }
             case FLOW, PRESSURE -> {
                 if (!(level.getBlockEntity(p) instanceof InstrumentBlockEntity i) || (i.kind() == InstrumentKind.FLOW) != (this == FLOW)) return false;
@@ -195,6 +201,10 @@ public enum Kind {
                 if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.trade.DockBlockEntity d)) return false;
                 put(to, d.flow(), d.orders(), d.left() / 1000.0, d.filled());
             }
+            case MONITOR -> {
+                if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.fire.FireMonitorBlockEntity m)) return false;
+                put(to, m.flow(), m.sees() ? 1 : 0, m.level(), m.on() ? 1 : 0);
+            }
             case PYLON -> {
                 double[] v = Grid.of(level).read(level, p);
                 if (v == null) return false;
@@ -202,7 +212,7 @@ public enum Kind {
             }
             case UNIT -> {
                 if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u)) return false;
-                put(to, u.rate(), u.held() ? 0 : 1, u.limit(), Math.round(u.heat() * 100), u.ready(), u.percent("feed"), u.percent("cooling"), u.percent("fuel"), u.percent("full"), Math.abs(u.getSpeed()), u.tripped() ? 1 : 0);
+                put(to, u.rate(), u.held() ? 0 : 1, u.limit(), Math.round(u.heat() * 100), u.ready(), u.percent("feed"), u.percent("cooling"), u.percent("fuel"), u.percent("full"), Math.abs(u.getSpeed()), u.tripped() ? 1 : 0, u.burns() ? 1 : 0);
             }
             case ARM -> {
                 if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.arm.ArmBlockEntity a)) return false;
@@ -252,6 +262,7 @@ public enum Kind {
             case ARM -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.arm.ArmBlockEntity a) a.set(on); }
             case METER -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.trade.MeterBlockEntity m) switch (prop) { case "on" -> m.stop(!on); case "batch" -> m.lot(Math.max(1, n) * 1000); default -> { if (on) m.batch(); else m.cancel(); } } }
             case PYLON -> Grid.of(level).on(p, on);
+            case MONITOR -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.fire.FireMonitorBlockEntity m) m.set(on); }
             case UNIT -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u) if (prop.equals("on")) u.hold(!on); else u.limit(n); }
             case SIREN -> SirenBlock.from(level, p, n);
             case BOX -> ControlBoxBlock.out(level, p, Math.clamp(n, 0, 15));

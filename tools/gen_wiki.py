@@ -57,6 +57,7 @@ GROUPS = [
     ("Valves, instruments and loading", ["control_valve", "manifold", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "loading_arm"]),
     ("Control system", ["control_computer", "lcd_panel", "control_desk", "control_box", "control_tablet", "siren"]),
     ("Selling", ["metering_valve", "export_dock"]),
+    ("Firefighting", ["fire_monitor", "fire_extinguisher"]),
     ("Roads, plastic and dressing", ["road", "road_slab", "caged_ladder", "catwalk_stairs", "pipe_rack", "safety_sign", "bulkhead_light", "striped_steel"]),
     ("Light and power", ["light_post", "solar_light_post", "battery_cabinet", "breaker_panel", "power_pylon", "power_cable"]),
 ]
@@ -195,6 +196,7 @@ def pages():
          + "\n\n## Big units on the screen\n\n" + pic("dcs_units", "A cracking plant: furnace, exchanger, quench tower, columns, cooling tower and chiller") + "\n" + pic("dcs_writer", "A program from the button Write it for me, as blocks") + "\n\n## The program window\n\n" + pic("sequences", "Sequences as buttons, with the step they are at") + "\n" + pic("blocks", "The program as blocks") + "\n" + pic("script", "The same program as text")),
         ("Running it", "Tank-farm", "Tank farm and low power", "# Tank farm and low power\n\n## Tank farm and pipelines\n\n" + pic("dcs_farm", "Two products on one line. Each far tank is filled in turn") + "\n" + pic("ponder_tank_farm", "How it is built, from the Ponder scene of the Sorting Valve") + "\n" + section("Tank farm and pipelines") + "\n\n## When power is short\n\n" + pic("dcs_power", "The supply is gone, the motor is being slowed down") + "\n" + section("When power is short")),
         ("Running it", "Power", "Light and power", "# Light and power\n\n" + pic("power", "Light posts, battery cabinets and a breaker panel") + "\n" + pic("pylons", "A power line on pylons") + "\n" + pic("ponder_pylons", "Power in at one end, out at the other, from the Ponder scene of the pylon") + "\n" + section("Light and power")),
+        ("Running it", "Fires", "Fires and firefighting", "# Fires and firefighting\n\n" + pic("fire", "Two monitors on a burning tank, one with water and one with foam") + "\n" + section("Fires and firefighting") + "\n\n" + pic("ponder_fire", "The Ponder scene of the Fire Monitor")),
         ("Running it", "Servers", "Servers and config", servers()),
     ]
 

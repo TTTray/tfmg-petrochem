@@ -2,6 +2,7 @@ package dev.trey.tfmgpetro.tank;
 
 import dev.trey.tfmgpetro.Config;
 import dev.trey.tfmgpetro.TfmgPetro;
+import dev.trey.tfmgpetro.fire.Fires;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -23,10 +24,9 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-/** Burning and exploding tanks. Never starts by itself, always ends by itself, and is all behind the config. */
+/** Burning and exploding tanks. Always ends by itself, and is all behind the config. */
 final class TankFire {
     static final TagKey<Fluid> BURNS = tag("burns"), EXPLOSIVE = tag("explosive");
-    private static final int FUSE = 60;
     /** The tank whose explosion is going off right now, so it does not light itself again. */
     private static LargeTankBlockEntity source;
 
@@ -39,7 +39,8 @@ final class TankFire {
     static boolean ignite(LargeTankBlockEntity tank) {
         if (Config.tankFires() == Config.TankFires.OFF || tank.box == null || tank.extras.fire() > 0 || !canBurn(tank.fluid)) return false;
         boolean bang = Config.tankExplosions() && tank.fluid.is(EXPLOSIVE);
-        tank.setExtras(tank.extras.withFire(Config.burnSeconds() * 20, bang ? FUSE : 0));
+        tank.setExtras(tank.extras.withFire(Config.burnSeconds() * 20, bang ? Config.fuseSeconds() * 20 : 0));
+        Fires.start(tank.getLevel(), tank);
         Level level = tank.getLevel();
         level.playSound(null, tank.box.corner(), SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 3, 0.7F);
         if (bang) level.playSound(null, tank.box.corner(), SoundEvents.TNT_PRIMED, SoundSource.BLOCKS, 3, 0.6F);
@@ -62,6 +63,7 @@ final class TankFire {
             if (t != null && t != source) hit.add(t);
         }
         hit.forEach(TankFire::ignite);
+        if (Config.firesOn()) for (BlockPos p : event.getAffectedBlocks()) dev.trey.tfmgpetro.unit.UnitFire.ignite(level, p);
     }
 
     /** Runs only while the tank burns. */
@@ -71,10 +73,12 @@ final class TankFire {
             tank.setExtras(e.withFire(0, 0));
             return;
         }
-        int fire = e.fire() - 1, fuse = Math.max(0, e.fuse() - 1);
+        Fires.keep(level, tank);
+        boolean wet = Fires.wet(level, tank);
+        int fire = e.fire() - 1, fuse = wet ? e.fuse() : Math.max(0, e.fuse() - 1);
         // Quiet update: clients only need to hear about the start and the end.
         tank.extras = e.withFire(fire, fuse);
-        if (e.fuse() == 1) {
+        if (e.fuse() == 1 && !wet) {
             explode(tank, level);
             return;
         }
@@ -89,7 +93,9 @@ final class TankFire {
         level.playSound(null, b.x() + b.w() / 2, b.maxY() + 1, b.z() + b.d() / 2, SoundEvents.FIRE_AMBIENT, SoundSource.BLOCKS, 4, 0.7F);
         AABB hot = new AABB(b.x(), b.maxY() + 1, b.z(), b.x() + b.w(), b.maxY() + 4, b.z() + b.d()).inflate(1, 0, 1);
         for (LivingEntity near : level.getEntitiesOfClass(LivingEntity.class, hot)) near.igniteForSeconds(3);
-        if (Config.tankFires() == Config.TankFires.FULL) spread(level, b, level.random);
+        if (Config.tankFires() == Config.TankFires.FULL && !wet) spread(level, b, level.random);
+        int age = Config.burnSeconds() * 20 - fire;
+        if (age >= 200 && fire % 100 == 0) Fires.spread(level, tank);
     }
 
     private static void spread(ServerLevel level, TankBox b, RandomSource r) {

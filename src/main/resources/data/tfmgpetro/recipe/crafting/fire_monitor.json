@@ -1,0 +1,35 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "tfmgpetro:fires_on"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " PN",
+    " V ",
+    "SES"
+  ],
+  "key": {
+    "P": {
+      "item": "create:fluid_pipe"
+    },
+    "N": {
+      "item": "minecraft:hopper"
+    },
+    "V": {
+      "item": "create:fluid_valve"
+    },
+    "S": {
+      "item": "tfmg:steel_ingot"
+    },
+    "E": {
+      "item": "create:electron_tube"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:fire_monitor",
+    "count": 1
+  }
+}

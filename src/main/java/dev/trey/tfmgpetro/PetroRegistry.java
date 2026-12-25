@@ -62,6 +62,7 @@ public final class PetroRegistry {
     static {
         CONDITIONS.register("naphtha_shortcut_enabled", () -> NaphthaShortcutCondition.CODEC);
         CONDITIONS.register("splitters_required", () -> SplittersRequiredCondition.CODEC);
+        CONDITIONS.register("fires_on", () -> dev.trey.tfmgpetro.fire.FiresOnCondition.CODEC);
         for (FluidDef def : PetroContent.FLUIDS) FLUID_MAP.put(def.id(), registerFluid(def));
         for (String id : PetroContent.ITEMS) PLAIN_ITEMS.add(ITEMS.registerSimpleItem(id));
 
@@ -69,7 +70,8 @@ public final class PetroRegistry {
                 .title(Component.translatable("itemGroup." + MODID))
                 .icon(() -> FLUID_MAP.get("light_charge_gas").bucket.get().getDefaultInstance())
                 .displayItems((params, out) -> {
-                    for (PetroFluid f : FLUID_MAP.values()) out.accept(f.bucket.get());
+                    for (PetroFluid f : FLUID_MAP.values()) if (Config.firesOn() || !f.def.id().equals("fire_foam")) out.accept(f.bucket.get());
+                    if (Config.firesOn()) for (Item i : dev.trey.tfmgpetro.fire.FireGear.items()) out.accept(i);
                     for (var i : List.of(dev.trey.tfmgpetro.tank.LargeTanks.TANK_ITEM, dev.trey.tfmgpetro.tank.LargeTanks.GAUGE_ITEM,
                             dev.trey.tfmgpetro.tank.LargeTanks.LADDER_ITEM, dev.trey.tfmgpetro.tank.LargeTanks.CATWALK_ITEM,
                             dev.trey.tfmgpetro.flare.Flares.CAP_ITEM, dev.trey.tfmgpetro.flare.Flares.HULL_ITEM, dev.trey.tfmgpetro.flare.Flares.STACK_ITEM, dev.trey.tfmgpetro.flare.Flares.BASE_ITEM,

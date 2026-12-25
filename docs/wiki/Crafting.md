@@ -511,6 +511,28 @@ Cost: 16 redstone, 4 iron, 3 copper, 2 brass, 2 quartz, 1 gold
 
 Cost: 9.5 redstone, 4.7 steel, 2 gold, 1.2 iron, 1.2 quartz, 1 copper, 0.19 glass
 
+## Firefighting
+
+### Fire Monitor
+
+| | | |
+|---|---|---|
+|   | Fluid Pipe | Hopper |
+|   | Fluid Valve |   |
+| Steel Ingot | Electron Tube | Steel Ingot |
+
+Cost: 8 iron, 8 wood, 8 redstone, 2 copper, 2 steel, 1 quartz
+
+### Fire Extinguisher
+
+| | | |
+|---|---|---|
+|   | Lever |   |
+| Steel Ingot | Red Dye |   |
+| Steel Ingot |   |   |
+
+Cost: 2 steel, 1 wood, 1 dye
+
 ## Roads, plastic and dressing
 
 ### Road (makes 8)

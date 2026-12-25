@@ -41,6 +41,7 @@ public final class SelfTestTanks {
         dev.trey.tfmgpetro.trade.TradeSelfTest.run(level, SelfTestTanks::check);
         dev.trey.tfmgpetro.power.PowerSelfTest.run(level, SelfTestTanks::check);
         dev.trey.tfmgpetro.power.GridSelfTest.run(level, SelfTestTanks::check);
+        dev.trey.tfmgpetro.unit.FireSelfTest.run(level, SelfTestTanks::check);
         dev.trey.tfmgpetro.dcs.FarmSelfTest.run(level, SelfTestTanks::check);
         TfmgPetro.LOG.info("[tfmgpetro selftest] plant: {}", failed == 0 ? "ALL PASSED" : failed + " FAILED");
     }
@@ -300,14 +301,14 @@ public final class SelfTestTanks {
         click(player, level, at, Direction.EAST, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WATER_BUCKET), false);
         check("water bucket puts it out", t.extras.fire() == 0 && t.fluid.is(TankFire.BURNS));
         TankFire.ignite(t);
-        for (int i = 0; i < 1000 && t.extras.fire() > 0; i++) TankFire.tick(t, level);
+        for (int i = 0; i < 3000 && t.extras.fire() > 0; i++) TankFire.tick(t, level);
         check("fire dies by itself, " + t.fluid.getAmount() * 100L / t.getTankCapacity(0) + "% left", t.extras.fire() == 0);
 
         TankBox gasBox = new TankBox(420, 1, 100, 5, 4, 5);
         LargeTankBlockEntity gas = make(level, b, index, gasBox, "tfmg:gasoline", 100);
         level.explode(null, 422, 7, 102, 3, net.minecraft.world.level.Level.ExplosionInteraction.NONE);
         boolean hit = gas.extras.fuse() > 0;
-        for (int i = 0; i < 61; i++) if (gas.extras.fire() > 0) TankFire.tick(gas, level);
+        for (int i = 0; i < 101; i++) if (gas.extras.fire() > 0) TankFire.tick(gas, level);
         b.endOfTick();
         gas = index.get(gasBox.corner());
         check("SAFE: a blast lights gasoline, it explodes, no block lost", hit && count(level, gasBox) == 100 && gas.extras.fire() == 0
@@ -317,11 +318,11 @@ public final class SelfTestTanks {
 
         dev.trey.tfmgpetro.Config.setTankFires(dev.trey.tfmgpetro.Config.TankFires.FULL);
         TankFire.ignite(gas);
-        for (int i = 0; i < 61; i++) if (gas.extras.fire() > 0) TankFire.tick(gas, level);
+        for (int i = 0; i < 101; i++) if (gas.extras.fire() > 0) TankFire.tick(gas, level);
         b.endOfTick();
         int left = count(level, gasBox);
         check("FULL: the same tank loses blocks (" + left + " of 100 left)", left < 100);
-        dev.trey.tfmgpetro.Config.setTankFires(dev.trey.tfmgpetro.Config.TankFires.SAFE);
+        dev.trey.tfmgpetro.Config.setTankFires(dev.trey.tfmgpetro.Config.TankFires.OFF);
         for (BlockPos p : area.cells()) level.setBlock(p, Blocks.AIR.defaultBlockState(), F);
         b.endOfTick();
         player.getInventory().clearContent();

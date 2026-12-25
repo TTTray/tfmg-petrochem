@@ -13,7 +13,7 @@ PARTS = {
     "tfmg:screw": {"steel": F(1, 4)}, "tfmg:steel_fluid_tank": {"steel": 1, "wood": 4}, "tfmg:steel_ladder": {"steel": F(1, 3)},
     "tfmg:steel_mechanism": {"steel": 3, "nickel": 2, "lead": 2, "wood": 2, "STEEL MECHANISM": 1}, "tfmg:steel_mechanical_pump": {"steel": 1, "wood": 1},
     "create:mechanical_pump": {"copper": 1, "wood": 1}, "tfmg:electromagnetic_coil": {"steel": F(3, 4), "nickel": F(1, 2), "copper": 2, "COIL": 1},
-    "minecraft:redstone": {"redstone": 1}, "minecraft:redstone_torch": {"redstone": 1}, "minecraft:glass_pane": {"glass": F(3, 8)}, "minecraft:redstone_lamp": {"redstone": 4, "glowstone": 1},
+    "minecraft:hopper": {"iron": 5, "wood": 8}, "minecraft:red_dye": {"dye": 1}, "minecraft:redstone": {"redstone": 1}, "minecraft:redstone_torch": {"redstone": 1}, "minecraft:glass_pane": {"glass": F(3, 8)}, "minecraft:redstone_lamp": {"redstone": 4, "glowstone": 1},
     "minecraft:glowstone": {"glowstone": 1}, "minecraft:daylight_detector": {"quartz": 3, "glass": 3, "wood": 2}, "tfmg:accumulator": {"lead": 13, "aluminum": 1, "copper": 1, "ACCUMULATOR": 1},
     "minecraft:copper_ingot": {"copper": 1}, "minecraft:lever": {"wood": 1}, "create:electron_tube": {"iron": 1, "quartz": 1, "redstone": 8}, "minecraft:note_block": {"wood": 8, "redstone": 1},
     "minecraft:stone_button": {}, "minecraft:paper": {}, "tfmg:fireproof_bricks": {"brick": 4}, "create:propeller": {"iron": 5}, "create:brass_casing": {"brass": 1, "wood": 1}, "create:fluid_valve": {"iron": 2, "copper": 1}, "create:fluid_pipe": {"copper": 1},

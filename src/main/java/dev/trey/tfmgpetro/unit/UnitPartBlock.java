@@ -64,6 +64,11 @@ public class UnitPartBlock extends Block implements net.minecraft.world.level.bl
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    @Override
+    protected void onProjectileHit(Level level, BlockState s, BlockHitResult hit, net.minecraft.world.entity.projectile.Projectile shot) {
+        if (!level.isClientSide && shot.isOnFire()) UnitFire.ignite(level, hit.getBlockPos());
+    }
+
     @Override public InteractionResult onWrenched(BlockState s, UseOnContext c) { return InteractionResult.PASS; }
 
     /** Takes the last section off again. */

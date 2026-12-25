@@ -69,6 +69,7 @@ public final class PetroClient {
         dev.trey.tfmgpetro.plant.ValuePanel.show = ValueScreen::show;
         dev.trey.tfmgpetro.dcs.DcsNet.show = v -> { if (v.what() == dev.trey.tfmgpetro.dcs.DcsNet.LINK) LinkScreen.show(v); else DcsScreen.show(v); };
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FlareRenderer::render);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(UnitFlames::render);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> FlareRenderer.tickSounds());
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> {
             if (e.getLevel().isClientSide()) FlareRenderer.clear();
@@ -98,6 +99,7 @@ public final class PetroClient {
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.unit.Units.ENTITY.get(), c -> UnitRenderer.IT);
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.trade.Trade.METER_ENTITY.get(), c -> new MeterRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.power.Power.PYLON_ENTITY.get(), c -> new PylonRenderer());
+        event.registerBlockEntityRenderer(dev.trey.tfmgpetro.fire.FireGear.MONITOR_ENTITY.get(), c -> new FireMonitorRenderer());
         event.registerBlockEntityRenderer(Pipelines.SORTER_ENTITY.get(), c -> new SorterRenderer());
         event.registerBlockEntityRenderer(Pipelines.WINDOW_ENTITY.get(), c -> new PipelineWindowRenderer());
         event.registerBlockEntityRenderer(LargeTanks.GAUGE_ENTITY.get(), c -> new TankGaugeRenderer());
@@ -108,6 +110,7 @@ public final class PetroClient {
         MotorRenderer.SHAFTS.values().forEach(event::register);
         PipeModel.register(event);
         event.register(InstrumentRenderer.NEEDLE);
+        event.register(FireMonitorRenderer.GUN);
     }
 
     @SubscribeEvent

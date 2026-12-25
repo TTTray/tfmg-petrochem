@@ -1,0 +1,26 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "tfmgpetro:fires_on"
+    }
+  ],
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:ethylene_glycol",
+      "amount": 50
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "minecraft:water",
+      "amount": 950
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:fire_foam",
+      "amount": 1000
+    }
+  ]
+}

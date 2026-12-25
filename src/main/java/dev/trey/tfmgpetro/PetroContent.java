@@ -46,6 +46,7 @@ public final class PetroContent {
             new FluidDef("jet_fuel", "Jet Fuel", 0xD8E8A8, false, 300, 800, 1000),
             new FluidDef("premium_gasoline", "Premium Gasoline", 0xF08040, false, 300, 740, 700),
             new FluidDef("warm_water", "Warm Water", 0x5C8CB0, false, 320, 990, 900),
+            new FluidDef("fire_foam", "Firefighting Foam", 0xF2F6F8, false, 300, 600, 2500),
             new FluidDef("chilled_coolant", "Chilled Coolant", 0x9CE8F4, false, 230, 1050, 1400)
     );
 

@@ -209,7 +209,7 @@ slides in below, rows grow to the right. Sneak + wrench takes the last section o
 - **Big Copper Pipe, Big Steel Pipe.** Create's and TFMG's fluid pipe at double size, 2 x 2 blocks. Click a large flange and the pipe starts right on it; click a piece to go on. Bends and ends get flanges, a pipe on the
   ground gets saddles. All joined pieces are one tank of 64 buckets each. One dye colours the whole line, a wet sponge takes it off. Keep units an even number of blocks apart, then lines from both meet exactly; one block aside
   they still join, but do not look as neat.
-- **CROWNS.** Cooling towers can cool that mod's hot water, off by default (`crownsHotWater`).
+- **CROWNS.** Cooling towers can take the hot water of that mod's reactors and turbines and give plain cold water back. Off by default: set `crownsHotWater` under `[units]` to `true`. Its machines are never touched, only the water, so it costs nothing.
 
 Config: `[units]`.
 
@@ -249,24 +249,50 @@ Two tanks side by side join if they line up exactly. Dye them differently, or le
 - **Dyeable Steel Ladder** and **Steel Catwalk:** take the same dyes; one dye does everything connected. The catwalk puts up its
   own railings, and a wrench opens or closes one side.
 
-**Fires.** Tanks of fuel can catch fire from an explosion, a burning arrow, or flint and steel. They never light by themselves.
-Oils, diesels, kerosene and jet fuel burn. Gases, naphtha, gasoline and other light fuels explode after three seconds. A
-water bucket puts a fire out, and it dies by itself after 30 seconds. Config, `[tankFires]`:
-
-| Setting | Default | |
-|---|---|---|
-| `mode` | `SAFE` | `OFF`: tanks never burn. `SAFE`: fire and bangs that hurt whoever is close but never touch blocks. `FULL`: explosions break blocks and fire spreads. |
-| `explosions` | `true` | `false`: light fuels only burn too |
-| `explosionsIgniteTanks` | `true` | Whether creepers, TNT and shells light tanks |
-| `burnSeconds` | 30 | |
-| `burnPercentPerSecond` | 0.25 | How fast a fire uses up the tank |
-| `maxExplosionPower` | 8 | TNT is 4 |
-| `explosionFluidLossPercent` | 20 | |
+**Fires** are switched off unless you want them, see *Fires and firefighting*.
 
 **Why it doesn't lag.** Every block of a Create tank has its own data and ticks, and every pump stroke goes over all of
 them. Here one corner block holds the whole tank and the rest are plain blocks. Clients are updated at most twice a second,
 comparators only when their signal changes. Measured in the self-test: 0.1 microseconds per pump stroke for a 48x48x48
 tank, against about 50 for Create's largest (3x3x32).
+
+## Fires and firefighting
+
+**Off by default.** Set `mode` under `[tankFires]` in `config/tfmgpetro-common.toml` to `SAFE` or `FULL` and run `/reload`, which also brings the recipes of the gear.
+Worlds that ran an older version keep what is written in their file, and that was `SAFE`.
+
+- **What burns:** large steel tanks with fuel in them, and columns, cabin furnaces, quench towers and heat exchangers that hold fuel.
+- **What lights them:** lightning (a lightning rod close by draws it away), explosions, burning arrows, flint and steel. Never anything else.
+- **Oils, diesels, kerosene and jet fuel** burn. **Gases, naphtha, gasoline** and other light fuels explode after five seconds.
+- After ten seconds a fire goes over to tanks and units within 4 blocks. It ends by itself after two minutes.
+- A unit on fire stands still and loses what is in it. The fire never damages it.
+
+**Fire Monitor:** a water cannon that looks after itself. Pipe in water or foam from any side. It sees a fire within 48 blocks, turns to it and puts it out with 200 mB per tick.
+- **As long as its jet is on a fire, that fire neither explodes nor spreads.** So one close to every tank of gasoline is worth it.
+- A small tank takes 5 buckets of water, one of 30 x 30 about 140. Several monitors add up.
+- A comparator gives a signal while something burns. A redstone signal makes it spray where it points, which also puts out burning blocks.
+- In a control system it is an `FM` with `flow`, `fire`, `level` and `on`. Tanks and big units have a `fire` reading too: `when TK-1.fire` can shut valves and sound the siren.
+
+**Firefighting Foam:** 950 water and 50 ethylene glycol in a mixer. Does four times as much as water.
+
+**Fire Extinguisher:** hold right click. For small tanks, burning blocks and burning friends. Holds 4 buckets of foam; fill it by spout or at a tank of foam. A water bucket puts out any tank or unit too, if you get close enough.
+
+| Setting | Default | |
+|---|---|---|
+| `mode` | `OFF` | `OFF`: nothing burns. `SAFE`: fire and bangs that hurt whoever is close but never touch blocks. `FULL`: explosions of tanks break blocks and fire spreads to the surroundings. |
+| `explosions` | `true` | `false`: light fuels only burn too |
+| `explosionsIgniteTanks` | `true` | Whether creepers, TNT and shells light tanks and units |
+| `lightningIgnites` | `true` | |
+| `spreadToNeighbours` | `true` | |
+| `bigUnitsBurn` | `true` | |
+| `burnSeconds` | 120 | |
+| `fuseSeconds` | 5 | Time until something explodes |
+| `burnPercentPerSecond` | 0.25 | How fast a fire uses up a tank |
+| `maxExplosionPower` | 8 | TNT is 4 |
+| `explosionFluidLossPercent` | 20 | |
+| `monitorRate`, `monitorRange` | 200, 48 | |
+
+**Lag:** without a fire a monitor looks at one empty list twice a second.
 
 ## TFMG's own steel tanks
 
@@ -588,7 +614,7 @@ Config, `[pipeline]`: `blocksPerPump`, `blocksPerSecond`, `keepLoadedRadius` (-1
 
 ## In-game help
 
-Hold W on any block of this mod for its Ponder scene: 27 of them, from the first tank to the control room. The buckets of steam and
+Hold W on any block of this mod for its Ponder scene: 28 of them, from the first tank to the control room. The buckets of steam and
 charge gas and TFMG's ethylene show steam power, cracking and the tall towers. An advancement tab walks through the refinery from crude oil
 to jet fuel. With JEI, every big unit has a page with what goes in and what comes out. The full manual is in [docs/wiki](docs/wiki/Home.md), also as one page to open in a browser: `docs/wiki/index.html`.
 

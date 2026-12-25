@@ -1,8 +1,11 @@
 package dev.trey.tfmgpetro.client;
 
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
+import dev.trey.tfmgpetro.fire.FireGear;
+import dev.trey.tfmgpetro.fire.FireMonitorBlockEntity;
 import dev.trey.tfmgpetro.site.RoadBlock;
 import dev.trey.tfmgpetro.steel.Dyeable;
+import dev.trey.tfmgpetro.tank.LargeTankBlockEntity;
 import dev.trey.tfmgpetro.trade.MeterBlockEntity;
 import dev.trey.tfmgpetro.unit.UnitBlockEntity;
 import dev.trey.tfmgpetro.unit.UnitKind;
@@ -29,6 +32,7 @@ final class UnitScenes {
         helper.forComponents(id("water_main"), id("steel_main")).addStoryBoard("unit_cooling", UnitScenes::cooling).addStoryBoard("unit_cracking", UnitScenes::cracking);
         helper.forComponents(id("metering_valve")).addStoryBoard("trade_meter", UnitScenes::meter).addStoryBoard("trade_dock", UnitScenes::dock);
         helper.forComponents(id("export_dock")).addStoryBoard("trade_dock", UnitScenes::dock).addStoryBoard("trade_meter", UnitScenes::meter);
+        helper.forComponents(id("fire_monitor"), id("fire_extinguisher")).addStoryBoard("firefighting", UnitScenes::firefighting);
         helper.forComponents(id("road"), id("road_slab"), id("pipe_rack"), id("catwalk_stairs"), id("caged_ladder"), id("safety_sign"), id("bulkhead_light")).addStoryBoard("dressing", UnitScenes::dressing);
     }
 
@@ -137,6 +141,33 @@ final class UnitScenes {
         say(s, "Plastic, rubber, fertilizer and other goods go in from belts and hoppers", u.vector().topOf(5, 2, 3));
         say(s, "Now and then somebody wants a huge amount and gives a Sponge or a Heavy Core for it. Once you have begun, such an order waits for you", top);
         say(s, "All your docks share the same orders. The further a dock is from spawn, the better it pays", top);
+        s.markAsFinished();
+    }
+
+    private static void firefighting(SceneBuilder b, SceneBuildingUtil u) {
+        b.title("firefighting", "Fires and how to fight them");
+        CreateSceneBuilder s = open(b, 15, 0.52F, -1.5F);
+        Selection t = u.select().fromTo(8, 1, 6, 12, 3, 10);
+        BlockPos corner = u.grid().at(8, 1, 6), gun = u.grid().at(2, 1, 4);
+        show(s, t, Direction.DOWN);
+        tank(s, corner, t, "tfmg:diesel", 0.8F);
+        say(s, "Fires are off unless the config switches them on. Then lightning, explosions and burning arrows light tanks and big units with fuel in them", u.vector().topOf(10, 3, 8));
+        s.world().modifyBlockEntity(corner, LargeTankBlockEntity.class, x -> x.showFire(true));
+        s.idle(20);
+        warn(s, "Oils burn. Gases and light fuels go off after a few seconds. A fire that nobody fights goes over to its neighbours", u.vector().topOf(10, 3, 8));
+        show(s, u.select().position(2, 1, 4), Direction.DOWN);
+        show(s, u.select().fromTo(0, 1, 5, 2, 2, 8), Direction.NORTH);
+        Vec3 roof = new Vec3(9.5, 4, 7.5);
+        s.world().modifyBlockEntity(gun, FireMonitorBlockEntity.class, m -> m.show(roof, false));
+        say(s, "Pipe water into a Fire Monitor. It sees a fire within 48 blocks by itself, and under its jet nothing explodes or spreads", u.vector().topOf(2, 1, 4));
+        s.world().modifyBlockEntity(gun, FireMonitorBlockEntity.class, m -> m.show(roof, true));
+        say(s, "Firefighting Foam, mixed from water and a little ethylene glycol, does four times as much", u.vector().topOf(2, 1, 4));
+        s.world().modifyBlockEntity(corner, LargeTankBlockEntity.class, x -> x.showFire(false));
+        s.idle(20);
+        s.world().modifyBlockEntity(gun, FireMonitorBlockEntity.class, m -> m.show(null, false));
+        say(s, "A comparator on it gives a signal while something burns. With a redstone signal it sprays where it points", u.vector().topOf(2, 1, 4));
+        s.overlay().showControls(u.vector().topOf(10, 3, 8), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick().withItem(FireGear.EXTINGUISHER.get().getDefaultInstance());
+        say(s, "For small fires there is the Fire Extinguisher. Fill it with foam and hold right click. A water bucket works too", u.vector().topOf(10, 3, 8));
         s.markAsFinished();
     }
 

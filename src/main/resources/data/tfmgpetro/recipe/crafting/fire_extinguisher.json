@@ -1,0 +1,29 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "tfmgpetro:fires_on"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " L",
+    "SR",
+    "S "
+  ],
+  "key": {
+    "L": {
+      "item": "minecraft:lever"
+    },
+    "S": {
+      "item": "tfmg:steel_ingot"
+    },
+    "R": {
+      "item": "minecraft:red_dye"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:fire_extinguisher",
+    "count": 1
+  }
+}

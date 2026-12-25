@@ -66,6 +66,7 @@ FLUIDS = [
     ("jet_fuel",                "Jet Fuel",                  0xD8E8A8, False, 300, 800, 1000),
     ("premium_gasoline",        "Premium Gasoline",          0xF08040, False, 300, 740, 700),
     ("warm_water",              "Warm Water",                0x5C8CB0, False, 320, 990, 900),
+    ("fire_foam",               "Firefighting Foam",         0xF2F6F8, False, 300, 600, 2500),
     ("chilled_coolant",         "Chilled Coolant",           0x9CE8F4, False, 230, 1050, 1400),
 ]
 
@@ -515,6 +516,9 @@ vat("ethylene_oxide", fluids_in=[("#c:ethylene", 250), ("oxygen", 125)], fluids_
 vat("ethylene_glycol", fluids_in=[("ethylene_oxide", 250), ("steam", 250)], fluids_out=[("ethylene_glycol", 250)],
     heat=1, time=60)
 
+# Firefighting: only there while fires are switched on in the config.
+mixing("fire_foam", fluids_in=[("ethylene_glycol", 50), (WATER, 950)], fluids_out=[("fire_foam", 1000)])
+
 # Much better than TFMG's 1000 ethylene + 250 water -> 250 coolant.
 mixing("cooling_fluid_from_glycol", fluids_in=[("ethylene_glycol", 250), (WATER, 250)],
        fluids_out=[("tfmg:cooling_fluid", 500)])
@@ -638,6 +642,9 @@ for _name, _pattern, _count in (("control_computer", ["PGP", "RMR", "PEP"], 1), 
 RECIPES["crafting/loading_arm"] = {
     "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["LLL", "MCV", "PBP"],
     "key": {"C": iin("create:cogwheel"), "B": iin("create:brass_casing"), "P": iin("tfmg:heavy_plate"), "L": iin("pipeline"), "V": iin("create:fluid_valve"), "M": iin("tfmg:steel_mechanism")}, "result": {"id": P + "loading_arm", "count": 1}}
+RECIPES["crafting/fire_monitor"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" PN", " V ", "SES"], "key": {"P": iin("create:fluid_pipe"), "N": iin("minecraft:hopper"), "V": iin("create:fluid_valve"), "S": iin("tfmg:steel_ingot"), "E": iin("create:electron_tube")}, "result": {"id": P + "fire_monitor", "count": 1}}
+RECIPES["crafting/fire_extinguisher"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" L", "SR", "S "], "key": {"L": iin("minecraft:lever"), "S": iin("tfmg:steel_ingot"), "R": iin("minecraft:red_dye")}, "result": {"id": P + "fire_extinguisher", "count": 1}}
+for _r in ("mixing/fire_foam", "crafting/fire_monitor", "crafting/fire_extinguisher"): RECIPES[_r] = {"neoforge:conditions": [{"type": "tfmgpetro:fires_on"}], **RECIPES[_r]}
 RECIPES["crafting/control_valve"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" M ", "PVP"], "key": {"P": iin("create:fluid_pipe"), "V": iin("create:fluid_valve"), "M": iin("create:electron_tube")}, "result": {"id": P + "control_valve", "count": 1}}
 RECIPES["crafting/manifold"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" P ", "PHP", " P "], "key": {"P": iin("create:fluid_pipe"), "H": iin("tfmg:heavy_plate")}, "result": {"id": P + "manifold", "count": 1}}
 for _b, _pat in (("pipe_trestle", ["S S", " S ", "S S"]), ("pipe_bridge", ["SSS", " S ", "SSS"])):

@@ -923,7 +923,26 @@ DYES = {"white": 0xE9ECEC, "orange": 0xF07613, "magenta": 0xBD44B3, "light_blue"
 
 
 def write_site_assets(lang):
-    """Selling, roads, plastic, fertilizer, tablet and what makes a plant look like one."""
+    """Selling, roads, plastic, fertilizer, tablet, firefighting and what makes a plant look like one."""
+    lang.update({f"block.{NS}.fire_monitor": "Fire Monitor", f"item.{NS}.fire_extinguisher": "Fire Extinguisher", f"{NS}.unit.fire": "On fire!", f"{NS}.extinguisher.left": "%s / %s mB of foam", f"{NS}.extinguisher.empty": "Empty. Fill it with Firefighting Foam",
+                 **{f"{NS}.monitor." + k: v for k, v in {"off": "Switched off by the control system", "empty": "No water", "fights": "Fighting a fire", "sprays": "Spraying", "ready": "Ready. Looks for fires within %s blocks", "no_fires": "Ready. Fires are switched off in the config"}.items()}})
+    simple_drop("fire_monitor")
+    for m in ("fire_monitor", "fire_monitor_gun", "fire_monitor_item"): plant_model(m, m)
+    write_json(ASSETS / "blockstates/fire_monitor.json", {"variants": {f"facing={d}": {"model": f"{NS}:block/fire_monitor", **({"y": r} if r else {})} for d, r in (("south", 0), ("west", 90), ("north", 180), ("east", 270))}})
+    write_json(ASSETS / "models/item/fire_monitor.json", {"parent": f"{NS}:block/fire_monitor_item", "display": {"gui": {"rotation": [30, 135, 0], "translation": [0, -1, 0], "scale": [.55] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.35] * 3}, "fixed": {"scale": [.7] * 3},
+        "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}}})
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(16):
+        for x in range(16):
+            c = None
+            if 5 <= x <= 10 and 5 <= y <= 14 and not (y in (5, 14) and x in (5, 10)): c = {5: (142, 28, 24), 6: (214, 66, 52), 7: (232, 92, 74), 10: (122, 22, 20)}.get(x, (190, 42, 34))
+            if c and 8 <= y <= 11 and 6 <= x <= 9: c = (236, 236, 228) if y in (8, 11) or x == 6 else (206, 206, 198)
+            if y in (3, 4) and 7 <= x <= 8: c = (92, 98, 104)
+            if y == 2 and 5 <= x <= 10: c = (60, 64, 70)
+            if (x, y) in ((11, 3), (12, 4), (12, 5), (12, 6), (12, 7), (12, 8), (13, 9), (13, 10), (9, 3), (10, 3)): c = (34, 36, 40)
+            if c: img.putpixel((x, y), c + (255,))
+    write_png(ASSETS / "textures/item/fire_extinguisher.png", img)
+    write_json(ASSETS / "models/item/fire_extinguisher.json", {"parent": "minecraft:item/handheld", "textures": {"layer0": f"{NS}:item/fire_extinguisher"}})
     tex, turn = ASSETS / "textures/block", {"north": 0, "east": 90, "south": 180, "west": 270}
     y_ = lambda r: {"y": r} if r else {}
     lang.update({f"block.{NS}.{k}": v for k, v in {"metering_valve": "Metering Valve", "export_dock": "Export Dock", "road": "Road", "road_slab": "Road Slab", "caged_ladder": "Caged Ladder", "catwalk_stairs": "Catwalk Stairs", "pipe_rack": "Pipe Rack",
@@ -1090,7 +1109,9 @@ def write_site_assets(lang):
             img.putpixel((x, y), c + (255,))
     img.putpixel((7, 13), (201, 64, 48, 255)); img.putpixel((8, 13), (201, 64, 48, 255)); write_png(d / "control_tablet.png", img)
     for i in ("fertilizer", "control_tablet"): write_json(ASSETS / f"models/item/{i}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/{i}"}})
-    for i, lines in {"metering_valve": ["Click to set how many buckets. Every redstone pulse lets exactly that much through, from back to front, then it shuts", "Comparator: a signal while it runs. Can be linked to a control system", "Can also sell: switch it on in its window, then it opens for whoever pays"],
+    for i, lines in {"fire_monitor": ["Sees a burning tank or unit by itself and puts it out. Pipe in water, or foam, which does four times as much", "A fire under its jet neither explodes nor spreads. Redstone: sprays where it points", "Comparator: a signal while something burns. Can be linked to a control system"],
+                     "fire_extinguisher": ["Hold right click. For small tanks, burning blocks and burning friends", "Fill it with Firefighting Foam by spout or at a tank"],
+                     "metering_valve": ["Click to set how many buckets. Every redstone pulse lets exactly that much through, from back to front, then it shuts", "Comparator: a signal while it runs. Can be linked to a control system", "Can also sell: switch it on in its window, then it opens for whoever pays"],
                      "export_dock": ["Orders for fluids and goods, new ones every morning. Pays in things you cannot farm, more when an order is complete", "Bring it by pipe, belt or with a loading arm from a ship. The further from spawn, the better it pays", "All docks of a player share the same orders"],
                      "road": ["A fifth faster to walk on. White or yellow dye paints a line, again for the next kind. Wrench turns it", "New blocks go on with the line of the one they are put against"], "road_slab": ["A fifth faster to walk on. White or yellow dye paints a line, again for the next kind. Wrench turns it"],
                      "fertilizer": ["Bone meal for a field of 5 x 5 blocks. Works in dispensers and deployers"], "control_tablet": ["The control room in your hand. Click a control computer or screen to link it, then use it anywhere"],

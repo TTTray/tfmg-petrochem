@@ -31,7 +31,9 @@ public final class TfmgPetro {
         dev.trey.tfmgpetro.unit.Units.init();
         dev.trey.tfmgpetro.trade.Trade.init();
         dev.trey.tfmgpetro.site.Site.init();
+        dev.trey.tfmgpetro.fire.FireGear.init();
         PetroRegistry.register(modBus);
+        dev.trey.tfmgpetro.fire.FireGear.register(modBus);
         LargeTanks.register(modBus);
         dev.trey.tfmgpetro.flare.Flares.register(modBus);
         dev.trey.tfmgpetro.pump.BigPumps.register(modBus);

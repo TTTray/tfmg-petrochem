@@ -45,10 +45,16 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 
 | Setting | Default | |
 |---|---|---|
-| `mode` | SAFE | OFF = tanks never burn. SAFE = fire and bangs, hurts whoever stands close, never breaks or ignites blocks. FULL = explosions break blocks and fire spreads. |
+| `mode` | OFF | OFF = nothing ever burns. SAFE = fire and bangs, hurts whoever stands close, never breaks or ignites blocks. FULL = explosions break blocks and fire spreads. |
 | `explosions` | true | Let gases and light fuels explode. If false they only burn, like oil. |
 | `explosionsIgniteTanks` | true | Explosions (creepers, TNT, shells) that hit a tank set it on fire. |
-| `burnSeconds` | 30 | How long a tank burns before the fire dies by itself. A water bucket puts it out at once. |
+| `burnSeconds` | 120 | How long something burns before the fire dies by itself. A water bucket puts it out at once. |
+| `fuseSeconds` | 5 | Seconds until gases and light fuels go off. Water or foam that comes down on them holds that up. |
+| `lightningIgnites` | true | Lightning lights what it hits. A lightning rod close by draws it away. |
+| `spreadToNeighbours` | true | A fire that nobody fights goes over to tanks and units within 4 blocks after ten seconds. |
+| `bigUnitsBurn` | true | Columns, furnaces, quench towers and exchangers can burn too. They stand still while they do and are never damaged by it. |
+| `monitorRate` | 200 | mB of water or foam a fire monitor uses per tick while it sprays. |
+| `monitorRange` | 48 | How far away a fire monitor sees a fire, in blocks. |
 | `burnPercentPerSecond` | 0.25 | Percent of the tank's capacity a fire uses up per second. |
 | `maxExplosionPower` | 8.0 | Strongest explosion a full tank can make. TNT is 4, a charged creeper 6. |
 | `explosionFluidLossPercent` | 20 | Percent of its contents a tank loses when it explodes. |
