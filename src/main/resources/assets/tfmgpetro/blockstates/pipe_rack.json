@@ -1,0 +1,59 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "axis": "z"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipe_rack"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "low": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipe_rack_low"
+      }
+    },
+    {
+      "when": {
+        "axis": "z",
+        "high": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipe_rack_high"
+      }
+    },
+    {
+      "when": {
+        "axis": "x"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipe_rack",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "low": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipe_rack_low",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "axis": "x",
+        "high": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pipe_rack_high",
+        "y": 90
+      }
+    }
+  ]
+}

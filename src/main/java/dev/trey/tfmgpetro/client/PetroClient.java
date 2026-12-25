@@ -65,6 +65,7 @@ public final class PetroClient {
         dev.trey.tfmgpetro.flare.Flares.clientUpdate = FlareRenderer::update;
         dev.trey.tfmgpetro.flare.FlarePanel.show = FlareScreen::show;
         dev.trey.tfmgpetro.motor.MotorPanel.show = MotorScreen::show;
+        dev.trey.tfmgpetro.trade.TradePanel.show = TradeScreen::show;
         dev.trey.tfmgpetro.plant.ValuePanel.show = ValueScreen::show;
         dev.trey.tfmgpetro.dcs.DcsNet.show = v -> { if (v.what() == dev.trey.tfmgpetro.dcs.DcsNet.LINK) LinkScreen.show(v); else DcsScreen.show(v); };
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FlareRenderer::render);
@@ -95,6 +96,7 @@ public final class PetroClient {
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.dcs.Dcs.SCREEN.get(), c -> new WallRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.arm.Arms.ENTITY.get(), c -> ArmRenderer.IT);
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.unit.Units.ENTITY.get(), c -> UnitRenderer.IT);
+        event.registerBlockEntityRenderer(dev.trey.tfmgpetro.trade.Trade.METER_ENTITY.get(), c -> new MeterRenderer());
         event.registerBlockEntityRenderer(Pipelines.SORTER_ENTITY.get(), c -> new SorterRenderer());
         event.registerBlockEntityRenderer(Pipelines.WINDOW_ENTITY.get(), c -> new PipelineWindowRenderer());
         event.registerBlockEntityRenderer(LargeTanks.GAUGE_ENTITY.get(), c -> new TankGaugeRenderer());
@@ -131,7 +133,8 @@ public final class PetroClient {
         // The ladder keeps TFMG's own texture while undyed; the catwalk is drawn in grey and always tinted.
         event.register((state, level, pos, tint) -> level != null && pos != null && level.getBlockEntity(pos) instanceof dev.trey.tfmgpetro.unit.MainBlockEntity m ? dyed(m.color(), -1) : -1, dev.trey.tfmgpetro.unit.Units.MAIN.get(), dev.trey.tfmgpetro.unit.Units.STEEL_MAIN.get());
         event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), -1), LargeTanks.LADDER.get());
-        event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), STEEL), LargeTanks.CATWALK.get());
+        event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), STEEL), LargeTanks.CATWALK.get(), dev.trey.tfmgpetro.site.Site.STAIRS.get(), dev.trey.tfmgpetro.site.Site.RACK.get());
+        event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), tint == 0 ? -1 : STEEL), dev.trey.tfmgpetro.site.Site.CAGED_LADDER.get());
         event.register((state, level, pos, tint) -> tint == 0 ? dyed(state.getValue(Dyeable.COLOR), STEEL) : TRIM, Flares.STACK.get(), Flares.HULL.get(), Flares.BASE.get());
         event.register((state, level, pos, tint) -> TRIM, Flares.CAP.get());
         event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), PLANT), BigPumps.cores());
@@ -152,7 +155,8 @@ public final class PetroClient {
 
     @SubscribeEvent
     static void itemColors(RegisterColorHandlersEvent.Item event) {
-        event.register((stack, tint) -> STEEL, LargeTanks.CATWALK_ITEM.get());
+        event.register((stack, tint) -> STEEL, LargeTanks.CATWALK_ITEM.get(), dev.trey.tfmgpetro.site.Site.STAIRS.get(), dev.trey.tfmgpetro.site.Site.RACK.get());
+        event.register((stack, tint) -> tint == 0 ? -1 : STEEL, dev.trey.tfmgpetro.site.Site.CAGED_LADDER.get());
         event.register((stack, tint) -> tint == 0 ? STEEL : TRIM, Flares.STACK_ITEM.get(), Flares.HULL_ITEM.get(), Flares.BASE_ITEM.get());
         event.register((stack, tint) -> TRIM, Flares.CAP_ITEM.get());
         event.register((stack, tint) -> tint == 0 ? PLANT : -1, java.util.Arrays.stream(dev.trey.tfmgpetro.pump.PumpKind.values()).map(k -> BigPumps.of(k).item().get()).toArray(net.minecraft.world.item.Item[]::new));

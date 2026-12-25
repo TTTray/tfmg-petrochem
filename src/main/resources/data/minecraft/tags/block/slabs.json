@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "tfmgpetro:white_plastic_slab",
+    "tfmgpetro:orange_plastic_slab",
+    "tfmgpetro:magenta_plastic_slab",
+    "tfmgpetro:light_blue_plastic_slab",
+    "tfmgpetro:yellow_plastic_slab",
+    "tfmgpetro:lime_plastic_slab",
+    "tfmgpetro:pink_plastic_slab",
+    "tfmgpetro:gray_plastic_slab",
+    "tfmgpetro:light_gray_plastic_slab",
+    "tfmgpetro:cyan_plastic_slab",
+    "tfmgpetro:purple_plastic_slab",
+    "tfmgpetro:blue_plastic_slab",
+    "tfmgpetro:brown_plastic_slab",
+    "tfmgpetro:green_plastic_slab",
+    "tfmgpetro:red_plastic_slab",
+    "tfmgpetro:black_plastic_slab"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "tfmgpetro:block/plastic/light_gray",
+    "top": "tfmgpetro:block/plastic/light_gray",
+    "side": "tfmgpetro:block/plastic/light_gray"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "tag": "c:dyes/green"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmg:molten_plastic",
+      "amount": 1000
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:green_plastic",
+      "count": 8
+    }
+  ]
+}

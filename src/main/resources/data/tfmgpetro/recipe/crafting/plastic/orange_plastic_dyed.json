@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP",
+    "PDP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "tag": "tfmgpetro:plastic"
+    },
+    "D": {
+      "tag": "c:dyes/orange"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:orange_plastic",
+    "count": 8
+  }
+}

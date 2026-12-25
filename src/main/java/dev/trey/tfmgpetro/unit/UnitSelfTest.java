@@ -103,6 +103,9 @@ public final class UnitSelfTest {
         TfmgPetro.LOG.info("[tfmgpetro selftest] units: quench '{}', {} {}", qu.look(), qu.out[0].getFluid(), qu.out[1].getFluid());
         check.accept("units: the quench tower gives charge gas, some fuel oil and warm water", qu.out[0].getFluid().is(Job.fluid("heavy_charge_gas")) && qu.out[0].getFluidAmount() == 2500 && qu.out[1].getFluidAmount() == 150 && qu.back.getFluidAmount() == 5000 && qu.back.getFluid().is(Job.fluid("warm_water")));
 
+        exchanger(l, f.offset(-14, 0, 14), check);
+        control(l, f.offset(34, 0, 14), check);
+
         // the loop: quench - warm main - cooling tower - cold main - quench
         BlockPos w = q;
         UnitBlockEntity cool = put(l, UnitKind.COOLING, q.offset(6, 0, 0), Direction.SOUTH, 2);
@@ -196,6 +199,95 @@ public final class UnitSelfTest {
         for (BlockPos p : BlockPos.betweenClosed(o.offset(-34, 0, -24), o.offset(40, 34, 30))) if (l.getBlockState(p).getBlock() instanceof MainBlock) l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
         l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(o).inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);
         UnitBlockEntity.testing = false;
+    }
+
+    /** The way round with less water and fuel. */
+    private static void exchanger(ServerLevel l, BlockPos p, BiConsumer<String, Boolean> check) {
+        UnitBlockEntity hx = put(l, UnitKind.EXCHANGER, p, Direction.SOUTH, 1);
+        fill(hx, "hot_heavy_charge_gas", 4800);
+        fill(hx, "minecraft:water", 4000);
+        hx.seconds(2);
+        TfmgPetro.LOG.info("[tfmgpetro selftest] units: exchanger '{}', {} {}", hx.look(), hx.out[0].getFluid(), hx.out[1].getFluid());
+        check.accept("units: the exchanger takes 120 mB of hot gas per tick and makes half as much steam out of a quarter of water", hx.out[0].getFluid().is(Job.fluid("tempered_heavy_charge_gas")) && hx.out[0].getFluidAmount() == 4800
+                && hx.out[1].getFluid().is(Job.fluid("steam")) && hx.out[1].getFluidAmount() == 2400 && hx.cool.getFluidAmount() == 2800 && hx.back.isEmpty() && hx.calculateStressApplied() == 0);
+        UnitBlockEntity qu = put(l, UnitKind.QUENCH, p.offset(12, 0, 0), Direction.SOUTH, 8);
+        fill(qu, "tempered_heavy_charge_gas", 2400);
+        fill(qu, "minecraft:water", 8000);
+        qu.seconds(1);
+        check.accept("units: a quench tower needs half the water for tempered gas and no oil", qu.out[0].getFluid().is(Job.fluid("heavy_charge_gas")) && qu.out[0].getFluidAmount() == 2400 && qu.cool.getFluidAmount() == 5600);
+        // fuel for a minute, once with water and once with steam
+        int[] burnt = new int[2];
+        for (int i = 0; i < 2; i++) {
+            UnitBlockEntity f = put(l, UnitKind.FURNACE, p.offset(24 + 6 * i, 0, 0), Direction.SOUTH, 1);
+            fill(f, i == 0 ? "minecraft:water" : "steam", 16_000);
+            fill(f, "tail_gas", 16_000);
+            fill(f, "tfmg:naphtha", 16_000);
+            f.seconds(100);
+            burnt[i] = 16_000 - f.fuel.getFluidAmount();
+            if (i == 1) check.accept("units: a furnace on steam burns a fifth less: " + burnt[0] + " and " + burnt[1], burnt[1] * 5 == burnt[0] * 4 && f.out[0].getFluidAmount() > 8000 && f.cool.getFluidAmount() < 13_000);
+        }
+    }
+
+    /** Held, turned down, tripped, slow to start; and linked to a control system. */
+    private static void control(ServerLevel l, BlockPos p, BiConsumer<String, Boolean> check) {
+        UnitBlockEntity qu = put(l, UnitKind.QUENCH, p, Direction.SOUTH, 8);
+        Runnable feed = () -> { qu.out[0].setFluid(FluidStack.EMPTY); qu.out[1].setFluid(FluidStack.EMPTY); qu.back.setFluid(FluidStack.EMPTY); fill(qu, "hot_light_charge_gas", 16_000); fill(qu, "pyrolysis_fuel_oil", 4000); fill(qu, "minecraft:water", 16_000); };
+        feed.run();
+        qu.hold(true);
+        qu.seconds(1);
+        boolean held = qu.rate() == 0 && qu.feed.getFluidAmount() == 16_000;
+        qu.hold(false);
+        qu.limit(50);
+        qu.seconds(1);
+        boolean half = qu.rate() == 60;
+        qu.limit(100);
+        check.accept("units: can be held and turned down to half", held && half);
+
+        // with the setting off nothing happens, with it on the tower shuts itself down and its gas goes to the flare
+        var flare = p.offset(9, 0, 0);
+        l.setBlock(flare, dev.trey.tfmgpetro.flare.Flares.CAP.get().defaultBlockState(), 3);
+        qu.cool.setFluid(FluidStack.EMPTY);
+        qu.seconds(30);
+        boolean off = !qu.tripped();
+        int had = qu.feed.getFluidAmount();
+        dev.trey.tfmgpetro.Config.testTrips = true;
+        qu.seconds(12);
+        boolean trips = qu.tripped();
+        fill(qu, "minecraft:water", 16_000);
+        int before = qu.feed.getFluidAmount();
+        for (int i = 0; i < 12 && qu.feed.getFluidAmount() == before; i++) qu.seconds(1);
+        boolean waits = qu.tripped() && qu.rate() == 0 && qu.feed.getFluidAmount() < had;
+        var near = dev.trey.tfmgpetro.flare.FlareRemote.near(l, p, 96);
+        TfmgPetro.LOG.info("[tfmgpetro selftest] units: tripped '{}', gas {} to {}, flare {}", qu.look(), had, qu.feed.getFluidAmount(), near == null ? null : near.getBlockPos().toShortString());
+        dev.trey.tfmgpetro.Config.testTrips = false;
+        qu.hold(false);
+        feed.run();
+        qu.seconds(1);
+        check.accept("units: trips are off by default; switched on, a tower without water stops, burns its gas off at the flare, waits for somebody and starts again: " + off + trips + waits, off && trips && waits && near != null && !qu.tripped() && qu.rate() > 0);
+
+        dev.trey.tfmgpetro.Config.testStartup = 10;
+        qu.hold(true);
+        qu.seconds(60);
+        qu.hold(false);
+        feed.run();
+        qu.seconds(1);
+        int first = qu.rate();
+        for (int i = 0; i < 10; i++) { feed.run(); qu.seconds(1); }
+        dev.trey.tfmgpetro.Config.testStartup = -1;
+        check.accept("units: with a start-up time it begins at a tenth and gets to full rate by itself: " + first + " to " + qu.rate(), first == 12 && qu.rate() == 120);
+
+        // a small pipe on a big flange
+        UnitPort big = qu.ports().stream().filter(x -> x.big() && x.role() == UnitPort.Role.BACK).findFirst().orElseThrow();
+        BlockPos at = qu.cells(big)[2].relative(qu.side(big.face()));
+        l.setBlock(at, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("create:fluid_pipe")).defaultBlockState(), 3);
+        qu.seconds(1);
+        int n = (int) qu.ports().stream().filter(UnitPort::big).takeWhile(x -> x != big).count();
+        boolean small = qu.smallPipe(n, 2) && !qu.smallPipe(n, 0);
+        l.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+        qu.seconds(1);
+        check.accept("units: a small pipe on a big flange gets a small nozzle, which goes away with it", small && !qu.anySmall());
+        dev.trey.tfmgpetro.dcs.DcsSelfTest.units(l, qu, p.above(10), check);
+        l.setBlock(flare, Blocks.AIR.defaultBlockState(), 3);
     }
 
     private static BlockPos flange(ServerLevel l, String x, String y, String z, String role) {

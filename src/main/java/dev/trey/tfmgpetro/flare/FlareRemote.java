@@ -17,6 +17,18 @@ public final class FlareRemote {
         return cap == null ? null : cap.getBlockPos();
     }
 
+    /** The nearest flare of all chunks that are loaded there. */
+    @javax.annotation.Nullable
+    public static FlareCapBlockEntity near(Level level, BlockPos at, int reach) {
+        FlareCapBlockEntity best = null;
+        for (int x = (at.getX() - reach) >> 4; x <= (at.getX() + reach) >> 4; x++) for (int z = (at.getZ() - reach) >> 4; z <= (at.getZ() + reach) >> 4; z++) {
+            if (!level.hasChunk(x, z)) continue;
+            for (var be : level.getChunk(x, z).getBlockEntities().values()) if (be instanceof FlareCapBlockEntity f && f.getBlockPos().distSqr(at) <= (double) reach * reach
+                    && (best == null || f.getBlockPos().distSqr(at) < best.getBlockPos().distSqr(at))) best = f;
+        }
+        return best;
+    }
+
     public static int burns(FlareCapBlockEntity f) { return f.burning(); }
     public static int limit(FlareCapBlockEntity f) { return f.view(false).settings().limit(); }
     public static int start(FlareCapBlockEntity f) { return f.view(false).settings().start(); }

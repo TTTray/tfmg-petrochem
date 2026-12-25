@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "YB",
+    "SS"
+  ],
+  "key": {
+    "S": {
+      "item": "tfmg:steel_ingot"
+    },
+    "Y": {
+      "item": "minecraft:yellow_dye"
+    },
+    "B": {
+      "item": "minecraft:black_dye"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:safety_sign",
+    "count": 8
+  }
+}

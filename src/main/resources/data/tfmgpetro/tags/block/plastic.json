@@ -1,0 +1,21 @@
+{
+  "values": [
+    "tfmgpetro:white_plastic",
+    "tfmgpetro:orange_plastic",
+    "tfmgpetro:magenta_plastic",
+    "tfmgpetro:light_blue_plastic",
+    "tfmgpetro:yellow_plastic",
+    "tfmgpetro:lime_plastic",
+    "tfmgpetro:pink_plastic",
+    "tfmgpetro:gray_plastic",
+    "tfmgpetro:light_gray_plastic",
+    "tfmgpetro:cyan_plastic",
+    "tfmgpetro:purple_plastic",
+    "tfmgpetro:blue_plastic",
+    "tfmgpetro:brown_plastic",
+    "tfmgpetro:green_plastic",
+    "tfmgpetro:red_plastic",
+    "tfmgpetro:black_plastic",
+    "tfmg:plastic_block"
+  ]
+}

@@ -60,7 +60,7 @@ public class UnitPartBlock extends Block implements net.minecraft.world.level.bl
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
         if (!(UnitIndex.of(level).get(p) instanceof UnitBlockEntity u)) return InteractionResult.PASS;
-        if (!level.isClientSide) player.displayClientMessage(u.status(), true);
+        if (!level.isClientSide) u.ask(player);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 

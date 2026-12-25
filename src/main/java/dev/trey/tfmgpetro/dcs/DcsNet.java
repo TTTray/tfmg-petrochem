@@ -82,7 +82,7 @@ public final class DcsNet {
             for (Plant x : all.plants.values()) if (p.getUUID().equals(x.owner) && x.computer != null) mine = x;
             if (mine != null) {
                 t.putInt("Guess", mine.code);
-                if (what != null) t.putString("GuessTag", mine.freeTag(what.kind()));
+                if (what != null) t.putString("GuessTag", mine.freeTag(what.prefix()));
             }
         }
         PacketDistributor.sendToPlayer(p, new View(LINK, at, t));
@@ -131,6 +131,8 @@ public final class DcsNet {
         if (plant != null) send(p, at, plant, OPEN, null);
     }
 
+    static void openTablet(ServerPlayer p, Plant plant) { send(p, TabletItem.NOWHERE, plant, OPEN, null); }
+
     private static void send(ServerPlayer p, BlockPos at, Plant plant, int what, @Nullable CompoundTag more) {
         CompoundTag t = view(plant, -1, true);
         t.putBoolean("May", plant.mayChange(p));
@@ -151,6 +153,10 @@ public final class DcsNet {
     private static String name(ServerPlayer p) { return p.getGameProfile().getName(); }
 
     private static void act(Act a, IPayloadContext c) {
+        if (c.player() instanceof ServerPlayer p && a.at.equals(TabletItem.NOWHERE)) {
+            if (TabletItem.held(p) instanceof Plant x) act(a, p, x);
+            return;
+        }
         if (!(c.player() instanceof ServerPlayer p) || !p.level().isLoaded(a.at) || p.distanceToSqr(a.at.getCenter()) > 400) return;
         if (a.verb.equals("link") && a.args.size() == 2 || a.verb.equals("unlink") && a.args.size() == 2 || a.verb.equals("keep")) {
             if (p.isSpectator() || !p.mayBuild() || !p.level().mayInteract(p, a.at)) return;
@@ -162,6 +168,10 @@ public final class DcsNet {
             return;
         }
         if (!(p.level().getBlockEntity(a.at) instanceof ScreenBlockEntity s) || !(s.plant() instanceof Plant plant)) return;
+        act(a, p, plant);
+    }
+
+    private static void act(Act a, ServerPlayer p, Plant plant) {
         CompoundTag more = new CompoundTag();
         if (a.verb.equals("text")) more.putString("Text", plant.text);
         else if (!a.verb.equals("poll")) {

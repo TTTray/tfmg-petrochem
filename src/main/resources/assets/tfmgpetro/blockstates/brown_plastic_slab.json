@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tfmgpetro:block/brown_plastic_slab"
+    },
+    "type=top": {
+      "model": "tfmgpetro:block/brown_plastic_slab_top"
+    },
+    "type=double": {
+      "model": "tfmgpetro:block/brown_plastic"
+    }
+  }
+}

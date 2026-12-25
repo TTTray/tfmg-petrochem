@@ -140,7 +140,8 @@ final class Lcd {
                 c.rect(x - 3, y - 5, x + 4, y, f);
                 c.rect(x - 2, y - 9, x + 3, y, f);
             }
-            case LINE, TAP, VALVE -> {
+            case UNIT -> unit(c, d, x, y, k);
+            case LINE, TAP, VALVE, METER -> {
                 for (int i = 0; i < 9; i++) {
                     int half = Math.max(1, 6 - Math.abs(i < 5 ? i : 9 - i) * 6 / 5 + (i == 4 ? 0 : 0));
                     c.rect(x - 9 + i, y - half, x - 8 + i, y + half + 1, k);
@@ -158,6 +159,27 @@ final class Lcd {
         }
         centre(c, d.tag(), x, y - 19, DIM);
         centre(c, d.text(), x, y + 13, k);
+    }
+
+    /** What the big units look like from far away, told apart by how their tag starts. */
+    private static void unit(Canvas c, Live.Dev d, int x, int y, int k) {
+        if (d.get("trip") != 0) k = blink() ? RED : AMBER;
+        String t = d.tag();
+        if (t.startsWith("CT")) { // two cells with their fans
+            for (int i = -1; i < 1; i++) { box(c, x + i * 11, y - 5, x + i * 11 + 11, y + 11, PANEL, k); c.rect(x + i * 11 + 2, y - 8, x + i * 11 + 9, y - 6, k); }
+            c.rect(x - 9, y + 5, x + 10, y + 9, BLUE);
+        } else if (t.startsWith("CF")) { // the box, its stack and the fire
+            box(c, x - 10, y - 2, x + 11, y + 11, PANEL, k);
+            c.rect(x - 2, y - 11, x + 3, y - 2, k);
+            for (int i = -1; i < 2; i++) c.rect(x + i * 6 - 1, y + 9 - (int) (d.get("heat") / 15), x + i * 6 + 2, y + 10, d.get("heat") > 0 ? AMBER : LINE);
+        } else if (t.startsWith("CH") || t.startsWith("HX")) { // lying vessels
+            box(c, x - 12, y - 7, x + 13, y + 1, PANEL, k);
+            box(c, x - 12, y + 2, x + 13, y + 10, PANEL, k);
+            c.rect(x - 9, y - 4, x + 10, y - 2, BLUE);
+        } else { // a tower with its trays
+            box(c, x - 5, y - 11, x + 6, y + 11, PANEL, k);
+            for (int i = 0; i < 4; i++) c.rect(x - 3 + i % 2 * 2, y - 7 + i * 4, x + 3 + i % 2 * 2 - 1, y - 6 + i * 4, d.on() ? GREEN : LINE);
+        }
     }
 
     static void box(Canvas c, int x0, int y0, int x1, int y1, int in, int edge) {

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "SYS",
+    "BSB",
+    "SYS"
+  ],
+  "key": {
+    "S": {
+      "item": "tfmg:steel_ingot"
+    },
+    "Y": {
+      "item": "minecraft:yellow_dye"
+    },
+    "B": {
+      "item": "minecraft:black_dye"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:striped_steel",
+    "count": 8
+  }
+}

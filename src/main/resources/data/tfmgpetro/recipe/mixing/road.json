@@ -1,0 +1,19 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "item": "minecraft:gravel"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmg:liquid_asphalt",
+      "amount": 1000
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:road",
+      "count": 2
+    }
+  ]
+}

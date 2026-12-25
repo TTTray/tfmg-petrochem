@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "tfmgpetro:block/export_dock",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "tfmgpetro:block/export_dock",
+      "y": 270
+    },
+    "facing=south": {
+      "model": "tfmgpetro:block/export_dock"
+    },
+    "facing=west": {
+      "model": "tfmgpetro:block/export_dock",
+      "y": 90
+    }
+  }
+}

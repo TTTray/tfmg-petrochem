@@ -26,6 +26,8 @@ public final class PetroContent {
             new FluidDef("ethylene_oxide", "Ethylene Oxide", 0xF0C8C0, true, 300, -100, 200),
             new FluidDef("hot_light_charge_gas", "Hot Light Charge Gas", 0xFFB060, true, 1100, -100, 200),
             new FluidDef("hot_heavy_charge_gas", "Hot Heavy Charge Gas", 0xE07A38, true, 1100, -100, 200),
+            new FluidDef("tempered_light_charge_gas", "Tempered Light Charge Gas", 0xF4BC84, true, 850, -100, 200),
+            new FluidDef("tempered_heavy_charge_gas", "Tempered Heavy Charge Gas", 0xD48A50, true, 850, -100, 200),
             new FluidDef("ethylbenzene", "Ethylbenzene", 0xEEE6CC, false, 300, 870, 750),
             new FluidDef("stabilized_crude", "Stabilized Crude Oil", 0x2A2018, false, 300, 900, 4000),
             new FluidDef("pyrolysis_gasoline", "Pyrolysis Gasoline", 0xE0A030, false, 300, 750, 900),

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP",
+    "PDP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "tag": "tfmgpetro:plastic"
+    },
+    "D": {
+      "tag": "c:dyes/lime"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:lime_plastic",
+    "count": 8
+  }
+}

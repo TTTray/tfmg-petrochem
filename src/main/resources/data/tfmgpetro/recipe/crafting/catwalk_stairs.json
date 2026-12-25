@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "C  ",
+    "CC ",
+    "CCC"
+  ],
+  "key": {
+    "C": {
+      "item": "tfmgpetro:steel_catwalk"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:catwalk_stairs",
+    "count": 6
+  }
+}

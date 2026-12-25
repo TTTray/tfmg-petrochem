@@ -50,7 +50,12 @@ public enum Kind {
     ARM("LA", "mB/t", 1000, List.of("flow", "on", "joined"), List.of("on")),
     VALVE("CV", "mB/t", 3072, List.of("flow", "amount", "on"), List.of("amount", "on")),
     /** Shares of the outlets, by side. */
-    MANIFOLD("MF", "mB/t", 1024, List.of("flow", "down", "up", "north", "south", "west", "east"), List.of("down", "up", "north", "south", "west", "east"));
+    MANIFOLD("MF", "mB/t", 1024, List.of("flow", "down", "up", "north", "south", "west", "east"), List.of("down", "up", "north", "south", "west", "east")),
+    /** Columns, furnaces, towers, chillers. All but flow, on, speed and trip in percent; full is its fullest outlet. */
+    UNIT("U", "mB/t", 400, List.of("flow", "on", "limit", "heat", "ready", "feed", "cooling", "fuel", "full", "speed", "trip"), List.of("limit", "on")),
+    /** open: mB somebody has paid for and not got yet; sold: all it ever let through, in buckets. */
+    METER("MV", "mB/t", 1024, List.of("flow", "open", "sold", "on"), List.of("on")),
+    DOCK("XD", "mB/t", 1024, List.of("flow", "orders", "left", "earned"), List.of());
 
     /** Tanks of other mods that may be linked. */
     static final TagKey<Block> TANKS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "linkable_tanks"));
@@ -81,10 +86,11 @@ public enum Kind {
         return write ? k.sets.isEmpty() ? tag + " can only be read" : tag + " has nothing called " + prop + " to set, only " + String.join(", ", k.sets) : tag + " has no reading " + prop + ", only " + String.join(", ", k.reads);
     }
 
-    double span(String prop) { return switch (prop) { case "speed", "rpm" -> 256; case "load", "energy", "level", "start", "charge" -> 100; case "stored" -> 1e7; case "dry", "match", "joined" -> 1; case "amount" -> this == TANK ? 1_000_000 : span; case "on" -> 1; default -> span; }; }
+    double span(String prop) { if (this == UNIT && !prop.equals("flow")) return prop.equals("speed") ? 256 : prop.equals("on") || prop.equals("trip") ? 1 : 100;
+        return switch (prop) { case "speed", "rpm" -> 256; case "load", "energy", "level", "start", "charge" -> 100; case "stored" -> 1e7; case "dry", "match", "joined" -> 1; case "amount" -> this == TANK ? 1_000_000 : span; case "on" -> 1; default -> span; }; }
 
     /** A device by the block it is read from. */
-    public record At(Kind kind, BlockPos pos) {}
+    public record At(Kind kind, BlockPos pos, String prefix) { At(Kind kind, BlockPos pos) { this(kind, pos, kind.prefix); } }
 
     /** What stands there, whichever part of it was clicked. */
     @Nullable
@@ -99,11 +105,14 @@ public enum Kind {
         if (b instanceof ControlBoxBlock) return new At(BOX, p.immutable());
         if (b instanceof dev.trey.tfmgpetro.arm.ArmBlock) return new At(ARM, dev.trey.tfmgpetro.arm.ArmBlock.foot(s, p).immutable());
         if (b instanceof dev.trey.tfmgpetro.valve.ControlValveBlock) return new At(VALVE, p.immutable());
+        if (b instanceof dev.trey.tfmgpetro.trade.MeterBlock) return new At(METER, p.immutable());
+        if (b instanceof dev.trey.tfmgpetro.trade.DockBlock) return new At(DOCK, p.immutable());
         if (b instanceof dev.trey.tfmgpetro.valve.ManifoldBlock) return new At(MANIFOLD, p.immutable());
         if (b instanceof PostBlock) return new At(LIGHT, PostBlock.foot(s, p).immutable());
         if (b instanceof BatteryBlock) return new At(BATTERY, p.immutable());
         if (b instanceof BreakerBlock) return new At(BREAKER, p.immutable());
         if (b instanceof SirenBlock) return new At(SIREN, p.immutable());
+        if (b instanceof dev.trey.tfmgpetro.unit.UnitBlock || b instanceof dev.trey.tfmgpetro.unit.UnitPartBlock) return dev.trey.tfmgpetro.unit.UnitBlockEntity.of(level, p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u ? new At(UNIT, u.getBlockPos().immutable(), u.kind.prefix()) : null;
         BlockPos cap = FlareRemote.cap(level, p);
         if (cap != null) return new At(FLARE, cap);
         BlockPos tank = dev.trey.tfmgpetro.tank.TankRemote.tank(level, p);
@@ -175,6 +184,18 @@ public enum Kind {
                 if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.valve.ManifoldBlockEntity m)) return false;
                 put(to, m.flow(), m.share(0), m.share(1), m.share(2), m.share(3), m.share(4), m.share(5));
             }
+            case METER -> {
+                if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.trade.MeterBlockEntity m)) return false;
+                put(to, m.flow(), m.open(), m.sold() / 1000.0, m.stopped() ? 0 : 1);
+            }
+            case DOCK -> {
+                if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.trade.DockBlockEntity d)) return false;
+                put(to, d.flow(), d.orders(), d.left() / 1000.0, d.earned());
+            }
+            case UNIT -> {
+                if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u)) return false;
+                put(to, u.rate(), u.held() ? 0 : 1, u.limit(), Math.round(u.heat() * 100), u.ready(), u.percent("feed"), u.percent("cooling"), u.percent("fuel"), u.percent("full"), Math.abs(u.getSpeed()), u.tripped() ? 1 : 0);
+            }
             case ARM -> {
                 if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.arm.ArmBlockEntity a)) return false;
                 put(to, a.flow(), a.on() ? 1 : 0, a.joined() ? 1 : 0);
@@ -214,6 +235,8 @@ public enum Kind {
             case VALVE -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.valve.ControlValveBlockEntity c) if (prop.equals("on")) c.stop(!on); else c.dial(n); }
             case MANIFOLD -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.valve.ManifoldBlockEntity m) m.share(sets.indexOf(prop), n); }
             case ARM -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.arm.ArmBlockEntity a) a.set(on); }
+            case METER -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.trade.MeterBlockEntity m) m.stop(!on); }
+            case UNIT -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u) if (prop.equals("on")) u.hold(!on); else u.limit(n); }
             case SIREN -> SirenBlock.from(level, p, n);
             case BOX -> ControlBoxBlock.out(level, p, Math.clamp(n, 0, 15));
             default -> {}

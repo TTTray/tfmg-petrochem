@@ -45,6 +45,8 @@ FLUIDS = [
     ("ethylene_oxide",     "Ethylene Oxide",          0xF0C8C0, True,  300),
     ("hot_light_charge_gas", "Hot Light Charge Gas",  0xFFB060, True,  1100),
     ("hot_heavy_charge_gas", "Hot Heavy Charge Gas",  0xE07A38, True,  1100),
+    ("tempered_light_charge_gas", "Tempered Light Charge Gas", 0xF4BC84, True, 850),
+    ("tempered_heavy_charge_gas", "Tempered Heavy Charge Gas", 0xD48A50, True, 850),
     # liquids
     ("ethylbenzene",            "Ethylbenzene",              0xEEE6CC, False, 300, 870, 750),
     ("stabilized_crude",        "Stabilized Crude Oil",      0x2A2018, False, 300, 900, 4000),
@@ -73,6 +75,7 @@ TANK_BANDS = {
     "steam": 0xB9D6E6, "light_charge_gas": 0xE08A3C, "heavy_charge_gas": 0x8A4A22, "butadiene": 0xC8C03A,
     "hydrogen_sulfide": 0xE6D81E, "nitrogen": 0x3A4FC0, "oxygen": 0x35C4E8, "ammonia": 0x2FA79A,
     "c2_cut": 0x1F7F6A, "c3_cut": 0xB0528C, "syngas": 0x7A4FB0, "ethylene_oxide": 0xD04848, "hot_light_charge_gas": 0xF06A1C, "hot_heavy_charge_gas": 0xB03A10,
+    "tempered_light_charge_gas": 0xE88A50, "tempered_heavy_charge_gas": 0xA05028,
 }
 
 ITEMS = [
@@ -88,6 +91,7 @@ GASES = [f[0] for f in FLUIDS if f[3]]
 FLUID_TAGS = {
     "tfmg:gas": GASES,
     "tfmg:flammable": ["methane", "ethane", "associated_gas", "tail_gas", "light_charge_gas", "heavy_charge_gas",
+                       "tempered_light_charge_gas", "tempered_heavy_charge_gas", "hot_light_charge_gas", "hot_heavy_charge_gas",
                        "butadiene", "hydrogen_sulfide", "ammonia", "c2_cut", "c3_cut", "syngas", "ethylene_oxide",
                        "ethylbenzene", "stabilized_crude", "pyrolysis_gasoline",
                        "pyrolysis_fuel_oil", "vacuum_gas_oil", "reformate", "benzene", "toluene", "xylene",
@@ -108,7 +112,7 @@ FLUID_TAGS["tfmgpetro:burns"] = [
 FLUID_TAGS["tfmgpetro:explosive"] = [
     "tfmg:gasoline", "tfmg:naphtha", "tfmg:lpg", "tfmg:butane", "tfmg:propane", "tfmg:hydrogen", "tfmg:ethylene",
     "tfmg:propylene", "tfmg:furnace_gas", "methane", "ethane", "associated_gas", "tail_gas", "light_charge_gas",
-    "heavy_charge_gas", "c2_cut", "c3_cut", "syngas", "ethylene_oxide", "butadiene", "hydrogen_sulfide",
+    "heavy_charge_gas", "hot_light_charge_gas", "hot_heavy_charge_gas", "tempered_light_charge_gas", "tempered_heavy_charge_gas", "c2_cut", "c3_cut", "syngas", "ethylene_oxide", "butadiene", "hydrogen_sulfide",
     "pyrolysis_gasoline", "reformate", "benzene", "methanol",
     "premium_gasoline", "#c:gasoline?", "#c:ethanol?"]
 
@@ -471,6 +475,10 @@ vat("ostwald_process", fluids_in=[("ammonia", 250), ("oxygen", 500), ("steam", 2
 vat("ammonium_nitrate", fluids_in=[("nitric_acid", 250), ("ammonia", 250)], items_out=[("tfmg:nitrate_dust", 3)],
     machines=["tfmg:mixer"], time=60, vat_types=ACID_VAT)
 
+# Fertilizer, two ways: urea straight from ammonia and carbon dioxide, or nitrate and sulfur blended with bone meal for the phosphate.
+vat("urea", fluids_in=[("ammonia", 250), ("#c:carbon_dioxide", 125)], items_out=[("fertilizer", 2)], heat=1, pressure=2, time=80, vat_types=STEEL_VAT)
+mixing("fertilizer", items_in=["tfmg:nitrate_dust", "tfmg:nitrate_dust", "#c:dusts/sulfur", "minecraft:bone_meal"], items_out=[("fertilizer", 8)])
+
 # ---------------------------------------------------------------------------------------------------------------------
 # 10. Methanol on copper: CO + 2 H2 -> CH3OH from syngas, the usual way (some hydrogen is left over), or
 #     CO2 + 3 H2 -> CH3OH + H2O, which uses up the CO2 every other unit makes.
@@ -590,6 +598,31 @@ for _name, _pattern, _key, _count in (
         ("cooling_cell", ["SFS", "PTP", "SSS"], {"F": iin("create:propeller"), "T": iin("create:fluid_pipe")}, 1), ("water_main", ["CCC", "C C", "CCC"], {"C": iin("minecraft:copper_ingot")}, 8), ("steel_main", ["CCC", "C C", "CCC"], {"C": iin("tfmg:steel_ingot")}, 8)):
     _all = {"P": _PL, "S": _S, **_key}
     RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": _pattern, "key": {k: v for k, v in _all.items() if any(k in row for row in _pattern)}, "result": {"id": P + _name, "count": _count}}
+# Selling, roads, plastic, plant dressing. What you place by the dozen stays cheap.
+_shaped = lambda name, pattern, key, count=1, cat="misc": RECIPES.__setitem__("crafting/" + name, {"type": "minecraft:crafting_shaped", "category": cat, "pattern": pattern, "key": {k: v for k, v in {"P": _PL, "S": _S, "M": _I, **key}.items() if any(k in r for r in pattern)}, "result": {"id": P + name, "count": count}})
+_shaped("heat_exchanger", ["CCC", "TPT", "S S"], {"C": iin("create:fluid_pipe"), "T": iin("tfmg:steel_fluid_tank")})
+_shaped("metering_valve", [" G ", "BVB", " E "], {"G": iin("minecraft:gold_ingot"), "B": iin("create:brass_ingot"), "V": iin("control_valve"), "E": iin("create:electron_tube")})
+_shaped("export_dock", ["GLG", "PEP", "PFP"], {"G": iin("minecraft:gold_ingot"), "L": iin("lcd_panel"), "E": iin("create:electron_tube"), "F": iin("create:fluid_pipe")})
+_shaped("control_tablet", ["BLB", "RER", "BAB"], {"B": iin("create:brass_ingot"), "L": iin("lcd_panel"), "R": iin("minecraft:redstone"), "E": iin("create:electron_tube"), "A": iin("minecraft:ender_pearl")})
+_shaped("road", ["AAA", "AAA"], {"A": iin("tfmg:asphalt")}, 8, "building")
+_shaped("road_slab", ["AAA"], {"A": iin("road")}, 6, "building")
+_shaped("caged_ladder", ["SLS", "SLS"], {"L": iin("dyeable_steel_ladder")}, 2, "building")
+_shaped("catwalk_stairs", ["C  ", "CC ", "CCC"], {"C": iin("steel_catwalk")}, 6, "building")
+_shaped("pipe_rack", ["SSS", "S S"], {}, 8, "building")
+_shaped("safety_sign", ["YB", "SS"], {"Y": iin("minecraft:yellow_dye"), "B": iin("minecraft:black_dye")}, 8, "building")
+_shaped("bulkhead_light", ["SGS", " L "], {"G": iin("minecraft:glass_pane"), "L": iin("minecraft:glowstone_dust")}, 4, "building")
+_shaped("striped_steel", ["SYS", "BSB", "SYS"], {"Y": iin("minecraft:yellow_dye"), "B": iin("minecraft:black_dye")}, 8, "building")
+# Straight from the mixer, like a road crew does it.
+mixing("road", fluids_in=[("tfmg:liquid_asphalt", 1000)], items_in=["minecraft:gravel"], items_out=[("road", 2)])
+DYES = ["white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"]
+for _c in DYES:
+    _b = _c + "_plastic"
+    # One dye colours a whole batch of melt; a block takes an eighth of it.
+    mixing("plastic/" + _c, fluids_in=[("tfmg:molten_plastic", 1000)], items_in=[f"#c:dyes/{_c}"], items_out=[(_b, 8)])
+    RECIPES["crafting/plastic/" + _b + "_dyed"] = {"type": "minecraft:crafting_shaped", "category": "building", "pattern": ["PPP", "PDP", "PPP"], "key": {"P": iin("#tfmgpetro:plastic"), "D": iin(f"#c:dyes/{_c}")}, "result": {"id": P + _b, "count": 8}}
+    RECIPES["crafting/plastic/" + _b + "_slab"] = {"type": "minecraft:crafting_shaped", "category": "building", "pattern": ["PPP"], "key": {"P": iin(_b)}, "result": {"id": P + _b + "_slab", "count": 6}}
+    RECIPES["crafting/plastic/" + _b + "_stairs"] = {"type": "minecraft:crafting_shaped", "category": "building", "pattern": ["P  ", "PP ", "PPP"], "key": {"P": iin(_b)}, "result": {"id": P + _b + "_stairs", "count": 4}}
+    for _x, _n in (("_slab", 2), ("_stairs", 1)): RECIPES["stonecutting/" + _b + _x] = {"type": "minecraft:stonecutting", "ingredient": iin(_b), "result": {"id": P + _b + _x, "count": _n}}
 RECIPES["crafting/pipe_label"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["P", "H"], "key": {"P": iin("minecraft:paper"), "H": iin("tfmg:heavy_plate")}, "result": {"id": P + "pipe_label", "count": 8}}
 for _name, _pattern in (("light_post", ["LSL", " S ", "PRP"]), ("solar_light_post", ["GDG", "LSL", "PRP"]), ("battery_cabinet", ["PCP", "CAC", "PCP"]), ("breaker_panel", ["PVP", "VEV", "PVP"]), ("siren", [" P ", "PNR", " P "])):
     _key = {"P": iin("tfmg:heavy_plate"), "S": iin("tfmg:steel_ingot"), "R": iin("minecraft:redstone"), "L": iin("minecraft:glowstone"), "D": iin("minecraft:daylight_detector"), "A": iin("tfmg:accumulator"), "C": iin("minecraft:copper_ingot"),
@@ -664,6 +697,12 @@ ADVANCEMENTS = [
     ("control_room", "tank", "control_computer", "Nobody Touch Anything", "Build a control computer and run the plant from a chair", "control_computer"),
     ("night_shift", "control_room", "light_post", "Night Shift", "Light up the plant. Nothing spawns on your watch", ["light_post", "solar_light_post"]),
     ("battery", "control_room", "battery_cabinet", "Rainy Day Fund", "Put some power aside in a battery cabinet", "battery_cabinet"),
+    ("exchanger", "cracking", "heat_exchanger", "Waste Not", "Build a heat exchanger and get your steam for nothing", "heat_exchanger"),
+    ("farmer", "ammonia", "fertilizer", "Feed the World", "Make fertilizer from ammonia", "fertilizer"),
+    ("road", "vacuum", "road", "Road to Nowhere", "Lay some road made from the bottom of the barrel", "road"),
+    ("plastic", "ethylene", "red_plastic", "Life in Plastic", "Dye some plastic", ["%s_plastic" % c for c in ("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black")]),
+    ("tablet", "control_room", "control_tablet", "Working From Home", "Take the control room with you", "control_tablet"),
+    ("trade", "tank", "export_dock", "Export Business", "Build an export dock or a metering valve and get paid", ["export_dock", "metering_valve"]),
     ("gauge", "tank", "tank_level_gauge", "On the Level", "Get a gauge for your tank", "tank_level_gauge"),
 ]
 

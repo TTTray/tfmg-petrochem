@@ -186,6 +186,7 @@ slides in below, rows grow to the right. Sneak + wrench takes the last section o
 | **Distillation Column** | 3 x 3, 4 to 24 sections of 3 | the feed of any distillation recipe, 40 mB per tick | the products at their height, heaviest lowest |
 | **Cabin Furnace** | 3 deep, 3 to 15 long | ethane, propane, LPG, butane, naphtha or diesel, 10 mB per tick for each section; a quarter as much water; firebox fuel, 5 mB per tick for each section | hot charge gas |
 | **Quench Tower** | 5 x 5, 8 sections | hot charge gas, twice as much water, once 2,000 mB of pyrolysis fuel oil | charge gas, a little fuel oil, warm water |
+| **Heat Exchanger** (optional) | 5 x 3 x 3 | hot charge gas, 120 mB per tick; a quarter as much water | tempered charge gas; half as much steam |
 | **Cooling Tower** | cells of 4 x 5, up to 10 | warm water, rotation | water, 2 % less |
 | **Chiller Skid** | 4 x 2 | TFMG's cooling fluid, water, rotation, once 4,000 mB of refrigerant | 40 mB of chilled coolant per tick, 24 with propane or ethane; warm water |
 | **Chiller Train** | 5 deep, 5 high, 1 to 3 sections of 5 | the same, 8,000 mB of refrigerant for each section | 100 mB per tick for each section, 60 with propane or ethane; warm water |
@@ -193,11 +194,17 @@ slides in below, rows grow to the right. Sneak + wrench takes the last section o
 - **Height.** Hard separations need a tall column: 60 blocks for ethylene and ethane, 72 for propylene and propane, 42 for charge gas. A column that is too low says how much is missing.
 - **Cooling.** A cooled column works two and a half times as fast. Ordinary ones take water, those for charge gas, ethylene and propylene take chilled coolant.
 - **Flanges.** Pipes go only on the flanges you see. The ring behind one tells what it is for: yellow takes feed, fuel or a first filling, blue takes cooling, green gives a product, red gives the coolant back.
-  Goggles name the flange you look at. Small flanges are for ordinary pipes, large ones for big pipes; an ordinary pipe works there too.
+  Goggles name the flange you look at. Small flanges are for ordinary pipes, large ones for big pipes; an ordinary pipe works there too and gets a small nozzle on a cover plate.
 - **Power for chilling**, at 256 RPM: the skid 16,384 SU (a medium motor), each section of a train 30,720 SU (one section a medium motor, three a large one). Each cooling cell takes 2,048 SU.
 - **The chiller loop.** Yellow flange: coolant back from the columns. Green: chilled coolant to them. Red: warm water to the cooling tower. Blue: cold water from it. Fill in cooling fluid and water once; the cooling tower loses 2 % of the water.
 - **Which pipe?** Ordinary pipes up to about 100 mB per tick: columns, the furnace, the skid. Big pipes for main lines: cooling water, the quench tower, a chiller train. A big flange passes up to 1,600 mB per tick and needs no pump. Branch off a
   big pipe with an ordinary one and a pump. Where it touches, the big pipe gets a small nozzle; it stays closed otherwise.
+- **Saving heat, if you like.** A Heat Exchanger goes between the furnace and the quench tower. It boils water with the hot gas on its way through and needs no rotation. The quench tower then needs only as much water as gas, and no quench
+  oil. Pipe the steam to the furnace in place of its water: it burns a fifth less fuel. Everything works without one.
+- **From the control room.** Sneak + click any block of a unit with empty hands to link it. Readings: `flow`, `on`, `limit`, `heat`, `ready`, `feed`, `cooling`, `fuel`, `full` (its fullest outlet), `speed`, `trip`. It can be stopped, and turned down with
+  `limit`, in percent. The emergency stop stops units too.
+- **Slow start and trips, off unless you want them.** With `startupSeconds` a unit that has stood still comes up from a tenth to its full rate over that time, by itself. With `trips` a unit that runs out of cooling water shuts itself down after ten
+  seconds, sends its gas to a flare within 96 blocks and raises an alarm. A click with an empty hand, or *Start* in the control room, starts it again. Nothing ever breaks or leaks.
 - **Starting without propylene.** Fill the chiller with propane or ethane from the associated gas. Propylene or ethylene later give full power.
 - **Big Copper Pipe, Big Steel Pipe.** Create's and TFMG's fluid pipe at double size, 2 x 2 blocks. Click a large flange and the pipe starts right on it; click a piece to go on. Bends and ends get flanges, a pipe on the
   ground gets saddles. All joined pieces are one tank of 64 buckets each. One dye colours the whole line, a wet sponge takes it off. Keep units an even number of blocks apart, then lines from both meet exactly; one block aside
@@ -336,10 +343,11 @@ New Age, so running their generators from it gains nothing.
 ## Control system (DCS)
 
 1. Place a **Control Computer**. It gives you a 4-digit **plant code**.
-2. **Sneak + click** a motor, pump, tap, tank, flare, flow meter, pressure gauge, control redstone box or pipeline terminal **with empty hands**.
+2. **Sneak + click** a motor, pump, tap, tank, flare, flow meter, pressure gauge, valve, loading arm, big unit, export dock, control redstone box or pipeline terminal **with empty hands**.
    Type the code and a tag such as `TK-1`. No transmitters, any distance, any dimension. Create's and TFMG's fluid tanks work too.
 3. Click the computer, a **Control Desk** or a wall of **LCD Panels** (they join up like display boards; wrench = next page).
 
+- A **Control Tablet** is the control room in your hand. Click a computer or screen with it once, then use it anywhere, in any dimension (config `tabletRange`).
 - **PLANT**: every device with its reading. Drag them where you want them, draw pipes between them, click one to start, stop or set it.
 - **TRENDS** (30 minutes), **ALARMS** (three priorities, acknowledge), **LOG** (who or what changed something), **SETUP** (players who may change things).
 - **BLOCKS** and **SCRIPT** are the same program: drag blocks together, or type and paste text. *Dry run* tells what would happen without doing it.
@@ -362,6 +370,27 @@ end
 
 hold FT-1.flow at 800 with M-101.speed from 64 to 256
 ```
+
+Big units, with a sequence that brings up a cracking line and one rule that saves it:
+
+```
+sequence "Start cracking"
+  set CT-1 on
+  set QT-1 on
+  wait until QT-1.cooling > 50
+  set CF-1.limit 40
+  set CF-1 on
+  wait until CF-1.heat > 95
+  ramp CF-1.limit to 100 over 60s
+end
+
+rule "Quench is full"
+  when QT-1.full > 90
+  set CF-1.limit 25
+end
+```
+
+**Write it for me**, on the BLOCKS and SCRIPT pages, adds a start-up, a shutdown and alarms for everything that is linked. Keep the suggested tags (`CF-1`, `QT-1`, `C-1`), it tells units apart by them.
 
 A startup and a shutdown, as two buttons on the PLANT page:
 
@@ -417,6 +446,32 @@ The pipe is steel with a bolted joint every four blocks. Dye colours its **bands
   machines. Redstone turns it down, 15 shuts it, a comparator reads the flow, and it can be linked to a control system.
 - **Manifold**: one block for up to six pipes. The wrench makes a side an inlet (green collar) or an outlet, a click on an outlet sets its share. What a
   full outlet cannot take goes to the others. A control system can set the shares too.
+
+## Selling
+
+**Metering Valve.** A valve in the pipe that stays shut until somebody pays, then lets through exactly what they bought, 500 mB per tick. There is no pump and no hose: the pipe goes on to wherever you lay it.
+- Click it to set the price: hold the item it should cost and press *Use what I hold*, then set how many and how much fluid that buys.
+- Buyers click it and choose one lot, ten or all they can pay. Belts and hoppers can pay too. Lots nobody has touched yet can be paid back.
+- Only you can take the money, change it, turn it or break it. Hoppers may empty the till if you allow it. A redstone signal keeps it shut, a comparator shows that it delivers.
+
+**Export Dock.** Orders for fluids and goods. Every player has four at a time, and new ones come in every morning; one a day can be swapped for another.
+- Pipe the fluid in from any side, or let a loading arm take it off a ship. Plastic, rubber, fertilizer and carbon black go in from belts and hoppers.
+- It pays as it comes in, and a quarter on top when an order is complete. Every 1,000 blocks from spawn add 10 %, up to double: a reason to have ships.
+- All docks of a player share the same orders, so more docks do not mean more money.
+- It pays in Create Deco's gold coins, or emeralds without that mod. Coin, prices, sizes and what can be ordered are in the config under `[trade]`.
+
+Both can be linked to a control system.
+
+## Fertilizer, roads and plastic
+
+- **Fertilizer** is bone meal for a field of 5 x 5 blocks. Works by hand, from dispensers and with deployers. Make it from ammonia and carbon dioxide in a vat, or mix nitrate, sulfur and bone meal.
+- **Road** is made from TFMG's asphalt, in a crafting table or straight from liquid asphalt and gravel in a mixer. It is a fifth faster to walk on. White or yellow dye paints a line: middle, dashed, edge, double, crossing, arrow,
+  stop. New blocks go on with the line of the one they are put against. There are slabs too.
+- **Coloured plastic** in 16 colours, as blocks, slabs and stairs: mix 1,000 mB of molten plastic with one dye for 8 blocks, or dye plastic blocks.
+
+## Plant dressing
+
+Caged ladders, catwalk stairs, pipe racks that join up to one wide frame, safety signs (click for the next one), bulkhead lights and hazard striped steel. They are plain blocks and cost nothing while they stand there. Stairs, ladders and racks take dye.
 
 ## Loading arm
 
@@ -490,9 +545,9 @@ Config, `[pipeline]`: `blocksPerPump`, `blocksPerSecond`, `keepLoadedRadius` (-1
 
 ## In-game help
 
-Hold W on any block of this mod for its Ponder scene: 19 of them, from the first tank to the control room. The buckets of steam and
+Hold W on any block of this mod for its Ponder scene: 25 of them, from the first tank to the control room. The buckets of steam and
 charge gas and TFMG's ethylene show steam power, cracking and the tall towers. An advancement tab walks through the refinery from crude oil
-to jet fuel. The full manual is in [docs/wiki](docs/wiki/Home.md), also as one page to open in a browser: `docs/wiki/index.html`.
+to jet fuel. With JEI, every big unit has a page with what goes in and what comes out. The full manual is in [docs/wiki](docs/wiki/Home.md), also as one page to open in a browser: `docs/wiki/index.html`.
 
 ## Recipes
 

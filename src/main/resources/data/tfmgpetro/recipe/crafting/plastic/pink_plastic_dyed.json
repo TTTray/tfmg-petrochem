@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP",
+    "PDP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "tag": "tfmgpetro:plastic"
+    },
+    "D": {
+      "tag": "c:dyes/pink"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:pink_plastic",
+    "count": 8
+  }
+}

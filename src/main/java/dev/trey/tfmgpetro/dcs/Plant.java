@@ -161,6 +161,7 @@ public final class Plant implements Expr.Env, Script.Tags {
             String about = d.tag + ": NO SIGNAL";
             boolean lost = d.gone || old(d) && automatic.contains(d.tag);
             if (lost) raise(1, about, "system"); else clear(about, "system");
+            if (d.kind == Kind.UNIT && !old(d)) if (d.values.getOrDefault("trip", 0.0) != 0) raise(2, d.tag + ": TRIPPED", "system"); else clear(d.tag + ": TRIPPED", "system");
             if (d.kind != Kind.LIGHT || old(d)) continue;
             double c = d.values.getOrDefault("charge", 100.0);
             if (c < 25 && d.values.getOrDefault("on", 0.0) != 0) raise(1, d.tag + ": LOW RESERVE", "system"); else if (c > 30) clear(d.tag + ": LOW RESERVE", "system");
@@ -245,7 +246,7 @@ public final class Plant implements Expr.Env, Script.Tags {
         if (prop.isEmpty()) return tag + " cannot be set";
         if (!byHand && !d.auto) return tag + " is on manual";
         boolean starts = prop.equals("on") ? v != 0 : v != 0 && !d.kind.sets.contains("on");
-        if (starts && tripped >= 0 && List.of(Kind.MOTOR, Kind.PUMP, Kind.TAP, Kind.LINE, Kind.ARM, Kind.VALVE).contains(d.kind)) return "emergency stop: " + why;
+        if (starts && tripped >= 0 && List.of(Kind.MOTOR, Kind.PUMP, Kind.TAP, Kind.LINE, Kind.ARM, Kind.VALVE, Kind.UNIT, Kind.METER).contains(d.kind)) return "emergency stop: " + why;
         if (prop.equals("on") && v != 0 && !d.blocked.isEmpty()) return d.blocked;
         if (prop.equals("on")) v = v == 0 ? 0 : 1;
         if (byHand && automatic.contains(tag) && d.auto && dry == null) {
@@ -290,7 +291,7 @@ public final class Plant implements Expr.Env, Script.Tags {
         int stage = tripped++;
         if (stage > 2) stage = 2; // keeps whatever comes back later stopped
         for (Device d : devices.values()) {
-            boolean off = d.kind == Kind.MOTOR || d.kind == Kind.PUMP || stage >= 1 && (d.kind == Kind.TAP || d.kind == Kind.LINE || d.kind == Kind.ARM || d.kind == Kind.VALVE);
+            boolean off = d.kind == Kind.MOTOR || d.kind == Kind.PUMP || stage >= 1 && (d.kind == Kind.TAP || d.kind == Kind.LINE || d.kind == Kind.ARM || d.kind == Kind.VALVE || d.kind == Kind.UNIT || d.kind == Kind.METER);
             if (off && d.waiting.getOrDefault("on", d.values.getOrDefault("on", 0.0)) != 0) {
                 tell(d, "on", 0);
                 log(d.tag + " stopped by the emergency stop");
@@ -734,8 +735,8 @@ public final class Plant implements Expr.Env, Script.Tags {
 
     // ---- devices
 
-    String freeTag(Kind k) {
-        for (int i = 1; ; i++) if (!devices.containsKey(k.prefix + "-" + i)) return k.prefix + "-" + i;
+    String freeTag(String prefix) {
+        for (int i = 1; ; i++) if (!devices.containsKey(prefix + "-" + i)) return prefix + "-" + i;
     }
 
     @Nullable
@@ -773,6 +774,7 @@ public final class Plant implements Expr.Env, Script.Tags {
         devices.remove(d.tag);
         pipes.removeIf(p -> p.from.equals(d.tag) || p.to.equals(d.tag));
         clear(d.tag + ": NO SIGNAL", "system");
+        clear(d.tag + ": TRIPPED", "system");
         log(d.tag + " unlinked by " + who);
         again();
     }

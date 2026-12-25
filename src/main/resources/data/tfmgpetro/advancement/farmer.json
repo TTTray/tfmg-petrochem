@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:ammonia",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:fertilizer"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.farmer"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.farmer.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:fertilizer"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

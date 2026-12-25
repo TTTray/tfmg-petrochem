@@ -45,6 +45,11 @@ public class UnitBlockEntity extends KineticBlockEntity {
     private float heat;
     private int rate;
     private Component why = Component.empty();
+    /** Held from the control room, turned down (percent), how far started up, seconds without the cooling it had, and what tripped it. */
+    private boolean stopped, cooled;
+    private int limit = 100, dry;
+    private float ready = 1;
+    private String trip = "";
     /** What it splits, what cools it, what it burns, and what stays in it. */
     final FluidTank feed = new FluidTank(ROOM), cool = new FluidTank(ROOM), fuel = new FluidTank(ROOM), charge = new FluidTank(CHARGE), back = new FluidTank(ROOM);
     final FluidTank[] out = new FluidTank[OUTS];
@@ -252,12 +257,11 @@ public class UnitBlockEntity extends KineticBlockEntity {
     private int doorsFor = -1;
 
     /** Gives the blocks of its flanges what Create's pipes look for, and tells the pipes when flanges have moved. */
-    private void doors() {
-        ports();
+    private void doors(List<UnitPort> all) {
         if (portsFor == doorsFor) return;
         doorsFor = portsFor;
         Set<BlockPos> now = new java.util.HashSet<>();
-        for (UnitPort p : ports()) java.util.Collections.addAll(now, cells(p));
+        for (UnitPort p : all) java.util.Collections.addAll(now, cells(p));
         BlockState part = Units.PART.get().defaultBlockState();
         for (BlockPos p : places(kind, worldPosition, facing(), 0, sections)) {
             BlockState s = level.getBlockState(p);
@@ -274,14 +278,101 @@ public class UnitBlockEntity extends KineticBlockEntity {
 
     private void second() {
         fromShip();
-        doors();
-        Mains.serve(this);
+        List<UnitPort> all = ports();
+        doors(all);
+        smallPipes(all);
+        Mains.serve(this, all);
         boolean was = runs;
         rate = 0;
         why = Component.empty();
-        runs = work();
+        if (!trip.isEmpty()) { relieve(); runs = stop("tripped", Component.translatable("tfmgpetro.unit.trip_" + trip)); }
+        else runs = stopped ? stop("held") : work();
+        if ((stopped || !trip.isEmpty()) && kind == UnitKind.FURNACE) heat = Math.max(0, heat - 1 / 180F);
+        warm();
+        watch();
         setChanged();
         if (was != runs || Near.anybody(level, worldPosition)) sendData();
+    }
+
+    /** Only with the setting: whatever has stood still comes up to its full rate slowly. */
+    private void warm() {
+        int s = Config.unitStartup();
+        if (s == 0 || kind == UnitKind.FURNACE || kind == UnitKind.COOLING) ready = 1;
+        else ready = Math.clamp(ready + (runs ? 1F / s : -0.2F / s), 0, 1);
+    }
+
+    /** Only with the setting: a unit that loses the water it ran with shuts itself down. */
+    private void watch() {
+        if (!cool.isEmpty() && runs) cooled = true;
+        dry = cooled && cool.isEmpty() && !feed.isEmpty() && !stopped && kind != UnitKind.COOLING ? dry + 1 : 0;
+        if (dry == 0 || !Config.unitTrips() || !trip.isEmpty() || dry < Config.unitTripSeconds()) return;
+        trip = "cooling";
+        runs = false;
+        level.playSound(null, worldPosition, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 3, 0.6F);
+        sendData();
+    }
+
+    /** What is still in it goes to a flare close by, if there is one. Nothing is lost without. */
+    private void relieve() {
+        if (flare == null || flare.isRemoved()) {
+            flare = null;
+            if (search++ % 10 == 0) flare = dev.trey.tfmgpetro.flare.FlareRemote.near(level, worldPosition, Config.unitFlareReach());
+        }
+        if (flare == null) return;
+        for (FluidTank t : tanks()) if (t != cool && t != charge && t != fuel && t != back && t.getFluid().is(Job.GAS)) {
+            t.drain(flare.fill(t.getFluid().copyWithAmount(Math.min(4000, t.getFluidAmount())), IFluidHandler.FluidAction.EXECUTE), IFluidHandler.FluidAction.EXECUTE);
+        }
+    }
+    @Nullable private dev.trey.tfmgpetro.flare.FlareCapBlockEntity flare;
+    private int search;
+
+    @Nullable public static UnitBlockEntity of(net.minecraft.world.level.Level level, BlockPos p) { return UnitIndex.of(level).get(p); }
+
+    // ---- from the control room
+
+    public boolean tripped() { return !trip.isEmpty(); }
+    public boolean held() { return stopped; }
+    public int limit() { return limit; }
+    public int rate() { return runs ? rate : 0; }
+    public int percent(String what) {
+        FluidTank t = switch (what) { case "feed" -> feed; case "cooling" -> cool; case "fuel" -> fuel; default -> null; };
+        if (t != null) return (int) (100L * t.getFluidAmount() / t.getCapacity());
+        int most = 0;
+        for (FluidTank o : out) most = Math.max(most, (int) (100L * o.getFluidAmount() / o.getCapacity()));
+        return Math.max(most, (int) (100L * back.getFluidAmount() / back.getCapacity()));
+    }
+    public int ready() { return Math.round(ready * 100); }
+
+    /** Starting it also takes back a trip. */
+    public void hold(boolean on) {
+        if (!on) reset();
+        if (stopped == on) return;
+        stopped = on;
+        setChanged();
+        sendData();
+    }
+
+    public void limit(int percent) {
+        limit = Math.clamp(percent, 0, 100);
+        setChanged();
+        sendData();
+    }
+
+    /** @return false if there was nothing to take back */
+    public boolean reset() {
+        if (trip.isEmpty()) return false;
+        trip = "";
+        cooled = false;
+        dry = 0;
+        setChanged();
+        sendData();
+        return true;
+    }
+
+    /** Clicked with an empty hand. */
+    void ask(Player player) {
+        if (!trip.isEmpty() && player.mayBuild()) { reset(); player.displayClientMessage(Component.translatable("tfmgpetro.unit.reset").withStyle(ChatFormatting.GREEN), true); }
+        else player.displayClientMessage(status(), true);
     }
 
     @Nullable
@@ -322,14 +413,20 @@ public class UnitBlockEntity extends KineticBlockEntity {
             }
             case QUENCH -> {
                 most = Config.unitQuenchRate() * 20;
-                water = 2;
-                if (charge.getFluidAmount() < CHARGE / 2) { part = 0.8; why = Component.translatable("tfmgpetro.unit.wants_oil"); }
+                boolean tempered = feed.getFluid().is(Job.fluid("tempered_light_charge_gas")) || feed.getFluid().is(Job.fluid("tempered_heavy_charge_gas"));
+                water = tempered ? 1 : 2; // the exchanger has taken out the other half
+                if (!tempered && charge.getFluidAmount() < CHARGE / 2) { part = 0.8; why = Component.translatable("tfmgpetro.unit.wants_oil"); }
             }
             case FURNACE -> {
                 if (heat < 0.9F) return stop(fuel.isEmpty() ? "no_fuel" : "warming", Math.round(heat * 100));
                 most = Config.unitFurnaceRate() * 20 * sections;
-                water = 0.25;
+                water = cool.getFluid().is(Job.fluid("steam")) ? 0.5 : 0.25;
                 returns = FluidStack.EMPTY; // it leaves with the gas
+            }
+            case EXCHANGER -> {
+                most = Config.unitExchangerRate() * 20;
+                water = 0.25;
+                returns = FluidStack.EMPTY; // it leaves as steam
             }
             case COOLING -> {
                 if (turn == 0) return stop("no_rotation");
@@ -345,6 +442,8 @@ public class UnitBlockEntity extends KineticBlockEntity {
                 water = 2;
             }
         }
+        most *= limit / 100.0 * (Config.unitStartup() > 0 ? 0.1 + 0.9 * ready : 1);
+        if (limit == 0) return stop("held");
         double n = Math.min(most, feed.getFluidAmount());
         if (water > 0) {
             if (cool.isEmpty() || j.cold() != cool.getFluid().is(Job.fluid("chilled_coolant"))) return stop("no_water");
@@ -388,6 +487,8 @@ public class UnitBlockEntity extends KineticBlockEntity {
     private void burn() {
         boolean waiting = feed.isEmpty();
         int wants = Config.unitFurnaceFuel() * 20 * sections / (waiting && heat >= 1 ? 5 : 1);
+        if (limit < 100) wants = Math.max(wants / 5, wants * limit / 100);
+        if (cool.getFluid().is(Job.fluid("steam"))) wants = wants * 4 / 5; // it does not have to boil its own
         if (fuel.getFluidAmount() >= wants) {
             fuel.drain(wants, IFluidHandler.FluidAction.EXECUTE);
             heat = Math.min(1, heat + 1 / 60F);
@@ -395,7 +496,7 @@ public class UnitBlockEntity extends KineticBlockEntity {
     }
 
     @Override public float calculateStressApplied() {
-        float s = switch (kind) { case COOLING -> 8F * sections; case CHILLER -> (float) Config.unitChillerStress(); case TRAIN -> (float) Config.unitTrainStress() * sections; default -> 8; };
+        float s = switch (kind) { case COOLING -> 8F * sections; case CHILLER -> (float) Config.unitChillerStress(); case TRAIN -> (float) Config.unitTrainStress() * sections; case EXCHANGER -> 0; default -> 8; };
         lastStressApplied = s;
         return s;
     }
@@ -412,6 +513,7 @@ public class UnitBlockEntity extends KineticBlockEntity {
     FluidTank tankFor(FluidStack f, boolean behind) {
         if (f.isEmpty()) return null;
         boolean plain = f.isComponentsPatchEmpty();
+        if (kind == UnitKind.FURNACE && f.is(Job.fluid("steam"))) return in(cool, f) ? cool : null;
         if (kind != UnitKind.COOLING && plain && (f.is(Job.WATER) || kind == UnitKind.COLUMN && f.is(Job.fluid("chilled_coolant")))) return in(cool, f) ? cool : null;
         if (kind == UnitKind.QUENCH && f.is(Job.fluid("pyrolysis_fuel_oil"))) return charge;
         if (kind == UnitKind.TRAIN) charge.setCapacity(filling());
@@ -423,7 +525,7 @@ public class UnitBlockEntity extends KineticBlockEntity {
 
     /** How many products there are ports for: as many as the feed makes, or as there still are. */
     private int products() {
-        int used = kind == UnitKind.COLUMN ? 2 : kind == UnitKind.QUENCH || kind == UnitKind.FURNACE ? 2 : 1;
+        int used = kind == UnitKind.COLUMN ? 2 : kind == UnitKind.QUENCH || kind == UnitKind.FURNACE || kind == UnitKind.EXCHANGER ? 2 : 1;
         for (int i = 0; i < OUTS; i++) if (!out[i].isEmpty()) used = Math.max(used, i + 1);
         Job j = level == null ? null : job();
         return j == null ? used : Math.max(used == 2 && j.out().size() == 1 ? 1 : used, j.out().size());
@@ -535,6 +637,8 @@ public class UnitBlockEntity extends KineticBlockEntity {
         t.add(Component.literal("     ").append(status()));
         if (runs && !why.getString().isEmpty()) t.add(Component.literal("     ").append(why.copy().withStyle(ChatFormatting.YELLOW)));
         if (kind == UnitKind.FURNACE) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.heat", Math.round(heat * 100)).withStyle(ChatFormatting.GOLD)));
+        if (limit < 100) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.limit", limit).withStyle(ChatFormatting.GRAY)));
+        if (ready < 1) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.ready", ready()).withStyle(ChatFormatting.GOLD)));
         line(t, "in", feed);
         line(t, "cooling", cool);
         line(t, "fuel", fuel);
@@ -558,12 +662,18 @@ public class UnitBlockEntity extends KineticBlockEntity {
         t.putBoolean("Sliding", sliding);
         t.putFloat("Heat", heat);
         t.putBoolean("Runs", runs);
+        t.putBoolean("Held", stopped);
+        t.putBoolean("Cooled", cooled);
+        t.putInt("Limit", limit);
+        t.putFloat("Ready", ready);
+        t.putString("Trip", trip);
         ListTag l = new ListTag();
         for (FluidTank x : tanks()) l.add(x.writeToNBT(r, new CompoundTag()));
         t.put("Tanks", l);
         if (client) {
             t.putInt("Rate", rate);
             t.putInt("Products", products());
+            t.putInt("Small", smallPipes);
             t.putString("Why", Component.Serializer.toJson(why, r));
         }
     }
@@ -581,12 +691,18 @@ public class UnitBlockEntity extends KineticBlockEntity {
         sliding = t.getBoolean("Sliding");
         heat = t.getFloat("Heat");
         runs = t.getBoolean("Runs");
+        stopped = t.getBoolean("Held");
+        cooled = t.getBoolean("Cooled");
+        limit = t.contains("Limit") ? t.getInt("Limit") : 100;
+        ready = t.contains("Ready") ? t.getFloat("Ready") : 1;
+        trip = t.getString("Trip");
         ListTag l = t.getList("Tanks", Tag.TAG_COMPOUND);
         List<FluidTank> mine = tanks();
         for (int i = 0; i < l.size() && i < mine.size(); i++) mine.get(i).readFromNBT(r, l.getCompound(i));
         if (client) {
             rate = t.getInt("Rate");
             shownProducts = Math.max(1, t.getInt("Products"));
+            smallPipes = t.getInt("Small");
             var c = Component.Serializer.fromJson(t.getString("Why"), r);
             why = c == null ? Component.empty() : c;
             if (had != sections && level != null) { UnitIndex.of(level).put(this); invalidateRenderBoundingBox(); }
@@ -594,8 +710,45 @@ public class UnitBlockEntity extends KineticBlockEntity {
     }
 
     /** For the renderer: changes when a flange comes or goes. */
-    public int portsKey() { return sections * 16 + shownProducts; }
+    public int portsKey() { return (sections * 16 + shownProducts) * 31 + smallPipes; }
+    /** Whether a small pipe ends at this block of a big flange, counted by big flange and by cells(). */
+    public boolean smallPipe(int flange, int cell) { return (smallPipes >> flange * 4 + cell & 1) != 0; }
+    private int smallPipes;
+
+    /** A small pipe on a big flange gets a small nozzle on a blind plate. */
+    private void smallPipes(List<UnitPort> all) {
+        int now = 0, n = 0;
+        for (UnitPort p : all) if (p.big()) {
+            BlockPos[] c = cells(p);
+            for (int i = 0; i < 4; i++) {
+                BlockPos q = c[i].relative(side(p.face()));
+                if (!level.isLoaded(q)) continue;
+                BlockState s = level.getBlockState(q);
+                if (!s.isAir() && !MainBlock.is(s) && com.simibubi.create.content.fluids.FluidPropagator.getPipe(level, q) != null) now |= 1 << n * 4 + i;
+            }
+            n++;
+        }
+        if (now == smallPipes) return;
+        smallPipes = now;
+        sendData();
+    }
+    boolean anySmall() { return smallPipes != 0; }
     static boolean testing;
+
+    /** Ponder only: so many sections, the last one just going in, and what is in it. */
+    public void show(int n, boolean fresh, boolean works, float warmth, int products) {
+        sections = n;
+        shownProducts = products;
+        before = shift = fresh ? -kind.high : 0;
+        sliding = fresh;
+        runs = works;
+        heat = warmth;
+        smallPipes = 0;
+        UnitIndex.of(level).put(this);
+        invalidateRenderBoundingBox();
+    }
+    public void small(int mask) { smallPipes = mask; }
+
     void seconds(int n) { for (int i = 0; i < n; i++) second(); }
     String look() { return status().getString() + " " + feed.getFluidAmount() + " in, " + java.util.Arrays.stream(out).map(FluidTank::getFluidAmount).toList() + " out, " + back.getFluidAmount() + " back"; }
 

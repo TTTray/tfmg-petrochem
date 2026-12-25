@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:vacuum",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:road"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.road"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.road.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:road"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

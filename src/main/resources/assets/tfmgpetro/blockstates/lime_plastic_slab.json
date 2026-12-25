@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "tfmgpetro:block/lime_plastic_slab"
+    },
+    "type=top": {
+      "model": "tfmgpetro:block/lime_plastic_slab_top"
+    },
+    "type=double": {
+      "model": "tfmgpetro:block/lime_plastic"
+    }
+  }
+}

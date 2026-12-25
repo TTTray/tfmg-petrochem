@@ -136,8 +136,8 @@ final class Mains {
     }
 
     /** At every flange with a main in front of it: takes what the unit needs there, or gives what comes out. */
-    static void serve(UnitBlockEntity u) {
-        for (UnitPort p : u.ports()) {
+    static void serve(UnitBlockEntity u, List<UnitPort> all) {
+        for (UnitPort p : all) {
             if (!p.big()) continue;
             Direction d = u.side(p.face());
             BlockPos q = null;

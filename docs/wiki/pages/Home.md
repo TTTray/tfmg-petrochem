@@ -17,6 +17,9 @@ Turn the crude oil your pumpjacks already pump into fuels, plastics, rubber, fer
 | See every refining step | [Refining](Refining) |
 | Know which fuel to burn | [Fuels](Fuels) |
 | Bring oil home from far away | [Pipelines](Pipelines) |
+| Build the big units: furnace, towers, chillers | [Big units](Big-units) |
+| Sell fuel and fill orders for coins | [Selling](Selling) |
+| Lay roads and dress up the plant | [Roads and dressing](Roads-and-dressing) |
 | Run it all from one room | [Control system](Control-system) |
 | Find out why something stands still | [Troubleshooting](Troubleshooting) |
 

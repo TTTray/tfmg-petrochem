@@ -64,6 +64,12 @@ public record UnitPort(Role role, boolean big, int r, int u, int b, Face face, i
                 l.add(big(Role.BACK, 2, 0, 0, Face.FRONT, 0));
                 l.add(small(Role.CHARGE, 2, 4, 2, Face.TOP, 0));
             }
+            case EXCHANGER -> {
+                l.add(big(Role.FEED, 0, 0, 0, Face.LEFT, 0));
+                l.add(big(Role.OUT, 4, 0, 0, Face.RIGHT, 0));
+                l.add(small(Role.COOL, 1, 0, 2, Face.BEHIND, 0));
+                l.add(small(Role.OUT, 3, 2, 1, Face.TOP, 1));
+            }
             default -> {
                 l.add(small(Role.FEED, 0, 1, 1, Face.LEFT, 0));
                 l.add(small(Role.OUT, 3, 1, 1, Face.RIGHT, 0));

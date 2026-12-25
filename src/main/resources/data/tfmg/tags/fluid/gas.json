@@ -36,6 +36,10 @@
     "tfmgpetro:hot_light_charge_gas",
     "tfmgpetro:flowing_hot_light_charge_gas",
     "tfmgpetro:hot_heavy_charge_gas",
-    "tfmgpetro:flowing_hot_heavy_charge_gas"
+    "tfmgpetro:flowing_hot_heavy_charge_gas",
+    "tfmgpetro:tempered_light_charge_gas",
+    "tfmgpetro:flowing_tempered_light_charge_gas",
+    "tfmgpetro:tempered_heavy_charge_gas",
+    "tfmgpetro:flowing_tempered_heavy_charge_gas"
   ]
 }

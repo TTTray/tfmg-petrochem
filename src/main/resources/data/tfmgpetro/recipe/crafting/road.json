@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "AAA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "tfmg:asphalt"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:road",
+    "count": 8
+  }
+}

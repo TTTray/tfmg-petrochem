@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "tfmgpetro:lime_plastic"
+  },
+  "result": {
+    "id": "tfmgpetro:lime_plastic_slab",
+    "count": 2
+  }
+}

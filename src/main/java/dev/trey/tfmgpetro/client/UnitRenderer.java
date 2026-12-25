@@ -24,19 +24,19 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
     static final Map<UnitKind, List<PartialModel>> PARTS = new EnumMap<>(UnitKind.class);
     private static final int WHITE = 0xFFFFFF;
     /** Most flanges of a size on one unit. Each has a ring behind it that shows by its colour what it is for. */
-    private static final int SMALL = 11, BIG = 4;
+    private static final int SMALL = 11, BIG = 5;
 
     static {
         for (UnitKind k : UnitKind.values()) {
             List<PartialModel> l = new ArrayList<>();
-            String n = switch (k) { case COLUMN -> "column"; case QUENCH -> "quench"; case FURNACE -> "furnace"; case COOLING -> "cooling"; case TRAIN -> "train"; default -> "chiller"; };
+            String n = switch (k) { case COLUMN -> "column"; case QUENCH -> "quench"; case FURNACE -> "furnace"; case COOLING -> "cooling"; case TRAIN -> "train"; case EXCHANGER -> "exchanger"; default -> "chiller"; };
             if (k.tower) { // foundation, head, then two looks for every place a section can be
                 l.add(part(n + "_base"));
                 l.add(part(n + "_top"));
                 for (int i = 0; i < k.most; i++) l.add(part(n + "_mid"));
                 for (int i = 0; i < k.most; i++) l.add(part(n + "_plat"));
                 if (k == UnitKind.QUENCH) for (int i = 0; i < k.most; i++) l.add(part(n + "_spray"));
-            } else if (k == UnitKind.CHILLER) l.add(part(n));
+            } else if (k.section == null) l.add(part(n));
             else { // both ends, the sections, then a fan for each cell or the stack
                 l.add(part(n + "_left"));
                 l.add(part(n + "_right"));
@@ -45,6 +45,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
             }
             for (String s : new String[]{"small", "small_ring"}) for (int i = 0; i < SMALL; i++) l.add(part("nozzle_" + s));
             for (String s : new String[]{"big", "big_ring"}) for (int i = 0; i < BIG; i++) l.add(part("nozzle_" + s));
+            for (int i = 0; i < BIG; i++) l.add(part("nozzle_blind"));
             PARTS.put(k, List.copyOf(l));
         }
     }
@@ -72,7 +73,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         pose.mulPose(Axis.YP.rotationDegrees(-u.facing().toYRot())); // the models look south
         pose.translate(-0.5, 0, -0.5 - (k.deep - 1) / 2.0);
         if (shift == 0) flanges(u, pose, to);
-        if (k == UnitKind.CHILLER) pose.translate(-0.5, 0, 0); // four wide, so its middle lies between two blocks
+        if (k.section == null) pose.translate(k.wide % 2 == 0 ? -0.5 : 0, 0, 0); // four wide, so its middle lies between two blocks
         else if (!k.tower) { // a little room at both ends for the flanges
             float l = n * k.wide;
             pose.translate(0.25, 0, 0);
@@ -94,7 +95,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
                 pose.translate(0, n * k.high + shift, 0);
                 to.put(1, WHITE, pose);
             }
-        } else if (k == UnitKind.CHILLER) to.put(0, WHITE, pose);
+        } else if (k.section == null) to.put(0, WHITE, pose);
         else {
             double mid = (k.wide - 1) / 2.0;
             for (int i = 0; i < n; i++) {
@@ -149,20 +150,32 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
 
     private static void flanges(UnitBlockEntity u, PoseStack pose, Moving.Out to) {
         UnitKind k = u.kind;
-        int first = PARTS.get(k).size() - 2 * (SMALL + BIG), small = 0, big = 0;
+        int first = PARTS.get(k).size() - 2 * SMALL - 3 * BIG, small = 0, big = 0;
         for (dev.trey.tfmgpetro.unit.UnitPort p : u.ports()) {
             if (p.big() ? big == BIG : small == SMALL) continue;
             boolean side = p.face() == dev.trey.tfmgpetro.unit.UnitPort.Face.LEFT || p.face() == dev.trey.tfmgpetro.unit.UnitPort.Face.RIGHT;
             double h = p.big() ? 0.5 : 0;
-            pose.pushPose();
-            pose.translate(k.left() + p.r() + (side ? 0 : h) + 0.5, p.u() + h + 0.5, (k.deep - 1) / 2.0 - p.b() - (side ? h : 0) + 0.5);
-            pose.mulPose(switch (p.face()) { case FRONT -> Axis.YP.rotationDegrees(0); case BEHIND -> Axis.YP.rotationDegrees(180); case RIGHT -> Axis.YP.rotationDegrees(90); case LEFT -> Axis.YP.rotationDegrees(-90); case TOP -> Axis.XP.rotationDegrees(-90); });
-            pose.translate(-0.5, -0.5, -0.5);
-            int i = first + (p.big() ? 2 * SMALL + big++ : small++);
+            boolean blind = false;
+            if (p.big()) for (int c = 0; c < 4; c++) if (u.smallPipe(big, c) && small < SMALL) {
+                blind = true;
+                turn(k, p, side, side ? 0 : c % 2, c / 2, side ? c % 2 : 0, pose);
+                to.put(first + small++, WHITE, pose);
+                pose.popPose();
+            }
+            turn(k, p, side, side ? 0 : h, h, side ? h : 0, pose);
+            int i = first + (p.big() ? 2 * SMALL + big + (blind ? 2 * BIG : 0) : small);
             to.put(i, WHITE, pose);
-            to.put(i + (p.big() ? BIG : SMALL), p.role().color, pose);
+            to.put(first + (p.big() ? 2 * SMALL + BIG + big++ : SMALL + small++), p.role().color, pose);
             pose.popPose();
         }
+    }
+
+    /** Pushes. */
+    private static void turn(UnitKind k, dev.trey.tfmgpetro.unit.UnitPort p, boolean side, double r, double h, double b, PoseStack pose) {
+            pose.pushPose();
+            pose.translate(k.left() + p.r() + r + 0.5, p.u() + h + 0.5, (k.deep - 1) / 2.0 - p.b() - b + 0.5);
+            pose.mulPose(switch (p.face()) { case FRONT -> Axis.YP.rotationDegrees(0); case BEHIND -> Axis.YP.rotationDegrees(180); case RIGHT -> Axis.YP.rotationDegrees(90); case LEFT -> Axis.YP.rotationDegrees(-90); case TOP -> Axis.XP.rotationDegrees(-90); });
+            pose.translate(-0.5, -0.5, -0.5);
     }
 
     /** Steam over the fans, thin smoke over the stack. */

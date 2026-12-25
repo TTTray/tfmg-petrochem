@@ -49,13 +49,15 @@ def name(item):
 
 
 GROUPS = [
-    ("Big units", ["distillation_column", "column_section", "quench_tower", "quench_section", "cabin_furnace", "furnace_section", "cooling_tower", "cooling_cell", "chiller", "chiller_train", "chiller_section", "water_main", "steel_main"]),
+    ("Big units", ["distillation_column", "column_section", "quench_tower", "quench_section", "cabin_furnace", "furnace_section", "cooling_tower", "cooling_cell", "chiller", "chiller_train", "chiller_section", "heat_exchanger", "water_main", "steel_main"]),
     ("Tanks", ["large_steel_tank", "tank_level_gauge", "dyeable_steel_ladder", "steel_catwalk"]),
     ("Flares", ["flare_cap", "flare_base", "flare_stack", "flare_hull"]),
     ("Pumps and motors", ["utility_pump", "feed_pump", "big_pump", "large_pump", "small_motor", "medium_motor", "large_motor"]),
     ("Pipelines", ["pipeline", "pipeline_terminal", "pipeline_tap", "sorting_valve", "pipe_trestle", "pipe_bridge"]),
     ("Valves, instruments and loading", ["control_valve", "manifold", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "loading_arm"]),
-    ("Control system", ["control_computer", "lcd_panel", "control_desk", "control_box", "siren"]),
+    ("Control system", ["control_computer", "lcd_panel", "control_desk", "control_box", "control_tablet", "siren"]),
+    ("Selling", ["metering_valve", "export_dock"]),
+    ("Roads, plastic and dressing", ["road", "road_slab", "caged_ladder", "catwalk_stairs", "pipe_rack", "safety_sign", "bulkhead_light", "striped_steel"]),
     ("Light and power", ["light_post", "solar_light_post", "battery_cabinet", "breaker_panel"]),
 ]
 
@@ -81,6 +83,7 @@ def crafting():
             c = {k: float(v) for k, v in recipe_costs.cost(C.P + i).items() if not k.isupper()}
             out.append("Cost: " + ", ".join(f"{v:.2g} {k}" for k, v in sorted(c.items(), key=lambda q: -q[1]) if v >= .1) + "\n")
     ours = {r["result"]["id"].split(":")[1] for k, r in C.RECIPES.items() if k.startswith("crafting/") and r["result"]["id"].startswith(C.P)}
+    ours = {i for i in ours if "_plastic" not in i}  # sixteen times the same, described on their own page
     if ours - seen:
         raise SystemExit(f"not on the crafting page: {ours - seen}")
     return "\n".join(out)
@@ -101,12 +104,13 @@ def settings():
         elif m[3]:
             comment = text(m[3])
         else:
-            table.append((".".join(path), m[4], m[5].strip().replace("TankFires.", "").replace("_", ""), comment)); comment = ""
+            table.append((".".join(path), m[4], m[5].strip().replace("TankFires.", "").replace("_", "" if m[5].strip()[0] != '"' else "_"), comment)); comment = ""
     # these three are named in a loop
     for i, (k, su) in enumerate((("small", 16), ("medium", 160), ("large", 384))):
         table.insert(next(n for n, t in enumerate(table) if t[0] == "motors") + i, ("motors", k + "SuPerRpm", str(su), "Stress capacity in SU per RPM."))
     if len(table) != len(re.findall(r'\.define(?:InRange|Enum)?\("', src)) + 3 or path:
         raise SystemExit(f"{len(table)} settings read, path left over {path}")
+    table.insert(max(n for n, t in enumerate(table) if t[0] == "trade") + 1, ("trade", "prices", "a list", "What can be ordered at an export dock: `id=coins` for a bucket of a fluid or for one item. Lines for things that do not exist are skipped."))
     last = None
     for p, key, default, why in table:
         if p != last:
@@ -173,7 +177,7 @@ def pages():
         ("Start", "Troubleshooting", "Troubleshooting", hand("Troubleshooting")),
         ("Refinery", "Refining", "Refining", ref),
         ("Refinery", "Big-units", "Big units", "# Big units\n\n" + pic("units", "Furnace, cooling row, quench tower and columns up to 72 blocks") + "\n" + section("Big units") + "\n\n## Pictures\n\n" + pic("unit_lift", "Jacks lift a column, the next section slides in")
-         + "\n" + pic("unit_ship", "A column on a ship over its foundation") + "\n" + pic("unit_furnace", "Cabin furnace with its gas line") + "\n" + pic("unit_train", "Chiller train of three sections") + "\n" + pic("unit_branch", "Ordinary pipes and pumps branch off the main lines to the columns") + "\n" + pic("unit_quench", "Quench tower with water in and warm water out") + "\n" + pic("unit_pipes", "Dyed big pipe, and an ordinary pipe on a steel one") + "\n" + pic("unit_cooling", "Cooling row on a water main")),
+         + "\n" + pic("unit_ship", "A column on a ship over its foundation") + "\n" + pic("unit_exchanger", "The optional heat exchanger") + "\n" + pic("unit_nozzle", "Small pipes on big flanges get small nozzles") + "\n" + pic("unit_jei", "What a quench tower does, in JEI") + "\n" + pic("unit_furnace", "Cabin furnace with its gas line") + "\n" + pic("unit_train", "Chiller train of three sections") + "\n" + pic("unit_branch", "Ordinary pipes and pumps branch off the main lines to the columns") + "\n" + pic("unit_quench", "Quench tower with water in and warm water out") + "\n" + pic("unit_pipes", "Dyed big pipe, and an ordinary pipe on a steel one") + "\n" + pic("unit_cooling", "Cooling row on a water main")),
         ("Refinery", "Fuels", "Fuels", "# Fuels\n\n" + fuels),
         ("Refinery", "Tanks", "Tanks", "# Large steel tanks\n\n" + pic("tank", "A dyed tank with a level gauge") + "\n" + section("Large steel tank") + "\n\n## TFMG's own steel tanks\n\n" + section("TFMG's own steel tanks")),
         ("Refinery", "Flares", "Flares", "# Flares\n\n" + pic("flare", "A flare burning on a red and white stack") + "\n" + section("The big flare").split("The fire is made of")[0].strip()),
@@ -184,8 +188,10 @@ def pages():
         ("Moving things", "Valves-and-instruments", "Valves and instruments", "# Valves and instruments\n\n## Control valve and manifold\n\n" + pic("valves", "A manifold sharing out one fluid") + "\n" + section("Control valve and manifold")
          + "\n\n## Instruments\n\n" + pic("instruments", "Flow meter, pressure gauge and alarm lamp") + "\n" + pic("labels", "Pipe labels on a pipeline and a Create pipe") + "\n" + section("Instruments")),
         ("Moving things", "Loading-arm", "Loading arm", "# Loading arm\n\n" + pic("arm", "The arm connected to a ship") + "\n" + section("Loading arm")),
+        ("Moving things", "Selling", "Selling", "# Selling\n\n" + pic("trade", "A metering valve in a pipe and an export dock") + "\n" + section("Selling") + "\n\n## Pictures\n\n" + pic("trade_meter", "The window of a metering valve, as its owner sees it") + "\n" + pic("trade_dock", "Orders at an export dock")),
+        ("Moving things", "Roads-and-dressing", "Roads and dressing", "# Fertilizer, roads, plastic and dressing\n\n" + pic("road", "A road with painted lines") + "\n" + section("Fertilizer, roads and plastic") + "\n\n" + pic("plastic", "Coloured plastic") + "\n## Plant dressing\n\n" + section("Plant dressing") + "\n\n" + pic("dressing", "Signs, lights, a caged ladder, stairs and a pipe rack")),
         ("Running it", "Control-system", "Control system", "# Control system (DCS)\n\n" + pic("plant", "The plant page") + "\n" + section("Control system (DCS)").split("The pipe is steel with")[0].strip()
-         + "\n\n## The program window\n\n" + pic("sequences", "Sequences as buttons, with the step they are at") + "\n" + pic("blocks", "The program as blocks") + "\n" + pic("script", "The same program as text")),
+         + "\n\n## Big units on the screen\n\n" + pic("dcs_units", "A cracking plant: furnace, exchanger, quench tower, columns, cooling tower and chiller") + "\n" + pic("dcs_writer", "A program from the button Write it for me, as blocks") + "\n\n## The program window\n\n" + pic("sequences", "Sequences as buttons, with the step they are at") + "\n" + pic("blocks", "The program as blocks") + "\n" + pic("script", "The same program as text")),
         ("Running it", "Power", "Light and power", "# Light and power\n\n" + pic("power", "Light posts, battery cabinets and a breaker panel") + "\n" + section("Light and power")),
         ("Running it", "Servers", "Servers and config", servers()),
     ]

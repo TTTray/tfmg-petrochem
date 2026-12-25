@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "tfmgpetro:dyeable_steel_ladder"
+    "tfmgpetro:dyeable_steel_ladder",
+    "tfmgpetro:caged_ladder"
   ]
 }

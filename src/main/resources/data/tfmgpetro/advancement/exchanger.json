@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:cracking",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:heat_exchanger"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.exchanger"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.exchanger.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:heat_exchanger"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

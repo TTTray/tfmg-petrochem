@@ -1,0 +1,19 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "tag": "c:dyes/light_blue"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmg:molten_plastic",
+      "amount": 1000
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:light_blue_plastic",
+      "count": 8
+    }
+  ]
+}

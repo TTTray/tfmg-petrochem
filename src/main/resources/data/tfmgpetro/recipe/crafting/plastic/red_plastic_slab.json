@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmgpetro:red_plastic"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:red_plastic_slab",
+    "count": 6
+  }
+}

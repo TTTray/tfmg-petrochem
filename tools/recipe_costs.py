@@ -16,7 +16,8 @@ PARTS = {
     "minecraft:glowstone": {"glowstone": 1}, "minecraft:daylight_detector": {"quartz": 3, "glass": 3, "wood": 2}, "tfmg:accumulator": {"lead": 13, "aluminum": 1, "copper": 1, "ACCUMULATOR": 1},
     "minecraft:copper_ingot": {"copper": 1}, "minecraft:lever": {"wood": 1}, "create:electron_tube": {"iron": 1, "quartz": 1, "redstone": 8}, "minecraft:note_block": {"wood": 8, "redstone": 1},
     "minecraft:stone_button": {}, "minecraft:paper": {}, "tfmg:fireproof_bricks": {"brick": 4}, "create:propeller": {"iron": 5}, "create:brass_casing": {"brass": 1, "wood": 1}, "create:fluid_valve": {"iron": 2, "copper": 1}, "create:fluid_pipe": {"copper": 1},
-    "create:brass_ingot": {"brass": 1}, "tfmg:flarestack": {"steel": 2, "iron": 3}, "create:blaze_burner": {"BLAZE": 1, "iron": 4},
+    "create:brass_ingot": {"brass": 1}, "minecraft:gold_ingot": {"gold": 1}, "minecraft:ender_pearl": {"ender pearl": 1}, "minecraft:glowstone_dust": {"glowstone": F(1, 4)}, "tfmg:asphalt": {"asphalt": 1}, "minecraft:yellow_dye": {"dye": 1}, "minecraft:black_dye": {"dye": 1},
+    "tfmgpetro:plastic": {"plastic": 1}, "tfmg:plastic_block": {"plastic": 1}, **{f"c:dyes/{c}": {"dye": 1} for c in C.DYES}, **{f"tfmgpetro:{c}_plastic": {"plastic": 1} for c in C.DYES}, "tfmg:flarestack": {"steel": 2, "iron": 3}, "create:blaze_burner": {"BLAZE": 1, "iron": 4},
 }
 
 
@@ -35,7 +36,7 @@ def cost(item, depth=0):
 
 if __name__ == "__main__":
     for k, r in C.RECIPES.items():
-        if not k.startswith("crafting/") or not r["result"]["id"].startswith(C.P) or "_ladder" in k:
+        if not k.startswith("crafting/") or not r["result"]["id"].startswith(C.P) or "_ladder" in k or "plastic" in k:
             continue
         c = cost(r["result"]["id"])
         print(f"{r['result']['id'].split(':')[1]:20} x{r['result']['count']:<3}", ", ".join(f"{float(v):.2g} {n}" for n, v in sorted(c.items(), key=lambda q: -q[1])))

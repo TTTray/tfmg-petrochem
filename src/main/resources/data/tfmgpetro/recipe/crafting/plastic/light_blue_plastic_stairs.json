@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "P  ",
+    "PP ",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmgpetro:light_blue_plastic"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:light_blue_plastic_stairs",
+    "count": 4
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "1": "tfmgpetro:block/catwalk_pipe",
+    "particle": "tfmgpetro:block/catwalk_pipe"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        12,
+        6
+      ],
+      "to": [
+        16,
+        13,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#1",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#1",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#1",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#1",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#1",
+          "tintindex": 0
+        },
+        "down": {
+          "texture": "#1",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        15,
+        6
+      ],
+      "to": [
+        16,
+        16,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#1",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#1",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#1",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#1",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#1",
+          "tintindex": 0
+        },
+        "down": {
+          "texture": "#1",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        13,
+        7.25
+      ],
+      "to": [
+        16,
+        15,
+        8.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#1",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#1",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#1",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#1",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#1",
+          "tintindex": 0
+        },
+        "down": {
+          "texture": "#1",
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

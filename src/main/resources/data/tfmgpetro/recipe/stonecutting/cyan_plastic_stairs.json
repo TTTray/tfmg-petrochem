@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "tfmgpetro:cyan_plastic"
+  },
+  "result": {
+    "id": "tfmgpetro:cyan_plastic_stairs",
+    "count": 1
+  }
+}

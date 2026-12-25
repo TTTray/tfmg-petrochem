@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "PPP",
+    "PDP",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "tag": "tfmgpetro:plastic"
+    },
+    "D": {
+      "tag": "c:dyes/light_blue"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:light_blue_plastic",
+    "count": 8
+  }
+}

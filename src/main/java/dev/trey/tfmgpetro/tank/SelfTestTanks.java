@@ -38,6 +38,7 @@ public final class SelfTestTanks {
         dev.trey.tfmgpetro.arm.ArmSelfTest.run(level, SelfTestTanks::check);
         SteelTankSelfTest.run(level, SelfTestTanks::check);
         dev.trey.tfmgpetro.unit.UnitSelfTest.run(level, SelfTestTanks::check);
+        dev.trey.tfmgpetro.trade.TradeSelfTest.run(level, SelfTestTanks::check);
         dev.trey.tfmgpetro.power.PowerSelfTest.run(level, SelfTestTanks::check);
         TfmgPetro.LOG.info("[tfmgpetro selftest] plant: {}", failed == 0 ? "ALL PASSED" : failed + " FAILED");
     }

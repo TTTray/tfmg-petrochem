@@ -190,6 +190,7 @@ final class DcsScreen extends Screen {
                 button("Run", side + b + 4, foot - 22, b, () -> save(true)).active = may();
                 button("Dry run", side, foot, b, () -> { if (draft != null) send("dry", draft); }).active = may();
                 button(tab == Tab.SCRIPT ? "Copy" : "Undo", side + b + 4, foot, b, () -> { if (tab == Tab.SCRIPT) { minecraft.keyboardHandler.setClipboard(draft == null ? "" : draft); say("Copied", true); } else back(); });
+                button("Write it for me", side, foot - 44, sw, this::write).active = may();
                 if (tab == Tab.SCRIPT) {
                     page = new MultiLineEditBox(font, x + 4, y + 18, w - SIDE - 8, h - 34, Component.literal("rule \"...\""), Component.empty());
                     page.setCharacterLimit(Script.MOST_CHARS);
@@ -277,6 +278,22 @@ final class DcsScreen extends Screen {
     }
 
     // ---- program
+
+    /** Adds a start-up, a shutdown and alarms for what is linked. Nothing runs until it is saved. */
+    private void write() {
+        java.util.Map<String, dev.trey.tfmgpetro.dcs.Kind> all = new java.util.TreeMap<>();
+        live.devices.forEach((t, d) -> all.put(t, d.kind()));
+        String more = dev.trey.tfmgpetro.dcs.Writer.write(all, draft == null ? "" : draft);
+        if (more.isEmpty()) { say(all.isEmpty() ? "Link some devices first" : "Nothing to add", false); return; }
+        String now = (draft == null || draft.isBlank() ? "" : draft.stripTrailing() + "\n\n") + more + "\n";
+        if (now.length() > Script.MOST_CHARS) { say("That would be too long", false); return; }
+        if (draft != null) undo.push(draft);
+        draft = now;
+        changed = true;
+        parse();
+        rebuildWidgets();
+        say("Added. Look it over, then press Run", true);
+    }
 
     private void parse() {
         if (draft == null) return;
@@ -804,7 +821,7 @@ final class DcsScreen extends Screen {
         ly += 4;
         for (String p : d.kind().reads) {
             g.drawString(font, p, sx, ly += 11, Lcd.DIM, false);
-            String v = p.startsWith("on") || p.equals("dry") || p.equals("match") || p.equals("joined") || d.kind() == dev.trey.tfmgpetro.dcs.Kind.LIGHT && p.equals("load") ? d.get(p) != 0 ? "yes" : "no" : Live.show(d.get(p));
+            String v = p.startsWith("on") || p.equals("dry") || p.equals("match") || p.equals("joined") || p.equals("trip") || d.kind() == dev.trey.tfmgpetro.dcs.Kind.LIGHT && p.equals("load") ? d.get(p) != 0 ? "yes" : "no" : Live.show(d.get(p));
             g.drawString(font, v, sx + SIDE - 10 - font.width(v), ly, Lcd.TEXT, false);
         }
         // Names of the boxes; they stand where device() puts them.
@@ -834,14 +851,14 @@ final class DcsScreen extends Screen {
             g.drawString(font, "Dry run  [close]", sx + 4, y + 20, Lcd.AMBER, false);
             List<String> lines = new ArrayList<>();
             for (String s : dry) font.getSplitter().splitLines(s.stripLeading(), SIDE - 10, net.minecraft.network.chat.Style.EMPTY).forEach(t -> lines.add(t.getString()));
-            int top = y + 32, end = y + h - 46;
+            int top = y + 32, end = y + h - 68;
             sideScroll = Math.clamp(sideScroll, 0, Math.max(0, lines.size() * 10 - (end - top)));
             g.enableScissor(sx, top, x + w, end);
             for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), sx + 4, top + i * 10 - sideScroll, Lcd.TEXT, false);
             g.disableScissor();
         } else {
             g.drawString(font, runs ? changed ? "Running the old one" : "Running" : "Not running", sx + 4, y + 20, runs ? Lcd.GREEN : Lcd.DIM, false);
-            list(g, tagList(), sx, y + 30, y + h - 46);
+            list(g, tagList(), sx, y + 30, y + h - 68);
         }
         if (editing == null) g.drawString(font, Lcd.cut(c, message.isEmpty() ? changed ? "Not saved yet" : "" : message, w - SIDE - 8), x + 5, y + h - 12, message.isEmpty() ? Lcd.DIM : good ? Lcd.GREEN : Lcd.RED, false);
     }

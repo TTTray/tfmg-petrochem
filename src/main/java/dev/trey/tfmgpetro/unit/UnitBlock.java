@@ -76,7 +76,7 @@ public class UnitBlock extends KineticBlock implements EntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
-        if (!level.isClientSide && level.getBlockEntity(p) instanceof UnitBlockEntity u) player.displayClientMessage(u.status(), true);
+        if (!level.isClientSide && level.getBlockEntity(p) instanceof UnitBlockEntity u) u.ask(player);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 

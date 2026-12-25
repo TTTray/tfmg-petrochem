@@ -1,0 +1,19 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "tag": "c:dyes/brown"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmg:molten_plastic",
+      "amount": 1000
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:brown_plastic",
+      "count": 8
+    }
+  ]
+}

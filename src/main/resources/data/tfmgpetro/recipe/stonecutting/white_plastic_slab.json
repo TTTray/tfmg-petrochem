@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "tfmgpetro:white_plastic"
+  },
+  "result": {
+    "id": "tfmgpetro:white_plastic_slab",
+    "count": 2
+  }
+}

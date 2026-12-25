@@ -20,20 +20,22 @@ import java.util.function.Predicate;
 
 /**
  * One thing a unit can do: a feed, something that cools or helps, and what comes out, heaviest first.
- * @param blocks height a column needs for it  @param cold wants the chiller's cold instead of water
+ * @param blocks height a column needs for it  @param like the feeds to show  @param cold wants the chiller's cold instead of water
  */
-record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, int blocks, boolean cold) {
-    static final TagKey<Fluid> FUEL = tag("tfmg", "firebox_fuel"), WATER = net.minecraft.tags.FluidTags.WATER;
+public record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, int blocks, boolean cold, List<FluidStack> like) {
+    static final TagKey<Fluid> FUEL = tag("tfmg", "firebox_fuel"), GAS = tag("tfmg", "gas"), WATER = net.minecraft.tags.FluidTags.WATER;
     private static TagKey<Fluid> tag(String ns, String path) { return TagKey.create(net.minecraft.core.registries.Registries.FLUID, ResourceLocation.fromNamespaceAndPath(ns, path)); }
 
+    private static List<FluidStack> seen(FluidIngredient what, int n) { return java.util.Arrays.stream(what.getStacks()).filter(s -> s.getFluid().isSource(s.getFluid().defaultFluidState())).map(s -> s.copyWithAmount(n)).toList(); }
+
     static Fluid fluid(String id) { return BuiltInRegistries.FLUID.get(ResourceLocation.parse(id.contains(":") ? id : "tfmgpetro:" + id)); }
-    static FluidStack of(String id, int n) { return new FluidStack(fluid(id), n); }
-    private static Job fixed(String in, int n, FluidStack... out) { Fluid f = fluid(in); return new Job(s -> s.is(f), n, List.of(out), 0, false); }
+    public static FluidStack of(String id, int n) { return new FluidStack(fluid(id), n); }
+    private static Job fixed(String in, int n, FluidStack... out) { Fluid f = fluid(in); return new Job(s -> s.is(f), n, List.of(out), 0, false, List.of(new FluidStack(f, n))); }
 
     private static final Map<Object, Map<UnitKind, List<Job>>> KNOWN = new WeakHashMap<>();
 
     /** Worked out from the recipes once; /reload makes a new recipe manager's worth of them. */
-    static synchronized List<Job> all(Level level, UnitKind kind) {
+    public static synchronized List<Job> all(Level level, UnitKind kind) {
         var recipes = level.getRecipeManager().getRecipes();
         return KNOWN.computeIfAbsent(recipes, r -> new java.util.EnumMap<>(UnitKind.class)).computeIfAbsent(kind, k -> make(level, k));
     }
@@ -44,6 +46,12 @@ record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, int blo
             case QUENCH -> {
                 jobs.add(fixed("hot_light_charge_gas", 250, of("light_charge_gas", 250), of("pyrolysis_fuel_oil", 5)));
                 jobs.add(fixed("hot_heavy_charge_gas", 250, of("heavy_charge_gas", 250), of("pyrolysis_fuel_oil", 15)));
+                jobs.add(fixed("tempered_light_charge_gas", 250, of("light_charge_gas", 250), of("pyrolysis_fuel_oil", 5)));
+                jobs.add(fixed("tempered_heavy_charge_gas", 250, of("heavy_charge_gas", 250), of("pyrolysis_fuel_oil", 15)));
+            }
+            case EXCHANGER -> {
+                jobs.add(fixed("hot_light_charge_gas", 200, of("tempered_light_charge_gas", 200), of("steam", 100)));
+                jobs.add(fixed("hot_heavy_charge_gas", 200, of("tempered_heavy_charge_gas", 200), of("steam", 100)));
             }
             case COOLING -> jobs.add(fixed("warm_water", 100, new FluidStack(Fluids.WATER, 98)));
             case CHILLER, TRAIN -> jobs.add(fixed("tfmg:cooling_fluid", 100, of("chilled_coolant", 100)));
@@ -57,7 +65,7 @@ record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, int blo
                         FluidStack like = what.getStacks().length == 0 ? FluidStack.EMPTY : what.getStacks()[0];
                         int space = TowerRules.spacing(like), outs = r.getFluidResults().size();
                         int high = (int) Math.round((3 * TowerRules.height(outs, space) - 24) * Config.columnTallness() / 3.0) * 3;
-                        jobs.add(new Job(what::test, in.amount(), r.getFluidResults().stream().map(FluidStack::copy).toList(), Math.clamp(high, 12, 72), space >= 4));
+                        jobs.add(new Job(what::test, in.amount(), r.getFluidResults().stream().map(FluidStack::copy).toList(), Math.clamp(high, 12, 72), space >= 4, seen(what, in.amount())));
                     } else if (kind == UnitKind.FURNACE && h.id().getPath().contains("cracking/") && h.id().getNamespace().equals("tfmgpetro")) {
                         // The vat's own recipe. Its steam the furnace makes itself, and the gas is still hot.
                         Fluid steam = fluid("steam");
@@ -67,7 +75,7 @@ record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, int blo
                         jobs.add(new Job(what::test, feed.amount(), r.getFluidResults().stream().map(s -> {
                             String id = BuiltInRegistries.FLUID.getKey(s.getFluid()).getPath();
                             return id.endsWith("charge_gas") ? of("hot_" + id, s.getAmount()) : s.copy();
-                        }).toList(), 0, false));
+                        }).toList(), 0, false, seen(what, feed.amount())));
                     }
                 }
                 // The tower with more products comes first where two split the same feed.

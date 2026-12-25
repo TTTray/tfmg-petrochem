@@ -1,0 +1,19 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "tag": "c:dyes/lime"
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmg:molten_plastic",
+      "amount": 1000
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:lime_plastic",
+      "count": 8
+    }
+  ]
+}

@@ -110,6 +110,7 @@ public final class DcsSelfTest {
 
     public static void run(ServerLevel level, BiConsumer<String, Boolean> check) {
         sequences(check);
+        writer(check);
         Plant p = plant();
         go(p, 1);
         put(p, "TK-1", "level", 42.0);
@@ -412,6 +413,101 @@ public final class DcsSelfTest {
         } else if (step == 2) DcsNet.openMain(player, c);
         else if (step == 3) DcsNet.openLink(player, new BlockPos(11, -59, 0), "");
     }
+
+    /** Screenshot test: a cracking plant of big units on the screen, with the program that wrote itself. */
+    public static void unitScene(net.minecraft.server.level.ServerPlayer player, BlockPos c, String[] tags, BlockPos[] at) {
+        ServerLevel level = player.serverLevel();
+        level.setBlock(c, Dcs.COMPUTER.get().defaultBlockState().setValue(ComputerBlock.FACING, Direction.SOUTH), 3);
+        Dcs.COMPUTER.get().setPlacedBy(level, c, level.getBlockState(c), player, net.minecraft.world.item.ItemStack.EMPTY);
+        Plant p = Dcs.of(player.server).plants.lastEntry().getValue();
+        for (Plant q : Dcs.of(player.server).plants.values()) if (q.computer != null && q.computer.pos().equals(c)) p = q;
+        p.name = "Cracker";
+        java.util.Map<String, Kind> all = new java.util.TreeMap<>();
+        for (int i = 0; i < tags.length; i++) {
+            Kind.At k = Kind.at(level, at[i]);
+            if (k == null) continue;
+            dev.trey.tfmgpetro.TfmgPetro.LOG.info("[shots] pumps link {} {}", tags[i], p.link(tags[i], k.kind(), level.dimension(), k.pos(), "Trey"));
+            all.put(tags[i], k.kind());
+            p.devices.get(tags[i]).x = 90 + 170 * (i % 5);
+            p.devices.get(tags[i]).y = 200 + 420 * (i / 5);
+        }
+        for (int i = 0; i + 1 < Math.min(4, tags.length); i++) p.pipes.add(new Plant.Pipe(tags[i], tags[i + 1]));
+        dev.trey.tfmgpetro.TfmgPetro.LOG.info("[shots] pumps program {}", p.load(Writer.write(all, ""), true, "Trey"));
+        p.start("Start plant", "Trey");
+        DcsNet.openMain(player, c);
+    }
+
+    /** The program that writes itself has to be right for any plant. */
+    static void writer(BiConsumer<String, Boolean> check) {
+        Plant p = new Plant(77, "writer");
+        p.testing = true;
+        int n = 0;
+        java.util.Map<String, Kind> all = new java.util.TreeMap<>();
+        for (String t : new String[]{"C-1", "C-2", "QT-1", "CF-1", "CT-1", "CH-1", "HX-1", "BIG-1"}) all.put(t, Kind.UNIT);
+        for (Kind k : Kind.values()) if (k != Kind.UNIT) for (int i = 1; i < 3; i++) all.put(k.prefix + "-" + i, k);
+        for (var e : all.entrySet()) {
+            p.link(e.getKey(), e.getValue(), Level.OVERWORLD, new BlockPos(n++, 0, 5), "test");
+            for (String r : e.getValue().reads) p.devices.get(e.getKey()).values.put(r, 0.0);
+        }
+        String text = Writer.write(all, "");
+        String no = p.load(text, true, "test");
+        put(p, "CF-1", "limit", 100);
+        p.start("Start plant", "test");
+        go(p, 5);
+        boolean waits = v(p, "CT-1", "on") == 1 && v(p, "QT-1", "on") == 1 && v(p, "CF-1", "on") == 0;
+        put(p, "QT-1", "cooling", 80);
+        go(p, 5);
+        boolean lit = v(p, "CF-1", "on") == 1 && v(p, "CF-1", "limit") == 40;
+        put(p, "CF-1", "heat", 100);
+        go(p, 90);
+        boolean full = v(p, "CF-1", "limit") == 100;
+        put(p, "QT-1", "full", 95);
+        go(p, 15);
+        boolean less = v(p, "CF-1", "limit") == 25;
+        put(p, "QT-1", "full", 10);
+        go(p, 40);
+        boolean more = v(p, "CF-1", "limit") == 100;
+        p.start("Stop plant", "test");
+        go(p, 80);
+        boolean off = v(p, "CF-1", "on") == 0 && v(p, "QT-1", "on") == 0 && v(p, "CT-1", "on") == 0;
+        dev.trey.tfmgpetro.TfmgPetro.LOG.info("[tfmgpetro selftest] dcs: writer {}, {} lines, waits {} lit {} full {} less {} more {} off {}", no, text.lines().count(), waits, lit, full, less, more, off);
+        check.accept("dcs: the program that writes itself starts a cracking plant in order, looks after it and stops it", no == null && waits && lit && full && less && more && off);
+        java.util.Map<String, Kind> one = new java.util.TreeMap<>();
+        boolean fits = Writer.write(all, text).isEmpty() && Writer.write(one, "").isEmpty();
+        for (var e : all.entrySet()) { // each device by itself
+            one.clear();
+            one.put(e.getKey(), e.getValue());
+            fits &= p.load(Writer.write(one, ""), false, "") == null;
+        }
+        // the example in the manual
+        String manual = "sequence \"Start cracking\"\n  set CT-1 on\n  set QT-1 on\n  wait until QT-1.cooling > 50\n  set CF-1.limit 40\n  set CF-1 on\n  wait until CF-1.heat > 95\n  ramp CF-1.limit to 100 over 60s\nend\n\nrule \"Quench is full\"\n  when QT-1.full > 90\n  set CF-1.limit 25\nend\n";
+        check.accept("dcs: it fits any single device, adds nothing twice, and the manual's example is right", fits && p.load(manual, false, "") == null);
+    }
+
+    /** A real unit on a real plant, clicked on one of its unseen blocks. */
+    public static void units(ServerLevel l, dev.trey.tfmgpetro.unit.UnitBlockEntity u, BlockPos piece, BiConsumer<String, Boolean> check) {
+        Kind.At at = Kind.at(l, piece);
+        Plant p = new Plant(4321, "units");
+        p.computer = net.minecraft.core.GlobalPos.of(l.dimension(), BlockPos.ZERO);
+        boolean found = at != null && at.kind() == Kind.UNIT && at.pos().equals(u.getBlockPos()) && p.freeTag(at.prefix()).equals("QT-1");
+        String no = found ? p.link("QT-1", at.kind(), l.dimension(), at.pos(), "test") : "not found";
+        if (no != null) { check.accept("dcs: links a quench tower: " + no, false); return; }
+        p.load("rule \"Slow\"\n  when QT-1.feed > 10\n  set QT-1.limit to 25\nend\n", true, "test");
+        go2(p, l, 2);
+        boolean slow = u.limit() == 25 && p.devices.get("QT-1").values.get("limit") == 25;
+        p.set("QT-1", "on", 0, "test", true);
+        boolean stops = u.held();
+        p.shutdown("test", "test");
+        go2(p, l, 1);
+        boolean refused = p.set("QT-1", "on", 1, "test", true) != null && u.held();
+        p.reset("test");
+        boolean again = p.set("QT-1", "on", 1, "test", true) == null && !u.held();
+        dev.trey.tfmgpetro.TfmgPetro.LOG.info("[tfmgpetro selftest] dcs: unit {}, {}", p.devices.get("QT-1").values, p.error);
+        check.accept("dcs: a big unit is linked by any of its blocks, read, turned down by a rule, stopped and started: " + slow + stops + refused + again, slow && stops && refused && again);
+        u.limit(100);
+    }
+
+    private static void go2(Plant p, ServerLevel l, int n) { for (int i = 0; i < n; i++) p.second(l.getServer()); }
 
     private DcsSelfTest() {}
 }

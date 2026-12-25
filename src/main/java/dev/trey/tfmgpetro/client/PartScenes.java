@@ -38,9 +38,10 @@ import net.neoforged.neoforge.fluids.FluidStack;
  * like those in {@link PonderScenes}: the first text in say(...) and warn(...), in order.
  */
 final class PartScenes {
-    private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, path); }
+    static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, path); }
 
     static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
+        UnitScenes.register(helper);
         helper.forComponents(id("utility_pump"), id("feed_pump")).addStoryBoard("small_pumps", PartScenes::smallPumps);
         helper.forComponents(id("large_pump")).addStoryBoard("large_pump", PartScenes::largePump).addStoryBoard("pipeline", PonderScenes::pipeline);
         helper.forComponents(id("small_motor"), id("medium_motor"), id("large_motor")).addStoryBoard("motors", PartScenes::motors);
@@ -49,7 +50,7 @@ final class PartScenes {
         helper.forComponents(id("pipe_trestle"), id("pipe_bridge")).addStoryBoard("supports", PartScenes::supports);
         helper.forComponents(id("pipeline")).addStoryBoard("supports", PartScenes::supports).addStoryBoard("taps", PartScenes::taps);
         helper.forComponents(id("control_valve"), id("manifold")).addStoryBoard("valves", PartScenes::valves);
-        helper.forComponents(id("control_computer"), id("control_box"), id("control_desk"), id("lcd_panel"), id("siren"))
+        helper.forComponents(id("control_computer"), id("control_box"), id("control_desk"), id("lcd_panel"), id("siren"), id("control_tablet"))
                 .addStoryBoard("dcs_link", PartScenes::dcsLink).addStoryBoard("dcs_screens", PartScenes::dcsScreens);
         helper.forComponents(id("loading_arm")).addStoryBoard("loading_arm", PartScenes::loadingArm);
         helper.forComponents(id("light_post"), id("solar_light_post"), id("battery_cabinet"), id("breaker_panel")).addStoryBoard("power", PartScenes::power);
@@ -58,7 +59,7 @@ final class PartScenes {
 
     // ---- small helpers, so a scene reads like its script ----
 
-    private static CreateSceneBuilder open(SceneBuilder b, int plate, float scale, float down) {
+    static CreateSceneBuilder open(SceneBuilder b, int plate, float scale, float down) {
         CreateSceneBuilder s = new CreateSceneBuilder(b);
         s.configureBasePlate(0, 0, plate);
         s.scaleSceneView(scale);
@@ -68,7 +69,7 @@ final class PartScenes {
         return s;
     }
 
-    private static void show(CreateSceneBuilder s, Selection what, Direction from) {
+    static void show(CreateSceneBuilder s, Selection what, Direction from) {
         s.world().showSection(what, from);
         s.idle(10);
     }
@@ -80,23 +81,23 @@ final class PartScenes {
         s.idle(time + 10);
     }
 
-    private static void say(CreateSceneBuilder s, String text, Vec3 at) { words(s, text, at, null); }
-    private static void warn(CreateSceneBuilder s, String text, Vec3 at) { words(s, text, at, PonderPalette.RED); }
+    static void say(CreateSceneBuilder s, String text, Vec3 at) { words(s, text, at, null); }
+    static void warn(CreateSceneBuilder s, String text, Vec3 at) { words(s, text, at, PonderPalette.RED); }
 
-    private static void click(CreateSceneBuilder s, Vec3 at, ItemStack with) {
+    static void click(CreateSceneBuilder s, Vec3 at, ItemStack with) {
         var c = s.overlay().showControls(at, Pointing.DOWN, 50).rightClick();
         if (!with.isEmpty()) c.withItem(with);
         s.idle(7);
     }
 
-    private static void sneakClick(CreateSceneBuilder s, Vec3 at) {
+    static void sneakClick(CreateSceneBuilder s, Vec3 at) {
         s.overlay().showControls(at, Pointing.DOWN, 50).rightClick().whileSneaking();
         s.idle(7);
     }
 
-    private static ItemStack wrench() { return BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:wrench")).getDefaultInstance(); }
+    static ItemStack wrench() { return BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:wrench")).getDefaultInstance(); }
 
-    private static void tank(CreateSceneBuilder s, BlockPos corner, Selection all, String fluid, float level) {
+    static void tank(CreateSceneBuilder s, BlockPos corner, Selection all, String fluid, float level) {
         s.world().modifyBlockEntity(corner, LargeTankBlockEntity.class, t -> t.show(new FluidStack(BuiltInRegistries.FLUID.get(ResourceLocation.parse(fluid)), 1000), level, -1, -1));
         s.world().modifyBlocks(all, x -> x, false);
     }

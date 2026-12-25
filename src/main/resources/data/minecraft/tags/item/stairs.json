@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "tfmgpetro:white_plastic_stairs",
+    "tfmgpetro:orange_plastic_stairs",
+    "tfmgpetro:magenta_plastic_stairs",
+    "tfmgpetro:light_blue_plastic_stairs",
+    "tfmgpetro:yellow_plastic_stairs",
+    "tfmgpetro:lime_plastic_stairs",
+    "tfmgpetro:pink_plastic_stairs",
+    "tfmgpetro:gray_plastic_stairs",
+    "tfmgpetro:light_gray_plastic_stairs",
+    "tfmgpetro:cyan_plastic_stairs",
+    "tfmgpetro:purple_plastic_stairs",
+    "tfmgpetro:blue_plastic_stairs",
+    "tfmgpetro:brown_plastic_stairs",
+    "tfmgpetro:green_plastic_stairs",
+    "tfmgpetro:red_plastic_stairs",
+    "tfmgpetro:black_plastic_stairs"
+  ]
+}

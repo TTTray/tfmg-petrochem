@@ -31,6 +31,16 @@ Two things help almost everywhere: **click the block with an empty hand**, and *
 | The Loading Arm ignores my ship | It looks for a port on the hull that touches a tank or has pipes to one. |
 | The flare is not lit | Click it. No fuel, a fluid that does not burn, or a redstone signal of 15 at the base. |
 
+## Big units and selling
+
+| Problem | Check |
+|---|---|
+| A unit stands still | Click it with an empty hand. It says what is missing. |
+| It says TRIPPED | It ran out of cooling water. Bring the water back, then click it with an empty hand. Only with `trips` switched on. |
+| It is slow | Goggles show whether it is turned down, still starting up, or without cooling. |
+| A Metering Valve does not open | Somebody else's purchase may still be running, it is closed, or a redstone signal shuts it. |
+| An Export Dock takes nothing | It takes only what is ordered. Click it for the list. |
+
 ## Control system
 
 | Problem | Check |

@@ -1,0 +1,18 @@
+# 0.10 (owner, Dec 25 night: "do all this")
+Order: DCS for big units; small nozzles on machines; metering valve; export dock; fertilizer; asphalt; coloured plastic (plain items on belts, NO pellets); tablet;
+optional heat exchangers; optional startup and trips (both OFF by default, "I don't want to actually have to do it"); plant dressing; Ponder + JEI for everything; tests, lag, modpack; wiki.
+Decisions
+- Kind.UNIT: one DCS kind for all big units, appended at the END of the enum (saved by number).
+- Metering valve: owner sets price (item in hand) and mB for it; buyer pays in a window; till; other buyers wait until the credit is used; refund of whole lots.
+- Export dock: orders belong to the OWNER of the dock (more docks do not multiply them), paid per lot as fluid comes in by pipe or loading arm, bonus when complete, far from spawn pays more.
+- Exchanger: transfer line exchanger, hot gas + water -> cooled gas + steam; quench needs half the water for it; furnace takes steam in place of water and burns less.
+- Startup: rate climbs by itself for a while. Trips: no cooling for 10 s stops the unit, gases go to a flare close by; DCS or a click resets.
+Status
+- code written and compiling (01:30): DCS units, nozzles, exchanger, startup, trips, trade package, site package, tablet. Next: client screens, assets, recipes, tests.
+- 230 checks pass; JEI pages, six Ponder scenes, windows seen in game. Left: ponder view fixes, lag run, modpack run, two players, wiki, release
+- 232 checks pass, also INSIDE the full modpack on a server (~/.cache/tfmgpetro-pack/go.sh: own copy of the pack without WorldEdit, which cannot take the test's fake player; it starts fine with it).
+- Second player: dock, valve, tablet, furnace, exchanger used (mp10.sh, steps_mp10.py).
+- "Write it for me" in the DCS (dcs/Writer.java): program for whatever is linked.
+- Plastic blocks: molten plastic from any of the vat recipes; no pellets, no silo.
+- Not done: full modpack CLIENT (owner's game was open), real train, moving ship.
+RELEASED 0.10.0

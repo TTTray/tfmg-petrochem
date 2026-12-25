@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "bottom": "tfmgpetro:block/plastic/magenta",
+    "top": "tfmgpetro:block/plastic/magenta",
+    "side": "tfmgpetro:block/plastic/magenta"
+  }
+}

@@ -1,0 +1,280 @@
+package dev.trey.tfmgpetro.trade;
+
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import com.simibubi.create.content.fluids.FluidPropagator;
+import dev.trey.tfmgpetro.Config;
+import dev.trey.tfmgpetro.Near;
+import dev.trey.tfmgpetro.arm.ArmBlockEntity;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.items.IItemHandler;
+
+import javax.annotation.Nullable;
+import java.util.List;
+import java.util.UUID;
+
+/** A valve that stays shut until somebody has paid, then lets exactly that much through. */
+public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInformation {
+    static final int MOST_LOT = 1_000_000;
+    final FluidTank tank = new FluidTank(16_000) { @Override protected void onContentsChanged() { setChanged(); } };
+    /** What one lot costs, and how much that is. */
+    ItemStack price = new ItemStack(Items.EMERALD);
+    int lot = 1000;
+    /** Paid for and not delivered yet, mB. */
+    long open, sold;
+    @Nullable private UUID buyer;
+    private String buyerName = "";
+    /** Coins from a belt that do not make a lot yet. */
+    private int loose, allowed, moved, flow, told = -1;
+    private boolean stopped, powered;
+
+    public MeterBlockEntity(BlockPos p, BlockState s) { super(Trade.METER_ENTITY.get(), p, s); }
+
+    /** Ponder only. */
+    public void show(ItemStack price, int lot, long open) {
+        this.price = price;
+        this.lot = lot;
+        this.open = open;
+    }
+
+    private int asked() { return stopped || powered || open <= 0 ? 0 : Config.meterRate(); }
+    public int flow() { return flow; }
+    public long open() { return open; }
+    public long sold() { return sold; }
+    public boolean stopped() { return stopped; }
+    public ItemStack price() { return price; }
+    public int lot() { return lot; }
+    public FluidStack fluid() { return tank.getFluid(); }
+    public void stop(boolean on) { if (stopped != on) { stopped = on; changed(); } }
+    void powered(boolean on) { if (powered != on) { powered = on; changed(); } }
+
+    void tick() {
+        allowed = (int) Math.min(Math.min(allowed + asked(), asked() * 5L), open);
+        Direction out = getBlockState().getValue(MeterBlock.FACING);
+        // Shut and full, as it is most of the time, it does nothing at all.
+        if (tank.getSpace() > 0 && beside(out.getOpposite()) instanceof IFluidHandler from) ArmBlockEntity.move(from, tank, 1000);
+        if (allowed > 0 && beside(out) instanceof IFluidHandler to) went(ArmBlockEntity.move(tank, to, allowed));
+        if ((level.getGameTime() + worldPosition.hashCode()) % 20 != 0) return;
+        flow = Math.round(moved / 20F);
+        moved = 0;
+        if (flow != told && Near.anybody(level, worldPosition)) { told = flow; changed(); }
+    }
+
+    private void went(int n) {
+        if (n <= 0) return;
+        allowed -= n;
+        moved += n;
+        open -= n;
+        sold += n;
+        if (open > 0) return;
+        open = 0;
+        buyer = null;
+        buyerName = "";
+        level.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 0.6F, 1.4F);
+        level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+        changed();
+    }
+
+    @Nullable
+    private IFluidHandler beside(Direction d) {
+        BlockPos q = worldPosition.relative(d);
+        if (!level.isLoaded(q) || level.getBlockState(q).isAir() || FluidPropagator.getPipe(level, q) != null) return null;
+        return level.getCapability(Capabilities.FluidHandler.BLOCK, q, d.getOpposite());
+    }
+
+    @Nullable
+    IFluidHandler pipes(@Nullable Direction side) {
+        Direction out = getBlockState().getValue(MeterBlock.FACING);
+        if (side == null || side.getAxis() != out.getAxis()) return null;
+        boolean in = side != out;
+        return new IFluidHandler() {
+            @Override public int getTanks() { return 1; }
+            @Override public FluidStack getFluidInTank(int i) { return tank.getFluid(); }
+            @Override public int getTankCapacity(int i) { return tank.getCapacity(); }
+            @Override public boolean isFluidValid(int i, FluidStack f) { return in; }
+            @Override public int fill(FluidStack f, FluidAction a) { return in ? tank.fill(f, a) : 0; }
+            @Override public FluidStack drain(FluidStack f, FluidAction a) { return in || !FluidStack.isSameFluidSameComponents(f, tank.getFluid()) ? FluidStack.EMPTY : drain(f.getAmount(), a); }
+
+            @Override
+            public FluidStack drain(int n, FluidAction a) {
+                if (in || allowed <= 0) return FluidStack.EMPTY;
+                FluidStack got = tank.drain(Math.min(n, allowed), a);
+                if (a.execute()) went(got.getAmount());
+                return got;
+            }
+        };
+    }
+
+    // ---- paying
+
+    private void sell(int lots, @Nullable ServerPlayer p) {
+        till.put(price, lots * price.getCount());
+        open += (long) lots * lot;
+        buyer = p == null ? null : p.getUUID();
+        buyerName = p == null ? "" : p.getGameProfile().getName();
+        level.playSound(null, worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.BLOCKS, 0.5F, 1.2F);
+        level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+        changed();
+    }
+
+    /** @return what is wrong, empty if it went through */
+    String buy(ServerPlayer p, int lots) {
+        if (open > 0 && buyer != null && !buyer.equals(p.getUUID())) return "busy";
+        int each = price.getCount(), has = p.getInventory().items.stream().filter(s -> ItemStack.isSameItemSameComponents(s, price)).mapToInt(ItemStack::getCount).sum();
+        lots = (int) Math.min(lots, Math.min(1000, (1_000_000_000L - open) / lot));
+        lots = Math.min(lots, Math.min(has / each, till.room(price) / each));
+        if (lots <= 0) return has < each ? "poor" : "till_full";
+        int n = lots * each;
+        for (ItemStack s : p.getInventory().items) if (n > 0 && ItemStack.isSameItemSameComponents(s, price)) {
+            int k = Math.min(n, s.getCount());
+            s.shrink(k);
+            n -= k;
+        }
+        sell(lots, p);
+        return "";
+    }
+
+    /** Whole lots that have not been touched are paid back. */
+    String refund(ServerPlayer p) {
+        if (open <= 0 || !(p.getUUID().equals(buyer) || owns(p))) return "";
+        int lots = (int) Math.min(open / lot, till.count(price) / price.getCount());
+        if (lots <= 0) return "used_up";
+        int n = lots * price.getCount();
+        till.take(price, n);
+        ServerPlayer to = buyer == null ? p : p.server.getPlayerList().getPlayer(buyer);
+        if (to == null) { till.put(price, n); return "buyer_away"; }
+        for (int k; n > 0; n -= k) to.getInventory().placeItemBackInInventory(price.copyWithCount(k = Math.min(n, price.getMaxStackSize())));
+        open -= (long) lots * lot;
+        if (open == 0) { buyer = null; buyerName = ""; }
+        changed();
+        return "";
+    }
+
+    /** By belt: whoever brings the coins gets the fluid. */
+    private int paid(ItemStack s, boolean simulate) {
+        if (open > 0 && buyer != null) return 0;
+        int n = Math.min(s.getCount(), till.room(price) - loose);
+        if (n <= 0) return 0;
+        if (!simulate) {
+            loose += n;
+            int lots = loose / price.getCount();
+            loose %= price.getCount();
+            if (lots > 0) sell(lots, null); else setChanged();
+        }
+        return n;
+    }
+
+    IItemHandler hatch() { return new Till.Door(till, s -> ItemStack.isSameItemSameComponents(s, price), this::paid, () -> hoppers); }
+
+    @Override
+    CompoundTag view(ServerPlayer p) {
+        CompoundTag t = new CompoundTag();
+        t.putBoolean("Mine", owns(p));
+        t.putString("Owner", ownerName);
+        t.put("Price", price.save(p.registryAccess()));
+        t.putInt("Lot", lot);
+        t.putLong("Open", open);
+        t.putString("Buyer", buyerName);
+        t.putBoolean("Yours", buyer != null && buyer.equals(p.getUUID()));
+        t.putBoolean("Held", stopped || powered);
+        t.putInt("Flow", flow);
+        t.putInt("Has", p.getInventory().items.stream().filter(s -> ItemStack.isSameItemSameComponents(s, price)).mapToInt(ItemStack::getCount).sum());
+        if (!tank.isEmpty()) t.putString("Fluid", BuiltInRegistries.FLUID.getKey(tank.getFluid().getFluid()).toString());
+        if (owns(p)) {
+            t.putInt("Till", till.count());
+            t.putLong("Sold", sold);
+            t.putBoolean("Hoppers", hoppers);
+        }
+        return t;
+    }
+
+    @Override
+    void act(ServerPlayer p, String verb, int n) {
+        String no = "";
+        switch (verb) {
+            case "buy" -> no = buy(p, Math.max(1, n));
+            case "refund" -> no = refund(p);
+            default -> {
+                if (!owns(p)) return;
+                switch (verb) {
+                    case "price" -> {
+                        ItemStack s = p.getMainHandItem();
+                        if (s.isEmpty()) no = "hold";
+                        else if (open > 0 || loose > 0) no = "busy";
+                        else price = s.copyWithCount(Math.min(s.getCount(), s.getMaxStackSize()));
+                    }
+                    case "count" -> { if (open > 0) no = "busy"; else price = price.copyWithCount(Math.clamp(n, 1, price.getMaxStackSize())); }
+                    case "lot" -> { if (open > 0) no = "busy"; else lot = Math.clamp(n, 1, MOST_LOT); }
+                    case "till" -> till.empty(p);
+                    case "hoppers" -> hoppers = !hoppers;
+                    case "stop" -> stopped = !stopped;
+                    default -> {}
+                }
+                changed();
+            }
+        }
+        if (!no.isEmpty()) p.displayClientMessage(Component.translatable("tfmgpetro.trade." + no).withStyle(ChatFormatting.YELLOW), true);
+    }
+
+    Component status() {
+        if (stopped || powered) return Component.translatable("tfmgpetro.trade.held").withStyle(ChatFormatting.RED);
+        if (tank.isEmpty()) return Component.translatable("tfmgpetro.valve.empty").withStyle(ChatFormatting.YELLOW);
+        if (open > 0) return Component.translatable("tfmgpetro.trade.open", open, flow).withStyle(ChatFormatting.GREEN);
+        return Component.translatable("tfmgpetro.trade.shut").withStyle(ChatFormatting.GRAY);
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
+        t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.trade.price", lot, tank.isEmpty() ? Component.literal("...") : tank.getFluid().getHoverName(), price.getCount(), price.getHoverName()).withStyle(ChatFormatting.GOLD)));
+        t.add(Component.literal("    ").append(status()));
+        return true;
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag t, HolderLookup.Provider r) {
+        super.saveAdditional(t, r);
+        t.put("Tank", tank.writeToNBT(r, new CompoundTag()));
+        t.put("Price", price.save(r));
+        t.putInt("Lot", lot);
+        t.putLong("Open", open);
+        t.putLong("Sold", sold);
+        t.putInt("Loose", loose);
+        t.putInt("Flow", flow);
+        t.putBoolean("Stopped", stopped);
+        t.putBoolean("Powered", powered);
+        if (buyer != null) t.putUUID("Buyer", buyer);
+        t.putString("BuyerName", buyerName);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag t, HolderLookup.Provider r) {
+        super.loadAdditional(t, r);
+        tank.readFromNBT(r, t.getCompound("Tank"));
+        ItemStack.parse(r, t.getCompound("Price")).ifPresent(s -> price = s);
+        if (t.contains("Lot")) lot = Math.max(1, t.getInt("Lot"));
+        open = t.getLong("Open");
+        sold = t.getLong("Sold");
+        loose = t.getInt("Loose");
+        flow = t.getInt("Flow");
+        stopped = t.getBoolean("Stopped");
+        powered = t.getBoolean("Powered");
+        buyer = t.hasUUID("Buyer") ? t.getUUID("Buyer") : null;
+        buyerName = t.getString("BuyerName");
+    }
+}

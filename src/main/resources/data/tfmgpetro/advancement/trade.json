@@ -1,0 +1,42 @@
+{
+  "parent": "tfmgpetro:tank",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:export_dock"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.trade"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.trade.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:export_dock"
+          }
+        ]
+      }
+    },
+    "has_1": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:metering_valve"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0",
+      "has_1"
+    ]
+  ]
+}

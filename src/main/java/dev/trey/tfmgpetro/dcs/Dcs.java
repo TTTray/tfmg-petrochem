@@ -49,6 +49,7 @@ public final class Dcs extends SavedData {
     public static final DeferredBlock<ScreenBlock> LCD = PetroRegistry.BLOCKS.registerBlock("lcd_panel", p -> new ScreenBlock(p, false), metal());
     public static final DeferredBlock<ScreenBlock> DESK = PetroRegistry.BLOCKS.registerBlock("control_desk", p -> new ScreenBlock(p, true), metal());
     public static final DeferredBlock<ControlBoxBlock> BOX = PetroRegistry.BLOCKS.registerBlock("control_box", ControlBoxBlock::new, metal().isRedstoneConductor((s, l, p) -> false));
+    public static final DeferredItem<TabletItem> TABLET = PetroRegistry.ITEMS.registerItem("control_tablet", TabletItem::new, new Item.Properties().stacksTo(1));
     private static final List<DeferredItem<BlockItem>> ITEMS = List.of(PetroRegistry.ITEMS.registerSimpleBlockItem(COMPUTER), PetroRegistry.ITEMS.registerSimpleBlockItem(LCD),
             PetroRegistry.ITEMS.registerSimpleBlockItem(DESK), PetroRegistry.ITEMS.registerSimpleBlockItem(BOX));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ScreenBlockEntity>> SCREEN = ENTITIES.register("control_screen",
@@ -60,7 +61,7 @@ public final class Dcs extends SavedData {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.NETHERITE_BLOCK).noOcclusion();
     }
 
-    public static Item[] items() { return ITEMS.stream().map(DeferredItem::get).toArray(Item[]::new); }
+    public static Item[] items() { return java.util.stream.Stream.concat(ITEMS.stream().map(DeferredItem::get), java.util.stream.Stream.of(TABLET.get())).toArray(Item[]::new); }
 
     public static Dcs of(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new Factory<>(Dcs::new, Dcs::load), "tfmgpetro_dcs");

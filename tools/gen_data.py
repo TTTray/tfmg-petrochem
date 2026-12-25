@@ -204,8 +204,8 @@ def write_tank_assets(lang):
                  f"{NS}.tower.tip": "Needs a tall tower: %s industrial pipes between outputs"})
     both = {"replace": False, "values": [f"{NS}:{b}" for b in (name, name + "_controller", "tank_level_gauge", "steel_catwalk", "dyeable_steel_ladder", "flare_stack", "flare_hull", "flare_base", "flare_inlet", "flare_cap", "big_pump",
                                                                       "big_pump_part", "big_pump_nozzle", "big_pump_shaft", "large_pump", "large_pump_part", "large_pump_nozzle", "large_pump_shaft", "utility_pump", "feed_pump",
-                                                                      "feed_pump_nozzle", "feed_pump_shaft", "small_motor", "medium_motor", "medium_motor_part", "large_motor", "large_motor_part", "distillation_column", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "unit_part", "water_main", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "pipeline", "pipeline_terminal", "pipeline_tap", "control_computer", "lcd_panel", "control_desk", "control_box", "light_post", "solar_light_post", "battery_cabinet", "breaker_panel", "siren", "sorting_valve", "loading_arm", "buried_pipeline", "pipe_trestle", "pipe_bridge", "control_valve", "manifold")]}
-    write_json(DATA / "minecraft/tags/block/climbable.json", {"replace": False, "values": [f"{NS}:dyeable_steel_ladder"]})
+                                                                      "feed_pump_nozzle", "feed_pump_shaft", "small_motor", "medium_motor", "medium_motor_part", "large_motor", "large_motor_part", "distillation_column", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "metering_valve", "export_dock", "road", "road_slab", "caged_ladder", "catwalk_stairs", "pipe_rack", "safety_sign", "bulkhead_light", "striped_steel", "unit_part", "water_main", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "pipeline", "pipeline_terminal", "pipeline_tap", "control_computer", "lcd_panel", "control_desk", "control_box", "light_post", "solar_light_post", "battery_cabinet", "breaker_panel", "siren", "sorting_valve", "loading_arm", "buried_pipeline", "pipe_trestle", "pipe_bridge", "control_valve", "manifold")]}
+    write_json(DATA / "minecraft/tags/block/climbable.json", {"replace": False, "values": [f"{NS}:dyeable_steel_ladder", f"{NS}:caged_ladder"]})
     write_json(DATA / "minecraft/tags/block/mineable/pickaxe.json", both)
 
 
@@ -867,7 +867,7 @@ def write_mains():
 
 
 def write_unit_assets(lang):
-    names = {"distillation_column": "Distillation Column", "quench_tower": "Quench Tower", "cabin_furnace": "Cabin Furnace", "cooling_tower": "Cooling Tower", "chiller": "Chiller Skid", "chiller_train": "Chiller Train", "water_main": "Big Copper Pipe", "steel_main": "Big Steel Pipe", "main_part": "Big Pipe", "unit_part": "Plant Unit"}
+    names = {"distillation_column": "Distillation Column", "quench_tower": "Quench Tower", "cabin_furnace": "Cabin Furnace", "cooling_tower": "Cooling Tower", "chiller": "Chiller Skid", "chiller_train": "Chiller Train", "heat_exchanger": "Heat Exchanger", "water_main": "Big Copper Pipe", "steel_main": "Big Steel Pipe", "main_part": "Big Pipe", "unit_part": "Plant Unit"}
     lang.update({f"block.{NS}.{k}": v for k, v in names.items()})
     lang.update({f"item.{NS}.{k}": v for k, v in {"column_section": "Column Section", "quench_section": "Quench Tower Section", "furnace_section": "Furnace Section", "cooling_cell": "Cooling Cell", "chiller_section": "Chiller Train Section"}.items()})
     u = f"{NS}.unit."
@@ -876,27 +876,208 @@ def write_unit_assets(lang):
         "wants_cold": "Slow: wants Chilled Coolant from a chiller", "wants_oil": "Wants 2,000 mB of Pyrolysis Fuel Oil as quench oil, loses a fifth without", "no_fuel": "Needs fuel: %s%% warm. Any firebox fuel, from the back if it could also be a feed", "warming": "Warming up: %s%%",
         "no_rotation": "Needs rotation at the front", "no_refrigerant": "Needs %s mB of refrigerant once: propane or ethane to start with, propylene or ethylene for full power", "full": "Full of %s", "return_full": "The return at the back is full",
         "jacks": "The jacks need rotation at the front", "no_room": "Something is in the way of the next section", "lifting": "Lifting: %s of %s sections", "runs": "Runs, %s mB per tick", "tall": "%s of %s sections, %s blocks high", "long": "%s of %s sections, %s blocks long",
-        "heat": "Heat: %s%%", "in": "In: ", "cooling": "Cooling: ", "fuel": "Fuel: ", "charge": "Inside for good: ", "out": "Out: ", "return": "Back: ", "here": "Comes out here: "}.items()})
+        "heat": "Heat: %s%%", "in": "In: ", "cooling": "Cooling: ", "fuel": "Fuel: ", "charge": "Inside for good: ", "out": "Out: ", "return": "Back: ", "here": "Comes out here: ", "held": "Stopped by the control system", "tripped": "TRIPPED: %s. Click with an empty hand to start again", "trip_cooling": "ran out of cooling water", "reset": "Started again", "limit": "Turned down to %s%%", "ready": "Starting up: %s%%"}.items()})
     lang.update({f"{NS}.port.{k}": v for k, v in {"feed": "Inlet: feed  ", "cool": "Inlet: cooling  ", "fuel": "Inlet: fuel  ", "charge": "Inlet: first filling  ", "out": "Outlet: product  ", "back": "Outlet: coolant back  "}.items()})
     lang.update({f"{NS}.main.empty": "Big pipe of %s pieces, empty", f"{NS}.main.holds": "%s, %s of %s mB in %s pieces"})
-    parts = ["column_base", "column_top", "column_mid", "column_plat", "quench_base", "quench_top", "quench_mid", "quench_plat", "quench_spray", "furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "chiller", "train_mid", "train_left", "train_right", "nozzle_small", "nozzle_small_ring", "nozzle_big", "nozzle_big_ring"]
+    parts = ["column_base", "column_top", "column_mid", "column_plat", "quench_base", "quench_top", "quench_mid", "quench_plat", "quench_spray", "furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "chiller", "train_mid", "train_left", "train_right", "nozzle_small", "nozzle_small_ring", "nozzle_big", "nozzle_big_ring", "nozzle_blind", "exchanger"]
     for m in parts: plant_model("unit_" + m, "unit_" + m)
     write_mains()
-    for b in ("distillation_column", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "chiller_train", "unit_part"): write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": "tfmg:block/steel_block"}}})
+    for b in ("distillation_column", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "unit_part"): write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": "tfmg:block/steel_block"}}})
     look = lambda model, size, up=0: {"parent": f"{NS}:block/{model}", "display": {"gui": {"rotation": [25, 30, 0], "translation": [0, up, 0], "scale": [size] * 3}, "ground": {"translation": [0, 2, 0], "scale": [size * .6] * 3}, "fixed": {"scale": [size] * 3},
             "thirdperson_righthand": {"rotation": [75, 45, 0], "scale": [size * .6] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [size * .6] * 3}}}
     for i, (m, s, up) in {"distillation_column": ("unit_column_base", .26, 0), "column_section": ("unit_column_plat", .26, -4), "quench_tower": ("unit_quench_base", .17, 0), "quench_section": ("unit_quench_spray", .18, -3), "cabin_furnace": ("unit_furnace_mid", .1, -6), "furnace_section": ("unit_furnace_mid", .1, -6),
-                             "cooling_tower": ("unit_cooling_mid", .13, -5), "cooling_cell": ("unit_cooling_mid", .13, -5), "chiller": ("unit_chiller", .3, 0), "chiller_train": ("unit_train_mid", .15, -5), "chiller_section": ("unit_train_mid", .15, -5), "water_main": ("water_main/item", .3, 0), "steel_main": ("steel_main/item", .3, 0)}.items(): write_json(ASSETS / f"models/item/{i}.json", look(m, s, up))
+                             "cooling_tower": ("unit_cooling_mid", .13, -5), "cooling_cell": ("unit_cooling_mid", .13, -5), "chiller": ("unit_chiller", .3, 0), "chiller_train": ("unit_train_mid", .15, -5), "chiller_section": ("unit_train_mid", .15, -5), "heat_exchanger": ("unit_exchanger", .19, -4), "water_main": ("water_main/item", .3, 0), "steel_main": ("steel_main/item", .3, 0)}.items(): write_json(ASSETS / f"models/item/{i}.json", look(m, s, up))
     for i, lines in {"distillation_column": ["Foundation of a column, 3 x 3. Click it with Column Sections, turn the shaft at its front: jacks lift the tower and the next section slides in below", "Runs every distillation recipe. Hard ones need a tall tower: 60 blocks for ethylene, 72 for propylene", "Products leave at their height, heaviest lowest. Cooling makes it two and a half times as fast"],
                      "quench_tower": ["Foundation, 5 x 5, takes 8 sections. Cools the hot gas of a Cabin Furnace with water", "Keep 2,000 mB of Pyrolysis Fuel Oil in it as quench oil. Warm water leaves at the back"], "cabin_furnace": ["Cracks ethane, propane, LPG, butane, naphtha and diesel. Grows by Furnace Sections, up to 15 blocks long", "Needs a lot of firebox fuel and some water for its steam. Hot gas has to go through a Quench Tower"],
                      "cooling_tower": ["Turns Warm Water back into water. Grows by Cooling Cells, up to 10", "Needs rotation at the front, the faster the better"], "chiller_train": ["The large chiller. Grows by Chiller Train Sections, up to 3. A fourth less power for the same cooling than the skid", "Needs rotation, water and 8,000 mB of refrigerant once for every section. Start with propane, change to propylene later", "One section runs on a medium motor, three on a large one"], "chiller": ["Chills Cooling Fluid for the ethylene columns. Needs rotation, water and one filling of refrigerant", "Start with propane, change to propylene later"],
+                     "heat_exchanger": ["Optional. Goes between a Cabin Furnace and a Quench Tower: the hot gas boils water into steam on its way through", "The Quench Tower then needs half the water, and a furnace that gets the steam in place of water burns a fifth less fuel", "Needs no rotation"],
                      "water_main": ["A pipe of 2 x 2 blocks. All joined pieces are one tank, however long", "Click a big flange of a machine or another piece to go on from there. Dye colours the whole line, a wet sponge takes it off"], "steel_main": ["The same in steel, harder to blow up. A pipe of 2 x 2 blocks, all joined pieces are one tank", "Click a big flange of a machine or another piece to go on from there. Dye colours the whole line, a wet sponge takes it off"]}.items():
+        for n, text in enumerate(lines, 1): lang[f"tooltip.{NS}.{i}.{n}"] = text
+
+
+DYES = {"white": 0xE9ECEC, "orange": 0xF07613, "magenta": 0xBD44B3, "light_blue": 0x3AAFD9, "yellow": 0xF8C627, "lime": 0x70B919, "pink": 0xED8DAC, "gray": 0x3E4447, "light_gray": 0x8E8E86, "cyan": 0x158991, "purple": 0x792AAC, "blue": 0x35399D,
+        "brown": 0x724728, "green": 0x546D1B, "red": 0xA12722, "black": 0x141519}
+
+
+def write_site_assets(lang):
+    """Selling, roads, plastic, fertilizer, tablet and what makes a plant look like one."""
+    tex, turn = ASSETS / "textures/block", {"north": 0, "east": 90, "south": 180, "west": 270}
+    y_ = lambda r: {"y": r} if r else {}
+    lang.update({f"block.{NS}.{k}": v for k, v in {"metering_valve": "Metering Valve", "export_dock": "Export Dock", "road": "Road", "road_slab": "Road Slab", "caged_ladder": "Caged Ladder", "catwalk_stairs": "Catwalk Stairs", "pipe_rack": "Pipe Rack",
+                 "safety_sign": "Safety Sign", "bulkhead_light": "Bulkhead Light", "striped_steel": "Hazard Striped Steel"}.items()})
+    lang.update({f"item.{NS}.fertilizer": "Fertilizer", f"item.{NS}.control_tablet": "Control Tablet"})
+    t = f"{NS}.trade."
+    lang.update({t + k: v for k, v in {"busy": "Wait until what was paid for has gone through", "poor": "You do not have enough for that", "till_full": "The till is full", "used_up": "No whole lot is left to pay back", "buyer_away": "The buyer is not here", "hold": "Hold in your hand what it should cost",
+                 "held": "Closed", "open": "%s mB to go, %s mB per tick", "shut": "Shut. Click to buy", "price": "%s mB of %s for %s %s", "owner": "Belongs to %s"}.items()})
+    lang.update({f"{NS}.dock.open": "%s orders open", f"{NS}.dock.flow": "Takes %s mB per tick", f"{NS}.tablet.linked": "Shows %s now", f"{NS}.tablet.none": "Click a control computer or a screen with it first", f"{NS}.tablet.lost": "No connection to the control computer"})
+    for b in ("metering_valve", "export_dock"):
+        simple_drop(b); plant_model(b, b)
+        write_json(ASSETS / f"blockstates/{b}.json", {"variants": {f"facing={d}": {"model": f"{NS}:block/{b}", **y_((r + 180) % 360)} for d, r in turn.items()}})
+        write_json(ASSETS / f"models/item/{b}.json", {"parent": f"{NS}:block/{b}", "display": {"gui": {"rotation": [30, 30, 0], "translation": [0, 0 if b[0] == "m" else -1.5, 0], "scale": [.6 if b[0] == "m" else .5] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.35] * 3}, "fixed": {"scale": [.7] * 3},
+            "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}}})
+
+    def el(a, b, faces, tint=None):
+        """faces: side letters -> (texture, uv or None)"""
+        side = dict(n="north", s="south", e="east", w="west", u="up", d="down"); f = {}
+        for k, (x, uv) in faces.items():
+            for c in k: f[side[c]] = {"texture": x, **({"uv": uv} if uv else {}), **({} if tint is None else {"tintindex": tint})}
+        return {"from": a, "to": b, "faces": f}
+    model = lambda name, els, texs, **kw: write_json(ASSETS / f"models/block/{name}.json", {"parent": "minecraft:block/block", "textures": {**texs, "particle": next(iter(texs.values()))}, "elements": els, **kw})
+    item = lambda name, parent: write_json(ASSETS / f"models/item/{name}.json", {"parent": f"{NS}:block/{parent}"})
+
+    # ---- roads: TFMG's asphalt with a line on top
+    rnd = random.Random(7)
+    worn = lambda c: tuple(max(0, v - rnd.randint(0, 26)) for v in c) + (255 if rnd.random() > .05 else 0,)
+    dots = {1: lambda x, y: 7 <= x <= 8, 2: lambda x, y: 7 <= x <= 8 and 3 <= y <= 12, 3: lambda x, y: 1 <= x <= 2, 4: lambda x, y: x in (5, 6, 9, 10), 5: lambda x, y: x % 8 in (2, 3, 4, 5), 7: lambda x, y: 2 <= y <= 5,
+            6: lambda x, y: 7 <= x <= 8 and y > 6 or 2 <= y <= 7 and abs(x - 7.5) <= y - 2}
+    for col, c in (("white", (232, 232, 226)), ("yellow", (240, 190, 40))):
+        for m, on in dots.items():
+            img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+            for x in range(16):
+                for y in range(16):
+                    if on(x, y): img.putpixel((x, y), worn(c))
+            write_png(tex / f"road/{col}_{m}.png", img)
+    A = "tfmg:block/asphalt"
+    for name, h in (("road", 16), ("road_slab", 8)):
+        side = [0, 16 - h, 16, 16]
+        body = el([0, 0, 0], [16, h, 16], {"nsew": ("#0", side), "ud": ("#0", None)})
+        for s, f in body["faces"].items():
+            if s != "up" or h == 16: f["cullface"] = s
+        model(name, [body], {"0": A})
+        variants = {}
+        for m in range(8):
+            for col in ("white", "yellow"):
+                if m: model(f"{name}_{col}_{m}", [body, el([0, h + .02, 0], [16, h + .02, 16], {"u": ("#1", None)})], {"0": A, "1": f"{NS}:block/road/{col}_{m}"}, render_type="minecraft:cutout")
+                for d, r in turn.items(): variants[f"facing={d},mark={m},yellow={str(col == 'yellow').lower()}"] = {"model": f"{NS}:block/{name}" + (f"_{col}_{m}" if m else ""), **y_(r)}
+        write_json(ASSETS / f"blockstates/{name}.json", {"variants": variants}); simple_drop(name)
+        item(name, f"{name}_white_1")
+
+    # ---- plastic in all colours: smooth panels with a seam and a soft shine
+    for k, (c, rgb) in enumerate(DYES.items()):
+        base = [(rgb >> s) & 255 for s in (16, 8, 0)]; img = Image.new("RGBA", (16, 16)); r2 = random.Random(3)
+        for y in range(16):
+            for x in range(16):
+                v = 1.0 + (.06 if x + y < 12 else 0) + (.10 if y == 1 and 0 < x < 15 or x == 1 and 0 < y < 15 else 0) - (.16 if x in (0, 15) or y in (0, 15) else 0) - (.08 if (y == 14 or x == 14) and 0 < x < 15 and 0 < y < 15 else 0) + r2.uniform(-.015, .015)
+                img.putpixel((x, y), tuple(min(255, max(0, round(b * v + (10 if v > 1.05 else 0)))) for b in base) + (255,))
+        write_png(tex / f"plastic/{c}.png", img); T = f"{NS}:block/plastic/{c}"; b = f"{c}_plastic"; nice = c.replace("_", " ").title() + " Plastic"
+        lang.update({f"block.{NS}.{b}": nice, f"block.{NS}.{b}_slab": nice + " Slab", f"block.{NS}.{b}_stairs": nice + " Stairs"})
+        write_json(ASSETS / f"models/block/{b}.json", {"parent": "minecraft:block/cube_all", "textures": {"all": T}}); item(b, b); simple_drop(b)
+        write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": f"{NS}:block/{b}"}}})
+        three = {"bottom": T, "top": T, "side": T}
+        for x, par in (("_slab", "slab"), ("_slab_top", "slab_top"), ("_stairs", "stairs"), ("_stairs_inner", "inner_stairs"), ("_stairs_outer", "outer_stairs")): write_json(ASSETS / f"models/block/{b}{x}.json", {"parent": f"minecraft:block/{par}", "textures": three})
+        write_json(ASSETS / f"blockstates/{b}_slab.json", {"variants": {"type=bottom": {"model": f"{NS}:block/{b}_slab"}, "type=top": {"model": f"{NS}:block/{b}_slab_top"}, "type=double": {"model": f"{NS}:block/{b}"}}})
+        v = {}
+        for d, r in (("east", 0), ("south", 90), ("west", 180), ("north", 270)):
+            for half in ("bottom", "top"):
+                for shape in ("straight", "inner_left", "inner_right", "outer_left", "outer_right"):
+                    left = shape.endswith("left"); q = r - 90 if left and half == "bottom" else r + 90 if shape.endswith("right") and half == "top" else r
+                    x = 180 if half == "top" else 0; m = f"{NS}:block/{b}_stairs" + ("" if shape == "straight" else "_" + shape.split("_")[0])
+                    v[f"facing={d},half={half},shape={shape}"] = {"model": m, **({"x": x} if x else {}), **y_(q % 360), **({"uvlock": True} if x or q % 360 else {})}
+        write_json(ASSETS / f"blockstates/{b}_stairs.json", {"variants": v}); item(b + "_slab", b + "_slab"); item(b + "_stairs", b + "_stairs"); simple_drop(b + "_stairs")
+        write_json(DATA / f"{NS}/loot_table/blocks/{b}_slab.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:{b}_slab", "functions": [
+            {"function": "minecraft:set_count", "count": 2, "conditions": [{"condition": "minecraft:block_state_property", "block": f"{NS}:{b}_slab", "properties": {"type": "double"}}]}, {"function": "minecraft:explosion_decay"}]}]}]})
+    plastics = [f"{NS}:{c}_plastic" for c in DYES]
+    for kind in ("block", "item"):
+        write_json(DATA / f"{NS}/tags/{kind}/plastic.json", {"values": plastics + ["tfmg:plastic_block"]}); write_json(DATA / f"minecraft/tags/{kind}/slabs.json", {"replace": False, "values": [p + "_slab" for p in plastics]}); write_json(DATA / f"minecraft/tags/{kind}/stairs.json", {"replace": False, "values": [p + "_stairs" for p in plastics]})
+
+    # ---- steel dressing, in grey so dye tints it like the catwalk
+    P, G = f"{NS}:block/catwalk_pipe", f"{NS}:block/catwalk_grate"
+    bar = lambda a, b: el(a, b, {"nsewud": ("#1", [0, 0, 4, 16] if min(a) < 0 or max(b) > 16 else None)}, 0)
+    hoops = [bar([0, y, 13.6], [1, y + 1, 14.6]) for y in (3, 11)] + [bar([15, y, 13.6], [16, y + 1, 14.6]) for y in (3, 11)]
+    hoops = []
+    for y in (3, 11): hoops += [bar([0, y, 1], [.8, y + 1, 14]), bar([15.2, y, 1], [16, y + 1, 14]), bar([0, y, 0], [16, y + 1, 1])]
+    hoops += [bar([x, 0, 0], [x + .8, 16, .8]) for x in (0, 5, 10.2, 15.2)] + [bar([x, 0, 7], [x + .8, 16, 7.8]) for x in (0, 15.2)]
+    for name, l in (("", "tfmg:block/ladder_steel"), ("_dyed", f"{NS}:block/large_tank/ladder_steel_panel")):
+        model(f"caged_ladder{name}", [el([0, 0, z], [16, 16, z], {"ns": ("#0", [0, 0, 16, 16])}, 0) for z in (15, 14)] + [dict(h, faces={k: {**f, "tintindex": 1} for k, f in h["faces"].items()}) for h in hoops], {"0": l, "1": P}, ambientocclusion=False, render_type="minecraft:cutout")
+    write_json(ASSETS / "blockstates/caged_ladder.json", {"variants": {f"color={c},facing={d}": {"model": f"{NS}:block/caged_ladder{'_dyed' if c else ''}", **y_(r)} for c in range(17) for d, r in turn.items()}})
+    # stairs go up to the north
+    grate = lambda a, b: el(a, b, {"ud": ("#0", None), "nsew": ("#1", None)}, 0)
+    treads = [grate([0, 6, 8], [16, 8, 16]), grate([0, 14, 0], [16, 16, 8])]
+    def side(x): return [bar([x, 2 + 4 * i, 14 - 4 * i], [x + 1, 6 + 4 * i, 16 - 4 * i + 2 if i else 16]) for i in range(4)] + [bar([x, 8, 11.5], [x + 1, 20, 12.5]), bar([x, 16, 3.5], [x + 1, 28, 4.5]),
+            {**bar([x, 19.5, -2.5], [x + 1, 20.5, 19.5]), "rotation": {"origin": [x, 20, 8], "axis": "x", "angle": 45}}] if False else [bar([x, 4, 8], [x + 1, 8, 16]), bar([x, 12, 0], [x + 1, 16, 8]), bar([x, 8, 11.5], [x + 1, 20, 12.5]), bar([x, 16, 3.5], [x + 1, 28, 4.5]),
+            {**bar([x, 23.5, -3.3], [x + 1, 24.5, 19.3]), "rotation": {"origin": [x, 24, 8], "axis": "x", "angle": 45}}]
+    model("catwalk_stairs", treads, {"0": G, "1": P}, render_type="minecraft:cutout"); model("catwalk_stairs_left", side(0), {"1": P}, ambientocclusion=False); model("catwalk_stairs_right", side(15), {"1": P}, ambientocclusion=False)
+    model("catwalk_stairs_item", treads + side(0) + side(15), {"0": G, "1": P}, render_type="minecraft:cutout", display={"gui": {"rotation": [30, 225, 0], "translation": [0, -2.5, 0], "scale": [.5] * 3}})
+    write_json(ASSETS / "blockstates/catwalk_stairs.json", {"multipart": [{"when": {"facing": d, **w}, "apply": {"model": f"{NS}:block/catwalk_stairs{m}", **y_(r)}} for d, r in turn.items() for m, w in (("", {}), ("_left", {"left": "true"}), ("_right", {"right": "true"}))]})
+    # rack: beams with a flange above and below; pipes run north to south
+    S = "#1"
+    beam = [bar([0, 12, 6], [16, 13, 10]), bar([0, 15, 6], [16, 16, 10]), bar([0, 13, 7.25], [16, 15, 8.75])]
+    post = lambda x: [bar([x, 0, 6], [x + 1, 12, 10]), bar([x + 3, 0, 6], [x + 4, 12, 10]), bar([x + 1, 0, 7.25], [x + 3, 12, 8.75])]
+    foot = lambda x: [bar([x, 12, 5.6], [x + 4, 16, 10.4])]
+    model("pipe_rack", beam, {"1": P}); model("pipe_rack_low", post(0) + foot(0), {"1": P}); model("pipe_rack_high", post(12) + foot(12), {"1": P}); model("pipe_rack_item", beam + post(0) + post(12) + foot(0) + foot(12), {"1": P})
+    write_json(ASSETS / "blockstates/pipe_rack.json", {"multipart": [{"when": {"axis": a, **w}, "apply": {"model": f"{NS}:block/pipe_rack{m}", **y_(r)}} for a, r in (("z", 0), ("x", 90)) for m, w in (("", {}), ("_low", {"low": "true"}), ("_high", {"high": "true"}))]})
+    # striped steel
+    img = Image.new("RGBA", (16, 16))
+    for x in range(16):
+        for y in range(16):
+            c = (236, 184, 32) if (x + y) % 16 < 8 else (30, 31, 34); e = x in (0, 15) or y in (0, 15); img.putpixel((x, y), tuple(max(0, v - rnd.randint(0, 14) - (24 if e else 0)) for v in c) + (255,))
+    write_png(tex / "striped_steel.png", img)
+    write_json(ASSETS / "models/block/striped_steel.json", {"parent": "minecraft:block/cube_all", "textures": {"all": f"{NS}:block/striped_steel"}}); write_json(ASSETS / "blockstates/striped_steel.json", {"variants": {"": {"model": f"{NS}:block/striped_steel"}}}); item("striped_steel", "striped_steel")
+    # bulkhead light: made for a floor, turned for walls
+    for on in (True, False):
+        img = Image.new("RGBA", (8, 8), (255, 236, 170, 255) if on else (120, 112, 92, 255))
+        for i in range(8): img.putpixel((i, 0), (255, 214, 120, 255) if on else (92, 86, 72, 255))
+        write_png(tex / f"bulkhead_glass{'' if on else '_off'}.png", img)
+        els = [el([4, 0, 3], [12, 1.5, 13], {"nsewud": ("#1", None)}), {**el([5, 1.5, 4], [11, 4, 12], {"nsewu": ("#0", None)}), **({"light_emission": 15} if on else {})}]
+        els += [el([4.6, 1.5, z], [11.4, 4.6, z + .7], {"nsewud": ("#1", None)}) for z in (5, 7.65, 10.3)] + [el([7.65, 1.5, 3.6], [8.35, 4.6, 12.4], {"nsewud": ("#1", None)})]
+        model(f"bulkhead_light{'' if on else '_off'}", els, {"0": f"{NS}:block/bulkhead_glass{'' if on else '_off'}", "1": "tfmg:block/steel_block"})
+    lean = {"up": (0, 0), "down": (180, 0), "north": (90, 0), "east": (90, 90), "south": (90, 180), "west": (90, 270)}
+    write_json(ASSETS / "blockstates/bulkhead_light.json", {"variants": {f"facing={f},lit={str(on).lower()}": {"model": f"{NS}:block/bulkhead_light{'' if on else '_off'}", **({"x": x} if x else {}), **y_(y)} for f, (x, y) in lean.items() for on in (True, False)}})
+    # signs, 12 x 12 on a plate
+    Y, K, W, R, B, N = (244, 196, 24), (22, 22, 24), (240, 240, 236), (196, 34, 30), (30, 90, 170), (26, 132, 66)
+    art = {0: (Y, K, ["....X.......", "....XX......", "...XXX..X...", "...XXXX.XX..", "..XXXXXXXX..", "..XXX.XXXX..", "..XX...XXX..", "...X...XX...", "....XXXX...."]), 1: (W, R, ["...XXXXXX...", "..XX....XX..", ".XXXX....XX.", ".X.XXX....X.", ".XKKKXXKK.X.", ".X...XXX..X.", ".XX...XXXXX.", "..XX...XXX..", "...XXXXXX..."]),
+           2: (Y, K, ["...X..X..X..", "..X..X..X...", "..X..X..X...", "...X..X..X..", "...X..X..X..", "..X..X..X...", "............", ".XXXXXXXXXX.", ".XXXXXXXXXX."]), 3: (Y, K, ["......XXX...", ".....XXX....", "....XXX.....", "...XXXXXX...", "......XXX...", ".....XX.....", "...X.XX.....", "...XXX......", "...XXXX....."]),
+           4: (B, W, ["....XXXX....", "..XXXXXXXX..", "..XXXXXXXX..", ".XXXXXXXXXX.", "............", "...XXXXXX...", "...X.XX.X...", "...XXXXXX...", "....XXXX...."]), 5: (Y, K, ["...XXXXXX...", "..XXXXXXXX..", "..X..XX..X..", "..X..XX..X..", "..XXXXXXXX..", "...XX..XX...", "...XXXXXX...", "...X.XX.X...", "............"]),
+           6: (Y, K, ["....XXXX....", "....XXXX....", "............", ".X..X..X..X.", "............", ".....XX.....", "....XXXX....", "...XX..XX...", "...X....X..."]), 7: (N, W, [".....X......", ".....XX.....", "XXXXXXXX....", "XXXXXXXXX...", "XXXXXXXX....", ".....XX.....", ".....X..XXXX", "........X..X", "........X..X"])}
+    for k, (ground, ink, rows) in art.items():
+        img = Image.new("RGBA", (12, 12), ground + (255,))
+        for i in range(12):
+            for x, y in ((i, 0), (i, 11), (0, i), (11, i)): img.putpixel((x, y), (K if ground != B and ground != N else W) + (255,))
+        for y, row in enumerate(rows):
+            for x, c in enumerate(row):
+                if c != "." and 0 < x < 11: img.putpixel((x, y + 1), (K if c == "K" else ink) + (255,))
+        write_png(tex / f"sign/{k}.png", img)
+        model(f"safety_sign_{k}", [el([2, 2, 15.2], [14, 14, 16], {"n": ("#0", [0, 0, 16, 16]), "sewud": ("#1", None)})], {"0": f"{NS}:block/sign/{k}", "1": "tfmg:block/steel_block"})
+    write_json(ASSETS / "blockstates/safety_sign.json", {"variants": {f"facing={d},kind={k}": {"model": f"{NS}:block/safety_sign_{k}", **y_(r)} for d, r in turn.items() for k in art}})
+    for b, m, size in (("caged_ladder", "caged_ladder", .62), ("pipe_rack", "pipe_rack_item", .62), ("safety_sign", "safety_sign_0", .9), ("bulkhead_light", "bulkhead_light", 1)):
+        write_json(ASSETS / f"models/item/{b}.json", {"parent": f"{NS}:block/{m}", "display": {"gui": {"rotation": [0, 180, 0] if b == "safety_sign" else [30, 225, 0], "translation": [0, 4 if b == "bulkhead_light" else 0, 0], "scale": [size] * 3}}})
+    item("catwalk_stairs", "catwalk_stairs_item")
+    for b in ("caged_ladder", "catwalk_stairs", "pipe_rack", "safety_sign", "bulkhead_light", "striped_steel"): simple_drop(b)
+
+    # ---- items: a bag of fertilizer and the tablet
+    d = ASSETS / "textures/item"; img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(2, 15):
+        for x in range(3, 13):
+            if y == 2 and x in (3, 12): continue
+            v = -26 if x in (3, 12) or y == 14 else 12 if x == 5 else 0
+            c = (228, 226, 214) if not 6 <= y <= 11 else (70, 140, 58)
+            if y == 4: c = (176, 172, 158)
+            if 7 <= y <= 10 and (x, y) in ((7, 10), (7, 9), (7, 8), (6, 8), (8, 7), (9, 7), (8, 8), (5, 7), (6, 7)): c = (226, 240, 150)
+            img.putpixel((x, y), tuple(min(255, max(0, q + v)) for q in c) + (255,))
+    write_png(d / "fertilizer.png", img); img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for y in range(1, 15):
+        for x in range(2, 14):
+            edge = x in (2, 13) or y in (1, 14); c = (217, 169, 78) if edge else (70, 76, 82) if x in (3, 12) or y in (2, 12, 13) else (14, 24, 30)
+            if edge and (x + y) % 5 == 0: c = (185, 132, 57)
+            if 4 <= x <= 11 and 3 <= y <= 11:
+                if y in (4, 5) and x in (5, 6): c = (86, 214, 120)
+                if y == 5 and 7 <= x <= 9: c = (62, 143, 86)
+                if x in (9, 10) and 4 <= y <= 6: c = (230, 160, 50)
+                if y == 10 - {5: 0, 6: 1, 7: 1, 8: 0, 9: 2, 10: 2}.get(x, 9): c = (110, 200, 240)
+            img.putpixel((x, y), c + (255,))
+    img.putpixel((7, 13), (201, 64, 48, 255)); img.putpixel((8, 13), (201, 64, 48, 255)); write_png(d / "control_tablet.png", img)
+    for i in ("fertilizer", "control_tablet"): write_json(ASSETS / f"models/item/{i}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/{i}"}})
+    for i, lines in {"metering_valve": ["Sells what flows through it, from back to front. The pipe goes on to wherever you lay it", "Owner: click to set price and amount, hold what it should cost. Buyers: click and pay, it opens for exactly that much", "Belts and hoppers can pay too. Can be linked to a control system"],
+                     "export_dock": ["Orders for fluids and goods, new ones every morning. Pays in coins as it comes in, more when an order is complete", "Bring it by pipe, belt or with a loading arm from a ship. The further from spawn, the better it pays", "All docks of a player share the same orders"],
+                     "road": ["A fifth faster to walk on. White or yellow dye paints a line, again for the next kind. Wrench turns it", "New blocks go on with the line of the one they are put against"], "road_slab": ["A fifth faster to walk on. White or yellow dye paints a line, again for the next kind. Wrench turns it"],
+                     "fertilizer": ["Bone meal for a field of 5 x 5 blocks. Works in dispensers and deployers"], "control_tablet": ["The control room in your hand. Click a control computer or screen to link it, then use it anywhere"],
+                     "caged_ladder": ["Takes dye, one dye for everything connected"], "catwalk_stairs": ["Puts up its own railings. Takes dye, one dye for everything connected"], "pipe_rack": ["Next to each other they become one wide frame. Takes dye"], "safety_sign": ["Click with an empty hand for the next sign"], "bulkhead_light": ["Goes on walls, ceilings and floors. A redstone signal switches it off"]}.items():
         for n, text in enumerate(lines, 1): lang[f"tooltip.{NS}.{i}.{n}"] = text
 
 
 def write_ponder_lang(lang):
     """Ponder reads captions from the language file; take them from the scenes so they are written only once."""
-    src = "".join((ROOT / f"src/main/java/dev/trey/tfmgpetro/client/{f}.java").read_text() for f in ("PonderScenes", "PartScenes"))
+    src = "".join((ROOT / f"src/main/java/dev/trey/tfmgpetro/client/{f}.java").read_text() for f in ("PonderScenes", "PartScenes", "UnitScenes"))
     for part in re.split(r'(?:scene|b)\.title\("', src)[1:]:
         scene, title = part.split('"')[0], part.split('"')[2]
         lang[f"{NS}.ponder.{scene}.header"] = title
@@ -977,6 +1158,7 @@ def gen_assets(fluids):
     write_sounds(lang)
     write_advancements(lang)
     write_unit_assets(lang)
+    write_site_assets(lang)
     write_ponder_lang(lang)
     write_tooltips(lang)
     write_json(ASSETS / "lang/en_us.json", dict(sorted(lang.items())))

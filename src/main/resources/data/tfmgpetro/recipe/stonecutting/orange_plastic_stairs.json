@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "tfmgpetro:orange_plastic"
+  },
+  "result": {
+    "id": "tfmgpetro:orange_plastic_stairs",
+    "count": 1
+  }
+}

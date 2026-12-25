@@ -7,7 +7,8 @@ public enum UnitKind {
     FURNACE("cabin_furnace", "furnace_section", 3, 3, 11, false, 1, 5),
     COOLING("cooling_tower", "cooling_cell", 4, 5, 7, false, 1, 10),
     CHILLER("chiller", null, 4, 2, 2, false, 1, 1),
-    TRAIN("chiller_train", "chiller_section", 5, 5, 5, false, 1, 3);
+    TRAIN("chiller_train", "chiller_section", 5, 5, 5, false, 1, 3),
+    EXCHANGER("heat_exchanger", null, 5, 3, 3, false, 1, 1);
 
     public final String id, section;
     /** Blocks of one section to the right, to the back and up. */
@@ -27,6 +28,9 @@ public enum UnitKind {
         this.most = most;
     }
 
+    /** What its tag starts with in a control system. */
+    public String prefix() { return switch (this) { case COLUMN -> "C"; case QUENCH -> "QT"; case FURNACE -> "CF"; case COOLING -> "CT"; case CHILLER, TRAIN -> "CH"; case EXCHANGER -> "HX"; }; }
+
     /** Leftmost block of the footprint, counted from the foundation block. Towers have that in the middle of the front, rows at the left end. */
-    public int left() { return tower || this == CHILLER ? -(wide / 2) : 0; }
+    public int left() { return tower || section == null ? -(wide / 2) : 0; }
 }

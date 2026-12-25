@@ -1,0 +1,27 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:ammonia",
+      "amount": 250
+    },
+    {
+      "type": "neoforge:tag",
+      "tag": "c:carbon_dioxide",
+      "amount": 125
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:fertilizer",
+      "count": 2
+    }
+  ],
+  "processing_time": 80,
+  "heat_level": 1,
+  "pressure": 2,
+  "allowed_vat_types": [
+    "tfmg:steel"
+  ]
+}

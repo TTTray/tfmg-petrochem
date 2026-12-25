@@ -114,6 +114,16 @@ Cost: 14 wood, 10 steel, 2 nickel, 2 lead, 0.11 iron
 
 Cost: 9 wood, 7 steel, 1 copper, 0.11 iron
 
+### Heat Exchanger
+
+| | | |
+|---|---|---|
+| Fluid Pipe | Fluid Pipe | Fluid Pipe |
+| Steel Fluid Tank | Heavy Plate | Steel Fluid Tank |
+| Steel Ingot |   | Steel Ingot |
+
+Cost: 8 wood, 5 steel, 3 copper
+
 ### Big Copper Pipe (makes 8)
 
 | | | |
@@ -459,6 +469,16 @@ Cost: 9.5 redstone, 4.7 steel, 1.2 iron, 1.2 quartz, 0.56 glass
 
 Cost: 10 redstone, 2 steel, 1 iron, 1 quartz
 
+### Control Tablet
+
+| | | |
+|---|---|---|
+| Brass Ingot | LCD Panel | Brass Ingot |
+| Redstone | Electron Tube | Redstone |
+| Brass Ingot | Ender Pearl | Brass Ingot |
+
+Cost: 12 redstone, 4 brass, 1.2 iron, 1.2 quartz, 1 ender pearl, 0.67 steel, 0.19 glass
+
 ### Plant Siren
 
 | | | |
@@ -468,6 +488,103 @@ Cost: 10 redstone, 2 steel, 1 iron, 1 quartz
 |   | Heavy Plate |   |
 
 Cost: 8 wood, 3 steel, 2 redstone
+
+## Selling
+
+### Metering Valve
+
+| | | |
+|---|---|---|
+|   | Gold Ingot |   |
+| Brass Ingot | Control Valve | Brass Ingot |
+|   | Electron Tube |   |
+
+Cost: 16 redstone, 4 iron, 3 copper, 2 brass, 2 quartz, 1 gold
+
+### Export Dock
+
+| | | |
+|---|---|---|
+| Gold Ingot | LCD Panel | Gold Ingot |
+| Heavy Plate | Electron Tube | Heavy Plate |
+| Heavy Plate | Fluid Pipe | Heavy Plate |
+
+Cost: 9.5 redstone, 4.7 steel, 2 gold, 1.2 iron, 1.2 quartz, 1 copper, 0.19 glass
+
+## Roads, plastic and dressing
+
+### Road (makes 8)
+
+| | | |
+|---|---|---|
+| Asphalt | Asphalt | Asphalt |
+| Asphalt | Asphalt | Asphalt |
+
+Cost: 0.75 asphalt
+
+### Road Slab (makes 6)
+
+| | | |
+|---|---|---|
+| Road | Road | Road |
+
+Cost: 0.38 asphalt
+
+### Caged Ladder (makes 2)
+
+| | | |
+|---|---|---|
+| Steel Ingot | Dyeable Steel Ladder | Steel Ingot |
+| Steel Ingot | Dyeable Steel Ladder | Steel Ingot |
+
+Cost: 2.3 steel
+
+### Catwalk Stairs (makes 6)
+
+| | | |
+|---|---|---|
+| Steel Catwalk |   |   |
+| Steel Catwalk | Steel Catwalk |   |
+| Steel Catwalk | Steel Catwalk | Steel Catwalk |
+
+Cost: 0.62 steel
+
+### Pipe Rack (makes 8)
+
+| | | |
+|---|---|---|
+| Steel Ingot | Steel Ingot | Steel Ingot |
+| Steel Ingot |   | Steel Ingot |
+
+Cost: 0.62 steel
+
+### Safety Sign (makes 8)
+
+| | | |
+|---|---|---|
+| Yellow Dye | Black Dye |   |
+| Steel Ingot | Steel Ingot |   |
+
+Cost: 0.25 dye, 0.25 steel
+
+### Bulkhead Light (makes 4)
+
+| | | |
+|---|---|---|
+| Steel Ingot | Glass Pane | Steel Ingot |
+|   | Glowstone Dust |   |
+
+Cost: 0.5 steel
+
+### Hazard Striped Steel (makes 8)
+
+| | | |
+|---|---|---|
+| Steel Ingot | Yellow Dye | Steel Ingot |
+| Black Dye | Steel Ingot | Black Dye |
+| Steel Ingot | Yellow Dye | Steel Ingot |
+
+Cost: 0.62 steel, 0.5 dye
 
 ## Light and power
 

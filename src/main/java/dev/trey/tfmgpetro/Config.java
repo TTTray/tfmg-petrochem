@@ -141,6 +141,12 @@ public final class Config {
     private static final ModConfigSpec.DoubleValue CHILLER_STRESS = B.comment("Stress a chiller skid needs, in SU per RPM.").defineInRange("chillerSuPerRpm", 64.0, 0, 65536),
             TRAIN_STRESS = B.comment("Stress each section of a chiller train needs, in SU per RPM.").defineInRange("trainSuPerRpm", 120.0, 0, 65536);
     private static final ModConfigSpec.BooleanValue CROWNS = B.comment("Let cooling towers take the hot water of the mod CROWNS. Its blocks are never touched, only the water.").define("crownsHotWater", false);
+    private static final ModConfigSpec.IntValue EXCHANGER_RATE = B.comment("mB of hot gas a heat exchanger takes per tick.").defineInRange("exchangerRate", 120, 1, 10_000),
+            STARTUP = B.comment("Seconds a column, quench tower, exchanger or chiller needs from standing still to its full rate. It does that by itself. 0 = always at once.").defineInRange("startupSeconds", 0, 0, 3600);
+    private static final ModConfigSpec.BooleanValue TRIPS = B.comment("A unit that loses its cooling water while it works shuts itself down and sends its gas to a flare close by.",
+            "A click or the control room starts it again. Off = it only waits for water.").define("trips", false);
+    private static final ModConfigSpec.IntValue TRIP_SECONDS = B.comment("Seconds without cooling before that happens.").defineInRange("tripSeconds", 10, 1, 3600),
+            FLARE_REACH = B.comment("How far away that flare may be, in blocks.").defineInRange("tripFlareReach", 96, 0, 256);
     static { B.pop(); }
     public static double columnTallness() { return TALLNESS.get(); }
     public static int unitColumnRate() { return COLUMN_RATE.get(); }
@@ -153,7 +159,44 @@ public final class Config {
     public static double unitChillerStress() { return CHILLER_STRESS.get(); }
     public static double unitTrainStress() { return TRAIN_STRESS.get(); }
     public static int unitReach() { return UNIT_REACH.get(); }
+    public static int unitExchangerRate() { return EXCHANGER_RATE.get(); }
+    public static int unitStartup() { return testStartup >= 0 ? testStartup : STARTUP.get(); }
+    public static boolean unitTrips() { return testTrips || TRIPS.get(); }
+    public static int unitTripSeconds() { return TRIP_SECONDS.get(); }
+    public static int unitFlareReach() { return FLARE_REACH.get(); }
+    /** Self-test only. */
+    public static int testStartup = -1;
+    public static boolean testTrips;
     public static boolean unitCrowns() { return CROWNS.get(); }
+
+    static { B.comment("Selling: the metering valve and the export dock.").push("trade"); }
+    private static final ModConfigSpec.IntValue METER_RATE = B.comment("mB per tick a metering valve lets through.").defineInRange("meterRate", 500, 1, 16_000),
+            DOCK_RATE = B.comment("mB per tick an export dock takes.").defineInRange("dockRate", 1000, 1, 16_000),
+            DOCK_ORDERS = B.comment("Orders each player has open at a time. All docks of a player share them.").defineInRange("orders", 4, 1, 12),
+            DOCK_DAYS = B.comment("Days (of 20 minutes) before an order is taken back.").defineInRange("orderDays", 5, 1, 100),
+            DOCK_LEAST = B.comment("Coins the smallest order is worth, without bonus.").defineInRange("smallestOrder", 16, 1, 100_000),
+            DOCK_MOST = B.comment("And the largest.").defineInRange("largestOrder", 64, 1, 100_000),
+            DOCK_BONUS = B.comment("Percent on top when an order is filled completely.").defineInRange("fullOrderBonus", 25, 0, 1000),
+            DOCK_FAR = B.comment("Percent more for every 1,000 blocks between the dock and the world's spawn point.").defineInRange("farBonusPer1000", 10, 0, 1000),
+            DOCK_FAR_MOST = B.comment("At most this many percent.").defineInRange("farBonusMost", 100, 0, 10_000);
+    private static final ModConfigSpec.ConfigValue<String> DOCK_COIN = B.comment("What a dock pays with. Emeralds if this item does not exist.").define("coin", "createdeco:gold_coin");
+    private static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> DOCK_PRICES = B.comment("What can be ordered: id=coins for a bucket of a fluid or for one item. Lines for things that do not exist are skipped.")
+            .defineList("prices", java.util.List.of("tfmg:diesel=0.2", "tfmg:kerosene=0.2", "tfmg:gasoline=0.25", "tfmg:lubrication_oil=0.35", "tfmg:ethylene=0.25", "tfmg:propylene=0.3", "tfmg:cooling_fluid=0.3",
+                    "tfmgpetro:ultra_low_sulfur_diesel=0.35", "tfmgpetro:jet_fuel=0.5", "tfmgpetro:premium_gasoline=0.5", "tfmgpetro:benzene=0.3", "tfmgpetro:xylene=0.3", "tfmgpetro:styrene=0.45", "tfmgpetro:butadiene=0.4",
+                    "tfmgpetro:ethylene_glycol=0.4", "tfmgpetro:methanol=0.2", "tfmgpetro:ammonia=0.3", "tfmgpetro:nitric_acid=0.35", "tfmgpetro:fertilizer=0.1", "tfmg:plastic_sheet=0.05", "tfmg:rubber_sheet=0.1", "tfmgpetro:carbon_black=0.1"),
+                    () -> "minecraft:water=0.01", x -> x instanceof String s && s.contains("="));
+    static { B.pop(); }
+    public static int meterRate() { return METER_RATE.get(); }
+    public static int dockRate() { return DOCK_RATE.get(); }
+    public static int dockOrders() { return DOCK_ORDERS.get(); }
+    public static int dockDays() { return DOCK_DAYS.get(); }
+    public static int dockLeast() { return DOCK_LEAST.get(); }
+    public static int dockMost() { return DOCK_MOST.get(); }
+    public static int dockBonus() { return DOCK_BONUS.get(); }
+    public static int dockFar() { return DOCK_FAR.get(); }
+    public static int dockFarMost() { return DOCK_FAR_MOST.get(); }
+    public static String dockCoin() { return DOCK_COIN.get(); }
+    public static java.util.List<? extends String> dockPrices() { return DOCK_PRICES.get(); }
 
     static { B.comment("The loading arm.").push("loadingArm"); }
     private static final ModConfigSpec.IntValue ARM_RATE = B.comment("mB per tick it moves at 64 RPM and more.").defineInRange("rate", 1000, 1, 16_000);
@@ -164,6 +207,8 @@ public final class Config {
 
     static { B.comment("The control system.").push("control"); }
     private static final ModConfigSpec.IntValue DCS_DEVICES = B.comment("Devices one control system can have.").defineInRange("devices", 200, 1, 1000);
+    private static final ModConfigSpec.IntValue TABLET = B.comment("How far from its computer a tablet works, in blocks. 0 = everywhere, in every dimension.").defineInRange("tabletRange", 0, 0, 1_000_000);
+    public static int tabletRange() { return TABLET.get(); }
     public static int dcsDevices() { return DCS_DEVICES.get(); }
     static { B.pop(); }
 

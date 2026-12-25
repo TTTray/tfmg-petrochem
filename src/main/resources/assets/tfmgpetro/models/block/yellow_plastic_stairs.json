@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/stairs",
+  "textures": {
+    "bottom": "tfmgpetro:block/plastic/yellow",
+    "top": "tfmgpetro:block/plastic/yellow",
+    "side": "tfmgpetro:block/plastic/yellow"
+  }
+}

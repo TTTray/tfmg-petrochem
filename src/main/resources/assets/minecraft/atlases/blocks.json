@@ -146,6 +146,22 @@
     },
     {
       "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/tempered_light_charge_gas_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/tempered_light_charge_gas_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/tempered_heavy_charge_gas_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/tempered_heavy_charge_gas_flow"
+    },
+    {
+      "type": "minecraft:single",
       "resource": "tfmgpetro:fluid/ethylbenzene_still"
     },
     {

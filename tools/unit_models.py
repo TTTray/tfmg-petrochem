@@ -143,6 +143,23 @@ def add(out, P):
             p.box((2, 4, 28), (14, 14, 39), "iron", "frame"); cyl(p, "z", 38, 40, 3, (8, 8), "iron", 8); p.box((3, 14, 36.4), (13, 57, 39.4), "yellow", "worn"); p.box((3, 47, 0), (13, 57, 36.4), "yellow", "worn")
         else: cyl(p, "x", 0, 2, 5, (0, 52), "brass", 12)
 
+    # ---- heat exchanger, 5 x 3 x 3: hot gas straight through the shell, a steam drum on top of it
+    p = out["unit_exchanger"] = Part(); c = (8, 16)
+    for x in (-24, 24): p.box((x - 6, 0, -14), (x + 6, 3, 23), "andesite", "frame"); beam(p, (x - 4, 3, -4), (x + 4, 9, 20), PIPE, 2, 4)
+    P.shell(p, ng(8, 14, c), -34, ng(8, 14, c), 34, "x")
+    for x in (-34, -24, 21, 31): fl(p, "x", x, x + 3, 15.6, c, 8, 8)
+    for s in (-1, 1): loft(p, ng(8, 14, c), s * 34, ng(8, 11, c), s * 39.6, "x", "rim")
+    P.shell(p, ng(8, 8, (0, 38)), -26, ng(8, 8, (0, 38)), 26, "x")
+    for s in (-1, 1): loft(p, ng(8, 8, (0, 38)), s * 26, ng(8, 4, (0, 38)), s * 30, "x", "rim"); fl(p, "x", *sorted((s * 23, s * 26)), 9.4, (0, 38), 8, 8)
+    for x in (-14, 0, 14): tube(p, [(x, 27, 4), (x, 33, 2)], 2.6, "copper"); tube(p, [(x + 6, 38, -7), (x + 6, 38, -13), (x + 6, 14, -13), (x + 6, 14, -5)], 2, "copper")
+    cyl(p, "y", 44, 47.4, 4, (16, 0), "rim", 8); cyl(p, "z", -23, -4, 4, (-16, 8), "rim", 8); fl(p, "z", -14, -12, 5.4, (-16, 8), 8, 6)
+    p.box((-6, 40, 7), (4, 47, 10), "brass", "frame"); p.box((-5, 41, 10), (3, 46, 10.3), "lcd", "flat"); p.box((-23, 45, -2), (-19, 47.6, 2), "red", "flat"); cyl(p, "y", 45, 46, 1.4, (-21, 0), "brass", 8)
+
+    # ---- the cover on a big flange that small pipes end at; it lies back so the small flange stands out from it
+    p = out["unit_nozzle_blind"] = Part(); p.box((-8, 0, -8), (8, 16, 1), "rim", "flat"); p.box((-13, -5, 1), (13, 21, 5), "rim", "flat")
+    for a in (-10.6, 10.6):
+        for b in (-10.6, 0, 10.6): P.hexa(p, "z", 5, 6, a, 8 + b, 1.3); b and P.hexa(p, "z", 5, 6, 0, 8 + b, 1.3)
+
     # ---- flanges, looking towards +z, the outer face at 8, the middle at height 8: the same rim as on the pipes that go there
     for nm, k in (("small", 1), ("big", 2)):
         p = out[f"unit_nozzle_{nm}"] = Part(); f, r, t = (5, 4, 2) if k == 1 else (13, 8, 4); tq, tf = P.tq, P.tf; c = V((0, 8, 0)); pt = lambda x, y, z: V((x, 8 + y, z))

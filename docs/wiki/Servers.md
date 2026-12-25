@@ -91,6 +91,27 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 | `chillerSuPerRpm` | 64.0 | Stress a chiller skid needs, in SU per RPM. |
 | `trainSuPerRpm` | 120.0 | Stress each section of a chiller train needs, in SU per RPM. |
 | `crownsHotWater` | false | Let cooling towers take the hot water of the mod CROWNS. Its blocks are never touched, only the water. |
+| `exchangerRate` | 120 | mB of hot gas a heat exchanger takes per tick. |
+| `startupSeconds` | 0 | Seconds a column, quench tower, exchanger or chiller needs from standing still to its full rate. It does that by itself. 0 = always at once. |
+| `trips` | false | A unit that loses its cooling water while it works shuts itself down and sends its gas to a flare close by. A click or the control room starts it again. Off = it only waits for water. |
+| `tripSeconds` | 10 | Seconds without cooling before that happens. |
+| `tripFlareReach` | 96 | How far away that flare may be, in blocks. |
+
+### [trade]
+
+| Setting | Default | |
+|---|---|---|
+| `meterRate` | 500 | mB per tick a metering valve lets through. |
+| `dockRate` | 1000 | mB per tick an export dock takes. |
+| `orders` | 4 | Orders each player has open at a time. All docks of a player share them. |
+| `orderDays` | 5 | Days (of 20 minutes) before an order is taken back. |
+| `smallestOrder` | 16 | Coins the smallest order is worth, without bonus. |
+| `largestOrder` | 64 | And the largest. |
+| `fullOrderBonus` | 25 | Percent on top when an order is filled completely. |
+| `farBonusPer1000` | 10 | Percent more for every 1,000 blocks between the dock and the world's spawn point. |
+| `farBonusMost` | 100 | At most this many percent. |
+| `coin` | "createdeco:gold_coin" | What a dock pays with. Emeralds if this item does not exist. |
+| `prices` | a list | What can be ordered at an export dock: `id=coins` for a bucket of a fluid or for one item. Lines for things that do not exist are skipped. |
 
 ### [loadingArm]
 
@@ -104,6 +125,7 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 | Setting | Default | |
 |---|---|---|
 | `devices` | 200 | Devices one control system can have. |
+| `tabletRange` | 0 | How far from its computer a tablet works, in blocks. 0 = everywhere, in every dimension. |
 
 ### [bigPump]
 

@@ -3,10 +3,11 @@
 ![The plant page](img/plant.webp)
 
 1. Place a **Control Computer**. It gives you a 4-digit **plant code**.
-2. **Sneak + click** a motor, pump, tap, tank, flare, flow meter, pressure gauge, control redstone box or pipeline terminal **with empty hands**.
+2. **Sneak + click** a motor, pump, tap, tank, flare, flow meter, pressure gauge, valve, loading arm, big unit, export dock, control redstone box or pipeline terminal **with empty hands**.
    Type the code and a tag such as `TK-1`. No transmitters, any distance, any dimension. Create's and TFMG's fluid tanks work too.
 3. Click the computer, a **Control Desk** or a wall of **LCD Panels** (they join up like display boards; wrench = next page).
 
+- A **Control Tablet** is the control room in your hand. Click a computer or screen with it once, then use it anywhere, in any dimension (config `tabletRange`).
 - **PLANT**: every device with its reading. Drag them where you want them, draw pipes between them, click one to start, stop or set it.
 - **TRENDS** (30 minutes), **ALARMS** (three priorities, acknowledge), **LOG** (who or what changed something), **SETUP** (players who may change things).
 - **BLOCKS** and **SCRIPT** are the same program: drag blocks together, or type and paste text. *Dry run* tells what would happen without doing it.
@@ -29,6 +30,27 @@ end
 
 hold FT-1.flow at 800 with M-101.speed from 64 to 256
 ```
+
+Big units, with a sequence that brings up a cracking line and one rule that saves it:
+
+```
+sequence "Start cracking"
+  set CT-1 on
+  set QT-1 on
+  wait until QT-1.cooling > 50
+  set CF-1.limit 40
+  set CF-1 on
+  wait until CF-1.heat > 95
+  ramp CF-1.limit to 100 over 60s
+end
+
+rule "Quench is full"
+  when QT-1.full > 90
+  set CF-1.limit 25
+end
+```
+
+**Write it for me**, on the BLOCKS and SCRIPT pages, adds a start-up, a shutdown and alarms for everything that is linked. Keep the suggested tags (`CF-1`, `QT-1`, `C-1`), it tells units apart by them.
 
 A startup and a shutdown, as two buttons on the PLANT page:
 
@@ -68,6 +90,13 @@ The emergency stop cancels every sequence.
 `X` can use `+ - * / < > <= >= = != and or not ( )`, `min max abs round`, `signal(TAG)`, `age(TAG)` and `hour` (0 to 24, by the sun).
 Setting something by hand puts it on MANUAL, the program leaves it alone until you press AUTO. Operators can move programs in and out of
 files: `/tfmgpetro dcs list`, `export <code>`, `import <code>`, `reload` (`<world>/tfmgpetro/dcs/<code>.txt`; a file with a mistake changes nothing).
+
+## Big units on the screen
+
+![A cracking plant: furnace, exchanger, quench tower, columns, cooling tower and chiller](img/dcs_units.webp)
+
+![A program from the button Write it for me, as blocks](img/dcs_writer.webp)
+
 
 ## The program window
 

@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:control_room",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:control_tablet"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.tablet"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.tablet.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:control_tablet"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}
