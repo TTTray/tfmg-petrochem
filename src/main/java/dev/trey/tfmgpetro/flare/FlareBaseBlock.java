@@ -1,5 +1,6 @@
 package dev.trey.tfmgpetro.flare;
 
+import dev.trey.tfmgpetro.steel.Dyeable;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -32,8 +33,7 @@ public class FlareBaseBlock extends FlareStackBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
-        super.createBlockStateDefinition(b);
-        b.add(FACING, POWERED, FlareCapBlock.WIDE);
+        b.add(GLOW, Dyeable.COLOR, FACING, POWERED, FlareCapBlock.WIDE);
     }
 
     @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(FlareCapBlock.WIDE) ? HULL : SLIM; }

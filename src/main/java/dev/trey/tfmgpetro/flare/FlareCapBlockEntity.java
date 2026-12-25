@@ -210,7 +210,7 @@ public class FlareCapBlockEntity extends BlockEntity implements IFluidHandler {
         for (int i = 0; i < MAX_STACK; i++) {
             BlockState s = level.getBlockState(p.move(0, -1, 0));
             if (!(s.getBlock() instanceof FlareStackBlock)) return;
-            if (s.getValue(FlareStackBlock.GLOW) != glow) level.setBlock(p, s.setValue(FlareStackBlock.GLOW, glow), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            if (s.getValue(FlareStackBlock.GLOW) != glow) level.setBlock(p, FlareStackBlock.sectioned(s.setValue(FlareStackBlock.GLOW, glow), p), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }
     }
 

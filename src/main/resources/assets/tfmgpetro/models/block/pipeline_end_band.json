@@ -8,6 +8,6 @@
   "ambientocclusion": false,
   "render_type": "minecraft:cutout",
   "textures": {
-    "particle": "tfmgpetro:block/flare_plate"
+    "particle": "tfmg:block/steel_block"
   }
 }

@@ -1,7 +1,157 @@
 {
   "variants": {
-    "": {
+    "color=0,section=0": {
       "model": "tfmgpetro:block/flare_stack"
+    },
+    "color=0,section=1": {
+      "model": "tfmgpetro:block/flare_stack_b"
+    },
+    "color=0,section=2": {
+      "model": "tfmgpetro:block/flare_stack_c"
+    },
+    "color=1,section=0": {
+      "model": "tfmgpetro:block/flare_stack_dyed"
+    },
+    "color=1,section=1": {
+      "model": "tfmgpetro:block/flare_stack_b_dyed"
+    },
+    "color=1,section=2": {
+      "model": "tfmgpetro:block/flare_stack_c_dyed"
+    },
+    "color=2,section=0": {
+      "model": "tfmgpetro:block/flare_stack_dyed"
+    },
+    "color=2,section=1": {
+      "model": "tfmgpetro:block/flare_stack_b_dyed"
+    },
+    "color=2,section=2": {
+      "model": "tfmgpetro:block/flare_stack_c_dyed"
+    },
+    "color=3,section=0": {
+      "model": "tfmgpetro:block/flare_stack_dyed"
+    },
+    "color=3,section=1": {
+      "model": "tfmgpetro:block/flare_stack_b_dyed"
+    },
+    "color=3,section=2": {
+      "model": "tfmgpetro:block/flare_stack_c_dyed"
+    },
+    "color=4,section=0": {
+      "model": "tfmgpetro:block/flare_stack_dyed"
+    },
+    "color=4,section=1": {
+      "model": "tfmgpetro:block/flare_stack_b_dyed"
+    },
+    "color=4,section=2": {
+      "model": "tfmgpetro:block/flare_stack_c_dyed"
+    },
+    "color=5,section=0": {
+      "model": "tfmgpetro:block/flare_stack_dyed"
+    },
+    "color=5,section=1": {
+      "model": "tfmgpetro:block/flare_stack_b_dyed"
+    },
+    "color=5,section=2": {
+      "model": "tfmgpetro:block/flare_stack_c_dyed"
+    },
+    "color=6,section=0": {
+      "model": "tfmgpetro:block/flare_stack_dyed"
+    },
+    "color=6,section=1": {
+      "model": "tfmgpetro:block/flare_stack_b_dyed"
+    },
+    "color=6,section=2": {
+      "model": "tfmgpetro:block/flare_stack_c_dyed"
+    },
+    "color=7,section=0": {
+      "model": "tfmgpetro:block/flare_stack_dyed"
+    },
+    "color=7,section=1": {
+      "model": "tfmgpetro:block/flare_stack_b_dyed"
+    },
+    "color=7,section=2": {
+      "model": "tfmgpetro:block/flare_stack_c_dyed"
+    },
+    "color=8,section=0": {
+      "model": "tfmgpetro:block/flare_stack_dyed"
+    },
+    "color=8,section=1": {
+      "model": "tfmgpetro:block/flare_stack_b_dyed"
+    },
+    "color=8,section=2": {
+      "model": "tfmgpetro:block/flare_stack_c_dyed"
+    },
+    "color=9,section=0": {
+      "model": "tfmgpetro:block/flare_stack_dyed"
+    },
+    "color=9,section=1": {
+      "model": "tfmgpetro:block/flare_stack_b_dyed"
+    },
+    "color=9,section=2": {
+      "model": "tfmgpetro:block/flare_stack_c_dyed"
+    },
+    "color=10,section=0": {
+      "model": "tfmgpetro:block/flare_stack_dyed"
+    },
+    "color=10,section=1": {
+      "model": "tfmgpetro:block/flare_stack_b_dyed"
+    },
+    "color=10,section=2": {
+      "model": "tfmgpetro:block/flare_stack_c_dyed"
+    },
+    "color=11,section=0": {
+      "model": "tfmgpetro:block/flare_stack_dyed"
+    },
+    "color=11,section=1": {
+      "model": "tfmgpetro:block/flare_stack_b_dyed"
+    },
+    "color=11,section=2": {
+      "model": "tfmgpetro:block/flare_stack_c_dyed"
+    },
+    "color=12,section=0": {
+      "model": "tfmgpetro:block/flare_stack_dyed"
+    },
+    "color=12,section=1": {
+      "model": "tfmgpetro:block/flare_stack_b_dyed"
+    },
+    "color=12,section=2": {
+      "model": "tfmgpetro:block/flare_stack_c_dyed"
+    },
+    "color=13,section=0": {
+      "model": "tfmgpetro:block/flare_stack_dyed"
+    },
+    "color=13,section=1": {
+      "model": "tfmgpetro:block/flare_stack_b_dyed"
+    },
+    "color=13,section=2": {
+      "model": "tfmgpetro:block/flare_stack_c_dyed"
+    },
+    "color=14,section=0": {
+      "model": "tfmgpetro:block/flare_stack_dyed"
+    },
+    "color=14,section=1": {
+      "model": "tfmgpetro:block/flare_stack_b_dyed"
+    },
+    "color=14,section=2": {
+      "model": "tfmgpetro:block/flare_stack_c_dyed"
+    },
+    "color=15,section=0": {
+      "model": "tfmgpetro:block/flare_stack_dyed"
+    },
+    "color=15,section=1": {
+      "model": "tfmgpetro:block/flare_stack_b_dyed"
+    },
+    "color=15,section=2": {
+      "model": "tfmgpetro:block/flare_stack_c_dyed"
+    },
+    "color=16,section=0": {
+      "model": "tfmgpetro:block/flare_stack_dyed"
+    },
+    "color=16,section=1": {
+      "model": "tfmgpetro:block/flare_stack_b_dyed"
+    },
+    "color=16,section=2": {
+      "model": "tfmgpetro:block/flare_stack_c_dyed"
     }
   }
 }

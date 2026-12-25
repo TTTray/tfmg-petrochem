@@ -38,6 +38,9 @@ public final class FlareSelfTest {
         check.accept("intensity follows the flow: 40, 600, 4000 mB/t give " + FlareCapBlockEntity.intensityOf(400, Config.flareMaxPerTick()) + ", " + FlareCapBlockEntity.intensityOf(6000, Config.flareMaxPerTick()) + ", "
                 + FlareCapBlockEntity.intensityOf(40000, Config.flareMaxPerTick()), FlareCapBlockEntity.intensityOf(400, Config.flareMaxPerTick()) < FlareCapBlockEntity.intensityOf(6000, Config.flareMaxPerTick()) && FlareCapBlockEntity.intensityOf(40000, Config.flareMaxPerTick()) == 15);
         for (int i = 0; i < 11; i++) cap.update(level, 0);
+        boolean thirds = true;
+        for (int i = 0; i < 40; i++) thirds &= level.getBlockState(base.above(i)).getValue(FlareStackBlock.SECTION) == Math.floorMod(base.getY() + i, 3);
+        check.accept("a stack from before gets its flanges every third block once lit", thirds);
         check.accept("goes out after five seconds without fuel", cap.intensity() == 0 && level.getBlockState(base).getValue(FlareStackBlock.GLOW) == 0 && FlareLights.of(level).count() == before);
         cap.update(level, 100);
         level.setBlock(top, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);

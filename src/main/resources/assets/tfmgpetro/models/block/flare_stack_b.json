@@ -1,0 +1,303 @@
+{
+  "parent": "block/block",
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "wall": "tfmg:block/steel_fluid_tank_connected",
+    "particle": "tfmg:block/steel_block"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        0,
+        5.929
+      ],
+      "to": [
+        13,
+        16,
+        8
+      ],
+      "faces": {
+        "east": {
+          "texture": "#wall",
+          "uv": [
+            10.0,
+            2.0,
+            10.5178,
+            6.0
+          ]
+        },
+        "west": {
+          "texture": "#wall",
+          "uv": [
+            9.4822,
+            2.0,
+            10.0,
+            6.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        0,
+        8
+      ],
+      "to": [
+        13,
+        16,
+        10.071
+      ],
+      "faces": {
+        "east": {
+          "texture": "#wall",
+          "uv": [
+            9.4822,
+            2.0,
+            10.0,
+            6.0
+          ]
+        },
+        "west": {
+          "texture": "#wall",
+          "uv": [
+            10.0,
+            2.0,
+            10.5178,
+            6.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        5.929,
+        0,
+        3
+      ],
+      "to": [
+        8,
+        16,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wall",
+          "uv": [
+            10.0,
+            2.0,
+            10.5178,
+            6.0
+          ]
+        },
+        "south": {
+          "texture": "#wall",
+          "uv": [
+            9.4822,
+            2.0,
+            10.0,
+            6.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        8,
+        0,
+        3
+      ],
+      "to": [
+        10.071,
+        16,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wall",
+          "uv": [
+            9.4822,
+            2.0,
+            10.0,
+            6.0
+          ]
+        },
+        "south": {
+          "texture": "#wall",
+          "uv": [
+            10.0,
+            2.0,
+            10.5178,
+            6.0
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        0,
+        5.929
+      ],
+      "to": [
+        13,
+        16,
+        8
+      ],
+      "faces": {
+        "east": {
+          "texture": "#wall",
+          "uv": [
+            10.0,
+            2.0,
+            10.5178,
+            6.0
+          ]
+        },
+        "west": {
+          "texture": "#wall",
+          "uv": [
+            9.4822,
+            2.0,
+            10.0,
+            6.0
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    },
+    {
+      "from": [
+        3,
+        0,
+        8
+      ],
+      "to": [
+        13,
+        16,
+        10.071
+      ],
+      "faces": {
+        "east": {
+          "texture": "#wall",
+          "uv": [
+            9.4822,
+            2.0,
+            10.0,
+            6.0
+          ]
+        },
+        "west": {
+          "texture": "#wall",
+          "uv": [
+            10.0,
+            2.0,
+            10.5178,
+            6.0
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    },
+    {
+      "from": [
+        5.929,
+        0,
+        3
+      ],
+      "to": [
+        8,
+        16,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wall",
+          "uv": [
+            10.0,
+            2.0,
+            10.5178,
+            6.0
+          ]
+        },
+        "south": {
+          "texture": "#wall",
+          "uv": [
+            9.4822,
+            2.0,
+            10.0,
+            6.0
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    },
+    {
+      "from": [
+        8,
+        0,
+        3
+      ],
+      "to": [
+        10.071,
+        16,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wall",
+          "uv": [
+            9.4822,
+            2.0,
+            10.0,
+            6.0
+          ]
+        },
+        "south": {
+          "texture": "#wall",
+          "uv": [
+            10.0,
+            2.0,
+            10.5178,
+            6.0
+          ]
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          8,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    }
+  ]
+}

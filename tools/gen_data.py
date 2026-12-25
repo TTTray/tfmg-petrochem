@@ -304,27 +304,47 @@ def write_advancements(lang):
             "criteria": crit, "requirements": [list(crit)]})
 
 
-def round_section(a, y0, y1, tex, tint, top=None, n=8):
-    """A 16-sided drum as model boxes: apothem a around the block's middle, in pixels."""
-    half = a * 0.19891  # tan(11.25 degrees)
-    out = []
-    for k, angle in enumerate((0, 22.5, 45, -22.5)):
-        for along_x in (True, False):
-            dx, dz = (a, half) if along_x else (half, a)
-            i = len(out)
-            lift = 0 if top is None else i * 0.004  # the lids overlap; keep them from flickering
-            sides = ("east", "west") if along_x else ("north", "south")
-            w = min(16, 2 * half)
-            u0 = 8 - w / 2 if w > 8 else (i % 2) * 8
-            faces = {s: {"texture": tex, "uv": [u0, 16 - y1 if y1 <= 16 else 0, min(16, u0 + w), 16 - y0], "tintindex": tint} for s in sides}
-            if top:
-                for s in ("up", "down"):
-                    faces[s] = {"texture": top, "uv": [0, 0, 16, 16], "tintindex": tint}
-            e = {"from": [round(8 - dx, 3), y0, round(8 - dz, 3)], "to": [round(8 + dx, 3), round(y1 - lift, 3), round(8 + dz, 3)], "faces": faces}
-            if angle:
-                e["rotation"] = {"origin": [8, 8, 8], "axis": "y", "angle": angle}
-            out.append(e)
+SHEET = {"wall": 64, "panel": 64, "trim": 64, "pipe": 32, "copper": 32}  # width of the pictures in pixels
+
+
+def cut(tex, x, y, w, h, turn=0, tint=None):
+    """A face that shows w x h pixels of one of TFMG's or Create's own sheets."""
+    k = 16 / SHEET[tex]
+    return {"texture": "#" + tex, "uv": [round(v * k, 4) for v in (x, y, x + w, y + h)], **({"rotation": turn} if turn else {}), **({} if tint is None else {"tintindex": tint})}
+
+
+def octagon(a, y0, y1, face, lids=None):
+    """Eight-sided drum as model boxes: apothem a around the block's middle, in pixels. face(left half?, width, height) gives what a half side shows,
+    the outer edge of it lies on a corner; lids is the face for top and bottom."""
+    h = a * math.tan(math.pi / 8); out = []
+    for angle in (0, 45):
+        for x in (True, False):
+            for lo, hi in ((-h, 0), (0, h)):
+                fr, to = ([8 - a, y0, 8 + lo], [8 + a, y1, 8 + hi]) if x else ([8 + lo, y0, 8 - a], [8 + hi, y1, 8 + a])
+                if lids: to[1] -= len(out) * .004           # the lids overlap; keep them from flickering
+                # seen from outside, +z is on the left of an east side and +x on the left of a north side
+                left = {"east": hi > 0, "west": hi <= 0} if x else {"north": hi > 0, "south": hi <= 0}
+                e = {"from": [round(v, 3) for v in fr], "to": [round(v, 3) for v in to], "faces": {s: face(l, h, y1 - y0) for s, l in left.items()} | ({s: dict(lids) for s in ("up", "down")} if lids else {})}
+                if angle: e["rotation"] = {"origin": [8, 8, 8], "axis": "y", "angle": angle}
+                out.append(e)
     return out
+
+
+def plates(tex, y, tint=None):
+    """TFMG's tank plate, from row y of it: rivets and seams on the corners. Slim ones get the smooth middle of it."""
+    return lambda left, w, h: cut(tex, 40 - w if left and w < 4 else 17 if left else 40 if w < 4 else 63 - w, y, w, h, 0, tint)
+
+
+RIM, TONE = lambda left, w, h: cut("pipe", 3, 0, min(3, h), 16, 90), cut("pipe", 5, 6, 1, 1)
+
+
+def flange(a, y0, y1, bolts=0):
+    e = octagon(a, y0, y1, RIM, TONE)
+    for angle in (0, 45) if bolts else ():
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            x, z = 8 + dx * (a - 1.1), 8 + dz * (a - 1.1); n = {s: cut("pipe", 2, 5, 1, 1) for s in ("north", "south", "east", "west", "up", "down")}
+            e.append({"from": [round(x - .8, 3), y0 - .5, round(z - .8, 3)], "to": [round(x + .8, 3), y1 + .5, round(z + .8, 3)], "faces": n} | ({"rotation": {"origin": [8, 8, 8], "axis": "y", "angle": 45}} if angle else {}))
+    return e
 
 
 def write_flare_assets(lang):
@@ -333,60 +353,52 @@ def write_flare_assets(lang):
         simple_drop(b)
     d = ASSETS / "textures/block"
     rnd = random.Random(11)
-    plate, band, lid, grid = (Image.new("RGBA", (16, 16)) for _ in range(4))
+    grid = Image.new("RGBA", (16, 16))
     for x in range(16):
         for y in range(16):
-            v = 206 + rnd.randint(-10, 10) - (18 if x % 8 in (0, 7) else 0)
-            if x % 8 == 0:
-                v -= 60                                   # plate seam
-            if x % 8 == 2 and y % 4 == 1:
-                v = 252                                   # rivets, in rows like a boiler
-            if x % 8 == 2 and y % 4 == 2:
-                v = 130
-            plate.putpixel((x, y), (v, v, v, 255))
-            v = 235 - abs(y % 4 - 1) * 45
-            if x % 4 == 1 and y % 4 == 1:
-                v = 255
-            band.putpixel((x, y), (v, v, v, 255))
-            v = 150 + rnd.randint(-12, 12) - (50 if x in (0, 15) or y in (0, 15) else 0)
-            lid.putpixel((x, y), (v, v, v, 255))
             hot = (x % 4 in (1, 2)) and (y % 4 in (1, 2))
             grid.putpixel((x, y), (255, 170 + rnd.randint(-30, 40), 60, 255) if hot else (46, 42, 40, 255))
-    write_png(d / "flare_plate.png", plate)
-    write_png(d / "flare_band.png", band)
-    write_png(d / "flare_lid.png", lid)
     write_png(d / "flare_grid.png", grid)
-    t = {"plate": f"{NS}:block/flare_plate", "band": f"{NS}:block/flare_band", "lid": f"{NS}:block/flare_lid", "grid": f"{NS}:block/flare_grid",
-         "dark": "minecraft:block/black_concrete", "socket": "minecraft:block/redstone_block", "lamp": "minecraft:block/redstone_lamp", "lamp_on": "minecraft:block/redstone_lamp_on", "particle": f"{NS}:block/flare_plate"}
+    # All steel is TFMG's own, used where it lies in that mod; panel and trim are the grey copies the game makes of it for dyes.
+    t = {"wall": "tfmg:block/steel_fluid_tank_connected", "panel": f"{NS}:block/large_tank/steel_fluid_tank_connected_panel", "trim": f"{NS}:block/large_tank/steel_fluid_tank_connected_trim",
+         "pipe": "tfmg:block/steel_pipes", "copper": "create:block/pipes", "brass": "create:block/brass_casing", "grid": f"{NS}:block/flare_grid", "dark": "minecraft:block/black_concrete",
+         "socket": "minecraft:block/redstone_block", "lamp": "minecraft:block/redstone_lamp", "lamp_on": "minecraft:block/redstone_lamp_on", "fire": "minecraft:block/fire_1", "particle": "tfmg:block/steel_block"}
     item = {"gui": {"rotation": [30, 225, 0], "scale": [0.62, 0.62, 0.62]}, "ground": {"translation": [0, 3, 0], "scale": [0.25, 0.25, 0.25]},
             "fixed": {"scale": [0.5, 0.5, 0.5]}, "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [0.375, 0.375, 0.375]},
             "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.4, 0.4, 0.4]}}
     small = {k: {**v, "scale": [round(s * 0.42, 3) for s in v["scale"]]} for k, v in item.items()}
 
     def model(name, elements, display=item):
-        write_json(ASSETS / f"models/block/{name}.json", {"parent": "block/block", "ambientocclusion": False, "textures": t, "elements": elements})
-        write_json(ASSETS / f"models/item/{name}.json", {"parent": f"{NS}:block/{name}", "display": display})
+        write_json(ASSETS / f"models/block/{name}.json", {"parent": "block/block", "ambientocclusion": False, "render_type": "minecraft:cutout", "textures": {k: v for k, v in t.items() if k == "particle" or f'"#{k}"' in json.dumps(elements)}, "elements": elements})
+        if display: write_json(ASSETS / f"models/item/{name}.json", {"parent": f"{NS}:block/{name}", "display": display})
 
-    model("flare_stack", round_section(5, 0, 16, "#plate", 0, "#lid") + round_section(6, 0, 2, "#band", 1, "#lid"))
-    model("flare_hull", round_section(20, 0, 16, "#plate", 0, "#lid") + round_section(21.5, 0, 3, "#band", 1, "#lid"), small)
+    def wall(a, y0, y1, row, dyed):
+        """Dyed: two sheets that fill each other's gaps, panels in the colour and trim in dark steel."""
+        return octagon(a, y0, y1, plates("panel", row, 0)) + (octagon(a, y0, y1, plates("trim", row, 1)) if a > 9 else []) if dyed else octagon(a, y0, y1, plates("wall", row))
+
+    # Sections of three blocks like those of the columns: a flange below and above, plates of two blocks and of one.
+    for name, a, rim, thick, show in (("flare_stack", 5, 6.4, 1.6, item), ("flare_hull", 20, 22, 2.4, small)):
+        for i, row in enumerate((24, 8, 8)):
+            for dyed in (False, True):
+                rims = [flange(rim, 0, thick, a > 9)] if i == 0 else [flange(rim, 16 - thick, 16, a > 9)] if i == 2 else []
+                model(f"{name}{'_' + 'abc'[i] if i else ''}{'_dyed' if dyed else ''}", wall(a, 0, 16, row, dyed) + sum(rims, []), show if not i and not dyed else None)
 
     def cap(a, on, wide):
         """Collar and toothed crown; in the middle the burner tube, around it the steam tubes, up the side the pilot."""
         lit = {"neoforge_data": {"block_light": 15, "sky_light": 15}}
-        e = round_section(a * 0.8, 0, 6, "#band", 1, "#lid") + round_section(a, 6, 12, "#band", 1, "#lid")
+        low = 20 if wide else 5
+        e = octagon(low, 0, 6, plates("wall", 8)) + flange(low + (2 if wide else 1.4), 0, 2.4 if wide else 1.6, wide) + flange(a, 6, 7.5) + octagon(a - .6, 7.5, 10.5, plates("wall", 25)) + flange(a, 10.5, 12)
         four = ("north", "south", "east", "west")
 
-        def box(x0, y0, z0, x1, y1, z1, tex, tint=1, top=None, turn=None, **more):
-            face = {"texture": tex, "uv": [0, 0, 8, 8]}
-            if tint is not None:
-                face["tintindex"] = tint
+        def box(x0, y0, z0, x1, y1, z1, tex, top=None, turn=None, **more):
+            face = {"#steel": cut("pipe", 1, 0, 6, 16), "#band": cut("pipe", 5, 6, 1, 1), "#copper": cut("copper", 1, 0, 6, 16)}.get(tex, {"texture": tex, "uv": [0, 0, 8, 8]})
             b = {"from": [round(v, 3) for v in (x0, y0, z0)], "to": [round(v, 3) for v in (x1, y1, z1)], "faces": {s: dict(face) for s in (*four, "up")}, **more}
             if top:
                 b["faces"]["up"] = {"texture": top, "uv": [2, 2, 14, 14]}
             if turn:
                 b["rotation"] = turn
             e.append(b)
-        box(8 - a * 0.66, 12, 8 - a * 0.66, 8 + a * 0.66, 12.4, 8 + a * 0.66, "#dark", None)
+        box(8 - a * 0.66, 12, 8 - a * 0.66, 8 + a * 0.66, 12.4, 8 + a * 0.66, "#dark")
         for angle in (0, 45):
             for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 w, x, z = a * 0.2, 8 + dx * (a - 1.2), 8 + dz * (a - 1.2)
@@ -394,24 +406,24 @@ def write_flare_assets(lang):
                     turn={"origin": [8, 8, 8], "axis": "y", "angle": 45} if angle else None)
         # burner tube with a collar; the hole on top glows while it burns
         r, tip = (4.5, 21) if wide else (1.7, 17.4)
-        box(8 - r, 12, 8 - r, 8 + r, tip, 8 + r, "#plate", 0, "#grid" if on else "#dark")
+        box(8 - r, 12, 8 - r, 8 + r, tip, 8 + r, "#steel", "#grid" if on else "#dark")
         q = r * 1.22
-        box(8 - q, tip - (3 if wide else 1.4), 8 - q, 8 + q, tip - (1 if wide else 0.5), 8 + q, "#band", 1)
+        box(8 - q, tip - (3 if wide else 1.4), 8 - q, 8 + q, tip - (1 if wide else 0.5), 8 + q, "#band")
         # steam tubes: a ring pipe and nozzles
         ring, t = (14.7, 1.1) if wide else (5.1, 0.45)
         for s in (-1, 1):
-            box(8 - ring, 12.4, 8 + s * ring - t, 8 + ring, 12.4 + 2 * t, 8 + s * ring + t, "#steam", None)
-            box(8 + s * ring - t, 12.4, 8 - ring, 8 + s * ring + t, 12.4 + 2 * t, 8 + ring, "#steam", None)
+            box(8 - ring, 12.4, 8 + s * ring - t, 8 + ring, 12.4 + 2 * t, 8 + s * ring + t, "#copper")
+            box(8 + s * ring - t, 12.4, 8 - ring, 8 + s * ring + t, 12.4 + 2 * t, 8 + ring, "#copper")
         for angle in (0, 45) if wide else (0,):
             for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 x, z = 8 + dx * ring, 8 + dz * ring
-                box(x - t, 12.4, z - t, x + t, 19 if wide else 16.6, z + t, "#steam", None, "#dark", {"origin": [8, 8, 8], "axis": "y", "angle": 45} if angle else None)
+                box(x - t, 12.4, z - t, x + t, 19 if wide else 16.6, z + t, "#copper", "#dark", {"origin": [8, 8, 8], "axis": "y", "angle": 45} if angle else None)
         # pilot: a thin tube up the outside, bent over the rim, always lit
         p, w, h = (a + 1.4, 0.8, 19) if wide else (a - 0.2, 0.45, 16.6)
         x = 8 + p * 0.5
         z = 8 + math.sqrt(max(0, p * p - (p * 0.5) ** 2))
-        box(x - w, 0, z - w, x + w, h, z + w, "#steam", None)
-        box(x - w * 1.5, h - w, z - w * 1.5, x + w * 1.5, h + w * 0.6, z + w * 1.5, "#band", 1)
+        box(x - w, 0, z - w, x + w, h, z + w, "#copper")
+        box(x - w * 1.5, h - w, z - w * 1.5, x + w * 1.5, h + w * 0.6, z + w * 1.5, "#band")
         f, hh = (2.2, 5) if wide else (1.1, 2.6)
         for along_x in (True, False):
             sides = ("north", "south") if along_x else ("east", "west")
@@ -420,56 +432,55 @@ def write_flare_assets(lang):
                       "shade": False, "faces": {s: {"texture": "#fire", "uv": [0, 0, 16, 16]} for s in sides}, **lit})
         return e
 
-    t.update({"steam": "minecraft:block/light_gray_concrete", "fire": "minecraft:block/fire_1"})
     for wide, a in (("", 7.5), ("_wide", 22)):
         for on in (False, True):
             model(f"flare_cap{wide}{'_lit' if on else ''}", cap(a, on, bool(wide)))
-            path = ASSETS / f"models/block/flare_cap{wide}{'_lit' if on else ''}.json"
-            write_json(path, {**json.loads(path.read_text()), "render_type": "minecraft:cutout"})
     write_json(ASSETS / "blockstates/flare_cap.json", {"variants": {
         f"glow={g},wide={str(wide).lower()}": {"model": f"{NS}:block/flare_cap{'_wide' if wide else ''}{'_lit' if g else ''}"}
         for g in range(4) for wide in (False, True)}})
+    tail = lambda c: "_dyed" if c else ""
     for b in ("flare_stack", "flare_hull"):
-        write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": f"{NS}:block/{b}"}}})
+        write_json(ASSETS / f"blockstates/{b}.json", {"variants": {f"color={c},section={i}": {"model": f"{NS}:block/{b}{'_' + 'abc'[i] if i else ''}{tail(c)}"} for c in range(17) for i in range(3)}})
 
-    def base(wide, lit):
+    def base(wide, lit, dyed):
         """Plinth, body, a flange on each side, and the control box in front. North is the front."""
         body, reach = (20, 32) if wide else (5, 16)
-        e = round_section(body, 0, 16, "#plate", 0, "#lid") + round_section(min(body + 1.5, 21.5), 0, 3, "#band", 1, "#lid")
+        e = wall(body, 0, 16, 24, dyed) + flange(22 if wide else 6.4, 0, 3 if wide else 1.6)
         sides = ("north", "south", "east", "west", "up", "down")
 
-        def cube(x0, y0, z0, x1, y1, z1, tex, tint=None, turn=None):
-            face = {"texture": tex, "uv": [0, 0, min(16, max(1, round(x1 - x0 + z1 - z0) / 2)), min(16, max(1, round(y1 - y0)))]}
-            if tint is not None:
-                face["tintindex"] = tint
+        def cube(x0, y0, z0, x1, y1, z1, tex, turn=None, mouth=()):
+            face = {"#pipe": cut("pipe", 1, 0, 6, 16), "#rim": cut("pipe", 3, 0, 2, 16, 90)}.get(tex, {"texture": tex, "uv": [0, 0, min(16, max(1, round(x1 - x0 + z1 - z0) / 2)), min(16, max(1, round(y1 - y0)))]})
             b = {"from": [x0, y0, z0], "to": [x1, y1, z1], "faces": {s: dict(face) for s in sides}}
+            for f in mouth: b["faces"][f] = cut("pipe", 22, 22, 10, 10)
             if turn:
                 b["rotation"] = {"origin": turn, "axis": "y", "angle": 45}
             e.append(b)
         lo, hi = 16 - reach, reach                          # where the flanges end
-        for inner, half, tex, tint, a, b in ((8 - body + 1, 4.5, "#plate", 0, lo, None), (lo + 2, 6, "#band", 1, lo, None)):
-            cube(8 - half, 8 - half, lo, 8 + half, 8 + half, inner, tex, tint)
-            cube(8 - half, 8 - half, 16 - inner, 8 + half, 8 + half, hi, tex, tint)
-            cube(lo, 8 - half, 8 - half, inner, 8 + half, 8 + half, tex, tint)
-            cube(16 - inner, 8 - half, 8 - half, hi, 8 + half, 8 + half, tex, tint)
+        # a nozzle on each side with the rim the pipes have, open to the front
+        for inner, half, tex in ((8 - body + 1, 4, "#pipe"), (lo + 2, 6, "#rim")):
+            ends = lambda f: (f,) if tex == "#rim" else ()
+            cube(8 - half, 8 - half, lo, 8 + half, 8 + half, inner, tex, None, ends("north"))
+            cube(8 - half, 8 - half, 16 - inner, 8 + half, 8 + half, hi, tex, None, ends("south"))
+            cube(lo, 8 - half, 8 - half, inner, 8 + half, 8 + half, tex, None, ends("west"))
+            cube(16 - inner, 8 - half, 8 - half, hi, 8 + half, 8 + half, tex, None, ends("east"))
         # The control box in front: a cabinet with a lamp and a gauge, and a redstone socket at the foot where dust runs in.
         z = lo
-        cube(1, 1, z + 0.8, 15, 15, z + 3.5, "#band", 1)
-        cube(2, 2, z + 0.4, 14, 14, z + 1, "#plate", 0)
+        cube(1, 1, z + 0.8, 15, 15, z + 3.5, "#brass")
+        cube(2, 2, z + 0.4, 14, 14, z + 1, "#dark")
         cube(5, 0, z, 11, 2.5, z + 4, "#socket")
         for k in range(5):                                  # gauge bars, tall to short: more signal, less flame
-            cube(3.5 + k * 1.9, 5, z, 4.7 + k * 1.9, 11 - k * 1.2, z + 1.5, "#dark" if not lit else "#socket")
+            cube(3.5 + k * 1.9, 5, z, 4.7 + k * 1.9, 11 - k * 1.2, z + 1.5, "#lamp" if not lit else "#socket")
         cube(6.5, 12, z, 9.5, 13.5, z + 1.5, "#lamp_on" if lit else "#lamp")
         return e
 
     for wide in (False, True):
         for lit in (False, True):
-            model(f"flare_base{'_wide' if wide else ''}{'_powered' if lit else ''}", base(wide, lit), small if wide else item)
-    write_json(ASSETS / "models/block/flare_inlet.json", {"textures": {"particle": f"{NS}:block/flare_plate"}})
+            for dyed in (False, True): model(f"flare_base{'_wide' if wide else ''}{'_powered' if lit else ''}{tail(dyed)}", base(wide, lit, dyed), None if dyed else small if wide else item)
+    write_json(ASSETS / "models/block/flare_inlet.json", {"textures": {"particle": "tfmg:block/steel_block"}})
     write_json(ASSETS / "blockstates/flare_inlet.json", {"variants": {"": {"model": f"{NS}:block/flare_inlet"}}})
     write_json(ASSETS / "blockstates/flare_base.json", {"variants": {
-        f"facing={f},powered={str(o).lower()},wide={str(w).lower()}": {"model": f"{NS}:block/flare_base{'_wide' if w else ''}{'_powered' if o else ''}", **({"y": y} if y else {})}
-        for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)) for o in (False, True) for w in (False, True)}})
+        f"color={c},facing={f},powered={str(o).lower()},wide={str(w).lower()}": {"model": f"{NS}:block/flare_base{'_wide' if w else ''}{'_powered' if o else ''}{tail(c)}", **({"y": y} if y else {})}
+        for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)) for o in (False, True) for w in (False, True) for c in range(17)}})
 
     # the fire itself comes from tools/fire_sim.py and tools/fire_voxels.py
     glow = Image.new("RGBA", (64, 64))
@@ -493,7 +504,7 @@ def plant_model(name, obj):
         write_bytes(ASSETS / f"models/block/plant/{obj}.{ext}", (ROOT / f"art/plant/{obj}.{ext}").read_bytes())
     write_json(ASSETS / f"models/block/{name}.json", {
         "parent": "minecraft:block/block", "loader": "neoforge:obj", "model": f"{NS}:models/block/plant/{obj}.obj", "flip_v": True, "automatic_culling": False,
-        "shade_quads": True, "ambientocclusion": False, "render_type": "minecraft:cutout", "textures": {"particle": f"{NS}:block/flare_plate"}})
+        "shade_quads": True, "ambientocclusion": False, "render_type": "minecraft:cutout", "textures": {"particle": "tfmg:block/steel_block"}})
 
 
 def undyed_steel():
@@ -549,7 +560,7 @@ def write_pump_assets(lang):
         write_json(ASSETS / f"blockstates/{k}.json", {"variants": {
             f"facing={d},open={o}": {"model": f"{NS}:block/{k}{'_open' if o == 'true' and glass else ''}", **({"y": r} if r else {})}
             for d, r in (turn | {"up": 0, "down": 0}).items() for o in ("false", "true")}})
-    write_json(ASSETS / "models/block/big_pump_part.json", {"textures": {"particle": f"{NS}:block/flare_plate"}})
+    write_json(ASSETS / "models/block/big_pump_part.json", {"textures": {"particle": "tfmg:block/steel_block"}})
     for b in ("big_pump_part", "big_pump_nozzle", "big_pump_shaft", "large_pump_part", "large_pump_nozzle", "large_pump_shaft", "feed_pump_nozzle", "feed_pump_shaft"):
         write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": f"{NS}:block/big_pump_part"}}})
 

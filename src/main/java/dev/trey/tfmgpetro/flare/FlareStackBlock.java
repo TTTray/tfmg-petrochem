@@ -28,6 +28,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class FlareStackBlock extends Block implements IWrenchable {
     /** How brightly the flare burns: 0 off, 1 small, 2 medium, 3 full. */
     public static final IntegerProperty GLOW = IntegerProperty.create("glow", 0, 3);
+    /** Which third of a section this is, from the height: every third block carries a flange, like on the columns. */
+    public static final IntegerProperty SECTION = IntegerProperty.create("section", 0, 2);
+
+    static BlockState sectioned(BlockState s, BlockPos p) { return s.hasProperty(SECTION) ? s.setValue(SECTION, Math.floorMod(p.getY(), 3)) : s; }
+
+    /** Stacks from before 0.9.8 find their place here. */
+    @Override protected BlockState updateShape(BlockState s, Direction d, BlockState n, net.minecraft.world.level.LevelAccessor l, BlockPos p, BlockPos np) { return sectioned(s, p); }
 
     static int light(BlockState s) { return switch (s.getValue(GLOW)) { case 0 -> 0; case 1 -> 7; case 2 -> 11; default -> 15; }; }
     static int glowOf(int intensity) { return intensity <= 0 ? 0 : intensity < 5 ? 1 : intensity < 10 ? 2 : 3; }
@@ -42,7 +49,7 @@ public class FlareStackBlock extends Block implements IWrenchable {
 
     public boolean isHull() { return hull; }
 
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(GLOW, Dyeable.COLOR); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(GLOW, Dyeable.COLOR, SECTION); }
     @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return hull ? HULL : SLIM; }
     /** So ladders, levers and the like can be put on the stack. */
     @Override protected VoxelShape getBlockSupportShape(BlockState s, BlockGetter l, BlockPos p) { return Shapes.block(); }
@@ -51,7 +58,7 @@ public class FlareStackBlock extends Block implements IWrenchable {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext c) {
-        BlockState s = defaultBlockState();
+        BlockState s = sectioned(defaultBlockState(), c.getClickedPos());
         for (Direction d : new Direction[]{Direction.DOWN, Direction.UP}) {
             BlockState n = c.getLevel().getBlockState(c.getClickedPos().relative(d));
             if (n.getBlock() instanceof FlareStackBlock) return s.setValue(Dyeable.COLOR, n.getValue(Dyeable.COLOR)).setValue(GLOW, n.getValue(GLOW));
