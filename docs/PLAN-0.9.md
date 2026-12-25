@@ -35,3 +35,4 @@ Left for 0.9.x: Ponder scenes for the big units, JEI pages for them, DCS links, 
   Cooling: warm in left end, cold out right end. Chiller: coolant left to right, water at the back, refrigerant on top.
 - Textures: shells with steel_fluid_tank, u running round the shell, one full texture for each block of height; bands "copper ph" with clamps; platforms and rails with texture.
 0.9.3 done: all of the above, checked in game (scene steps_unit.py). Repository is kept up with tools outside the project: one commit for each version.
+0.9.4: walkways and bands keep clear of flanges (UnitRenderer.floors), COOL and BACK of a unit on one 2 x 2 grid, chiller loop scene steps_chill.py.

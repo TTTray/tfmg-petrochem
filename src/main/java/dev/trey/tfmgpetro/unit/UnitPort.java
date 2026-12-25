@@ -29,18 +29,18 @@ public record UnitPort(Role role, boolean big, int r, int u, int b, Face face, i
                 if (sections == 0) break;
                 if (high > 4) l.add(small(Role.FEED, 0, 4, 1, Face.LEFT, 0));
                 l.add(big(Role.COOL, 0, 0, 2, Face.BEHIND, 0));
-                l.add(big(Role.BACK, 0, 0, 0, Face.LEFT, 0));
+                l.add(big(Role.BACK, 0, 0, 1, Face.LEFT, 0));
                 for (int i = 0; i < n; i++) l.add(small(Role.OUT, 2, n == 1 ? high - 2 : 1 + i * (high - 3) / (n - 1), 1, Face.RIGHT, i));
                 l.add(small(Role.OUT, 1, 3 % high, 2, Face.BEHIND, n - 1)); // the line from the top comes down here
             }
             case QUENCH -> {
                 if (sections < 3) break;
                 l.add(big(Role.FEED, 0, 4, 1, Face.LEFT, 0));
-                l.add(big(Role.COOL, 3, 0, 4, Face.BEHIND, 0));
+                l.add(big(Role.COOL, 0, 0, 4, Face.BEHIND, 0));
                 l.add(big(Role.BACK, 0, 0, 1, Face.LEFT, 0));
                 l.add(small(Role.CHARGE, 3, 1, 0, Face.FRONT, 0));
                 l.add(big(Role.OUT, 4, high - 3, 1, Face.RIGHT, 0));
-                l.add(big(Role.OUT, 0, 0, 4, Face.BEHIND, 0)); // the same gas, brought down to the ground
+                l.add(big(Role.OUT, 3, 0, 4, Face.BEHIND, 0)); // the same gas, brought down to the ground
                 l.add(small(Role.OUT, 4, 1, 2, Face.RIGHT, 1));
             }
             case FURNACE -> {
@@ -59,7 +59,7 @@ public record UnitPort(Role role, boolean big, int r, int u, int b, Face face, i
             default -> {
                 l.add(big(Role.FEED, 0, 0, 0, Face.LEFT, 0));
                 l.add(big(Role.OUT, 3, 0, 0, Face.RIGHT, 0));
-                l.add(big(Role.COOL, 1, 0, 1, Face.BEHIND, 0));
+                l.add(big(Role.COOL, 2, 0, 1, Face.BEHIND, 0));
                 l.add(big(Role.BACK, 0, 0, 0, Face.FRONT, 0));
                 l.add(small(Role.CHARGE, 1, 1, 1, Face.TOP, 0));
             }

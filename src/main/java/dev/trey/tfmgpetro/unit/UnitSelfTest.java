@@ -4,6 +4,7 @@ import dev.trey.tfmgpetro.TfmgPetro;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -152,10 +153,57 @@ public final class UnitSelfTest {
             }
         }
         check.accept("units: big pipes on neighbouring flanges stay apart " + bad, bad.isEmpty());
+        // what makes a loop with another unit lies on one grid of 2 x 2, or the second line would arrive one block aside
+        boolean grid = true;
+        for (UnitKind k : UnitKind.values()) if (k != UnitKind.FURNACE) for (int n = k.tower ? k.least : 1; n <= k.most; n++) {
+            int[] zero = null;
+            for (UnitPort p : UnitPort.of(k, n, 2)) if (p.big() && (k == UnitKind.CHILLER || k == UnitKind.COOLING || p.role() == UnitPort.Role.COOL || p.role() == UnitPort.Role.BACK)) {
+                int[] at = before(k, n, p);
+                if (zero == null) zero = at;
+                for (int i = 0; i < 3; i++) grid &= (at[i] - zero[i]) % 2 == 0;
+            }
+        }
+        check.accept("units: both lines of a cooling loop fit", grid);
         for (UnitBlockEntity u : java.util.List.copyOf(UnitIndex.of(l).all)) u.fallApart();
         for (BlockPos p : BlockPos.betweenClosed(o.offset(-28, 0, -24), o.offset(40, 34, 30))) if (l.getBlockState(p).getBlock() instanceof MainBlock) l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
         l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(o).inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);
         UnitBlockEntity.testing = false;
+    }
+
+    private static BlockPos flange(ServerLevel l, String x, String y, String z, String role) {
+        UnitBlockEntity u = (UnitBlockEntity) l.getBlockEntity(new BlockPos(Integer.parseInt(x), Integer.parseInt(y), Integer.parseInt(z)));
+        return u.mainAt(u.ports().stream().filter(p -> p.big() && p.role().name().equals(role)).findFirst().orElseThrow());
+    }
+
+    /** Screenshot test: the shortest way for a big pipe from one flange to another that touches no other pipe. */
+    private static void route(ServerLevel l, BlockPos from, BlockPos to, Block what, int color) {
+        java.util.Set<BlockPos> keep = new java.util.HashSet<>(); // room in front of the other flanges
+        for (UnitBlockEntity u : UnitIndex.of(l).all) for (UnitPort p : u.ports()) if (p.big()) {
+            BlockPos m = u.mainAt(p);
+            if (m.equals(from) || m.equals(to)) continue;
+            keep.add(m);
+            for (Direction d : Direction.values()) keep.add(m.relative(d, 2));
+        }
+        record Step(BlockPos at, Direction way, int cost, Step before) {}
+        java.util.PriorityQueue<Step> todo = new java.util.PriorityQueue<>(java.util.Comparator.comparingInt(Step::cost));
+        java.util.Set<String> done = new java.util.HashSet<>();
+        todo.add(new Step(from, null, 0, null));
+        Step end = null;
+        while (!todo.isEmpty() && end == null) {
+            Step t = todo.poll();
+            if (!done.add(t.at + " " + t.way)) continue;
+            if (t.at.equals(to)) { end = t; break; }
+            for (Direction d : Direction.values()) {
+                BlockPos q = t.at.relative(d, 2);
+                if (t.way == d.getOpposite() || done.contains(q + " " + d)) continue;
+                boolean free = !keep.contains(q) && q.distManhattan(from) < 60 && q.getY() >= from.getY() && q.getY() < from.getY() + 6 && Mains.touching(l, q).isEmpty();
+                for (int i = 0; i < 8 && free; i++) free = l.getBlockState(MainBlock.at(q, i)).isAir();
+                if (free) todo.add(new Step(q, d, t.cost + 1 + (d == t.way || t.way == null ? 0 : 4), t));
+            }
+        }
+        int n = 0;
+        for (Step p = end; p != null; p = p.before, n++) MainItem.lay(l, p.at, what, Direction.NORTH, color);
+        TfmgPetro.LOG.info("[shots] pumps route {} to {}: {} pieces", from.toShortString(), to.toShortString(), n);
     }
 
     /** Screenshot test: name, sections, place, side. */
@@ -167,6 +215,8 @@ public final class UnitSelfTest {
         BlockPos p = new BlockPos(Integer.parseInt(a[3]), Integer.parseInt(a[4]), Integer.parseInt(a[5]));
         switch (a[1]) {
             case "main", "steel" -> MainItem.lay(l, p, a[1].equals("main") ? Units.MAIN.get() : Units.STEEL_MAIN.get(), Direction.byName(a.length > 6 && Direction.byName(a[6]) != null ? a[6] : "north"), Integer.parseInt(a[2]));
+            case "route" -> route(l, flange(l, a[3], a[4], a[5], a[6]), flange(l, a[7], a[8], a[9], a[10]), a[11].equals("steel") ? Units.STEEL_MAIN.get() : Units.MAIN.get(), Integer.parseInt(a[2]));
+            case "tap" -> TfmgPetro.LOG.info("[shots] pumps tap {}: {}", a[6], fill(l, flange(l, a[3], a[4], a[5], a[8]), null, a[6], Integer.parseInt(a[7])));
             case "port" -> { // a line of so many pieces out of the flange with this role: @unit port 5 x y z ROLE steel|copper colour
                 if (l.getBlockEntity(p) instanceof UnitBlockEntity u) for (UnitPort t : u.ports()) if (t.big() && t.role().name().equals(a[6])) {
                     for (int i = 0; i < Integer.parseInt(a[2]); i++) MainItem.lay(l, u.mainAt(t).relative(u.side(t.face()), i * 2), a[7].equals("steel") ? Units.STEEL_MAIN.get() : Units.MAIN.get(), u.side(t.face()), Integer.parseInt(a[8]));

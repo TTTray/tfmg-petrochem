@@ -850,7 +850,7 @@ def write_unit_assets(lang):
         "heat": "Heat: %s%%", "in": "In: ", "cooling": "Cooling: ", "fuel": "Fuel: ", "charge": "Inside for good: ", "out": "Out: ", "return": "Back: ", "here": "Comes out here: "}.items()})
     lang.update({f"{NS}.port.{k}": v for k, v in {"feed": "Inlet: feed  ", "cool": "Inlet: cooling  ", "fuel": "Inlet: fuel  ", "charge": "Inlet: first filling  ", "out": "Outlet: product  ", "back": "Outlet: coolant back  "}.items()})
     lang.update({f"{NS}.main.empty": "Big pipe of %s pieces, empty", f"{NS}.main.holds": "%s, %s of %s mB in %s pieces"})
-    parts = ["column_base", "column_top", "column_mid", "column_plat", "quench_base", "quench_top", "quench_plat", "quench_spray", "furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "chiller", "nozzle_small", "nozzle_small_ring", "nozzle_big", "nozzle_big_ring"]
+    parts = ["column_base", "column_top", "column_mid", "column_plat", "quench_base", "quench_top", "quench_mid", "quench_plat", "quench_spray", "furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "chiller", "nozzle_small", "nozzle_small_ring", "nozzle_big", "nozzle_big_ring"]
     for m in parts: plant_model("unit_" + m, "unit_" + m)
     write_mains()
     for b in ("distillation_column", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "unit_part", "main_part"): write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": "tfmg:block/steel_block"}}})

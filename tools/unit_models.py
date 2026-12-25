@@ -44,7 +44,7 @@ def add(out, P):
             return p
         out[f"unit_{name}_mid"], out[f"unit_{name}_plat"] = shell(False), shell(True)
         if name == "quench":
-            cyl(out["unit_quench_plat"], "y", 0, 48, 3, (28, 28), "copper", 8)
+            [cyl(out["unit_quench_" + z], "y", 0, 48, 3, (28, 28), "copper", 8) for z in ("mid", "plat")]
             p = out["unit_quench_spray"] = shell(False); band(p, 20, 25, r, n); cyl(p, "y", 0, 48, 3, (28, 28), "copper", 8); fl(p, "y", 21, 24, 5, (28, 28), 8, 6)
         p = out[f"unit_{name}_base"] = Part(); half = r + 3 if r < 30 else r + 4; p.box((-half, 0, -half), (half, 4, half), "andesite", "frame"); P.shell(p, ng(n, r + 2.6), 4, ng(n, r + .4), 26)
         for x in (-1, 1):

@@ -173,7 +173,7 @@ def pages():
         ("Start", "Troubleshooting", "Troubleshooting", hand("Troubleshooting")),
         ("Refinery", "Refining", "Refining", ref),
         ("Refinery", "Big-units", "Big units", "# Big units\n\n" + pic("units", "Furnace, cooling row, quench tower and columns up to 72 blocks") + "\n" + section("Big units") + "\n\n## Pictures\n\n" + pic("unit_lift", "Jacks lift a column, the next section slides in")
-         + "\n" + pic("unit_ship", "A column on a ship over its foundation") + "\n" + pic("unit_furnace", "Cabin furnace with its gas line") + "\n" + pic("unit_quench", "Quench tower with water in and warm water out") + "\n" + pic("unit_pipes", "Dyed big pipe, and an ordinary pipe on a steel one") + "\n" + pic("unit_cooling", "Cooling row on a water main")),
+         + "\n" + pic("unit_ship", "A column on a ship over its foundation") + "\n" + pic("unit_furnace", "Cabin furnace with its gas line") + "\n" + pic("unit_chiller", "The chiller loop: column, chiller, cooling tower") + "\n" + pic("unit_quench", "Quench tower with water in and warm water out") + "\n" + pic("unit_pipes", "Dyed big pipe, and an ordinary pipe on a steel one") + "\n" + pic("unit_cooling", "Cooling row on a water main")),
         ("Refinery", "Fuels", "Fuels", "# Fuels\n\n" + fuels),
         ("Refinery", "Tanks", "Tanks", "# Large steel tanks\n\n" + pic("tank", "A dyed tank with a level gauge") + "\n" + section("Large steel tank") + "\n\n## TFMG's own steel tanks\n\n" + section("TFMG's own steel tanks")),
         ("Refinery", "Flares", "Flares", "# Flares\n\n" + pic("flare", "A flare burning on a red and white stack") + "\n" + section("The big flare").split("The fire is made of")[0].strip()),

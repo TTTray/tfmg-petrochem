@@ -21,6 +21,8 @@ slides in below, rows grow to the right. Sneak + wrench takes the last section o
 - **Cooling.** A cooled column works two and a half times as fast. Ordinary ones take water, those for charge gas, ethylene and propylene take chilled coolant.
 - **Flanges.** Pipes go only on the flanges you see. The ring behind one tells what it is for: yellow takes feed, fuel or a first filling, blue takes cooling, green gives a product, red gives the coolant back.
   Goggles name the flange you look at. Small flanges are for ordinary pipes, large ones for big pipes; an ordinary pipe works there too.
+- **The chiller loop.** Chiller right side to the column's back (chilled coolant), column's left side to the chiller's left side (coolant back). Chiller front to the cooling tower's front (warm water), cooling tower's right end to the
+  chiller's back (cold water). Fill in cooling fluid and water once; the water needs a little topping up, as the cooling tower loses 2 %. With propane inside a chiller makes 24 mB of coolant per tick, with propylene or ethylene 40.
 - **Starting without propylene.** Fill the chiller with propane or ethane from the associated gas. Propylene or ethylene later give full power.
 - **Big Copper Pipe, Big Steel Pipe.** Create's and TFMG's fluid pipe at double size, 2 x 2 blocks. Click a large flange and the pipe starts right on it; click a piece to go on. Bends and ends get flanges, a pipe on the
   ground gets saddles. All joined pieces are one tank of 64 buckets each. One dye colours the whole line, a wet sponge takes it off. Keep units an even number of blocks apart, then lines from both meet exactly; one block aside
@@ -36,6 +38,8 @@ Config: `[units]`.
 ![A column on a ship over its foundation](img/unit_ship.webp)
 
 ![Cabin furnace with its gas line](img/unit_furnace.webp)
+
+![The chiller loop: column, chiller, cooling tower](img/unit_chiller.webp)
 
 ![Quench tower with water in and warm water out](img/unit_quench.webp)
 

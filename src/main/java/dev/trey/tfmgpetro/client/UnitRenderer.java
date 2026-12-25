@@ -33,8 +33,9 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
             if (k.tower) { // foundation, head, then two looks for every place a section can be
                 l.add(part(n + "_base"));
                 l.add(part(n + "_top"));
-                for (int i = 0; i < k.most; i++) l.add(part(n + (k == UnitKind.QUENCH ? "_spray" : "_mid")));
+                for (int i = 0; i < k.most; i++) l.add(part(n + "_mid"));
                 for (int i = 0; i < k.most; i++) l.add(part(n + "_plat"));
+                if (k == UnitKind.QUENCH) for (int i = 0; i < k.most; i++) l.add(part(n + "_spray"));
             } else if (k == UnitKind.CHILLER) l.add(part(n));
             else { // both ends, the sections, then a fan for each cell or the stack
                 l.add(part(n + "_left"));
@@ -79,14 +80,14 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         }
         if (k.tower) {
             to.put(0, WHITE, pose);
+            boolean[] floors = floors(u);
             // Counted from the top: a new section comes in below and the others keep their platforms.
             for (int i = 0; i < n; i++) {
                 boolean fresh = i == 0 && u.sliding;
                 pose.pushPose();
                 pose.translate(0, i * k.high + (fresh ? 0 : shift), fresh ? slide * 1.5 : 0);
-                int down = n - 1 - i;
-                boolean floor = i > 0 && (k == UnitKind.QUENCH ? down % 3 == 0 : down % 4 == 1);
-                to.put(2 + i + (floor ? k.most : 0), WHITE, pose);
+                int look = floors[i] ? 1 : k == UnitKind.QUENCH && !crossed(u, i) ? 2 : 0;
+                to.put(2 + i + look * k.most, WHITE, pose);
                 pose.popPose();
             }
             if (n > 0) {
@@ -123,6 +124,27 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
             }
         }
         pose.popPose();
+    }
+
+    /** Whether a flange lies where this section has its walkway or its copper band. */
+    private static boolean crossed(UnitBlockEntity u, int section) {
+        double low = section * u.kind.high + 1, high = low + 1.4;
+        for (var p : u.ports()) if (p.u() < high && p.u() + (p.big() ? 2 : 1) > low) return true;
+        return false;
+    }
+
+    /** Which sections have a walkway: every few, counted from the top; where a flange is in the way, the next free one. */
+    private static boolean[] floors(UnitBlockEntity u) {
+        int n = u.sections();
+        boolean[] l = new boolean[n];
+        boolean quench = u.kind == UnitKind.QUENCH;
+        for (int down = quench ? 0 : 1; down < n; down += quench ? 3 : 4) for (int off : new int[]{0, -1, 1}) {
+            int i = n - 1 - down + off;
+            if (i <= 0 || i >= n || crossed(u, i) || l[i] || l[i - 1] || i + 1 < n && l[i + 1]) continue;
+            l[i] = true;
+            break;
+        }
+        return l;
     }
 
     private static void flanges(UnitBlockEntity u, PoseStack pose, Moving.Out to) {
