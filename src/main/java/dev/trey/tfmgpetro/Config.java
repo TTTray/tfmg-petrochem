@@ -136,7 +136,10 @@ public final class Config {
             QUENCH_RATE = B.comment("mB of hot gas a quench tower cools per tick.").defineInRange("quenchRate", 120, 1, 10_000),
             COOLING_RATE = B.comment("mB of warm water one cooling cell cools per tick at 256 RPM.").defineInRange("coolingRate", 100, 1, 10_000),
             CHILLER_RATE = B.comment("mB of cooling fluid a chiller chills per tick at 256 RPM.").defineInRange("chillerRate", 40, 1, 10_000),
+            TRAIN_RATE = B.comment("The same for each section of a chiller train.").defineInRange("trainRate", 100, 1, 10_000),
             UNIT_REACH = B.comment("How far a unit on a ship may be off its foundation, in blocks, to be lowered onto it.").defineInRange("shipReach", 4, 0, 32);
+    private static final ModConfigSpec.DoubleValue CHILLER_STRESS = B.comment("Stress a chiller skid needs, in SU per RPM.").defineInRange("chillerSuPerRpm", 64.0, 0, 65536),
+            TRAIN_STRESS = B.comment("Stress each section of a chiller train needs, in SU per RPM.").defineInRange("trainSuPerRpm", 120.0, 0, 65536);
     private static final ModConfigSpec.BooleanValue CROWNS = B.comment("Let cooling towers take the hot water of the mod CROWNS. Its blocks are never touched, only the water.").define("crownsHotWater", false);
     static { B.pop(); }
     public static double columnTallness() { return TALLNESS.get(); }
@@ -146,6 +149,9 @@ public final class Config {
     public static int unitQuenchRate() { return QUENCH_RATE.get(); }
     public static int unitCoolingRate() { return COOLING_RATE.get(); }
     public static int unitChillerRate() { return CHILLER_RATE.get(); }
+    public static int unitTrainRate() { return TRAIN_RATE.get(); }
+    public static double unitChillerStress() { return CHILLER_STRESS.get(); }
+    public static double unitTrainStress() { return TRAIN_STRESS.get(); }
     public static int unitReach() { return UNIT_REACH.get(); }
     public static boolean unitCrowns() { return CROWNS.get(); }
 

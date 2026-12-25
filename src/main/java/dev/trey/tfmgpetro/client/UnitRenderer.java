@@ -24,12 +24,12 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
     static final Map<UnitKind, List<PartialModel>> PARTS = new EnumMap<>(UnitKind.class);
     private static final int WHITE = 0xFFFFFF;
     /** Most flanges of a size on one unit. Each has a ring behind it that shows by its colour what it is for. */
-    private static final int SMALL = 9, BIG = 4;
+    private static final int SMALL = 11, BIG = 4;
 
     static {
         for (UnitKind k : UnitKind.values()) {
             List<PartialModel> l = new ArrayList<>();
-            String n = switch (k) { case COLUMN -> "column"; case QUENCH -> "quench"; case FURNACE -> "furnace"; case COOLING -> "cooling"; default -> "chiller"; };
+            String n = switch (k) { case COLUMN -> "column"; case QUENCH -> "quench"; case FURNACE -> "furnace"; case COOLING -> "cooling"; case TRAIN -> "train"; default -> "chiller"; };
             if (k.tower) { // foundation, head, then two looks for every place a section can be
                 l.add(part(n + "_base"));
                 l.add(part(n + "_top"));
@@ -41,7 +41,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
                 l.add(part(n + "_left"));
                 l.add(part(n + "_right"));
                 for (int i = 0; i < k.most; i++) l.add(part(n + "_mid"));
-                for (int i = 0; i < (k == UnitKind.COOLING ? k.most : 1); i++) l.add(part(n + (k == UnitKind.COOLING ? "_fan" : "_stack")));
+                for (int i = 0; i < (k == UnitKind.COOLING ? k.most : k == UnitKind.TRAIN ? 0 : 1); i++) l.add(part(n + (k == UnitKind.COOLING ? "_fan" : "_stack")));
             }
             for (String s : new String[]{"small", "small_ring"}) for (int i = 0; i < SMALL; i++) l.add(part("nozzle_" + s));
             for (String s : new String[]{"big", "big_ring"}) for (int i = 0; i < BIG; i++) l.add(part("nozzle_" + s));

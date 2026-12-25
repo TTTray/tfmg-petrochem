@@ -84,7 +84,7 @@ Cost: 9 steel, 5.1 iron, 2 nickel, 2 lead, 2 wood
 
 Cost: 7 steel, 5 iron, 1 copper
 
-### Chiller
+### Chiller Skid
 
 | | | |
 |---|---|---|
@@ -93,6 +93,26 @@ Cost: 7 steel, 5 iron, 1 copper
 | Heavy Plate | Heavy Plate | Heavy Plate |
 
 Cost: 10 steel, 10 wood, 2 nickel, 2 lead, 0.11 iron
+
+### Chiller Train
+
+| | | |
+|---|---|---|
+| Heavy Plate | Shaft | Heavy Plate |
+| Steel Fluid Tank | Steel Mechanism \* | Steel Fluid Tank |
+| Heavy Plate | Steel Fluid Tank | Heavy Plate |
+
+Cost: 14 wood, 10 steel, 2 nickel, 2 lead, 0.11 iron
+
+### Chiller Train Section
+
+| | | |
+|---|---|---|
+| Heavy Plate | Fluid Pipe | Heavy Plate |
+| Steel Fluid Tank | Cogwheel | Steel Fluid Tank |
+| Steel Ingot | Steel Ingot | Steel Ingot |
+
+Cost: 9 wood, 7 steel, 1 copper, 0.11 iron
 
 ### Big Copper Pipe (makes 8)
 

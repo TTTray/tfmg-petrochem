@@ -22,8 +22,14 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** What a unit is made of, unseen: the foundation draws all of it. */
-public class UnitPartBlock extends Block implements IWrenchable, IProxyHoveringInformation {
-    public UnitPartBlock(Properties p) { super(p); }
+public class UnitPartBlock extends Block implements net.minecraft.world.level.block.EntityBlock, IWrenchable, IProxyHoveringInformation {
+    /** Part of a flange. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty DOOR = net.minecraft.world.level.block.state.properties.BooleanProperty.create("door");
+
+    public UnitPartBlock(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(DOOR, false)); }
+
+    @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) { b.add(DOOR); }
+    @Override public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos p, BlockState s) { return s.getValue(DOOR) ? new DoorBlockEntity(p, s) : null; }
 
     @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.INVISIBLE; }
     @Override protected boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos p) { return true; }

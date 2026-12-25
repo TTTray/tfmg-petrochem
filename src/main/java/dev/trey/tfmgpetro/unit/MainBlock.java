@@ -174,7 +174,8 @@ public class MainBlock extends Block implements EntityBlock, IWrenchable {
     }
 
     /** The seven other blocks of a piece, unseen. */
-    public static class Rest extends Block implements IWrenchable {
+    public static class Rest extends Block implements EntityBlock, IWrenchable {
+        @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new DoorBlockEntity(p, s); }
         public static final IntegerProperty PART = IntegerProperty.create("part", 1, 7);
 
         public Rest(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(PART, 1)); }

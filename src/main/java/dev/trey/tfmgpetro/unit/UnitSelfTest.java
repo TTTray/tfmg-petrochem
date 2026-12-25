@@ -56,7 +56,7 @@ public final class UnitSelfTest {
     public static void run(ServerLevel l, BiConsumer<String, Boolean> check) {
         UnitBlockEntity.testing = true;
         BlockPos o = new BlockPos(900, 80, 400);
-        for (int x = o.getX() - 32; x <= o.getX() + 48; x += 16) for (int z = o.getZ() - 48; z <= o.getZ() + 48; z += 16) l.getChunk(new BlockPos(x, 80, z));
+        for (int x = o.getX() - 48; x <= o.getX() + 48; x += 16) for (int z = o.getZ() - 48; z <= o.getZ() + 48; z += 16) l.getChunk(new BlockPos(x, 80, z));
 
         // the ethylene splitter: too low first, then right
         UnitBlockEntity c2 = put(l, UnitKind.COLUMN, o, Direction.SOUTH, 10);
@@ -129,19 +129,44 @@ public final class UnitSelfTest {
                 && l.getBlockState(m).getValue(MainBlock.PAINT) && l.getBlockEntity(m.offset(16, 0, 0)) instanceof MainBlockEntity pe && pe.color == 15;
         check.accept("units: straight pieces go on, bends and ends have flanges, one dye colours the line: " + line + " " + ends + " " + painted, line && ends && painted);
 
-        // a chiller on a steel pipe that was put right onto its flange, and a small pipe on another
+        // the skid has ordinary flanges, the train takes its water from the steel pipe that was put right onto its flange
         BlockPos a = o.offset(-20, 0, 20);
         UnitBlockEntity ch = put(l, UnitKind.CHILLER, a, Direction.SOUTH, 1);
-        UnitPort in2 = ch.ports().stream().filter(p -> p.role() == UnitPort.Role.COOL).findFirst().orElseThrow();
-        BlockPos c = ch.mainAt(in2);
-        for (int i = 0; i < 3; i++) MainItem.lay(l, c.north(i * 2), Units.STEEL_MAIN.get(), Direction.NORTH, 0);
-        fill(l, c, null, "minecraft:water", 50_000);
+        fill(ch, "minecraft:water", 8000);
         fill(ch, "tfmg:propane", 4000);
         fill(ch, "tfmg:cooling_fluid", 2000);
         ch.seconds(4);
-        boolean joined = end(l, c, Direction.SOUTH) == MainBlock.End.RIM && end(l, c, Direction.NORTH) == MainBlock.End.ARM && end(l, c.north(4), Direction.NORTH) == MainBlock.End.RIM;
-        TfmgPetro.LOG.info("[tfmgpetro selftest] units: chiller '{}', pipe joined {}", ch.look(), joined);
-        check.accept("units: a chiller takes water from the steel pipe on its flange and chills with propane", joined && ch.out[0].getFluid().is(Job.fluid("chilled_coolant")) && ch.out[0].getFluidAmount() > 1900 && ch.charge.getFluidAmount() == 4000 && at(l, c, null).getAmount() < 50_000);
+        check.accept("units: a skid chills 24 mB per tick with propane for 16,384 SU", ch.out[0].getFluid().is(Job.fluid("chilled_coolant")) && ch.out[0].getFluidAmount() == 1920 && ch.charge.getFluidAmount() == 4000 && ch.back.getFluidAmount() == 3840 && ch.calculateStressApplied() * 256 == 16_384);
+        UnitBlockEntity tr = put(l, UnitKind.TRAIN, o.offset(-20, 0, -8), Direction.SOUTH, 3);
+        Direction to = tr.side(UnitPort.Face.LEFT);
+        BlockPos c = tr.mainAt(tr.ports().stream().filter(p -> p.role() == UnitPort.Role.COOL).findFirst().orElseThrow());
+        for (int i = 0; i < 3; i++) MainItem.lay(l, c.relative(to, i * 2), Units.STEEL_MAIN.get(), to, 0);
+        fill(l, c, null, "minecraft:water", 100_000);
+        fill(tr, "tfmg:cooling_fluid", 32_000);
+        fill(tr, "tfmg:propylene", 20_000);
+        tr.seconds(1);
+        boolean less = tr.out[0].isEmpty();
+        fill(tr, "tfmg:propylene", 24_000);
+        tr.seconds(3);
+        boolean joined = end(l, c, to.getOpposite()) == MainBlock.End.RIM && end(l, c, to) == MainBlock.End.ARM && end(l, c.relative(to, 4), to) == MainBlock.End.RIM;
+        TfmgPetro.LOG.info("[tfmgpetro selftest] units: train '{}', pipe joined {}, {} left in it", tr.look(), joined, at(l, c, null).getAmount());
+        check.accept("units: a train of three wants 24,000 mB of refrigerant, then chills 300 mB per tick with water from a big pipe for 92,160 SU", less && joined && tr.charge.getFluidAmount() == 24_000
+                && tr.out[0].getFluid().is(Job.fluid("chilled_coolant")) && tr.out[0].getFluidAmount() >= 12_000 && at(l, c, null).getAmount() < 80_000 && tr.calculateStressApplied() * 256 == 92_160);
+        // Create's own pipes have to take hold of every flange and of every side of a big pipe
+        StringBuilder loose = new StringBuilder();
+        for (UnitBlockEntity u : UnitIndex.of(l).all) {
+            u.seconds(1);
+            for (UnitPort p : u.ports()) for (BlockPos x : u.cells(p)) if (!com.simibubi.create.content.fluids.FluidPropagator.hasFluidCapability(l, x, u.side(p.face()))) loose.append(u.kind).append(p.role()).append(' ');
+        }
+        for (int i = 0; i < 8; i++) if (!com.simibubi.create.content.fluids.FluidPropagator.hasFluidCapability(l, MainBlock.at(c, i), Direction.UP)) loose.append("pipe").append(i).append(' ');
+        BlockPos above = MainBlock.at(c, 7).above();
+        l.setBlock(above.above(), Blocks.AIR.defaultBlockState(), 3);
+        l.setBlock(above, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("create:fluid_pipe")).defaultBlockState(), 3);
+        l.setBlock(above.above(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("create:fluid_pipe")).defaultBlockState(), 3);
+        boolean holds = l.getBlockState(above).getValue(net.minecraft.world.level.block.PipeBlock.DOWN) && end(l, c, Direction.UP) == MainBlock.End.RIM;
+        l.setBlock(above.above(), Blocks.AIR.defaultBlockState(), 3);
+        l.setBlock(above, Blocks.AIR.defaultBlockState(), 3);
+        check.accept("units: Create's pipes join every flange and every side of a big pipe " + loose + holds, loose.isEmpty() && holds);
         // pipes on neighbouring flanges must not run into each other
         StringBuilder bad = new StringBuilder();
         for (UnitKind k : UnitKind.values()) for (int n = k.tower ? k.least : 1; n <= k.most; n++) {
@@ -157,7 +182,7 @@ public final class UnitSelfTest {
         boolean grid = true;
         for (UnitKind k : UnitKind.values()) if (k != UnitKind.FURNACE) for (int n = k.tower ? k.least : 1; n <= k.most; n++) {
             int[] zero = null;
-            for (UnitPort p : UnitPort.of(k, n, 2)) if (p.big() && (k == UnitKind.CHILLER || k == UnitKind.COOLING || p.role() == UnitPort.Role.COOL || p.role() == UnitPort.Role.BACK)) {
+            for (UnitPort p : UnitPort.of(k, n, 2)) if (p.big() && (k == UnitKind.COOLING || p.role() == UnitPort.Role.COOL || p.role() == UnitPort.Role.BACK)) {
                 int[] at = before(k, n, p);
                 if (zero == null) zero = at;
                 for (int i = 0; i < 3; i++) grid &= (at[i] - zero[i]) % 2 == 0;
@@ -165,7 +190,7 @@ public final class UnitSelfTest {
         }
         check.accept("units: both lines of a cooling loop fit", grid);
         for (UnitBlockEntity u : java.util.List.copyOf(UnitIndex.of(l).all)) u.fallApart();
-        for (BlockPos p : BlockPos.betweenClosed(o.offset(-28, 0, -24), o.offset(40, 34, 30))) if (l.getBlockState(p).getBlock() instanceof MainBlock) l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+        for (BlockPos p : BlockPos.betweenClosed(o.offset(-34, 0, -24), o.offset(40, 34, 30))) if (l.getBlockState(p).getBlock() instanceof MainBlock) l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
         l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(o).inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);
         UnitBlockEntity.testing = false;
     }

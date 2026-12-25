@@ -187,14 +187,17 @@ slides in below, rows grow to the right. Sneak + wrench takes the last section o
 | **Cabin Furnace** | 3 deep, 3 to 15 long | ethane, propane, LPG, butane, naphtha or diesel, 10 mB per tick for each section; a quarter as much water; firebox fuel, 5 mB per tick for each section | hot charge gas |
 | **Quench Tower** | 5 x 5, 8 sections | hot charge gas, twice as much water, once 2,000 mB of pyrolysis fuel oil | charge gas, a little fuel oil, warm water |
 | **Cooling Tower** | cells of 4 x 5, up to 10 | warm water, rotation | water, 2 % less |
-| **Chiller** | 3 x 2 | TFMG's cooling fluid, water, rotation, once 4,000 mB of refrigerant | chilled coolant, warm water |
+| **Chiller Skid** | 4 x 2 | TFMG's cooling fluid, water, rotation, once 4,000 mB of refrigerant | 40 mB of chilled coolant per tick, 24 with propane or ethane; warm water |
+| **Chiller Train** | 5 deep, 5 high, 1 to 3 sections of 5 | the same, 8,000 mB of refrigerant for each section | 100 mB per tick for each section, 60 with propane or ethane; warm water |
 
 - **Height.** Hard separations need a tall column: 60 blocks for ethylene and ethane, 72 for propylene and propane, 42 for charge gas. A column that is too low says how much is missing.
 - **Cooling.** A cooled column works two and a half times as fast. Ordinary ones take water, those for charge gas, ethylene and propylene take chilled coolant.
 - **Flanges.** Pipes go only on the flanges you see. The ring behind one tells what it is for: yellow takes feed, fuel or a first filling, blue takes cooling, green gives a product, red gives the coolant back.
   Goggles name the flange you look at. Small flanges are for ordinary pipes, large ones for big pipes; an ordinary pipe works there too.
-- **The chiller loop.** Chiller right side to the column's back (chilled coolant), column's left side to the chiller's left side (coolant back). Chiller front to the cooling tower's front (warm water), cooling tower's right end to the
-  chiller's back (cold water). Fill in cooling fluid and water once; the water needs a little topping up, as the cooling tower loses 2 %. With propane inside a chiller makes 24 mB of coolant per tick, with propylene or ethylene 40.
+- **Power for chilling**, at 256 RPM: the skid 16,384 SU (a medium motor), each section of a train 30,720 SU (one section a medium motor, three a large one). Each cooling cell takes 2,048 SU.
+- **The chiller loop.** Yellow flange: coolant back from the columns. Green: chilled coolant to them. Red: warm water to the cooling tower. Blue: cold water from it. Fill in cooling fluid and water once; the cooling tower loses 2 % of the water.
+- **Which pipe?** Ordinary pipes up to about 100 mB per tick: columns, the furnace, the skid. Big pipes for main lines: cooling water, the quench tower, a chiller train. A big flange passes up to 1,600 mB per tick and needs no pump. Branch off a
+  big pipe with an ordinary one and a pump.
 - **Starting without propylene.** Fill the chiller with propane or ethane from the associated gas. Propylene or ethylene later give full power.
 - **Big Copper Pipe, Big Steel Pipe.** Create's and TFMG's fluid pipe at double size, 2 x 2 blocks. Click a large flange and the pipe starts right on it; click a piece to go on. Bends and ends get flanges, a pipe on the
   ground gets saddles. All joined pieces are one tank of 64 buckets each. One dye colours the whole line, a wet sponge takes it off. Keep units an even number of blocks apart, then lines from both meet exactly; one block aside

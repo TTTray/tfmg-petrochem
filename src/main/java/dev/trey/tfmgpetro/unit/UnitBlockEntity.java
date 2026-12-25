@@ -58,6 +58,7 @@ public class UnitBlockEntity extends KineticBlockEntity {
         kind = ((UnitBlock) s.getBlock()).kind;
         sections = start(kind);
         for (int i = 0; i < OUTS; i++) out[i] = new FluidTank(ROOM);
+        if (kind == UnitKind.COOLING || kind == UnitKind.TRAIN) for (FluidTank t : new FluidTank[]{feed, cool, back, out[0]}) t.setCapacity(2 * ROOM); // a second of a long row has to fit
     }
 
     // ---- where it stands
@@ -118,6 +119,7 @@ public class UnitBlockEntity extends KineticBlockEntity {
     void placed() { fillIn(0, sections); }
 
     private void fillIn(int from, int to) {
+        doorsFor = -1;
         UnitIndex.of(level).put(this);
         for (BlockPos p : places(kind, worldPosition, facing(), from, to)) level.setBlock(p, Units.PART.get().defaultBlockState(), Block.UPDATE_ALL);
         changed();
@@ -247,8 +249,32 @@ public class UnitBlockEntity extends KineticBlockEntity {
         if ((level.getGameTime() + worldPosition.hashCode()) % 20 == 0) second();
     }
 
+    private int doorsFor = -1;
+
+    /** Gives the blocks of its flanges what Create's pipes look for, and tells the pipes when flanges have moved. */
+    private void doors() {
+        ports();
+        if (portsFor == doorsFor) return;
+        doorsFor = portsFor;
+        Set<BlockPos> now = new java.util.HashSet<>();
+        for (UnitPort p : ports()) java.util.Collections.addAll(now, cells(p));
+        BlockState part = Units.PART.get().defaultBlockState();
+        for (BlockPos p : places(kind, worldPosition, facing(), 0, sections)) {
+            BlockState s = level.getBlockState(p);
+            if (!s.is(Units.PART.get())) continue;
+            boolean door = now.contains(p);
+            if (s.getValue(UnitPartBlock.DOOR) != door) {
+                if (!door) level.removeBlockEntity(p);
+                level.setBlock(p, part.setValue(UnitPartBlock.DOOR, door), Block.UPDATE_ALL);
+            }
+            if (door) level.invalidateCapabilities(p);
+        }
+        level.invalidateCapabilities(worldPosition);
+    }
+
     private void second() {
         fromShip();
+        doors();
         Mains.serve(this);
         boolean was = runs;
         rate = 0;
@@ -312,9 +338,10 @@ public class UnitBlockEntity extends KineticBlockEntity {
             }
             default -> {
                 if (turn == 0) return stop("no_rotation");
-                if (charge.getFluidAmount() < CHARGE) return stop("no_refrigerant");
+                charge.setCapacity(filling());
+                if (charge.getFluidAmount() < filling()) return stop("no_refrigerant", filling());
                 boolean best = charge.getFluid().is(Job.fluid("tfmg:propylene")) || charge.getFluid().is(Job.fluid("tfmg:ethylene"));
-                most = Config.unitChillerRate() * 20 * turn * (best ? 1 : 0.6);
+                most = (kind == UnitKind.TRAIN ? Config.unitTrainRate() * sections : Config.unitChillerRate()) * 20 * turn * (best ? 1 : 0.6);
                 water = 2;
             }
         }
@@ -368,7 +395,7 @@ public class UnitBlockEntity extends KineticBlockEntity {
     }
 
     @Override public float calculateStressApplied() {
-        float s = switch (kind) { case COOLING -> 8F * sections; case CHILLER -> 64; default -> 8; };
+        float s = switch (kind) { case COOLING -> 8F * sections; case CHILLER -> (float) Config.unitChillerStress(); case TRAIN -> (float) Config.unitTrainStress() * sections; default -> 8; };
         lastStressApplied = s;
         return s;
     }
@@ -377,6 +404,9 @@ public class UnitBlockEntity extends KineticBlockEntity {
 
     private static boolean in(FluidTank t, FluidStack f) { return t.isEmpty() || FluidStack.isSameFluidSameComponents(t.getFluid(), f); }
 
+    /** Refrigerant it needs once, every section of a train its own. */
+    private int filling() { return kind == UnitKind.TRAIN ? 2 * CHARGE * sections : CHARGE; }
+
     /** The tank this fluid belongs in, null if it has no use for it. @param behind through its back */
     @Nullable
     FluidTank tankFor(FluidStack f, boolean behind) {
@@ -384,7 +414,8 @@ public class UnitBlockEntity extends KineticBlockEntity {
         boolean plain = f.isComponentsPatchEmpty();
         if (kind != UnitKind.COOLING && plain && (f.is(Job.WATER) || kind == UnitKind.COLUMN && f.is(Job.fluid("chilled_coolant")))) return in(cool, f) ? cool : null;
         if (kind == UnitKind.QUENCH && f.is(Job.fluid("pyrolysis_fuel_oil"))) return charge;
-        if (kind == UnitKind.CHILLER) for (String s : new String[]{"tfmg:propane", "tfmg:propylene", "ethane", "tfmg:ethylene"}) if (f.is(Job.fluid(s))) return in(charge, f) ? charge : null;
+        if (kind == UnitKind.TRAIN) charge.setCapacity(filling());
+        if (kind == UnitKind.CHILLER || kind == UnitKind.TRAIN) for (String s : new String[]{"tfmg:propane", "tfmg:propylene", "ethane", "tfmg:ethylene"}) if (f.is(Job.fluid(s))) return in(charge, f) ? charge : null;
         if (kind == UnitKind.FURNACE && behind) return f.is(Job.FUEL) && in(fuel, f) ? fuel : null;
         for (Job j : Job.all(level, kind)) if (j.feed().test(f)) return in(feed, f) ? feed : null;
         return kind == UnitKind.FURNACE && f.is(Job.FUEL) && in(fuel, f) ? fuel : null;

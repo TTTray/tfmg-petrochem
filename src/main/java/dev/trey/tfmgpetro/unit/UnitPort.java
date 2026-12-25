@@ -5,6 +5,7 @@ import java.util.List;
 
 /**
  * A flange on a unit, the only places where pipes go. Place counted from the lower left front corner: right, up, back.
+ * Big ones only where more flows than an ordinary pipe carries, about 100 mB per tick.
  * @param big for a big pipe: covers two by two blocks, this one and the next to the right (or back) and up
  * @param out for {@link Role#OUT}: which product, lightest last
  */
@@ -28,8 +29,8 @@ public record UnitPort(Role role, boolean big, int r, int u, int b, Face face, i
             case COLUMN -> {
                 if (sections == 0) break;
                 if (high > 4) l.add(small(Role.FEED, 0, 4, 1, Face.LEFT, 0));
-                l.add(big(Role.COOL, 0, 0, 2, Face.BEHIND, 0));
-                l.add(big(Role.BACK, 0, 0, 1, Face.LEFT, 0));
+                l.add(small(Role.COOL, 0, 2 % high, 2, Face.BEHIND, 0));
+                l.add(small(Role.BACK, 2, 2 % high, 2, Face.BEHIND, 0));
                 for (int i = 0; i < n; i++) l.add(small(Role.OUT, 2, n == 1 ? high - 2 : 1 + i * (high - 3) / (n - 1), 1, Face.RIGHT, i));
                 l.add(small(Role.OUT, 1, 3 % high, 2, Face.BEHIND, n - 1)); // the line from the top comes down here
             }
@@ -48,7 +49,7 @@ public record UnitPort(Role role, boolean big, int r, int u, int b, Face face, i
                 l.add(small(Role.FEED, 0, 9, 1, Face.LEFT, 0));
                 l.add(small(Role.COOL, 0, 4, 1, Face.LEFT, 0));
                 l.add(small(Role.FUEL, end / 2, 0, 2, Face.BEHIND, 0));
-                l.add(big(Role.OUT, end, 4, 0, Face.RIGHT, 0));
+                l.add(small(Role.OUT, end, 4, 1, Face.RIGHT, 0));
                 if (n > 1) l.add(small(Role.OUT, end, 2, 1, Face.RIGHT, 1));
                 if (n > 2) l.add(small(Role.OUT, end, 9, 1, Face.RIGHT, 2));
             }
@@ -56,11 +57,18 @@ public record UnitPort(Role role, boolean big, int r, int u, int b, Face face, i
                 l.add(big(Role.FEED, 2, 0, 0, Face.FRONT, 0));
                 l.add(big(Role.OUT, sections * k.wide - 1, 0, 2, Face.RIGHT, 0));
             }
+            case TRAIN -> {
+                l.add(big(Role.FEED, 0, 0, 3, Face.LEFT, 0));
+                l.add(big(Role.OUT, sections * k.wide - 1, 0, 3, Face.RIGHT, 0));
+                l.add(big(Role.COOL, 0, 0, 0, Face.LEFT, 0));
+                l.add(big(Role.BACK, 2, 0, 0, Face.FRONT, 0));
+                l.add(small(Role.CHARGE, 2, 4, 2, Face.TOP, 0));
+            }
             default -> {
-                l.add(big(Role.FEED, 0, 0, 0, Face.LEFT, 0));
-                l.add(big(Role.OUT, 3, 0, 0, Face.RIGHT, 0));
-                l.add(big(Role.COOL, 2, 0, 1, Face.BEHIND, 0));
-                l.add(big(Role.BACK, 0, 0, 0, Face.FRONT, 0));
+                l.add(small(Role.FEED, 0, 1, 1, Face.LEFT, 0));
+                l.add(small(Role.OUT, 3, 1, 1, Face.RIGHT, 0));
+                l.add(small(Role.COOL, 1, 0, 1, Face.BEHIND, 0));
+                l.add(small(Role.BACK, 3, 0, 1, Face.BEHIND, 0));
                 l.add(small(Role.CHARGE, 1, 1, 1, Face.TOP, 0));
             }
         }

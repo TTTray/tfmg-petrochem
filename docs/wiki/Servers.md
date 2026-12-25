@@ -86,7 +86,10 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 | `quenchRate` | 120 | mB of hot gas a quench tower cools per tick. |
 | `coolingRate` | 100 | mB of warm water one cooling cell cools per tick at 256 RPM. |
 | `chillerRate` | 40 | mB of cooling fluid a chiller chills per tick at 256 RPM. |
+| `trainRate` | 100 | The same for each section of a chiller train. |
 | `shipReach` | 4 | How far a unit on a ship may be off its foundation, in blocks, to be lowered onto it. |
+| `chillerSuPerRpm` | 64.0 | Stress a chiller skid needs, in SU per RPM. |
+| `trainSuPerRpm` | 120.0 | Stress each section of a chiller train needs, in SU per RPM. |
 | `crownsHotWater` | false | Let cooling towers take the hot water of the mod CROWNS. Its blocks are never touched, only the water. |
 
 ### [loadingArm]

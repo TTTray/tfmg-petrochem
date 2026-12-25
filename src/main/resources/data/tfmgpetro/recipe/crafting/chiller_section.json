@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PLP",
+    "TKT",
+    "SSS"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "S": {
+      "item": "tfmg:steel_ingot"
+    },
+    "L": {
+      "item": "create:fluid_pipe"
+    },
+    "K": {
+      "item": "create:cogwheel"
+    },
+    "T": {
+      "item": "tfmg:steel_fluid_tank"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:chiller_section",
+    "count": 1
+  }
+}

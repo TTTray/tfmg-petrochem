@@ -46,7 +46,7 @@ record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, int blo
                 jobs.add(fixed("hot_heavy_charge_gas", 250, of("heavy_charge_gas", 250), of("pyrolysis_fuel_oil", 15)));
             }
             case COOLING -> jobs.add(fixed("warm_water", 100, new FluidStack(Fluids.WATER, 98)));
-            case CHILLER -> jobs.add(fixed("tfmg:cooling_fluid", 100, of("chilled_coolant", 100)));
+            case CHILLER, TRAIN -> jobs.add(fixed("tfmg:cooling_fluid", 100, of("chilled_coolant", 100)));
             default -> {
                 for (var h : level.getRecipeManager().getRecipes()) {
                     String type = String.valueOf(BuiltInRegistries.RECIPE_TYPE.getKey(h.value().getType()));

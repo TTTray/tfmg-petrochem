@@ -64,6 +64,18 @@ final class Mains {
         }
     }
 
+    /** What pipes hold on to. They keep it for long, while the tank behind it is another one after every change of the line. */
+    record Tap(Level level, BlockPos pos) implements IFluidHandler {
+        @Nullable private Net net() { return level.isLoaded(pos) ? at(level, pos) : null; }
+        @Override public int getTanks() { return 1; }
+        @Override public FluidStack getFluidInTank(int i) { Net n = net(); return n == null ? FluidStack.EMPTY : n.fluid; }
+        @Override public int getTankCapacity(int i) { Net n = net(); return n == null ? PIECE : n.getTankCapacity(0); }
+        @Override public boolean isFluidValid(int i, FluidStack f) { return true; }
+        @Override public int fill(FluidStack f, FluidAction a) { Net n = net(); return n == null ? 0 : n.fill(f, a); }
+        @Override public FluidStack drain(FluidStack f, FluidAction a) { Net n = net(); return n == null ? FluidStack.EMPTY : n.drain(f, a); }
+        @Override public FluidStack drain(int most, FluidAction a) { Net n = net(); return n == null ? FluidStack.EMPTY : n.drain(most, a); }
+    }
+
     /** Everybody takes a share home; the next one to ask joins them up anew. */
     static void dissolve(@Nullable Net n) {
         if (n == null) return;

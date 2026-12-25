@@ -115,6 +115,34 @@ def add(out, P):
     tube(p, [(12, 20, 8), (18, 20, 8), (18, 25, -2)], 2, "copper"); tube(p, [(4, 19, 8), (-6, 19, 8), (-6, 13, 0)], 2, "copper")
     p.box((18, 4, 8), (27, 28, 13), "brass", "frame"); p.box((19, 17, 13), (26, 26, 13.3), "lcd", "flat"); p.box((19.5, 10, 13), (21.5, 13, 13.7), "green", "flat"); p.box((23.5, 10, 13), (25.5, 13, 13.7), "red", "flat")
 
+    # ---- chiller train: sections of 5 x 5 x 5: chilling vessel at the back, condenser in front, both right through; compressor between and above, a separator drum
+    W = 40
+    p = out["unit_train_mid"] = Part(); p.box((-W, 0, -39), (W, 4, 39), "andesite", "frame")
+    for z in (-24, 24):
+        P.shell(p, ng(12, 12, (z, 16)), -W, ng(12, 12, (z, 16)), W, "x")
+        for x in (-W, W - 3): fl(p, "x", x, x + 3, 13.6, (z, 16), 12, 12)
+        for x in (-24, 20): beam(p, (x - 3, 4, z - 10), (x + 3, 9, z + 10), PIPE, 2, 4)
+    for x in (-30, 8):   # frame that carries the compressor
+        for z in (-9, 9): beam(p, (x - 2, 4, z - 2), (x + 2, 34, z + 2), PIPE, 1, 4)
+        beam(p, (x - 2, 31, -12), (x + 2, 35, 12), PIPE, 2, 4)
+    for z in (-9, 9): beam(p, (-36, 34, z - 2), (14, 38, z + 2), PIPE, 0, 4)
+    P.shell(p, ng(12, 14, (0, 52)), -28, ng(12, 14, (0, 52)), 6, "x"); [fl(p, "x", x, x + 3, 16, (0, 52), 12, 12) for x in (-28, -12.5, 3)]
+    loft(p, ng(12, 14, (0, 52)), -28, ng(12, 7, (0, 52)), -34, "x", "rim"); loft(p, ng(12, 14, (0, 52)), 6, ng(12, 7, (0, 52)), 12, "x", "rim")
+    cyl(p, "x", -W, W, 2.4, (0, 52), "iron", 8); cyl(p, "x", -39, -34, 5, (0, 52), "brass", 12)  # one shaft for all sections, coupling
+    P.shell(p, ng(12, 10, (27, 0)), 8, ng(12, 10, (27, 0)), 70); P.shell(p, ng(12, 10, (27, 0)), 70, ng(12, 4, (27, 0)), 76); face(p, ng(12, 4, (27, 0)), 76, "rim")
+    for y in (8, 66): fl(p, "y", y, y + 2.4, 11.6, (27, 0), 12, 10)
+    for a in (45, 135, 225, 315): x, z = 27 + 8 * math.cos(math.radians(a)), 8 * math.sin(math.radians(a)); p.box((x - 1.4, 4, z - 1.4), (x + 1.4, 9, z + 1.4), "iron", "worn")
+    tube(p, [(27, 26, -24), (27, 40, -24), (27, 40, -8)], 4, "copper"); fl(p, "y", 27, 30, 6, (27, -24), 8, 6)          # cold gas up into the drum
+    tube(p, [(27, 60, 6), (27, 60, 20), (-4, 60, 20), (-4, 60, 10)], 3.4, "copper")                                      # and to the compressor
+    tube(p, [(-20, 52, 12), (-20, 52, 24), (-20, 26, 24)], 4, "copper"); fl(p, "y", 28, 31, 6, (-20, 24), 8, 6)          # hot gas down into the condenser
+    p.box((25, 28, 25), (36, 44, 30), "brass", "frame"); p.box((26, 35, 30), (35, 42.6, 30.3), "lcd", "flat"); p.box((27, 30, 30), (29, 33, 30.8), "green", "flat"); p.box((32, 30, 30), (34, 33, 30.8), "red", "flat"); beam(p, (29, 26, 26), (32, 28, 29), PIPE, 1, 4)
+    for s, nm in ((-1, "left"), (1, "right")):
+        p = out[f"unit_train_{nm}"] = Part(); face(p, [(-1, -1), (1, -1), (1, 1), (-1, 1)], 0, "dark") if False else None
+        for z in (-24, 24): loft(p, ng(12, 12, (z, 16)), 0, ng(12, 9.5, (z, 16)), s * 3, "x", "rim")
+        if s < 0:   # from the shaft at the front up to the compressor
+            p.box((2, 4, 28), (14, 14, 39), "iron", "frame"); cyl(p, "z", 38, 40, 3, (8, 8), "iron", 8); p.box((3, 14, 36.4), (13, 57, 39.4), "yellow", "worn"); p.box((3, 47, 0), (13, 57, 36.4), "yellow", "worn")
+        else: cyl(p, "x", 0, 2, 5, (0, 52), "brass", 12)
+
     # ---- flanges, looking towards +z, the outer face at 8, the middle at height 8: the same rim as on the pipes that go there
     for nm, k in (("small", 1), ("big", 2)):
         p = out[f"unit_nozzle_{nm}"] = Part(); f, r, t = (5, 4, 2) if k == 1 else (13, 8, 4); tq, tf = P.tq, P.tf; c = V((0, 8, 0)); pt = lambda x, y, z: V((x, 8 + y, z))

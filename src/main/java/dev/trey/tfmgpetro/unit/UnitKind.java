@@ -6,7 +6,8 @@ public enum UnitKind {
     QUENCH("quench_tower", "quench_section", 5, 5, 3, true, 8, 8),
     FURNACE("cabin_furnace", "furnace_section", 3, 3, 11, false, 1, 5),
     COOLING("cooling_tower", "cooling_cell", 4, 5, 7, false, 1, 10),
-    CHILLER("chiller", null, 4, 2, 2, false, 1, 1);
+    CHILLER("chiller", null, 4, 2, 2, false, 1, 1),
+    TRAIN("chiller_train", "chiller_section", 5, 5, 5, false, 1, 3);
 
     public final String id, section;
     /** Blocks of one section to the right, to the back and up. */
