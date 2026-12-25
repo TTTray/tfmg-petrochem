@@ -53,8 +53,8 @@ public enum Kind {
     MANIFOLD("MF", "mB/t", 1024, List.of("flow", "down", "up", "north", "south", "west", "east"), List.of("down", "up", "north", "south", "west", "east")),
     /** Columns, furnaces, towers, chillers. All but flow, on, speed and trip in percent; full is its fullest outlet. */
     UNIT("U", "mB/t", 400, List.of("flow", "on", "limit", "heat", "ready", "feed", "cooling", "fuel", "full", "speed", "trip"), List.of("limit", "on")),
-    /** open: mB somebody has paid for and not got yet; sold: all it ever let through, in buckets. */
-    METER("MV", "mB/t", 1024, List.of("flow", "open", "sold", "on"), List.of("on")),
+    /** open: mB still to come of this batch or of what was paid for; sold: all it ever let through, in buckets; batch: how much a batch is, in buckets; run: starts one. */
+    METER("MV", "mB/t", 1024, List.of("flow", "open", "sold", "on", "batch", "run"), List.of("on", "batch", "run")),
     DOCK("XD", "mB/t", 1024, List.of("flow", "orders", "left", "earned"), List.of());
 
     /** Tanks of other mods that may be linked. */
@@ -87,7 +87,7 @@ public enum Kind {
     }
 
     double span(String prop) { if (this == UNIT && !prop.equals("flow")) return prop.equals("speed") ? 256 : prop.equals("on") || prop.equals("trip") ? 1 : 100;
-        return switch (prop) { case "speed", "rpm" -> 256; case "load", "energy", "level", "start", "charge" -> 100; case "stored" -> 1e7; case "dry", "match", "joined" -> 1; case "amount" -> this == TANK ? 1_000_000 : span; case "on" -> 1; default -> span; }; }
+        return switch (prop) { case "speed", "rpm" -> 256; case "load", "energy", "level", "start", "charge" -> 100; case "stored" -> 1e7; case "dry", "match", "joined", "run" -> 1; case "batch" -> 1000; case "amount" -> this == TANK ? 1_000_000 : span; case "on" -> 1; default -> span; }; }
 
     /** A device by the block it is read from. */
     public record At(Kind kind, BlockPos pos, String prefix) { At(Kind kind, BlockPos pos) { this(kind, pos, kind.prefix); } }
@@ -186,7 +186,7 @@ public enum Kind {
             }
             case METER -> {
                 if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.trade.MeterBlockEntity m)) return false;
-                put(to, m.flow(), m.open(), m.sold() / 1000.0, m.stopped() ? 0 : 1);
+                put(to, m.flow(), m.open(), m.sold() / 1000.0, m.stopped() ? 0 : 1, m.lot() / 1000.0, m.open() > 0 ? 1 : 0);
             }
             case DOCK -> {
                 if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.trade.DockBlockEntity d)) return false;
@@ -221,7 +221,7 @@ public enum Kind {
 
     private void put(Map<String, Double> to, double... v) { for (int i = 0; i < v.length; i++) to.put(reads.get(i), v[i]); }
 
-    void write(ServerLevel level, BlockPos p, String prop, double v) {
+    public void write(ServerLevel level, BlockPos p, String prop, double v) {
         int n = (int) Math.round(Math.clamp(v, -1e6, 1e6));
         boolean on = v != 0;
         switch (this) {
@@ -235,7 +235,7 @@ public enum Kind {
             case VALVE -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.valve.ControlValveBlockEntity c) if (prop.equals("on")) c.stop(!on); else c.dial(n); }
             case MANIFOLD -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.valve.ManifoldBlockEntity m) m.share(sets.indexOf(prop), n); }
             case ARM -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.arm.ArmBlockEntity a) a.set(on); }
-            case METER -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.trade.MeterBlockEntity m) m.stop(!on); }
+            case METER -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.trade.MeterBlockEntity m) switch (prop) { case "on" -> m.stop(!on); case "batch" -> m.lot(Math.max(1, n) * 1000); default -> { if (on) m.batch(); else m.cancel(); } } }
             case UNIT -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u) if (prop.equals("on")) u.hold(!on); else u.limit(n); }
             case SIREN -> SirenBlock.from(level, p, n);
             case BOX -> ControlBoxBlock.out(level, p, Math.clamp(n, 0, 15));

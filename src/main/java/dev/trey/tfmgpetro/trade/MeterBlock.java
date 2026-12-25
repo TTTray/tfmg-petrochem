@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Sits in a pipe like the control valve, from back to front, and opens for money. */
+/** Sits in a pipe like the control valve, from back to front, and opens for a redstone pulse or for money. */
 public class MeterBlock extends TradeBlock {
     private static final VoxelShape Z = box(2, 2, 0, 14, 16, 16), X = box(0, 2, 2, 16, 16, 14);
 

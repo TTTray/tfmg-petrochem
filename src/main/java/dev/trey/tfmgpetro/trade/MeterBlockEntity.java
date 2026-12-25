@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,14 +29,16 @@ import javax.annotation.Nullable;
 import java.util.List;
 import java.util.UUID;
 
-/** A valve that stays shut until somebody has paid, then lets exactly that much through. */
+/** A valve that lets a set amount through for every redstone pulse, or, when it sells, for money. */
 public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInformation {
     static final int MOST_LOT = 1_000_000;
     final FluidTank tank = new FluidTank(16_000) { @Override protected void onContentsChanged() { setChanged(); } };
     /** What one lot costs, and how much that is. */
     ItemStack price = new ItemStack(Items.EMERALD);
     int lot = 1000;
-    /** Paid for and not delivered yet, mB. */
+    /** Whether it wants money. Otherwise a redstone pulse starts a batch. */
+    boolean selling;
+    /** Of this batch, or paid for, and not delivered yet, mB. */
     long open, sold;
     @Nullable private UUID buyer;
     private String buyerName = "";
@@ -47,12 +50,13 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
 
     /** Ponder only. */
     public void show(ItemStack price, int lot, long open) {
-        this.price = price;
+        selling = !price.isEmpty();
+        if (selling) this.price = price;
         this.lot = lot;
         this.open = open;
     }
 
-    private int asked() { return stopped || powered || open <= 0 ? 0 : Config.meterRate(); }
+    private int asked() { return stopped || selling && powered || open <= 0 ? 0 : Config.meterRate(); }
     public int flow() { return flow; }
     public long open() { return open; }
     public long sold() { return sold; }
@@ -61,7 +65,46 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
     public int lot() { return lot; }
     public FluidStack fluid() { return tank.getFluid(); }
     public void stop(boolean on) { if (stopped != on) { stopped = on; changed(); } }
-    void powered(boolean on) { if (powered != on) { powered = on; changed(); } }
+    public boolean selling() { return selling; }
+
+    /** Without money nobody needs to be kept away from it. */
+    @Override boolean owns(Player p) { return !selling || super.owns(p); }
+
+    @Override
+    void placedBy(Player p) {
+        powered = level.hasNeighborSignal(worldPosition); // no batch just because it was put next to a torch
+        super.placedBy(p);
+    }
+
+    void powered(boolean on) {
+        if (powered == on) return;
+        powered = on;
+        if (on && !selling) batch();
+        changed();
+    }
+
+    /** Lets the set amount through once. While one is running or the valve is closed, nothing happens. */
+    public void batch() {
+        if (selling || stopped || open > 0) return;
+        open = lot;
+        level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+        changed();
+    }
+
+    /** Ends a batch early. */
+    public void cancel() {
+        if (selling || open == 0) return;
+        open = allowed = 0;
+        level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+        changed();
+    }
+
+    /** The control room; what is running keeps its amount. */
+    public void lot(int mb) {
+        if (selling) return;
+        lot = Math.clamp(mb, 1, MOST_LOT);
+        changed();
+    }
 
     void tick() {
         allowed = (int) Math.min(Math.min(allowed + asked(), asked() * 5L), open);
@@ -134,6 +177,7 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
 
     /** @return what is wrong, empty if it went through */
     String buy(ServerPlayer p, int lots) {
+        if (!selling) return "";
         if (open > 0 && buyer != null && !buyer.equals(p.getUUID())) return "busy";
         int each = price.getCount(), has = p.getInventory().items.stream().filter(s -> ItemStack.isSameItemSameComponents(s, price)).mapToInt(ItemStack::getCount).sum();
         lots = (int) Math.min(lots, Math.min(1000, (1_000_000_000L - open) / lot));
@@ -151,7 +195,7 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
 
     /** Whole lots that have not been touched are paid back. */
     String refund(ServerPlayer p) {
-        if (open <= 0 || !(p.getUUID().equals(buyer) || owns(p))) return "";
+        if (!selling || open <= 0 || !(p.getUUID().equals(buyer) || owns(p))) return "";
         int lots = (int) Math.min(open / lot, till.count(price) / price.getCount());
         if (lots <= 0) return "used_up";
         int n = lots * price.getCount();
@@ -167,7 +211,7 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
 
     /** By belt: whoever brings the coins gets the fluid. */
     private int paid(ItemStack s, boolean simulate) {
-        if (open > 0 && buyer != null) return 0;
+        if (!selling || open > 0 && buyer != null) return 0;
         int n = Math.min(s.getCount(), till.room(price) - loose);
         if (n <= 0) return 0;
         if (!simulate) {
@@ -185,19 +229,21 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
     CompoundTag view(ServerPlayer p) {
         CompoundTag t = new CompoundTag();
         t.putBoolean("Mine", owns(p));
+        t.putBoolean("Selling", selling);
+        t.putBoolean("Stopped", stopped);
+        t.putLong("Sold", sold);
         t.putString("Owner", ownerName);
         t.put("Price", price.save(p.registryAccess()));
         t.putInt("Lot", lot);
         t.putLong("Open", open);
         t.putString("Buyer", buyerName);
         t.putBoolean("Yours", buyer != null && buyer.equals(p.getUUID()));
-        t.putBoolean("Held", stopped || powered);
+        t.putBoolean("Held", stopped || selling && powered);
         t.putInt("Flow", flow);
         t.putInt("Has", p.getInventory().items.stream().filter(s -> ItemStack.isSameItemSameComponents(s, price)).mapToInt(ItemStack::getCount).sum());
         if (!tank.isEmpty()) t.putString("Fluid", BuiltInRegistries.FLUID.getKey(tank.getFluid().getFluid()).toString());
         if (owns(p)) {
             t.putInt("Till", till.count());
-            t.putLong("Sold", sold);
             t.putBoolean("Hoppers", hoppers);
         }
         return t;
@@ -209,6 +255,8 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
         switch (verb) {
             case "buy" -> no = buy(p, Math.max(1, n));
             case "refund" -> no = refund(p);
+            case "run" -> batch();
+            case "cancel" -> cancel();
             default -> {
                 if (!owns(p)) return;
                 switch (verb) {
@@ -219,7 +267,12 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
                         else price = s.copyWithCount(Math.min(s.getCount(), s.getMaxStackSize()));
                     }
                     case "count" -> { if (open > 0) no = "busy"; else price = price.copyWithCount(Math.clamp(n, 1, price.getMaxStackSize())); }
-                    case "lot" -> { if (open > 0) no = "busy"; else lot = Math.clamp(n, 1, MOST_LOT); }
+                    case "selling" -> {
+                        if (open > 0) no = "busy";
+                        else if (selling) { till.empty(p); loose = 0; selling = false; }
+                        else { if (!super.owns(p)) { owner = p.getUUID(); ownerName = p.getGameProfile().getName(); } selling = true; }
+                    }
+                    case "lot" -> { if (selling && open > 0) no = "busy"; else lot = Math.clamp(n, 1, MOST_LOT); }
                     case "till" -> till.empty(p);
                     case "hoppers" -> hoppers = !hoppers;
                     case "stop" -> stopped = !stopped;
@@ -232,16 +285,17 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
     }
 
     Component status() {
-        if (stopped || powered) return Component.translatable("tfmgpetro.trade.held").withStyle(ChatFormatting.RED);
+        if (stopped || selling && powered) return Component.translatable("tfmgpetro.trade.held").withStyle(ChatFormatting.RED);
         if (tank.isEmpty()) return Component.translatable("tfmgpetro.valve.empty").withStyle(ChatFormatting.YELLOW);
         if (open > 0) return Component.translatable("tfmgpetro.trade.open", open, flow).withStyle(ChatFormatting.GREEN);
-        return Component.translatable("tfmgpetro.trade.shut").withStyle(ChatFormatting.GRAY);
+        return Component.translatable(selling ? "tfmgpetro.trade.shut" : "tfmgpetro.trade.ready").withStyle(ChatFormatting.GRAY);
     }
 
     @Override
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
-        t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.trade.price", lot, tank.isEmpty() ? Component.literal("...") : tank.getFluid().getHoverName(), price.getCount(), price.getHoverName()).withStyle(ChatFormatting.GOLD)));
+        if (!selling) t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.trade.batch", lot / 1000.0).withStyle(ChatFormatting.GOLD)));
+        else t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.trade.price", lot, tank.isEmpty() ? Component.literal("...") : tank.getFluid().getHoverName(), price.getCount(), price.getHoverName()).withStyle(ChatFormatting.GOLD)));
         t.add(Component.literal("    ").append(status()));
         return true;
     }
@@ -251,6 +305,7 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
         super.saveAdditional(t, r);
         t.put("Tank", tank.writeToNBT(r, new CompoundTag()));
         t.put("Price", price.save(r));
+        t.putBoolean("Selling", selling);
         t.putInt("Lot", lot);
         t.putLong("Open", open);
         t.putLong("Sold", sold);
@@ -267,6 +322,7 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
         super.loadAdditional(t, r);
         tank.readFromNBT(r, t.getCompound("Tank"));
         ItemStack.parse(r, t.getCompound("Price")).ifPresent(s -> price = s);
+        selling = t.contains("Selling") ? t.getBoolean("Selling") : t.contains("Lot"); // 0.10.0 could only sell
         if (t.contains("Lot")) lot = Math.max(1, t.getInt("Lot"));
         open = t.getLong("Open");
         sold = t.getLong("Sold");

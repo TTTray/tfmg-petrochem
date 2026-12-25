@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.ItemDisplayContext;
 
-/** The price, on both sides of the till; while it delivers, what is still to come. */
+/** The batch or the price, on both sides; while it delivers, what is still to come. */
 final class MeterRenderer implements BlockEntityRenderer<MeterBlockEntity> {
     @Override public int getViewDistance() { return 24; }
 
@@ -26,6 +26,7 @@ final class MeterRenderer implements BlockEntityRenderer<MeterBlockEntity> {
             boolean busy = at.open() > 0;
             line(busy ? amount(at.open()) : amount(at.lot()), 0, -3.9F, busy ? 0xFF56D678 : 0xFFE8EDF0, pose, buffers);
             if (busy) line("to go", 0, 0.4F, 0xFF7A8A92, pose, buffers);
+            else if (!at.selling()) line(at.stopped() ? "closed" : "ready", 0, 0.4F, at.stopped() ? 0xFFD9604A : 0xFFF2C21A, pose, buffers);
             else {
                 line("for " + at.price().getCount(), -1.4F, 0.4F, 0xFFF2C21A, pose, buffers);
                 pose.translate(2.7 / 16, -1.3 / 16, 0.02);

@@ -702,7 +702,7 @@ ADVANCEMENTS = [
     ("road", "vacuum", "road", "Road to Nowhere", "Lay some road made from the bottom of the barrel", "road"),
     ("plastic", "ethylene", "red_plastic", "Life in Plastic", "Dye some plastic", ["%s_plastic" % c for c in ("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black")]),
     ("tablet", "control_room", "control_tablet", "Working From Home", "Take the control room with you", "control_tablet"),
-    ("trade", "tank", "export_dock", "Export Business", "Build an export dock or a metering valve and get paid", ["export_dock", "metering_valve"]),
+    ("trade", "tank", "export_dock", "Export Business", "Build an export dock and get paid", ["export_dock"]),
     ("gauge", "tank", "tank_level_gauge", "On the Level", "Get a gauge for your tank", "tank_level_gauge"),
 ]
 

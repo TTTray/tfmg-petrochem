@@ -821,7 +821,7 @@ final class DcsScreen extends Screen {
         ly += 4;
         for (String p : d.kind().reads) {
             g.drawString(font, p, sx, ly += 11, Lcd.DIM, false);
-            String v = p.startsWith("on") || p.equals("dry") || p.equals("match") || p.equals("joined") || p.equals("trip") || d.kind() == dev.trey.tfmgpetro.dcs.Kind.LIGHT && p.equals("load") ? d.get(p) != 0 ? "yes" : "no" : Live.show(d.get(p));
+            String v = p.startsWith("on") || p.equals("dry") || p.equals("match") || p.equals("joined") || p.equals("trip") || p.equals("run") || d.kind() == dev.trey.tfmgpetro.dcs.Kind.LIGHT && p.equals("load") ? d.get(p) != 0 ? "yes" : "no" : Live.show(d.get(p));
             g.drawString(font, v, sx + SIDE - 10 - font.width(v), ly, Lcd.TEXT, false);
         }
         // Names of the boxes; they stand where device() puts them.

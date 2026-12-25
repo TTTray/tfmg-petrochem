@@ -41,6 +41,49 @@ public final class TradeSelfTest {
         from.fill(new FluidStack(Fluids.WATER, 8000), FluidAction.EXECUTE);
         owner.getInventory().setItem(0, new ItemStack(Items.GOLD_INGOT, 2));
         owner.getInventory().selected = 0;
+        var into = l.getCapability(Capabilities.FluidHandler.BLOCK, o.east(), Direction.WEST);
+        // a lever on top: every time it goes on, one batch
+        m.act(buyer, "lot", 700);
+        Runnable wait = () -> { MeterBlockEntity v = (MeterBlockEntity) l.getBlockEntity(o); for (int i = 0; i < 40; i++) v.tick(); };
+        wait.run();
+        boolean none = into.getFluidInTank(0).isEmpty();
+        java.util.function.IntConsumer lever = on -> l.setBlock(o.above(), (on > 0 ? Blocks.REDSTONE_BLOCK : Blocks.AIR).defaultBlockState(), 3);
+        lever.accept(1);
+        boolean says = m.getBlockState().getAnalogOutputSignal(l, o) == 15;
+        wait.run();
+        int one = into.getFluidInTank(0).getAmount();
+        boolean held = m.open == 0 && m.getBlockState().getAnalogOutputSignal(l, o) == 0;
+        lever.accept(0);
+        wait.run();
+        int still = into.getFluidInTank(0).getAmount();
+        lever.accept(1); lever.accept(0); lever.accept(1); lever.accept(0); // the second comes while it runs
+        wait.run();
+        int two = into.getFluidInTank(0).getAmount();
+        m.stop(true);
+        lever.accept(1);
+        m.stop(false);
+        lever.accept(0);
+        wait.run();
+        boolean closedOff = into.getFluidInTank(0).getAmount() == two;
+        lever.accept(1);
+        m = again(l, o, m); // half way
+        lever.accept(0);
+        wait.run();
+        int three = into.getFluidInTank(0).getAmount();
+        check.accept("meter: every redstone pulse lets one batch through, and no more: " + one + " " + still + " " + two + " " + three, none && says && held && one == 700 && still == 700 && two == 1400 && closedOff && three == 2100 && m.hatch().insertItem(0, new ItemStack(Items.EMERALD), true).getCount() == 1);
+        // the control room, more than the valve holds, and an empty line
+        dev.trey.tfmgpetro.dcs.Kind.METER.write(l, o, "batch", 6);
+        dev.trey.tfmgpetro.dcs.Kind.METER.write(l, o, "run", 1);
+        wait.run();
+        boolean dry = m.open == 100 && into.getFluidInTank(0).getAmount() == 8000 && m.lot == 6000; // the tank there is full
+        into.drain(100_000, FluidAction.EXECUTE);
+        from.fill(new FluidStack(Fluids.WATER, 8000), FluidAction.EXECUTE);
+        wait.run();
+        check.accept("meter: the control room sets the batch and starts it, it waits while there is no room and then ends it: " + m.open, dry && m.open == 0 && into.getFluidInTank(0).getAmount() == 100);
+        into.drain(100_000, FluidAction.EXECUTE);
+        from.fill(new FluidStack(Fluids.WATER, 8000), FluidAction.EXECUTE);
+        m.sold = 0;
+        m.act(owner, "selling", 0);
         m.act(owner, "price", 0);
         m.act(owner, "lot", 1500);
         m.act(buyer, "lot", 1);
@@ -144,10 +187,13 @@ public final class TradeSelfTest {
     public static void scene(net.minecraft.server.level.ServerPlayer p, BlockPos at) {
         if (!(p.level().getBlockEntity(at) instanceof TradeBlockEntity t)) return;
         t.placedBy(p);
-        if (t instanceof MeterBlockEntity m) { m.price = new ItemStack(Items.GOLD_INGOT, 2); m.lot = 4000; m.tank.setFluid(new FluidStack(net.minecraft.core.registries.BuiltInRegistries.FLUID.get(net.minecraft.resources.ResourceLocation.parse("tfmgpetro:jet_fuel")), 8000)); m.changed(); }
+        if (t instanceof MeterBlockEntity m) { m.price = new ItemStack(Items.GOLD_INGOT, 2); m.lot = 4000; m.selling = sells; m.tank.setFluid(new FluidStack(net.minecraft.core.registries.BuiltInRegistries.FLUID.get(net.minecraft.resources.ResourceLocation.parse("tfmgpetro:jet_fuel")), 8000)); m.changed(); }
         else if (t instanceof DockBlockEntity d) { var b = Orders.of(p.server).book(p.server, p.getUUID()); b.open.getFirst().done = b.open.getFirst().amount * 2 / 3; }
         TradePanel.open(p, at);
     }
+
+    /** Screenshot test: which of its two windows. */
+    public static boolean sells = true;
 
     private TradeSelfTest() {}
 }

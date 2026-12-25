@@ -2,10 +2,11 @@
 
 ![A metering valve in a pipe and an export dock](img/trade.webp)
 
-**Metering Valve.** A valve in the pipe that stays shut until somebody pays, then lets through exactly what they bought, 500 mB per tick. There is no pump and no hose: the pipe goes on to wherever you lay it.
-- Click it to set the price: hold the item it should cost and press *Use what I hold*, then set how many and how much fluid that buys.
+**Metering Valve for money.** The metering valve (see *Metering valve*) can sell what goes through it. Press *Sell it for money* in its window. It then stays shut until somebody pays and lets through exactly what they bought. There is no hose: the pipe goes on to wherever you lay it.
+- Set the price: hold the item it should cost and press *Use what I hold*, then set how many and how many buckets that buys.
 - Buyers click it and choose one lot, ten or all they can pay. Belts and hoppers can pay too. Lots nobody has touched yet can be paid back.
-- Only you can take the money, change it, turn it or break it. Hoppers may empty the till if you allow it. A redstone signal keeps it shut, a comparator shows that it delivers.
+- While it sells, only you can take the money, change it, turn it or break it. Hoppers may empty the till if you allow it. A redstone signal keeps it shut.
+- *Stop selling, use redstone* gives you what is in the till and turns it back into a plain metering valve.
 
 **Export Dock.** Orders for fluids and goods. Every player has four at a time, and new ones come in every morning; one a day can be swapped for another.
 - Pipe the fluid in from any side, or let a loading arm take it off a ship. Plastic, rubber, fertilizer and carbon black go in from belts and hoppers.

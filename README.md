@@ -447,12 +447,23 @@ The pipe is steel with a bolted joint every four blocks. Dye colours its **bands
 - **Manifold**: one block for up to six pipes. The wrench makes a side an inlet (green collar) or an outlet, a click on an outlet sets its share. What a
   full outlet cannot take goes to the others. A control system can set the shares too.
 
+## Metering valve
+
+**Metering Valve.** Set how many buckets it should let through. Every time it gets a redstone pulse, it lets exactly that much through, from back to front, and shuts again. The next pulse does the same once more.
+- Click it to set the buckets, from 0.001 to 1,000. *Run one now* does the same as a pulse.
+- A lever that stays on gives one batch. Switch it off and on again for the next. Pulses that come while a batch is running do nothing.
+- If the line runs dry or the tank behind it is full, it waits and gives the rest later. It lets through 500 mB per tick (`[trade] meterRate`).
+- A comparator gives full signal while it runs and nothing when it is done, so a machine can wait for it.
+- It moves fluid by itself between tanks and machines that touch it. A Create pipe on its outlet needs its own pump, because it holds a little fluid like the control valve does.
+- In a control system, `MV-1.batch = 8` sets the buckets, `MV-1.run = 1` starts a batch, and `MV-1.run` reads 0 when it is done.
+
 ## Selling
 
-**Metering Valve.** A valve in the pipe that stays shut until somebody pays, then lets through exactly what they bought, 500 mB per tick. There is no pump and no hose: the pipe goes on to wherever you lay it.
-- Click it to set the price: hold the item it should cost and press *Use what I hold*, then set how many and how much fluid that buys.
+**Metering Valve for money.** The metering valve (see *Metering valve*) can sell what goes through it. Press *Sell it for money* in its window. It then stays shut until somebody pays and lets through exactly what they bought. There is no hose: the pipe goes on to wherever you lay it.
+- Set the price: hold the item it should cost and press *Use what I hold*, then set how many and how many buckets that buys.
 - Buyers click it and choose one lot, ten or all they can pay. Belts and hoppers can pay too. Lots nobody has touched yet can be paid back.
-- Only you can take the money, change it, turn it or break it. Hoppers may empty the till if you allow it. A redstone signal keeps it shut, a comparator shows that it delivers.
+- While it sells, only you can take the money, change it, turn it or break it. Hoppers may empty the till if you allow it. A redstone signal keeps it shut.
+- *Stop selling, use redstone* gives you what is in the till and turns it back into a plain metering valve.
 
 **Export Dock.** Orders for fluids and goods. Every player has four at a time, and new ones come in every morning; one a day can be swapped for another.
 - Pipe the fluid in from any side, or let a loading arm take it off a ship. Plastic, rubber, fertilizer and carbon black go in from belts and hoppers.

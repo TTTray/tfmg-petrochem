@@ -42,10 +42,24 @@ final class TradeScreen extends Screen {
     private boolean mine() { return d().getBoolean("Mine"); }
     private ListTag orders() { return d().getList("Orders", Tag.TAG_COMPOUND); }
     private ItemStack stack(String key) { return ItemStack.parseOptional(Minecraft.getInstance().level.registryAccess(), d().getCompound(key)); }
-    private String key() { return mine() + " " + d().getBoolean("Hoppers") + d().getBoolean("Held") + d().getBoolean("Swap") + orders().size() + (d().getLong("Open") > 0) + d().getBoolean("Yours") + d().getInt("Lot") + d().get("Price"); }
+    private boolean selling() { return d().getBoolean("Selling"); }
+    private String key() { return mine() + " " + selling() + d().getBoolean("Stopped") + d().getBoolean("Hoppers") + d().getBoolean("Held") + d().getBoolean("Swap") + orders().size() + (d().getLong("Open") > 0) + d().getBoolean("Yours") + d().getInt("Lot") + d().get("Price"); }
 
     private void send(String verb, int n) { PacketDistributor.sendToServer(new TradePanel.Act(view.at(), verb, n)); }
     private Button button(String s, int bx, int by, int w, Runnable r) { return addRenderableWidget(Button.builder(Component.literal(s), b -> r.run()).bounds(bx, by, w, 18).build()); }
+
+    /** Buckets, with a point if need be. */
+    private void buckets(int bx, int by) {
+        EditBox e = addRenderableWidget(new EditBox(font, bx, by + 1, 52, 16, Component.literal("buckets")));
+        e.setMaxLength(7);
+        e.setFilter(s -> s.matches("[0-9]*[.,]?[0-9]*"));
+        int mb = d().getInt("Lot");
+        e.setValue(mb % 1000 == 0 ? mb / 1000 + "" : new java.math.BigDecimal(mb).movePointLeft(3).stripTrailingZeros().toPlainString());
+        button("Set", bx + 56, by, 30, () -> {
+            String s = e.getValue().replace(',', '.');
+            if (!s.isEmpty() && !s.equals(".")) send("lot", (int) Math.clamp(Math.round(Double.parseDouble(s) * 1000), 1, 1_000_000));
+        });
+    }
 
     private void field(String label, int bx, int by, int value, int most, String verb) {
         EditBox e = addRenderableWidget(new EditBox(font, bx, by + 1, 52, 16, Component.literal(label)));
@@ -58,7 +72,7 @@ final class TradeScreen extends Screen {
     @Override
     protected void init() {
         made = key();
-        h = view.dock() ? 92 + Math.max(1, orders().size()) * 24 : mine() ? 190 : 112;
+        h = view.dock() ? 92 + Math.max(1, orders().size()) * 24 : !selling() ? 112 : mine() ? 212 : 112;
         x = (width - W) / 2;
         y = (height - h) / 2;
         int foot = y + h - 24;
@@ -72,17 +86,26 @@ final class TradeScreen extends Screen {
             return;
         }
         int at = y + 62;
+        if (!selling()) {
+            boolean runs = d().getLong("Open") > 0;
+            buckets(x + 78, y + 38);
+            button(runs ? "Stop this batch" : "Run one now", x + 168, y + 38, 84, () -> send(runs ? "cancel" : "run", 0)).active = runs || !d().getBoolean("Stopped");
+            button(d().getBoolean("Stopped") ? "Closed" : "Open", x + 8, foot, 92, () -> send("stop", 0));
+            button("Sell it for money", x + 104, foot, 148, () -> send("selling", 0)).active = !runs;
+            return;
+        }
         boolean open = d().getLong("Open") > 0, may = !open || d().getBoolean("Yours") || d().getString("Buyer").isEmpty();
         button("Buy 1", x + 8, at, 46, () -> send("buy", 1)).active = may;
         button("Buy 10", x + 58, at, 50, () -> send("buy", 10)).active = may;
         button("All I have", x + 112, at, 62, () -> send("buy", 1000)).active = may;
         button("Money back", x + 178, at, 74, () -> send("refund", 0)).active = open && (mine() || d().getBoolean("Yours"));
         if (!mine()) return;
-        field("mB", x + 78, y + 100, d().getInt("Lot"), 1_000_000, "lot");
+        buckets(x + 78, y + 100);
         field("price", x + 78, y + 122, stack("Price").getCount(), 99, "count");
         button("Use what I hold", x + 168, y + 122, 84, () -> send("price", 0));
         button(d().getBoolean("Held") ? "Closed" : "Open", x + 168, y + 100, 84, () -> send("stop", 0));
-        till(foot);
+        till(foot - 22);
+        button("Stop selling, use redstone", x + 8, foot, 244, () -> send("selling", 0)).active = !open;
     }
 
     private void till(int at) {
@@ -108,14 +131,23 @@ final class TradeScreen extends Screen {
     public void render(GuiGraphics g, int mx, int my, float partial) {
         super.render(g, mx, my, partial);
         g.drawString(font, title, x + 6, y + 5, TEXT, false);
-        String who = d().getString("Owner");
+        String who = view.dock() || selling() ? d().getString("Owner") : "";
         g.drawString(font, who, x + W - 6 - font.width(who), y + 5, DIM, false);
         if (view.dock()) dock(g); else meter(g);
     }
 
+    private void batch(GuiGraphics g, String what) {
+        g.drawString(font, cut(MeterRenderer.amount(d().getInt("Lot")) + " of " + what + " per redstone pulse", W - 12), x + 8, y + 25, TEXT, false);
+        g.drawString(font, "Buckets", x + 8, y + 43, DIM, false);
+        long open = d().getLong("Open");
+        g.drawString(font, d().getBoolean("Stopped") ? "Closed, pulses do nothing" : open > 0 ? MeterRenderer.amount(open) + " to go, " + d().getInt("Flow") + " mB per tick" : "Ready for the next pulse", x + 8, y + 62, open > 0 ? GREEN : DIM, false);
+        g.drawString(font, "Let through so far: " + MeterRenderer.amount(d().getLong("Sold")), x + 8, y + 74, DIM, false);
+    }
+
     private void meter(GuiGraphics g) {
         ItemStack price = stack("Price");
-        String what = d().contains("Fluid") ? fluid(d().getString("Fluid")).getString() : "nothing in the pipe yet";
+        String what = d().contains("Fluid") ? fluid(d().getString("Fluid")).getString() : selling() ? "nothing in the pipe yet" : "what comes in";
+        if (!selling()) { batch(g, what); return; }
         g.drawString(font, cut(MeterRenderer.amount(d().getInt("Lot")) + " of " + what, W - 12), x + 8, y + 25, TEXT, false);
         g.drawString(font, "for", x + 8, y + 42, DIM, false);
         g.renderItem(price, x + 26, y + 37);
@@ -125,7 +157,7 @@ final class TradeScreen extends Screen {
         String s = d().getBoolean("Held") ? "Closed" : open > 0 ? MeterRenderer.amount(open) + " to go" + (d().getString("Buyer").isEmpty() ? "" : " for " + d().getString("Buyer")) + ", " + d().getInt("Flow") + " mB per tick" : "Shut until somebody pays";
         g.drawString(font, s, x + 8, y + 86, open > 0 ? GREEN : DIM, false);
         if (!mine()) return;
-        g.drawString(font, "mB for that", x + 8, y + 105, DIM, false);
+        g.drawString(font, "Buckets", x + 8, y + 105, DIM, false);
         g.drawString(font, "Price", x + 8, y + 127, DIM, false);
         g.drawString(font, "In the till: " + d().getInt("Till") + "     Sold so far: " + MeterRenderer.amount(d().getLong("Sold")), x + 8, y + 149, GOLD, false);
     }

@@ -908,7 +908,7 @@ def write_site_assets(lang):
     lang.update({f"item.{NS}.fertilizer": "Fertilizer", f"item.{NS}.control_tablet": "Control Tablet"})
     t = f"{NS}.trade."
     lang.update({t + k: v for k, v in {"busy": "Wait until what was paid for has gone through", "poor": "You do not have enough for that", "till_full": "The till is full", "used_up": "No whole lot is left to pay back", "buyer_away": "The buyer is not here", "hold": "Hold in your hand what it should cost",
-                 "held": "Closed", "open": "%s mB to go, %s mB per tick", "shut": "Shut. Click to buy", "price": "%s mB of %s for %s %s", "owner": "Belongs to %s"}.items()})
+                 "held": "Closed", "open": "%s mB to go, %s mB per tick", "shut": "Shut. Click to buy", "ready": "Ready for the next redstone pulse", "batch": "%s buckets per redstone pulse", "price": "%s mB of %s for %s %s", "owner": "Belongs to %s"}.items()})
     lang.update({f"{NS}.dock.open": "%s orders open", f"{NS}.dock.flow": "Takes %s mB per tick", f"{NS}.tablet.linked": "Shows %s now", f"{NS}.tablet.none": "Click a control computer or a screen with it first", f"{NS}.tablet.lost": "No connection to the control computer"})
     for b in ("metering_valve", "export_dock"):
         simple_drop(b); plant_model(b, b)
@@ -1067,7 +1067,7 @@ def write_site_assets(lang):
             img.putpixel((x, y), c + (255,))
     img.putpixel((7, 13), (201, 64, 48, 255)); img.putpixel((8, 13), (201, 64, 48, 255)); write_png(d / "control_tablet.png", img)
     for i in ("fertilizer", "control_tablet"): write_json(ASSETS / f"models/item/{i}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/{i}"}})
-    for i, lines in {"metering_valve": ["Sells what flows through it, from back to front. The pipe goes on to wherever you lay it", "Owner: click to set price and amount, hold what it should cost. Buyers: click and pay, it opens for exactly that much", "Belts and hoppers can pay too. Can be linked to a control system"],
+    for i, lines in {"metering_valve": ["Click to set how many buckets. Every redstone pulse lets exactly that much through, from back to front, then it shuts", "Comparator: a signal while it runs. Can be linked to a control system", "Can also sell: switch it on in its window, then it opens for whoever pays"],
                      "export_dock": ["Orders for fluids and goods, new ones every morning. Pays in coins as it comes in, more when an order is complete", "Bring it by pipe, belt or with a loading arm from a ship. The further from spawn, the better it pays", "All docks of a player share the same orders"],
                      "road": ["A fifth faster to walk on. White or yellow dye paints a line, again for the next kind. Wrench turns it", "New blocks go on with the line of the one they are put against"], "road_slab": ["A fifth faster to walk on. White or yellow dye paints a line, again for the next kind. Wrench turns it"],
                      "fertilizer": ["Bone meal for a field of 5 x 5 blocks. Works in dispensers and deployers"], "control_tablet": ["The control room in your hand. Click a control computer or screen to link it, then use it anywhere"],

@@ -101,22 +101,23 @@ final class UnitScenes {
     }
 
     private static void meter(SceneBuilder b, SceneBuildingUtil u) {
-        b.title("trade_meter", "Selling with a Metering Valve");
+        b.title("trade_meter", "Measuring out with a Metering Valve");
         CreateSceneBuilder s = open(b, 9, 1, 0);
         BlockPos at = u.grid().at(4, 1, 4);
         Selection t = u.select().fromTo(5, 1, 3, 7, 2, 5);
         show(s, t, Direction.DOWN);
         tank(s, u.grid().at(5, 1, 3), t, "tfmgpetro:jet_fuel", 0.8F);
+        s.world().modifyBlockEntity(at, MeterBlockEntity.class, m -> m.show(ItemStack.EMPTY, 4000, 0));
         show(s, u.select().position(at), Direction.EAST);
         show(s, u.select().fromTo(1, 1, 4, 3, 1, 4), Direction.EAST);
-        say(s, "A Metering Valve sits in the pipe and stays shut. What you sell comes in at the back, the pipe goes on to wherever you lay it", u.vector().topOf(at));
+        say(s, "A Metering Valve sits in the pipe and stays shut. Click it to set how many buckets it should let through", u.vector().topOf(at));
+        s.world().modifyBlockEntity(at, MeterBlockEntity.class, m -> m.show(ItemStack.EMPTY, 4000, 4000));
+        say(s, "Give it a redstone pulse, and it lets through exactly that much and shuts again. The next pulse does it once more", u.vector().topOf(at));
+        s.world().modifyBlockEntity(at, MeterBlockEntity.class, m -> m.show(ItemStack.EMPTY, 4000, 0));
+        say(s, "A comparator gives a signal for as long as it runs. A Create pipe behind it needs its own pump", u.vector().topOf(at));
         click(s, u.vector().topOf(at), new ItemStack(Items.GOLD_INGOT, 2));
         s.world().modifyBlockEntity(at, MeterBlockEntity.class, m -> m.show(new ItemStack(Items.GOLD_INGOT, 2), 4000, 0));
-        say(s, "Click it to set the price and how much that buys. Hold what it should cost, any item will do", u.vector().topOf(at));
-        s.world().modifyBlockEntity(at, MeterBlockEntity.class, m -> m.show(new ItemStack(Items.GOLD_INGOT, 2), 4000, 4000));
-        say(s, "Somebody pays, and it lets through exactly that much. Belts and hoppers can pay as well", u.vector().topOf(at));
-        s.world().modifyBlockEntity(at, MeterBlockEntity.class, m -> m.show(new ItemStack(Items.GOLD_INGOT, 2), 4000, 0));
-        say(s, "Only its owner can take the money or break it. A redstone signal keeps it shut", u.vector().topOf(at));
+        say(s, "It can also sell: switch that on in its window and hold what it should cost. Then it opens for whoever pays", u.vector().topOf(at));
         s.markAsFinished();
     }
 
