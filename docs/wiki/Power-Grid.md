@@ -6,6 +6,10 @@
 
 ![The Feeder Breaker shows what goes through it](img/feeder.webp)
 
+![The POWER page: one breaker closed, one tripped, one open, and the motors behind them](img/wires_dcs.webp)
+
+![Wires on a Sable ship and from the ship to the ground](img/wires_ship.webp)
+
 ![The Ponder scene, hold W on any of these machines](img/ponder_wires.webp)
 
 With **Create: Power Grid** installed, everything electric here also runs on its wires. The mod works without it too, on FE alone.
@@ -14,7 +18,10 @@ With **Create: Power Grid** installed, everything electric here also runs on its
   **Light Posts** and at the front of the **Electrolyzer**. Any wire of Power Grid fits. Goggles show volts, watts and amps.
 - **What a machine takes**: the watts it needs right now, at any voltage from **120 V** up. Twice the volts means half the amps, so big plants want a high voltage: a large
   motor at full load takes 17,400 W, that is 72 A at 240 V and more than a copper wire likes, but only 18 A at 960 V. Below 120 V it gets less and less.
-  They start softly, so nothing trips when you switch on.
+  They start softly, so nothing trips when you switch on. If they want more than the generator or the line can give, they hold back at about three quarters of the voltage
+  and take what there is, instead of dragging the generator down to nothing.
+- **Hooking up**: hold a wire, look at a terminal, click, then click the next one. Dye in the other hand colors the wire.
+- **On ships** (Sable) wires, breakers and motors keep working when the ship is assembled and flies. A wire from the ship to the ground holds while the ship stays and snaps when it leaves.
 - **Rotation costs what it costs in Power Grid**: 1 W makes 5.7 SU, a tenth less than in its own motor. Small, medium and large motor take 730, 7,200 and 17,400 W at full load.
 - A **Battery Cabinet** holds the voltage set at its front. It fills while the wires are above that voltage and gives when they fall below, so set it a little lower than
   your generator. One cabinet moves up to 4,000 FE per tick either way.
@@ -22,7 +29,7 @@ With **Create: Power Grid** installed, everything electric here also runs on its
 - **Feeder Breaker**: switch, meter and fuse for a pair of wires, in at the left and out at the right. Click to switch, set the amps it trips at below the screen (0 = never),
   a redstone signal holds it open, a comparator reads 15 while it is closed. It counts kWh.
 - **Control system**: sneak + click links a Feeder Breaker (`FB`: `power volts amps on trip limit energy`, set `on` and `limit`), and Power Grid's own gauges (`VM` volts, `AM` amps,
-  `WM` watts, `EM` energy meter) and its LV and MV switches (`SW`, set `on`). Motors, batteries and pylons have a `volts` reading.
+  `WM` watts, `EM` energy meter) and its LV and MV switches (`SW`, set `on`). Motors, batteries and pylons have a `volts` reading, and motors read `cut` = 1 while a breaker or switch has cut them off. Those do not make the control system slow the others down.
   `when FB-1.amps > 60 for 5s` / `set M-3.speed 128` keeps a line cool, `when VM-1 < 200` / `set FB-4 off` drops the least important line first.
 - **Electrolyzer**: splits water into hydrogen and half as much oxygen, 10 mB per tick for 400 FE per tick or 2,200 W. It does what a vat with two electrodes does, without TFMG's electricity.
 - Motors and batteries can be crafted from Power Grid's copper coils and batteries instead of TFMG's, and Power Line Cable from copper wire instead of aluminum.

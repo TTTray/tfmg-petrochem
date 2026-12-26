@@ -29,6 +29,7 @@ public class FeederBlockEntity extends SmartBlockEntity implements IElectric, IE
     private static final float OHMS = 0.02F;
     /** Ticks of too many amps before it trips; at five times too many it does so at once. */
     private static final int PATIENCE = 20;
+    private static final boolean PICTURES = Boolean.getBoolean("tfmgpetro.shots");
     private ElectricBehaviour wires;
     private ScrollValueBehaviour limit;
     /** Gone while it is open, so that both sides are circuits of their own. */
@@ -131,6 +132,7 @@ public class FeederBlockEntity extends SmartBlockEntity implements IElectric, IE
     public void tick() {
         super.tick();
         if (level.isClientSide) return;
+        if (PICTURES) WireSelfTest.known(this);
         boolean wired = in.getNetwork() != null && back.getNetwork() != null;
         volts = wired ? real(in.getVoltage() - back.getVoltage()) : 0;
         double a = plus == null || !closed() ? 0 : real(plus.current());

@@ -154,9 +154,9 @@ final class FarmPage {
             if (ry > end || ry + MOTOR < at) continue;
             double share = d.data().getFloat("Share");
             int rank = saver.getCompound("Ranks").contains(d.tag()) ? saver.getCompound("Ranks").getInt(d.tag()) : 2;
-            String[] s = {d.tag(), d.on() ? Live.show(d.get("speed")) : "off", Live.show(d.get("rpm")), Live.show(d.get("power")), Live.show(d.get("energy")) + "%", RANKS[Math.clamp(rank, 0, 3)]};
+            String[] s = {d.tag(), d.on() ? Live.show(d.get("speed")) : "off", Live.show(d.get("rpm")), Live.show(d.get("power")), d.get("cut") != 0 ? "cut off" : Live.show(d.get("energy")) + "%", RANKS[Math.clamp(rank, 0, 3)]};
             g.fill(x - 2, ry - 1, x + w - 4, ry + MOTOR - 2, i % 2 == 0 ? Lcd.PANEL : Lcd.BG);
-            for (int k = 0; k < s.length; k++) g.drawString(font, s[k], x + tab[k] * Math.min(w, 350) / 350, ry + 1, d.old() ? Lcd.DIM : k == 2 && share < 1 ? Lcd.AMBER : k == 5 ? Lcd.BLUE : Lcd.TEXT, false);
+            for (int k = 0; k < s.length; k++) g.drawString(font, s[k], x + tab[k] * Math.min(w, 350) / 350, ry + 1, d.old() ? Lcd.DIM : k == 2 && share < 1 ? Lcd.AMBER : k == 4 && d.get("cut") != 0 ? Lcd.RED : k == 5 ? Lcd.BLUE : Lcd.TEXT, false);
         }
         g.disableScissor();
         if (motors.isEmpty()) g.drawString(font, "No motors linked", x, at, Lcd.DIM, false);

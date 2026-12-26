@@ -56,7 +56,8 @@ public class PostBlock extends Block implements EntityBlock, IWrenchable, IProxy
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(PART, LIT, FACING, Dyeable.COLOR); }
     @Override protected RenderShape getRenderShape(BlockState s) { return s.getValue(PART) == 0 || s.getValue(PART) == top() ? RenderShape.MODEL : RenderShape.INVISIBLE; }
-    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(PART) == 0 ? FOOT : s.getValue(PART) == top() ? LAMP : POLE; }
+    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(PART) == 0 && Wires.ON ? dev.trey.tfmgpetro.wire.Wiring.post(FOOT, s) : getCollisionShape(s, l, p, c); }
+    @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(PART) == 0 ? FOOT : s.getValue(PART) == top() ? LAMP : POLE; }
     @Override protected boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos p) { return true; }
     @Override public BlockPos getInformationSource(Level level, BlockPos p, BlockState s) { return foot(s, p); }
 

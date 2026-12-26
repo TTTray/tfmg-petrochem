@@ -8,7 +8,7 @@ import org.patryk3211.powergrid.electricity.base.TerminalBoundingBox;
 /** Where wires are hooked on. Given as it stands when the front looks south, in pixels; tools/create_look.py draws them at the same places. */
 record Studs(TerminalBoundingBox[][] all) {
     /** The motors' and the pylon's are in tools/plant_models.py; the bigger motors have theirs one block back, the large one on its roof. */
-    static final Studs SMALL_MOTOR = top(5.9, 10.1, 8.2, 14, 17.2), MEDIUM_MOTOR = top(5.5, 10.5, 11, 14, 18.4), LARGE_MOTOR = top(1.6, 14.4, 11, 14, 15),
+    static final Studs SMALL_MOTOR = top(5.9, 10.1, 8.2, 14, 17.2), MEDIUM_MOTOR = top(5.5, 10.5, 11, 14, 17.5), LARGE_MOTOR = top(1.6, 14.4, 11, 14, 15),
             BATTERY = top(4.6, 11.4, 8, 16, 16.8), POST = top(4.3, 11.7, 8, 5, 7), PYLON = top(4.6, 11.4, 8, 16, 17.4), UNIT = of(new double[]{3.6, 6.6, 15.5, 6.4, 9.4, 18}, new double[]{9.6, 6.6, 15.5, 12.4, 9.4, 18});
 
     /** On top of a face at this height, wires at the tip. */
@@ -22,10 +22,21 @@ record Studs(TerminalBoundingBox[][] all) {
         TerminalBoundingBox[][] all = new TerminalBoundingBox[4][boxes.length];
         for (int i = 0; i < boxes.length; i++) {
             double[] b = boxes[i];
-            TerminalBoundingBox t = new TerminalBoundingBox(i % 2 == 0 ? IDecoratedTerminal.POSITIVE : IDecoratedTerminal.NEGATIVE, b[0], b[1], b[2], b[3], b[4], b[5]).withColor(i % 2 == 0 ? IDecoratedTerminal.RED : IDecoratedTerminal.BLUE);
+            TerminalBoundingBox t = new TerminalBoundingBox(i % 2 == 0 ? IDecoratedTerminal.POSITIVE : IDecoratedTerminal.NEGATIVE, b[0], b[1], b[2], b[3], b[4], b[5], 0.9).withColor(i % 2 == 0 ? IDecoratedTerminal.RED : IDecoratedTerminal.BLUE);
             for (Rotation r : Rotation.values()) all[r.ordinal()][i] = t.rotateAroundY(r);
         }
         return new Studs(all);
+    }
+
+    private static final java.util.Map<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.phys.shapes.VoxelShape> SHAPES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The shape of a machine with its terminals, so that looking at one is enough to click it. One walks through them as before. */
+    net.minecraft.world.phys.shapes.VoxelShape on(net.minecraft.world.phys.shapes.VoxelShape machine, net.minecraft.world.level.block.state.BlockState s, Direction front) {
+        return SHAPES.computeIfAbsent(s, k -> {
+            var all = machine;
+            for (int i = 0; at(front, i) != null; i++) all = net.minecraft.world.phys.shapes.Shapes.or(all, at(front, i).getShape());
+            return all.optimize();
+        });
     }
 
     /** South, west, north, east count from 0, as do the quarter turns. */

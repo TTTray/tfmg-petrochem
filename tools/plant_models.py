@@ -552,7 +552,7 @@ def motor(col,R,L,ay,big=0):
     for s in(-1,1):
         for x in(-L*.68,-L*.26): z=sorted((s*R*.35,s*R*.98)); p.box((x-1.6*k,0,z[0]),(x+1.6*k,ay-R*.55,z[1]),"iron","flat"); p.box((x-1.9*k,0,z[0]),(x+1.9*k,1.1*k**.6,z[1]+0),"iron","flat")
     # terminal box on top: FE socket, TFMG insulator, two terminals for wires
-    w,h,dz=L*.36,R*.5,R*.72; x0=-L*.70; y0=ay+R*.7; p.box((x0,y0,-dz),(x0+w,y0+h,dz),"iron","bolt"); p.box((x0-.4,y0+h-.8,-dz-.4),(x0+w+.4,y0+h+.5,dz+.4),"steel","frame"); t=y0+h+.5
+    w,h,dz=L*.36,R*.5,R*.72; x0=-L*.70; y0=ay+R*(.56 if R==6.6 else .7); p.box((x0,y0,-dz),(x0+w,y0+h,dz),"iron","bolt"); p.box((x0-.4,y0+h-.8,-dz-.4),(x0+w+.4,y0+h+.5,dz+.4),"steel","frame"); t=y0+h+.5
     s=.55*k**.75; xs=[x0+w*f for f in(.2,.5,.8)]
     p.box((xs[0]-1.1*s,t,-1.4*s),(xs[0]+1.1*s,t+1.3*s,1.4*s),"red","flat"); p.box((xs[0]-.5*s,t+1.3*s,-.8*s),(xs[0]+.5*s,t+1.36*s,.8*s),"dark","flat")
     if s<.8:  # too small for round ones

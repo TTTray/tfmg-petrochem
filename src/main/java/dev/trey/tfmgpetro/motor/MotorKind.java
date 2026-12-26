@@ -14,7 +14,7 @@ import java.util.List;
 /** The three sizes. FACING is the way the shaft sticks out; the body lies behind it. The core is the block with the shaft. */
 public enum MotorKind {
     SMALL("small_motor", 1, 0, 0, 9.28F, 13.21F, 0.127F, 4.82F),
-    MEDIUM("medium_motor", 3, 0, 0, 25.92F, 14.14F, 0.158F, 5.54F),
+    MEDIUM("medium_motor", 3, 0, 0, 25.92F, 13.21F, 0.158F, 5.54F),
     LARGE("large_motor", 3, 1, 1, 25.92F, 39.81F, 0.408F, 13.03F);
 
     public final String id;

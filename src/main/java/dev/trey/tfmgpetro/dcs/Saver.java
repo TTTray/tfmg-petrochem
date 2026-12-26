@@ -39,8 +39,8 @@ final class Saver {
             switch (d.kind) {
                 case BATTERY -> { if (get(d, "charge") < 20 && get(d, "in") < get(d, "out") && all > (get(d, "out") - get(d, "in")) / 2) return d.tag + " at " + Plant.show(get(d, "charge")) + "% and falling"; }
                 case PYLON -> { if (get(d, "short") != 0) return "too little comes through " + d.tag; }
-                // One without a wire has nothing at all; that is no reason to slow the others down.
-                case MOTOR -> { if (get(d, "on") != 0 && get(d, "speed") != 0 && get(d, "energy") < 20 && (get(d, "energy") > 0 || get(d, "rpm") > 0)) return d.tag + " does not get enough"; }
+                // One without a wire has nothing at all, one behind an open breaker neither; that is no reason to slow the others down.
+                case MOTOR -> { if (get(d, "cut") == 0 && get(d, "on") != 0 && get(d, "speed") != 0 && get(d, "energy") < 20 && (get(d, "energy") > 0 || get(d, "rpm") > 0)) return d.tag + " does not get enough"; }
                 default -> {}
             }
         }
@@ -53,7 +53,7 @@ final class Saver {
             switch (d.kind) {
                 case BATTERY -> { if (get(d, "charge") < 35 && get(d, "out") > 0 && get(d, "in") < get(d, "out") * 1.1) return false; }
                 case PYLON -> { if (get(d, "out") > 0 && get(d, "level") < 20) return false; }
-                case MOTOR -> { if (get(d, "on") != 0 && get(d, "speed") != 0 && get(d, "energy") < 60 && (get(d, "energy") > 0 || get(d, "rpm") > 0)) return false; }
+                case MOTOR -> { if (get(d, "cut") == 0 && get(d, "on") != 0 && get(d, "speed") != 0 && get(d, "energy") < 60 && (get(d, "energy") > 0 || get(d, "rpm") > 0)) return false; }
                 default -> {}
             }
         }

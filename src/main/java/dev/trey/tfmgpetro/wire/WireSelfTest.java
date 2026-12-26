@@ -36,25 +36,25 @@ import java.util.function.BiConsumer;
 
 /** Real Power Grid circuits, solved by Power Grid. Counts the power on both sides of our terminals. */
 public final class WireSelfTest {
-    private static final BlockPos O = new BlockPos(620, 61, 420);
-    private static final List<SmartBlockEntity> ALL = new ArrayList<>();
+    static final BlockPos O = new BlockPos(620, 61, 420);
+    static final List<SmartBlockEntity> ALL = new ArrayList<>();
 
-    private static <T extends SmartBlockEntity> T put(ServerLevel l, BlockPos p, BlockState s) {
+    static <T extends SmartBlockEntity> T put(ServerLevel l, BlockPos p, BlockState s) {
         l.setBlock(p, s.hasProperty(BlockStateProperties.HORIZONTAL_FACING) ? s.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH) : s, 3);
         @SuppressWarnings("unchecked") T t = (T) l.getBlockEntity(p);
         ALL.add(t);
         return t;
     }
 
-    private static BlockState pg(String id) { return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("powergrid", id)).defaultBlockState(); }
+    static BlockState pg(String id) { return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("powergrid", id)).defaultBlockState(); }
 
-    private static CreativeSourceBlockEntity source(ServerLevel l, BlockPos p, float volts) {
+    static CreativeSourceBlockEntity source(ServerLevel l, BlockPos p, float volts) {
         CreativeSourceBlockEntity s = put(l, p, pg("creative_voltage_source"));
         s.setValue(volts);
         return s;
     }
 
-    private static SmartBlockEntity coil(ServerLevel l, BlockPos p, double ohms) {
+    static SmartBlockEntity coil(ServerLevel l, BlockPos p, double ohms) {
         SmartBlockEntity b = put(l, p, pg("creative_resistor"));
         b.tick();
         Links2.inside(b).setResistance(ohms);
@@ -62,9 +62,9 @@ public final class WireSelfTest {
     }
 
     private static void wire(ServerLevel l, SmartBlockEntity a, int i, SmartBlockEntity b, int j) { GlobalElectricNetworks.makeSimpleConnection(l, new BlockWireEndpoint(a.getBlockPos(), i), new BlockWireEndpoint(b.getBlockPos(), j), 0.05F); }
-    private static void pair(ServerLevel l, SmartBlockEntity a, SmartBlockEntity b) { wire(l, a, 0, b, 0); wire(l, a, 1, b, 1); }
+    static void pair(ServerLevel l, SmartBlockEntity a, SmartBlockEntity b) { wire(l, a, 0, b, 0); wire(l, a, 1, b, 1); }
 
-    private static void ticks(ServerLevel l, int n) {
+    static void ticks(ServerLevel l, int n) {
         for (int i = 0; i < n; i++) {
             ((net.minecraft.world.level.storage.ServerLevelData) l.getLevelData()).setGameTime(l.getGameTime() + 1);
             GlobalElectricNetworks.preTick(l);
@@ -73,14 +73,14 @@ public final class WireSelfTest {
         }
     }
 
-    private static void clear(ServerLevel l) {
+    static void clear(ServerLevel l) {
         ALL.clear();
         for (BlockPos p : BlockPos.betweenClosed(O.offset(-2, 0, -2), O.offset(20, 16, 14))) if (!l.getBlockState(p).isAir()) l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
         ticks(l, 2);
     }
 
     private static boolean near(double a, double b, double part) { return Math.abs(a - b) <= Math.abs(b) * part + 1e-6; }
-    private static double out(CreativeSourceBlockEntity s) { return Links2.power(s); }
+    static double out(CreativeSourceBlockEntity s) { return Links2.power(s); }
 
     public static void run(ServerLevel l, BiConsumer<String, Boolean> check) {
         for (BlockPos p : BlockPos.betweenClosed(O.offset(-3, -1, -3), O.offset(21, -1, 15))) l.setBlock(p, Blocks.STONE.defaultBlockState(), 3);
@@ -130,7 +130,7 @@ public final class WireSelfTest {
         double most = 0, first = 0;
         for (int i = 0; i < 40; i++) { ticks(l, 1); most = Math.max(most, out(s)); if (i == 1) first = out(s); }
         s.setValue(60);
-        ticks(l, 5);
+        ticks(l, 700);
         double low = 0;
         for (int i = 0; i < 20; i++) { drain(m); ticks(l, 1); low = out(s); }
         check.accept(String.format("motor on wires: fills up softly, %.0f W after a tick, never over %.0f W; at 60 V it gets %.0f W, a quarter", first, most, low), first < full / 2 && most <= full * 1.1 && near(low, MotorKind.SMALL.buffer() / 40.0 / worth / 4, 0.1));
@@ -171,9 +171,19 @@ public final class WireSelfTest {
         core.set(256, true);
         GlobalElectricNetworks.makeSimpleConnection(l, new BlockWireEndpoint(O, 0), new BlockWireEndpoint(big, 0), 10);
         wire(l, s, 1, core, 1);
-        double lo = 1e9, hi = 0, sum = 0;
-        for (int i = 0; i < 160; i++) { drain(core); ticks(l, 1); if (i < 100) continue; double w = Wiring.volts(core); lo = Math.min(lo, w); hi = Math.max(hi, w); sum += core.energy(); }
-        check.accept(String.format("large motor on a thin line: %.0f to %.0f V of 480 are left, steady", lo, hi), lo > 20 && hi < 200 && hi - lo < 10 && sum > 0);
+        double lo = 1e9, hi = 0, sum = 0, swing = 0;
+        int calm = 0, let = 0;
+        double here = 0, there = 0;
+        for (int start = 0; start < 6; start++) { // out of rest, out of different troubles
+            s.setValue(new int[]{480, 0, 300, 600, 200, 470}[start]);
+            ticks(l, start * 7);
+            s.setValue(480);
+            if (start == 3) core.set(0, true);
+            ticks(l, 5);
+            core.set(256, true);
+            for (int i = 0; i < 900; i++) { drain(core); ticks(l, 1); if (i < 150 || ((OnWire) core).plug().probes) { calm = 0; if (i >= 150) let++; continue; } if (calm++ < 60) continue; double w = Wiring.volts(core); if (calm == 61) { here = w; there = w; } here = Math.min(here, w); there = Math.max(there, w); swing = Math.max(swing, there - here); lo = Math.min(lo, w); hi = Math.max(hi, w); sum += core.energy(); }
+        }
+        check.accept(String.format("large motor on a thin line: %.0f to %.0f V of 480 are left, from six different starts, swinging %.1f V, letting go %.1f%% of the time", lo, hi, swing, let / 45.0), lo > 280 && hi < 440 && swing < 5 && sum > 0 && let < 450);
 
         // battery: filled from 300 V, gives at 240
         clear(l);
@@ -316,6 +326,8 @@ public final class WireSelfTest {
         int water = 4000 - el.testTanks()[0].getFluidAmount(), h2 = el.testTanks()[1].getFluidAmount(), o2 = el.testTanks()[2].getFluidAmount();
         double runsAt = out(s) * worth;
         check.accept(String.format("electrolyzer: %d mB of water to %d of hydrogen and %d of oxygen on wires, %.0f FE worth per tick", water, h2, o2, runsAt), water >= 1500 && h2 == water && Math.abs(o2 * 2 - water) <= 2 && runsAt > Config.electrolyzerPower() * 0.5 && runsAt < Config.electrolyzerPower() * 1.4);
+        WireFieldTest.hands(l, check);
+        WireFieldTest.generator(l, check);
         clear(l);
         TfmgPetro.LOG.info("[tfmgpetro selftest] wires done, asked {} W with full tanks", Math.round(asks));
     }
@@ -335,16 +347,32 @@ public final class WireSelfTest {
             case "motor" -> { Motors.testPlace(MotorKind.valueOf(a[2]), l, p, Direction.byName(a[6])); if (l.getBlockEntity(p) instanceof MotorBlockEntity m) m.set(n[7], true); }
             case "tall" -> { var b = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("tfmgpetro:" + a[2])); l.setBlock(p, b.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.byName(a[6])), 3); b.setPlacedBy(l, p, l.getBlockState(p), null, net.minecraft.world.item.ItemStack.EMPTY); }
             case "volts" -> { if (l.getBlockEntity(p) instanceof CreativeSourceBlockEntity s) s.setValue(n[2]); }
+            case "limit" -> { if (l.getBlockEntity(p) instanceof FeederBlockEntity f) { f.limit(Math.max(0, n[2])); if (n[2] < 0) f.set(false); } }
             case "charge" -> { if (l.getBlockEntity(p) instanceof BatteryBlockEntity b) b.testFill(n[2] / 100.0); }
             case "say" -> { if (l.getBlockEntity(p) instanceof SmartBlockEntity b) TfmgPetro.LOG.info("[shots] {} at {}: {} V, {}", b.getBlockState().getBlock().getDescriptionId(), p, Wiring.volts(b), b instanceof MotorBlockEntity m ? m.getSpeed() + " RPM" : b instanceof FeederBlockEntity f ? f.volts() + " V " + f.amps() + " A" : ""); }
             default -> {}
         }
     }
 
-    private static void drain(MotorBlockEntity m) { m.testEmpty(); }
+    /** Pictures only: every machine on wires there is, wherever a ship has taken it, says how it is or has its breaker switched. */
+    public static void everywhere(ServerLevel l, String what) {
+        int wires = 0;
+        for (var e : l.getAllEntities()) if (e instanceof org.patryk3211.powergrid.electricity.wire.HangingWireEntity w && !w.isRemoved()) wires++;
+        StringBuilder s = new StringBuilder();
+        for (SmartBlockEntity b : KNOWN.stream().filter(b -> !b.isRemoved()).toList()) {
+            if (b instanceof FeederBlockEntity f) { if (what.equals("@off")) f.set(false); if (what.equals("@on")) f.set(true); s.append(String.format(" [breaker %s %s %.0f V %.2f A]", b.getBlockPos().toShortString(), f.on(), f.volts(), f.amps())); }
+            else s.append(String.format(" [%s %s %.0f V%s]", b.getBlockState().getBlock().getDescriptionId().replaceAll(".*\\.", ""), b.getBlockPos().toShortString(), Wiring.volts(b), b instanceof MotorBlockEntity m ? " " + m.getSpeed() + " RPM" : b instanceof BatteryBlockEntity x ? " " + x.stored() + " FE" : ""));
+        }
+        TfmgPetro.LOG.info("[shots] {}: {} wires,{}", what, wires, s);
+    }
+    /** Filled by our block entities when they load, only while pictures are taken. */
+    static final java.util.Set<SmartBlockEntity> KNOWN = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    static void known(SmartBlockEntity b) { if (Boolean.getBoolean("tfmgpetro.shots") && b.getLevel() instanceof ServerLevel) KNOWN.add(b); }
+
+    static void drain(MotorBlockEntity m) { m.testEmpty(); }
 
     /** What Power Grid itself says went through its own blocks. */
-    private static final class Links2 {
+    static final class Links2 {
         static double power(CreativeSourceBlockEntity s) {
             for (var n : s.getElectricBehaviour().getInternalNodes()) if (n instanceof org.patryk3211.powergrid.electricity.sim.node.VoltageSourceCoupling c) return Double.isFinite(c.getCurrent()) ? Math.abs(c.getCurrent() * c.getVoltage()) : 0;
             return 0;

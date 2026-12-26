@@ -24,9 +24,16 @@ final class Plug {
     private VoltageSourceCoupling store;
     /** The other side of the terminals: their voltage last tick, and the power, into the machine positive. */
     double volts, watts;
+    boolean wired;
     /** It gives all it can and more is wanted. */
     boolean pressed;
     private double toldVolts, toldWatts;
+    /** The most volts it saw lately, and how much of what it wants it dares to ask for. */
+    private double peak, share = 1;
+    private int waited;
+    boolean probes;
+    private static final int PROBE = 600;
+    private static final boolean PICTURES = Boolean.getBoolean("tfmgpetro.shots");
 
     void build(IElectricEntity.CircuitBuilder b, boolean stores) {
         b.setTerminalCount(2);
@@ -37,7 +44,7 @@ final class Plug {
 
     /** No wire on it. */
     boolean loose() {
-        if (load.getNetwork() != null) return false;
+        if (wired = load.getNetwork() != null) return false;
         volts = watts = 0;
         pressed = false;
         rest();
@@ -52,13 +59,34 @@ final class Plug {
         volts = Math.abs(real(load.potentialDifference()));
         watts = Math.max(0, real(load.power()));
         double least = Config.wireLeastVolts(), now = load.getResistance();
-        double r = want <= 0 || volts < 1 ? OFF : Math.max(volts * volts, least * least) / want;
+        dare();
+        double r = want <= 0 || volts < 1 || probes ? OFF : Math.max(volts * volts, least * least) / (want * share);
+        // While it holds back it goes there in small steps, or it would swing between too much and too little.
+        if (share < 1 && now < OFF && r < OFF) r = now * Math.pow(r / now, 0.1);
         // Never more than twice the amps at once: a soft start does not throw breakers.
         ohms(Math.clamp(Math.max(r, now / 2), 0.05, OFF), now);
         return watts;
     }
 
-    private void ohms(double r, double now) { if (Math.abs(r - now) > now * 0.02 || r == OFF && now != OFF) load.setResistance(r); }
+    /**
+     * A load that insists on its watts drags a weak generator or a thin line down to next to nothing, and keeps it there.
+     * So it asks for less once the volts fall under 80% of the most it saw, and for next to nothing at 60%. That settles by itself.
+     * Every half minute of that it lets go for a second to see how many volts there are by now.
+     */
+    private void dare() {
+        peak = Math.max(volts, peak);
+        share = Math.clamp(Math.exp(30 * (volts / Math.max(1, peak) - 0.8)), 0.002, 1);
+        probes = false;
+        if (share == 1 && waited < PROBE) waited = 0;
+        else if (++waited > PROBE || share == 0.002 && waited > 40) {
+            if (waited < PROBE) waited = PROBE;
+            share = 0.002;
+            probes = true;
+            if (waited > PROBE + 20) { peak = volts; waited = 0; }
+        }
+    }
+
+    private void ohms(double r, double now) { if (Math.abs(r - now) > now * (share < 1 ? 0.002 : 0.02) || r == OFF && now != OFF) load.setResistance(r); }
 
     /**
      * What passes the terminals is what counts. The resistance in between only keeps the power in bounds, like the electronics of a real one; it eats nothing.
@@ -91,6 +119,7 @@ final class Plug {
 
     /** Once a second to whoever is near, if it reads differently now. */
     void tell(SmartBlockEntity be) {
+        if (PICTURES) WireSelfTest.known(be);
         if ((be.getLevel().getGameTime() + be.getBlockPos().hashCode()) % 20 != 0) return;
         if (Math.abs(volts - toldVolts) < 0.5 + volts * 0.01 && Math.abs(watts - toldWatts) < 1 + Math.abs(watts) * 0.02 || !Near.anybody(be.getLevel(), be.getBlockPos())) return;
         toldVolts = volts;

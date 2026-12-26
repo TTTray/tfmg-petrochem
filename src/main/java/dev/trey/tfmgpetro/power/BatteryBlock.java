@@ -43,6 +43,9 @@ public class BatteryBlock extends Block implements EntityBlock, IWrenchable {
         return level.isClientSide && !Wires.ON ? null : (l, p, st, be) -> { if (be instanceof BatteryBlockEntity b) b.tick(); };
     }
 
+    @Override protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState s, net.minecraft.world.level.BlockGetter l, BlockPos p, net.minecraft.world.phys.shapes.CollisionContext c) { return Wires.ON ? dev.trey.tfmgpetro.wire.Wiring.battery(s) : net.minecraft.world.phys.shapes.Shapes.block(); }
+    @Override protected net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(BlockState s, net.minecraft.world.level.BlockGetter l, BlockPos p, net.minecraft.world.phys.shapes.CollisionContext c) { return net.minecraft.world.phys.shapes.Shapes.block(); }
+    @Override protected net.minecraft.world.phys.shapes.VoxelShape getOcclusionShape(BlockState s, net.minecraft.world.level.BlockGetter l, BlockPos p) { return net.minecraft.world.phys.shapes.Shapes.block(); }
     @Override protected boolean hasAnalogOutputSignal(BlockState s) { return true; }
     @Override protected int getAnalogOutputSignal(BlockState s, Level level, BlockPos p) { return level.getBlockEntity(p) instanceof BatteryBlockEntity b ? b.signal() : 0; }
 

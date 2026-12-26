@@ -33,7 +33,7 @@ import java.util.Map;
 
 /** What can be linked to a control system, and what it can read and set there. The first reading is the main one, so is the first setting. */
 public enum Kind {
-    MOTOR("M", "RPM", 256, List.of("rpm", "speed", "on", "power", "load", "energy", "volts"), List.of("speed", "on")),
+    MOTOR("M", "RPM", 256, List.of("rpm", "speed", "on", "power", "load", "energy", "volts", "cut"), List.of("speed", "on")),
     PUMP("P", "mB/t", 3072, List.of("flow", "rpm", "on", "dry"), List.of("on")),
     LINE("PL", "mB/t", 3072, List.of("flow", "most", "on"), List.of("on")),
     TAP("TP", "mB/t", 3072, List.of("flow", "amount", "on"), List.of("amount", "on")),
@@ -167,7 +167,7 @@ public enum Kind {
         switch (this) {
             case MOTOR -> {
                 if (!(level.getBlockEntity(p) instanceof MotorBlockEntity m)) return false;
-                put(to, m.running() ? Math.abs(m.getSpeed()) : 0, m.target(), m.on() ? 1 : 0, m.use(), m.load() * 100, m.energy() * 100.0 / m.kind.buffer(), volts(m));
+                put(to, m.running() ? Math.abs(m.getSpeed()) : 0, m.target(), m.on() ? 1 : 0, m.use(), m.load() * 100, m.energy() * 100.0 / m.kind.buffer(), volts(m), Wires.ON && dev.trey.tfmgpetro.wire.Wiring.cut(m) ? 1 : 0);
             }
             case PUMP -> {
                 if (!(level.getBlockEntity(p) instanceof BigPumpBlockEntity b)) return false;

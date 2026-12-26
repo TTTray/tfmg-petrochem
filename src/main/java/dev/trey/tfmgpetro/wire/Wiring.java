@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.patryk3211.powergrid.electricity.base.ElectricBehaviour;
 import org.patryk3211.powergrid.electricity.base.IElectric;
 import org.patryk3211.powergrid.electricity.base.ITerminalPlacement;
@@ -44,6 +45,8 @@ public final class Wiring {
 
     /** Volts between the terminals, 0 without. */
     public static double volts(Object be) { return be instanceof OnWire w && w.plug() != null ? w.plug().volts : 0; }
+    /** There are wires on it, but nothing comes through them: a breaker is open somewhere, or the generator stands still. */
+    public static boolean cut(Object be) { return be instanceof OnWire w && w.plug() != null && w.plug().wired && w.plug().volts < 5; }
     /** Only the terminals are told to the clients; the numbers for goggles we send ourselves, once a second. */
     static <T extends com.simibubi.create.foundation.blockEntity.SmartBlockEntity & org.patryk3211.powergrid.electricity.base.IElectricEntity> ElectricBehaviour wires(T be) {
         ElectricBehaviour w = new ElectricBehaviour(be);
@@ -269,6 +272,14 @@ public final class Wiring {
         @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) { super.read(t, r, client); if (client) plug.read(t); else open = t.getDouble("Open"); }
         @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) { super.addToGoggleTooltip(t, sneaking); plug.goggles(t); return true; }
     }
+
+    // ---- what one can click on
+
+    public static VoxelShape shape(MotorKind k, @Nullable MotorKind.Spot part, VoxelShape own, BlockState s, Direction front) { return java.util.Objects.equals(part, Motor.under(k)) ? Motor.studs(k).on(own, s, front) : own; }
+    public static VoxelShape post(VoxelShape own, BlockState s) { return Studs.POST.on(own, s, s.getValue(BlockStateProperties.HORIZONTAL_FACING)); }
+    public static VoxelShape pylon(VoxelShape own, BlockState s) { return Studs.PYLON.on(own, s, s.getValue(BlockStateProperties.HORIZONTAL_FACING)); }
+    public static VoxelShape battery(BlockState s) { return Studs.BATTERY.on(net.minecraft.world.phys.shapes.Shapes.block(), s, s.getValue(BlockStateProperties.HORIZONTAL_FACING)); }
+    public static VoxelShape unit(VoxelShape own, BlockState s) { return s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock b && b.kind == dev.trey.tfmgpetro.unit.UnitKind.ELECTROLYZER ? Studs.UNIT.on(own, s, s.getValue(BlockStateProperties.HORIZONTAL_FACING)) : own; }
 
     private Wiring() {}
 }

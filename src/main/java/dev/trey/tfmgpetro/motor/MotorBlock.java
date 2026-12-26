@@ -43,7 +43,8 @@ public class MotorBlock extends KineticBlock implements IBE<MotorBlockEntity> {
     @Override public BlockEntityType<? extends MotorBlockEntity> getBlockEntityType() { return Motors.ENTITY.get(); }
     @Override public Direction.Axis getRotationAxis(BlockState s) { return s.getValue(FACING).getAxis(); }
     @Override public boolean hasShaftTowards(LevelReader l, BlockPos p, BlockState s, Direction face) { return face == s.getValue(FACING); }
-    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return kind.shape(new MotorKind.Spot(0, 0, 0)); }
+    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return dev.trey.tfmgpetro.power.Wires.ON ? dev.trey.tfmgpetro.wire.Wiring.shape(kind, null, kind.shape(new MotorKind.Spot(0, 0, 0)), s, s.getValue(FACING)) : kind.shape(new MotorKind.Spot(0, 0, 0)); }
+    @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return kind.shape(new MotorKind.Spot(0, 0, 0)); }
     @Override protected VoxelShape getOcclusionShape(BlockState s, BlockGetter l, BlockPos p) { return Shapes.empty(); }
     @Override protected boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos p) { return true; }
 

@@ -41,3 +41,7 @@ Hoses the owner likes: Loconautics (Hose Winch, Connector, Nozzle). They work on
 0.8.27 (Dec 25): Create: Power Grid. Package `wire/` is the only place that touches its classes, `power/Wires.ON` guards it. Block entities implement IElectric themselves (`OnWire`), so blocks know nothing of it;
 `Plug` is the circuit of a machine (load of constant power, or a held voltage), `Rates` what a watt is worth, `Studs` where terminals are (art in plant_models.py and create_look.py has to match). `Links` = DCS kinds FEEDER VOLTS AMPS
 WATTS ENERGY SWITCH. Electrolyzer is a UnitKind with its own FE buffer. Power Grid's FE rate gives 48.9 times the rotation back (measured); 0.164 makes it 0.8. Build needs its jar and Architectury's in run/mods or libs.
+
+0.8.28 (Dec 26, owner: "do this" to what was not tested): `wire/WireFieldTest` stands a player in front of every machine and clicks; before, terminals stuck out of the block shape and could hardly be clicked (`Studs.on` adds them to the shape,
+collision and occlusion stay as they were). A real generator (clutch, 4 rotors, 2 windings, commutator) gives at best 88% of its SU as watts; `Plug.dare` keeps an overloaded one at 75% volts (it stuck at 33 V before).
+DCS: motor reading `cut`, such a motor does not count as low power. Real client: wires hung by mouse, POWER page with breakers, wires on a Sable ship. Power Grid's own motors give back exactly what a watt costs (100%), so no loop without FE.

@@ -35,7 +35,9 @@ public class FeederBlock extends Block implements IBE<FeederBlockEntity>, IWrenc
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, ON, TRIPPED); }
     @Override public BlockState getStateForPlacement(BlockPlaceContext c) { return defaultBlockState().setValue(FACING, c.getHorizontalDirection().getOpposite()); }
-    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return SHAPE; }
+    @Override protected net.minecraft.world.phys.shapes.VoxelShape getOcclusionShape(BlockState s, net.minecraft.world.level.BlockGetter l, BlockPos p) { return SHAPE; }
+    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return WireContent.FEEDER_STUDS.on(SHAPE, s, s.getValue(FACING)); }
+    @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return SHAPE; }
     @Override public Class<FeederBlockEntity> getBlockEntityClass() { return FeederBlockEntity.class; }
     @Override public BlockEntityType<? extends FeederBlockEntity> getBlockEntityType() { return WireContent.FEEDER_ENTITY.get(); }
     @Override protected void onRemove(BlockState s, Level level, BlockPos p, BlockState next, boolean moving) { IBE.onRemove(s, level, p, next); }

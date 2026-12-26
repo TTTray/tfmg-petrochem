@@ -44,7 +44,8 @@ public class PylonBlock extends Block implements EntityBlock, IWrenchable, IProx
     public static final int TOP = 13;
     public static final IntegerProperty PART = IntegerProperty.create("part", 0, TOP);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    private static final VoxelShape SHAPE = box(1, 0, 1, 15, 16, 15),
+    private static final VoxelShape SHAPE = box(1, 0, 1, 15, 16, 15), OPEN = box(1, 8, 1, 15, 16, 15), // so that one can reach the terminals under it
+           
             FOOT_X = net.minecraft.world.phys.shapes.Shapes.or(box(1.5, 0, 2.5, 14.5, 14.2, 13.5), box(3.2, 14.2, 6.6, 6, 16, 9.4), box(10, 14.2, 6.6, 12.8, 16, 9.4)), FOOT_Z = net.minecraft.world.phys.shapes.Shapes.or(box(2.5, 0, 1.5, 13.5, 14.2, 14.5), box(6.6, 14.2, 3.2, 9.4, 16, 6), box(6.6, 14.2, 10, 9.4, 16, 12.8));
 
     public PylonBlock(Properties p) {
@@ -57,7 +58,8 @@ public class PylonBlock extends Block implements EntityBlock, IWrenchable, IProx
     public static boolean alongX(BlockState s) { return s.getValue(FACING).getAxis() == Direction.Axis.Z; }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(PART, FACING, Dyeable.COLOR); }
-    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(PART) != 0 ? SHAPE : alongX(s) ? FOOT_X : FOOT_Z; }
+    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(PART) == 1 ? OPEN : s.getValue(PART) == 0 && Wires.ON ? dev.trey.tfmgpetro.wire.Wiring.pylon(alongX(s) ? FOOT_X : FOOT_Z, s) : getCollisionShape(s, l, p, c); }
+    @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(PART) != 0 ? SHAPE : alongX(s) ? FOOT_X : FOOT_Z; }
     @Override protected boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos p) { return true; }
     @Override public BlockPos getInformationSource(Level level, BlockPos p, BlockState s) { return foot(s, p); }
     @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return s.getValue(PART) == 0 ? Power.PYLON_ENTITY.get().create(p, s) : null; }

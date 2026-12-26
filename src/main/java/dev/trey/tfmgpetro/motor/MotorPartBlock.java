@@ -50,7 +50,8 @@ public class MotorPartBlock extends Block implements EntityBlock, IWrenchable, I
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, PART); }
     @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.INVISIBLE; }
     @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return Motors.SOCKET.get().create(p, s); }
-    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return kind.shape(kind.spot(s.getValue(PART))); }
+    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return dev.trey.tfmgpetro.power.Wires.ON ? dev.trey.tfmgpetro.wire.Wiring.shape(kind, kind.spot(s.getValue(PART)), kind.shape(kind.spot(s.getValue(PART))), s, s.getValue(FACING)) : kind.shape(kind.spot(s.getValue(PART))); }
+    @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return kind.shape(kind.spot(s.getValue(PART))); }
     @Override protected VoxelShape getOcclusionShape(BlockState s, BlockGetter l, BlockPos p) { return Shapes.empty(); }
     @Override protected boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos p) { return true; }
 

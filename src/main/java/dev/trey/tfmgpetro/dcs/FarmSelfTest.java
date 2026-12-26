@@ -141,11 +141,13 @@ public final class FarmSelfTest {
 
     private static void saver(ServerLevel l, BiConsumer<String, Boolean> check) {
         // Three motors on one supply. Each has a buffer; what is used goes with the speed.
-        Plant p = plant("M-1=MOTOR", "M-2=MOTOR", "M-3=MOTOR", "M-4=MOTOR", "BT-1=BATTERY");
-        for (int i = 1; i <= 4; i++) { put(p, "M-" + i, "on", 1); put(p, "M-" + i, "speed", 256); put(p, "M-" + i, "energy", i == 4 ? 0 : 100); put(p, "M-" + i, "rpm", i == 4 ? 0 : 256); }
+        Plant p = plant("M-1=MOTOR", "M-2=MOTOR", "M-3=MOTOR", "M-4=MOTOR", "M-5=MOTOR", "BT-1=BATTERY");
+        for (int i = 1; i <= 5; i++) { put(p, "M-" + i, "on", 1); put(p, "M-" + i, "speed", 256); put(p, "M-" + i, "energy", i == 4 ? 0 : 100); put(p, "M-" + i, "rpm", i == 4 ? 0 : 256); }
         put(p, "BT-1", "charge", 80);
+        put(p, "M-5", "energy", 12);
+        put(p, "M-5", "cut", 1);
         for (int i = 0; i < 20; i++) p.second(null);
-        boolean calm = p.saver.level == 0; // M-4 has no wire at all and does not count
+        boolean calm = p.saver.level == 0; // M-4 has no wire at all and M-5 is behind an open breaker; both do not count
         p.saver.ranks.put("M-1", 1);
         p.saver.ranks.put("M-3", 0);
         double[] charge = {30};
