@@ -232,7 +232,11 @@ def states():
             for b in range(n):
                 if (Path(__file__).resolve().parent.parent / f"art/plant/{tw}lamp_{a}{b}.obj").exists(): head.append({"when": when(n, a, b), "apply": old(f"{tw}lamp_{a}{b}")})
         head.append({"when": when(n, n // 2, n // 2), "apply": ap("head_port")})
-    w = lambda name, l: (ROOT / f"blockstates/{name}.json").write_text(json.dumps({"multipart": l}, indent=1) + "\n")
+    def w(name, l):
+        """Few states: the game's own multipart. Blocks with thousands of them get one model for all, client/TowerModel.java, or they would take hundreds of megabytes."""
+        if len(l) < 50: (ROOT / f"blockstates/{name}.json").write_text(json.dumps({"multipart": l}, indent=1) + "\n"); return
+        (ROOT / f"blockstates/{name}.json").write_text(json.dumps({"variants": {"": {"model": f"{NS}:block/tower/all_{name}"}}}, indent=1) + "\n")
+        (OBJ / f"all_{name}.json").write_text(json.dumps({"parent": "minecraft:block/block", "loader": f"{NS}:parts", "textures": {"particle": "tfmg:block/steel_block"}, "parts": [{"when": q["when"], **q["apply"]} for q in l]}) + "\n")
     inner = lambda m: [{"when": {"size": "loose"}, "apply": ap(m)}, *({"when": when(n, x, z), "apply": ap(m + ("_notch" if (x, z) == (1, (n - 1) // 2) else ""))} for n in (3, 4, 5) for x in range(1, n - 1) for z in range(1, n - 1))]
     for name, m in (("spray_ring", "spray"), ("packing", "packing"), ("drying_packing", "drying")): (ROOT / f"blockstates/{name}.json").write_text(json.dumps({"multipart": inner(m)}, indent=1) + "\n")
     def boxes(name, tex, els):

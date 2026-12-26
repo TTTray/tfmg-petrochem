@@ -136,21 +136,23 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
 
         Shell(Properties p) {
             super(p);
-            registerDefaultState(defaultBlockState().setValue(TRAY, false).setValue(BAND, Band.LOW));
+            registerDefaultState(defaultBlockState().setValue(TRAY, false));
+            if (getClass() == Shell.class) registerDefaultState(defaultBlockState().setValue(BAND, Band.LOW));
             if (getClass() == Shell.class) registerDefaultState(defaultBlockState().setValue(LOOK, Look.WALL));
         }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
             super.createBlockStateDefinition(b);
-            b.add(TRAY, BAND);
+            b.add(TRAY);
+            if (getClass() == Shell.class) b.add(BAND);
             if (getClass() == Shell.class) b.add(LOOK);
         }
         static Look look(BlockState s) { return s.hasProperty(LOOK) ? s.getValue(LOOK) : Look.WALL; }
         @Override BlockState cut(BlockState s, int n, int x, int z) {
             s = super.cut(s, n, x, z);
-            if (n == 0) s = s.setValue(TRAY, false).setValue(BAND, Band.LOW);
+            if (n == 0) { s = s.setValue(TRAY, false); if (s.hasProperty(BAND)) s = s.setValue(BAND, Band.LOW); }
             return look(s) == Look.PORT && (n == 0 || Round.out(n, x, z) == null) ? s.setValue(LOOK, Look.WALL) : s;
         }
-        @Override VoxelShape round(BlockState s, int n, int x, int z) { return Round.wall(n, x, z, s.getValue(TRAY), s.getValue(BAND) == Band.DECK); }
+        @Override VoxelShape round(BlockState s, int n, int x, int z) { return Round.wall(n, x, z, s.getValue(TRAY), s.hasProperty(BAND) && s.getValue(BAND) == Band.DECK); }
         @Override protected void entityInside(BlockState s, Level level, BlockPos p, net.minecraft.world.entity.Entity e) { climb(s, p, e); }
         @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return look(s) == Look.PORT ? new DoorBlockEntity(p, s) : null; }
         @Override public boolean isLadder(BlockState s, LevelReader level, BlockPos p, LivingEntity e) { return size(s) > 0 && Round.ladder(size(s), s.getValue(Round.X), s.getValue(Round.Z)); }

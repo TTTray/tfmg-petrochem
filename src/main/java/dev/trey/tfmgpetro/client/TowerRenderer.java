@@ -83,18 +83,37 @@ final class TowerRenderer {
         var s = atlas.apply(look.getStillTexture());
         double r = 0.4 + 2.2 * Math.sqrt(t.puddle), mid = 0.35 + r * 0.6;
         int alpha = (int) (230 * Math.min(1, t.puddle * 5));
+        // which squares are wet is worked out anew only when it has grown a little, not for every picture
+        int size = Math.round(t.puddle * 25);
+        if (t.wet == null || t.wetFor != size) { t.wet = wet(t, o, out, ns, way, face, along, mid, r); t.wetFor = size; }
+        float u = s.getU0(), v = s.getV0(), uw = (s.getU1() - u) / 4, vw = (s.getV1() - v) / 4, y = (float) (ground - o.getY());
+        int red = c >> 16 & 255, green = c >> 8 & 255, blue = c & 255;
+        for (int n = 0; n < t.wet.length; n += 6) {
+            float x0 = t.wet[n], z0 = t.wet[n + 1], x1 = t.wet[n + 2], z1 = t.wet[n + 3], u0 = u + uw * t.wet[n + 4], v0 = v + vw * t.wet[n + 5];
+            to.addVertex(p, x0, y, z0).setColor(red, green, blue, alpha).setUv(u0, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0, 1, 0);
+            to.addVertex(p, x0, y, z1).setColor(red, green, blue, alpha).setUv(u0, v0 + vw).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0, 1, 0);
+            to.addVertex(p, x1, y, z1).setColor(red, green, blue, alpha).setUv(u0 + uw, v0 + vw).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0, 1, 0);
+            to.addVertex(p, x1, y, z0).setColor(red, green, blue, alpha).setUv(u0 + uw, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0, 1, 0);
+        }
+    }
+    /** The wet squares, six numbers each: corner, opposite corner, and which sixteenth of the texture. */
+    private static float[] wet(dev.trey.tfmgpetro.unit.UnitBlockEntity t, BlockPos o, Direction out, boolean ns, int way, int face, double along, double mid, double r) {
+        float[] l = new float[35 * 16 * 6];
+        int n = 0;
         for (int f = 0; f < 5; f++) for (int g = -3; g <= 3; g++) {
             int ax = (int) Math.floor(along) + g, row = way > 0 ? face + f : face - 1 - f;
-            BlockPos q = new BlockPos(ns ? ax : row, e.at().getY() + 1 - t.drop(), ns ? row : ax);
+            BlockPos q = new BlockPos(ns ? ax : row, t.puddleAt.at().getY() + 1 - t.drop(), ns ? row : ax);
             if (!t.getLevel().getBlockState(q.below()).isFaceSturdy(t.getLevel(), q.below(), Direction.UP) || !t.getLevel().getBlockState(q).getCollisionShape(t.getLevel(), q).isEmpty()) continue;
             for (int i = 0; i < 4; i++) for (int k = 0; k < 4; k++) {
-                double a = ax + i / 4.0, b = f + k / 4.0, x = a - o.getX(), w = 0.16 * Math.sin(x * 2.7 + b * 1.3) + 0.12 * Math.sin(b * 4.1 - x * 1.9);
+                double a = ax + i / 4.0, b = f + k / 4.0, x = ns ? a - o.getX() : a - o.getZ(), w = 0.16 * Math.sin(x * 2.7 + b * 1.3) + 0.12 * Math.sin(b * 4.1 - x * 1.9);
                 if (Math.hypot(a + 0.125 - along, b + 0.125 - mid) > r * (1 + w)) continue;
-                float u0 = s.getU(i / 4F), u1 = s.getU((i + 1) / 4F), v0 = s.getV(k / 4F), v1 = s.getV((k + 1) / 4F);
-                double b0 = face + way * b, b1 = face + way * (b + 0.25);
-                quad(to, p, c, alpha, light, new float[][]{at.of(a, b0, ground), at.of(a + 0.25, b0, ground), at.of(a + 0.25, b1, ground), at.of(a, b1, ground)}, new float[][]{{u0, v0}, {u1, v0}, {u1, v1}, {u0, v1}});
+                double b0 = face + way * b, b1 = face + way * (b + 0.25), lo = Math.min(b0, b1), hi = Math.max(b0, b1);
+                l[n++] = (float) ((ns ? a : lo) - o.getX()); l[n++] = (float) ((ns ? lo : a) - o.getZ());
+                l[n++] = (float) ((ns ? a + 0.25 : hi) - o.getX()); l[n++] = (float) ((ns ? hi : a + 0.25) - o.getZ());
+                l[n++] = i; l[n++] = k;
             }
         }
+        return java.util.Arrays.copyOf(l, n);
     }
     private interface Spot { float[] of(double along, double from, double high); }
     private static void quad(VertexConsumer to, PoseStack.Pose p, int c, int alpha, int light, float[][] at, float[][] uv) {

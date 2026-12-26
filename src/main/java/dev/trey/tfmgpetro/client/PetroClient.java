@@ -112,6 +112,9 @@ public final class PetroClient {
     }
 
     @SubscribeEvent
+    static void loaders(ModelEvent.RegisterGeometryLoaders event) { event.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(dev.trey.tfmgpetro.TfmgPetro.MODID, "parts"), TowerModel.LOADER); }
+
+    @SubscribeEvent
     static void extraModels(ModelEvent.RegisterAdditional event) {
         MotorRenderer.SHAFTS.values().forEach(event::register);
         PipeModel.register(event);

@@ -64,13 +64,17 @@ final class Moving {
         private final Machine<T> machine;
         private final TransformedInstance[] parts;
         private final boolean[] there;
+        /** Parts are made when they are first shown and given back when they go: a machine has places for many more than it ever shows, and hidden ones cost as much as seen ones. */
+        private final List<PartialModel> models;
+        private int light;
 
         Visual(VisualizationContext c, T at, float partial, Machine<T> machine, List<PartialModel> models) {
             super(c, at, partial);
             this.machine = machine;
             parts = new TransformedInstance[models.size()];
             there = new boolean[parts.length];
-            for (int i = 0; i < parts.length; i++) parts[i] = instancerProvider().instancer(InstanceTypes.TRANSFORMED, Models.partial(models.get(i))).createInstance();
+            this.models = models;
+            light = machine.light(at);
             place(partial);
             updateLight(partial);
         }
@@ -80,13 +84,14 @@ final class Moving {
             pose.translate(visualPos.getX(), visualPos.getY(), visualPos.getZ());
             java.util.Arrays.fill(there, false);
             machine.place(blockEntity, partial, pose, (i, color, p) -> {
+                if (parts[i] == null) { parts[i] = instancerProvider().instancer(InstanceTypes.TRANSFORMED, Models.partial(models.get(i))).createInstance(); parts[i].light(light); }
                 parts[i].setTransform(p).colorRgb(color);
                 parts[i].setChanged();
                 there[i] = true;
             });
-            for (int i = 0; i < parts.length; i++) if (!there[i]) {
-                parts[i].setZeroTransform();
-                parts[i].setChanged();
+            for (int i = 0; i < parts.length; i++) if (!there[i] && parts[i] != null) {
+                parts[i].delete();
+                parts[i] = null;
             }
         }
 
@@ -112,15 +117,15 @@ final class Moving {
 
         @Override
         public void updateLight(float partial) {
-            int l = machine.light(blockEntity);
-            for (TransformedInstance p : parts) {
+            int l = light = machine.light(blockEntity);
+            for (TransformedInstance p : parts) if (p != null) {
                 p.light(l);
                 p.setChanged();
             }
         }
 
-        @Override protected void _delete() { for (TransformedInstance p : parts) p.delete(); }
-        @Override public void collectCrumblingInstances(Consumer<Instance> out) { for (TransformedInstance p : parts) out.accept(p); }
+        @Override protected void _delete() { for (TransformedInstance p : parts) if (p != null) p.delete(); }
+        @Override public void collectCrumblingInstances(Consumer<Instance> out) { for (TransformedInstance p : parts) if (p != null) out.accept(p); }
     }
 
     private Moving() {}

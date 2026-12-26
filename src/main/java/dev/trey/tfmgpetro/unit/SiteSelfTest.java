@@ -72,6 +72,28 @@ final class SiteSelfTest {
         }
         check.accept("site: all foundations are made in Mechanical Crafters, each in its own shape " + grids, grids.isEmpty());
 
+        // nobody there: a hopper with all it needs makes every one of them ready to run
+        StringBuilder alone = new StringBuilder();
+        for (UnitKind k : UnitKind.values()) if (!k.walls()) {
+            l.setBlock(o, Units.of(k).block().get().defaultBlockState().setValue(UnitBlock.FACING, Direction.NORTH), 3);
+            UnitBlockEntity x = (UnitBlockEntity) l.getBlockEntity(o);
+            java.util.List<ItemStack> chest = new java.util.ArrayList<>(java.util.List.of(new ItemStack(hatch, 1), new ItemStack(shell, 200)));
+            for (Site.Piece q : Site.kit(k).parts()) chest.add(new ItemStack(q.item(), 1));
+            if (Site.pieces(k) > 0) chest.add(new ItemStack(Site.piece(k), Site.pieces(k)));
+            for (int i = 0; i < 400 && (x.sections() == 0 || x.lacks() != null); i++) {
+                var in = l.getCapability(Capabilities.ItemHandler.BLOCK, o, Direction.UP);
+                if (in == null) break;
+                ItemStack next = chest.get(i % chest.size());
+                if (next.is(shell) && x.sections() > 0) continue;
+                chest.set(i % chest.size(), in.insertItem(0, next, false));
+                x.feedLayer();
+            }
+            if (x.sections() != 1 || x.lacks() != null || x.door() != 2) alone.append(k).append(' ').append(x.sections()).append(' ').append(x.lacks() == null ? "" : x.lacks().getString()).append("  ");
+            for (BlockPos q : BlockPos.betweenClosed(o.offset(-12, 0, -12), o.offset(12, 16, 12))) if (!l.getBlockState(q).isAir()) l.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+            l.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
+        }
+        check.accept("site: hoppers alone take every unit from its foundation to ready " + alone, alone.isEmpty());
+
         // single shells by hand, a second cell, and shells from a hopper
         l.setBlock(o, Units.of(UnitKind.COOLING).block().get().defaultBlockState().setValue(UnitBlock.FACING, Direction.NORTH), 3);
         UnitBlockEntity u = (UnitBlockEntity) l.getBlockEntity(o);

@@ -71,3 +71,7 @@ tfmgpetro_kits.json, read by Site.java. UnitBlockEntity.install/refit/complete. 
 0.8.35 (Dec 26, owner: big crafting, 5x5, for the foundations, parts after): all 12 foundations are create:mechanical_crafting, 5 x 5, laid out like the machine (tools/content.py). The parts and Tower Base stay in the crafting table.
 
 0.8.36 (Dec 26, owner: does not have to be 5x5, different shapes; NO MARKER ITEMS, an item in a recipe only to tell it from another): foundations are outlines of their machines, any size, FOUNDATIONS in tools/content.py. Drying packing lost its clay ball.
+
+0.8.37 (Dec 26): lag check of all since 0.8.29. FOUND: multipart blockstates of tower shell (2400 states x 391 rules) and hatch (9600 x 378) took 1.5 GB of heap from 0.8.30 to 0.8.36 (3098 MB in use at the title world, 1628 now, 1604 in 0.8.29). client/TowerModel.java is one
+model for all states. NEVER give a block with hundreds of states a long multipart. Moving.Visual makes instances only for parts that are shown. Puddle squares are cached. Tools: lagmem.sh (memory), lagsoftone.sh (no graphics card), scenes 32-36 in lagsrc/LagTest.java.
+Hoppers bring hatch and insides too.

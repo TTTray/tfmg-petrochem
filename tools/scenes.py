@@ -51,7 +51,7 @@ def tower(x0, y0, z0, n, inside, block, core, ports=(), every=2):
             t[at(0)] = P + (f"{core}[facing=south,size={sz[5:].split(',')[0]}]" if x + z == 0 else f"tower_base[{sz % (x, z)}]")
             for y in range(1, top):
                 c = (y - 1) % 3; band = "low" if c == 0 else "high" if c == 2 else "mid"; tray = str(y in levels).lower()
-                if x in (0, n - 1) or z in (0, n - 1): t[at(y)] = P + (f"tower_hatch[band={band},door=bolted,link={'up' if y == 1 else 'down'},{sz % (x, z)},tray={tray}]" if (x, z) == (w, 0) and y < 3 else f"tower_shell[band={band},look={'port' if (x, y, z) in ports else 'wall'},{sz % (x, z)},tray={tray}]")
+                if x in (0, n - 1) or z in (0, n - 1): t[at(y)] = P + (f"tower_hatch[door=bolted,link={'up' if y == 1 else 'down'},{sz % (x, z)},tray={tray}]" if (x, z) == (w, 0) and y < 3 else f"tower_shell[band={band},look={'port' if (x, y, z) in ports else 'wall'},{sz % (x, z)},tray={tray}]")
                 elif y in levels: t[at(y)] = P + f"{block}[{sz % (x, z)}]"
             t[at(top)] = P + f"tower_head[{sz % (x, z)}]"
     return t
@@ -75,7 +75,7 @@ for x in range(4):
             tray = y in (5, 7, 9, 11)
             if ring:
                 port = x == 0 and z == 2 and y in (4, 8, 12) or x == 3 and z == 2 and y == 6
-                t[at(y)] = P + (f"tower_hatch[band={band},door=bolted,link={'up' if y == 3 else 'down'},{SZ % (x, z)},tray={str(tray).lower()}]" if x == 1 and z == 0 and y < 5 else f"tower_shell[band={band},look={'port' if port else 'wall'},{SZ % (x, z)},tray={str(tray).lower()}]")
+                t[at(y)] = P + (f"tower_hatch[door=bolted,link={'up' if y == 3 else 'down'},{SZ % (x, z)},tray={str(tray).lower()}]" if x == 1 and z == 0 and y < 5 else f"tower_shell[band={band},look={'port' if port else 'wall'},{SZ % (x, z)},tray={str(tray).lower()}]")
             elif tray: t[at(y)] = P + f"tower_tray[{SZ % (x, z)}]"
         t[at(14)] = P + f"tower_head[{SZ % (x, z)}]"
 for y in (4, 8, 12): t.update({(x, y, 5): "create:fluid_pipe[east=true,west=true,north=false,south=false,up=false,down=false,waterlogged=false]" for x in (1, 2)})

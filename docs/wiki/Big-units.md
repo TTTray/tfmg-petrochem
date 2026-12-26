@@ -76,7 +76,7 @@ A big pipe laid against the wall of a tower gets its flanges by itself.
 | Cold Box | Stacks of Tower Shell for the walls and Compressor | 3 Tube Bundles |
 | LNG Tank, each section | Stacks of Tower Shell for the walls | nothing |
 
-Hoppers and belts can bring parts and shells too.
+Hoppers and belts can bring all of it, the hatch and what goes inside too: the door bolts itself then. So one can go from its foundation to ready with nobody there.
 
 Furnace, cooling tower, chiller train and LNG tank grow: go on with the same parts for the next section. What stands goes on working until the new section is closed; then click the unit with what the new section needs inside. The door can stay bolted for that. Sneak + wrench takes the last part or layer off. Breaking any piece takes the whole unit down and gives everything back.
 
@@ -110,6 +110,9 @@ Furnace, cooling tower, chiller train and LNG tank grow: go on with the same par
   ground gets saddles. All joined pieces are one tank of 64 buckets each. One dye colours the whole line, a wet sponge takes it off. Keep units an even number of blocks apart, then lines from both meet exactly; one block aside
   they still join, but do not look as neat.
 - **CROWNS.** Cooling towers can take the hot water of that mod's reactors and turbines and give plain cold water back. Off by default: set `crownsHotWater` under `[units]` to `true`. Its machines are never touched, only the water, so it costs nothing.
+
+**Lag.** A unit works once a second and its other blocks do nothing at all. Measured: 36 units with 200 pieces of big pipe take 0.06 ms of a server tick, 12 tall towers 0.02 ms. On the client only the parts that are really there are
+drawn, and the many shapes of the tower blocks are worked out when they are first seen, which saves some 1.5 GB of memory against the ordinary way.
 
 Config: `[units]`.
 

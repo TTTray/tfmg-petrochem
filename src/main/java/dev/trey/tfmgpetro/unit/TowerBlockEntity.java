@@ -179,7 +179,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
                 if (!(s.getBlock() instanceof TowerBlock.Shell b)) continue;
                 fresh |= whole && TowerBlock.size(s) == 0;
                 BlockState t = b.cut(s, whole ? n : 0, c[0], c[1]);
-                if (whole) t = t.setValue(TowerBlock.Shell.TRAY, tray).setValue(TowerBlock.Shell.BAND, TowerBlock.Shell.Band.at(up, bare));
+                if (whole) { t = t.setValue(TowerBlock.Shell.TRAY, tray); if (t.hasProperty(TowerBlock.Shell.BAND)) t = t.setValue(TowerBlock.Shell.BAND, TowerBlock.Shell.Band.at(up, bare)); }
                 if (whole && t.hasProperty(TowerBlock.Hatch.DOOR)) {
                     t = t.setValue(TowerBlock.Hatch.LINK, TowerBlock.Hatch.Link.of(level.getBlockState(p.above()).is(Units.HATCH.get()), level.getBlockState(p.below()).is(Units.HATCH.get())));
                     if (t.getValue(TowerBlock.Hatch.DOOR) == TowerBlock.Hatch.Door.OPEN && door == null) door = p;

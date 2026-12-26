@@ -441,6 +441,9 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     public float puddle;
     public FluidStack puddleOf = FluidStack.EMPTY;
     @Nullable public Lip puddleAt;
+    /** For the renderer: the wet squares, and for which size of the puddle they were worked out. */
+    @Nullable public float[] wet;
+    public int wetFor;
     public int drop() { return drop; }
     public boolean pours() { return !spill.isEmpty(); }
 
@@ -1058,13 +1061,28 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         }
     }
 
-    /** Belts and hoppers bring shells. */
+    /** The door and what goes in through it, when a hopper brings them: it shuts and bolts behind itself. @return how many are taken */
+    private int stock(ItemStack s, boolean simulate) {
+        if (sections == 0) return 0;
+        boolean hatch = door == 0 && s.is(Units.HATCH.get().asItem());
+        int n = hatch ? 1 : Site.pieces(kind) > 0 && s.is(Site.piece(kind)) ? Math.clamp(s.getCount(), 0, Math.max(0, wanted() - insides)) : 0;
+        if (n > 0 && !simulate) {
+            if (hatch) door = 2; else insides += n;
+            level.playSound(null, worldPosition, hatch ? SoundEvents.NETHERITE_BLOCK_PLACE : SoundEvents.COPPER_PLACE, SoundSource.BLOCKS, 1, 0.8F);
+            changed();
+        }
+        return n;
+    }
+
+    /** Belts and hoppers bring shells, parts, the door and what goes inside. */
     record Hatch(UnitBlockEntity u) implements IItemHandler {
         @Override public int getSlots() { return 1; }
         @Override public ItemStack getStackInSlot(int i) { return Units.SHELL.toStack(u.store); }
         @Override public ItemStack insertItem(int i, ItemStack s, boolean simulate) {
             if (u.needs(s)) return u.install(s, simulate) == null ? s.copyWithCount(s.getCount() - 1) : s;
-            if (!isItemValid(i, s) || u.open()) return s;
+            int in = u.stock(s, simulate);
+            if (in > 0) return s.copyWithCount(s.getCount() - in);
+            if (!s.is(Units.SHELL.get().asItem()) || u.open()) return s;
             int n = Math.min(s.getCount(), Math.min(64, ((u.kind.most - u.sections) * u.kind.high - u.layers) * Site.ring(u.kind)) - u.store);
             if (n <= 0) return s;
             if (!simulate) { u.store += n; u.setChanged(); }
@@ -1072,7 +1090,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         }
         @Override public ItemStack extractItem(int i, int n, boolean simulate) { return ItemStack.EMPTY; }
         @Override public int getSlotLimit(int i) { return 64; }
-        @Override public boolean isItemValid(int i, ItemStack s) { return s.is(Units.SHELL.get().asItem()) || u.needs(s); }
+        @Override public boolean isItemValid(int i, ItemStack s) { return s.is(Units.SHELL.get().asItem()) || u.needs(s) || u.stock(s, true) > 0; }
     }
 
     // ---- what it says
