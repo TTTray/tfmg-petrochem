@@ -39,7 +39,7 @@ import java.util.function.Function;
  */
 final class TowerModel implements IUnbakedGeometry<TowerModel> {
     /** Set where a block belongs to a tower nobody can look into. */
-    private static final net.neoforged.neoforge.client.model.data.ModelProperty<Boolean> CLOSED = new net.neoforged.neoforge.client.model.data.ModelProperty<>();
+    private static final net.neoforged.neoforge.client.model.data.ModelProperty<Boolean> CLOSED = new net.neoforged.neoforge.client.model.data.ModelProperty<>(), DISTANT = new net.neoforged.neoforge.client.model.data.ModelProperty<>();
     /** Faces up to this size, in pixels, are bolts and edges. */
     private static final double SMALL = 12;
 
@@ -100,7 +100,7 @@ final class TowerModel implements IUnbakedGeometry<TowerModel> {
         public List<BakedQuad> getQuads(@Nullable BlockState s, @Nullable Direction side, RandomSource r, ModelData data, @Nullable RenderType type) {
             if (s == null) return List.of();
             List<BakedQuad> l = new ArrayList<>();
-            boolean low = dev.trey.tfmgpetro.ClientConfig.lowDetail();
+            boolean low = dev.trey.tfmgpetro.ClientConfig.lowDetail() || data.has(DISTANT);
             for (BakedModel m : of(s, data.has(CLOSED))) if (type == null || m.getRenderTypes(s, r, data).contains(type)) {
                 List<BakedQuad> q = m.getQuads(s, side, r, data, type);
                 if (!low) l.addAll(q); else for (BakedQuad x : q) if (size(x) > SMALL) l.add(x);
@@ -116,7 +116,12 @@ final class TowerModel implements IUnbakedGeometry<TowerModel> {
         }
         @Override
         public ModelData getModelData(net.minecraft.world.level.BlockAndTintGetter level, net.minecraft.core.BlockPos p, BlockState s, ModelData data) {
-            return dev.trey.tfmgpetro.ClientConfig.hideInsides() && dev.trey.tfmgpetro.unit.TowerBlockEntity.closedAt(net.minecraft.client.Minecraft.getInstance().level, p) ? data.derive().with(CLOSED, true).build() : data;
+            int look = dev.trey.tfmgpetro.unit.TowerBlockEntity.look(net.minecraft.client.Minecraft.getInstance().level, p);
+            if (look == 0) return data;
+            var b = data.derive();
+            if ((look & 1) != 0) b.with(CLOSED, true);
+            if ((look & 2) != 0) b.with(DISTANT, true);
+            return b.build();
         }
         /** In square pixels of a block. */
         private static double size(BakedQuad q) {

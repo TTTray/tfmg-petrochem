@@ -465,10 +465,13 @@ public class TowerBlockEntity extends UnitBlockEntity {
 
     /** Client: nobody can look into it, so its inside is not drawn. Read by the threads that build chunks. */
     public volatile boolean closed;
+    /** Client: so far away that its bolts are not drawn. */
+    public volatile boolean distant;
     /** No window, no open door, no gap and a head on it. */
     public boolean tight() { return windows == 0 && door == null && gap == null && head && rings > 0; }
     public AABB room() { return box(); }
-    public static boolean closedAt(@Nullable Level level, BlockPos p) { return level != null && UnitIndex.of(level).get(p) instanceof TowerBlockEntity t && t.closed; }
+    /** Bit 1: its inside is not drawn, bit 2: its bolts are not. */
+    public static int look(@Nullable Level level, BlockPos p) { return level != null && UnitIndex.of(level).get(p) instanceof TowerBlockEntity t ? (t.closed ? 1 : 0) | (t.distant ? 2 : 0) : 0; }
 
     private void bubble() {
         if (!runs() || windows == 0 || level.random.nextInt(4) != 0 || trays.isEmpty()) return;

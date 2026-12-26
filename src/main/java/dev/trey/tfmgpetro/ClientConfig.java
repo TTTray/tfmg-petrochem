@@ -16,7 +16,7 @@ public final class ClientConfig {
             .comment("Leave out the inside of a tower while nobody can see it: no window, the door shut and you outside.")
             .define("hideClosedInsides", true);
     private static final ModConfigSpec.IntValue FAR = B
-            .comment("From this many blocks away machines are drawn without their bolts and small edges. 0 = never.")
+            .comment("From this many blocks away towers and machines are drawn without their bolts and small edges. 0 = never.")
             .defineInRange("simplerFromBlocks", 64, 0, 512);
     private static final ModConfigSpec.BooleanValue LOW = B
             .comment("Towers and machines without bolts and small edges, also close by. For computers without a graphics card.")

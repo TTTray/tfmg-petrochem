@@ -1017,6 +1017,10 @@ if __name__ == "__main__":
         all_[n + "_far"] = Part(); all_[n + "_far"].f = [f for f in all_[n].f if size_of((f[0], [V(p) for p in f[1]], f[2])) > 5]
     cut_towers(all_)
     cut_kits(all_)
+    sheet, at = pack(size); import hidden
+    holes = {t for t, (x, y, w, h) in at.items() if sheet[y:y + h, x:x + w, 3].min() < 250}
+    done = hidden.drop({n: all_["unit_" + n].f for n in PLAIN if "tw3" not in n}, holes, ROOT / "art/hidden.json")
+    for n, f in done.items(): print(f"{n:14} {len(all_['unit_' + n].f) - len(f)} of {len(all_['unit_' + n].f)} faces nobody can see"); all_["unit_" + n].f = f
     for n in PLAIN: all_[f"unit_{n}_far"] = Part(); all_[f"unit_{n}_far"].f = [f for f in all_["unit_" + n].f if size_of((f[0], [V(p) for p in f[1]], f[2])) > 12]
     sheet, at = pack(size)
     Image.fromarray(sheet.round().clip(0, 255).astype(np.uint8), "RGBA").save(OUT / "plant.png", optimize=True)

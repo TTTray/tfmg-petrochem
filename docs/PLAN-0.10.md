@@ -77,3 +77,6 @@ model for all states. NEVER give a block with hundreds of states a long multipar
 Hoppers bring hatch and insides too.
 
 0.8.38 (Dec 26, owner: "make those config settings"): ClientConfig [detail] hideClosedInsides (on), simplerFromBlocks (64), lowDetail (off). No graphics card, 12 towers +22.3 -> 18.3 -> 4.3 ms, 28 machines +15.8 -> 13.3 -> 3.7 ms. LAG_DETAIL=hide,far,low for lagsoftone.sh.
+
+0.8.39 (Dec 26, owner: "make it faster"): towers use simplerFromBlocks too (TowerBlockEntity.distant, chunk made anew at the border). tools/hidden.c finds faces nobody can see (dense points, 400 sides), 15 to 50 % of a machine; 120 pictures old against new: 15 pixels differ.
+The first version with few points took visible slivers away, so always compare pictures (steps_angles.py, zcmp.py, both runs in the SAME rig). Clean numbers, no graphics card, quiet PC: 12 towers 0.8.38 11.1 -> 4.7 to 6.0 ms, machines close by 16.5 -> 12.0, default 9.7, low detail 6.3 (the 3.7 noted for 0.8.38 was wrong, PC was busy).
