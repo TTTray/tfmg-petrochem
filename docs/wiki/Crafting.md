@@ -444,7 +444,7 @@ Cost: 17 steel, 5 wood, 4 nickel, 4 lead, 0.44 iron
 | | | |
 |---|---|---|
 | Heavy Plate | Heavy Plate | Heavy Plate |
-| Electromagnetic Coil \* | Shaft | Electromagnetic Coil \* |
+| Coils | Shaft | Coils |
 | Heavy Plate | Heavy Plate | Heavy Plate |
 
 Cost: 7.5 steel, 4 copper, 1 nickel, 0.11 iron
@@ -453,8 +453,8 @@ Cost: 7.5 steel, 4 copper, 1 nickel, 0.11 iron
 
 | | | |
 |---|---|---|
-| Heavy Plate | Electromagnetic Coil \* | Heavy Plate |
-| Shaft | Small Electric Motor | Electromagnetic Coil \* |
+| Heavy Plate | Coils | Heavy Plate |
+| Shaft | Small Electric Motor | Coils |
 | Heavy Plate | Heavy Plate | Heavy Plate |
 
 Cost: 14 steel, 8 copper, 2 nickel, 0.22 iron
@@ -463,8 +463,8 @@ Cost: 14 steel, 8 copper, 2 nickel, 0.22 iron
 
 | | | |
 |---|---|---|
-| Heavy Plate | Electromagnetic Coil \* | Heavy Plate |
-| Electromagnetic Coil \* | Medium Electric Motor | Steel Mechanism \* |
+| Heavy Plate | Coils | Heavy Plate |
+| Coils | Medium Electric Motor | Steel Mechanism \* |
 | Heavy Plate | Shaft | Heavy Plate |
 
 Cost: 22 steel, 12 copper, 5 nickel, 2 lead, 2 wood, 0.33 iron
@@ -799,7 +799,7 @@ Cost: 3.8 glass, 3 quartz, 3 steel, 2 wood, 2 glowstone, 1 redstone
 | | | |
 |---|---|---|
 | Heavy Plate | Copper Ingot | Heavy Plate |
-| Copper Ingot | Accumulator \* | Copper Ingot |
+| Copper Ingot | Battery Cells | Copper Ingot |
 | Heavy Plate | Copper Ingot | Heavy Plate |
 
 Cost: 13 lead, 5 copper, 4 steel, 1 aluminum
@@ -828,8 +828,28 @@ Cost: 2.7 steel, 1 glass, 0.5 redstone, 0.11 copper
 
 | | | |
 |---|---|---|
-| Aluminum Wire | Aluminum Wire | Aluminum Wire |
-| Aluminum Wire | Steel Ingot | Aluminum Wire |
-| Aluminum Wire | Aluminum Wire | Aluminum Wire |
+| Line Wires | Line Wires | Line Wires |
+| Line Wires | Steel Ingot | Line Wires |
+| Line Wires | Line Wires | Line Wires |
 
 Cost: 0.25 aluminum
+
+### Feeder Breaker
+
+| | | |
+|---|---|---|
+| Wire | Lever | Wire |
+| Heavy Plate | Electron Tube | Heavy Plate |
+| Steel Ingot | Steel Ingot | Steel Ingot |
+
+Cost: 8 redstone, 5 steel, 1 wood, 1 iron, 1 quartz, 0.5 copper
+
+### Electrolyzer
+
+| | | |
+|---|---|---|
+| Fluid Pipe | Glass Pane | Fluid Pipe |
+| Steel Fluid Tank | Copper Block | Steel Fluid Tank |
+| Heavy Plate | Electron Tube | Heavy Plate |
+
+Cost: 11 copper, 8 wood, 8 redstone, 4 steel, 1 iron, 1 quartz, 0.38 glass

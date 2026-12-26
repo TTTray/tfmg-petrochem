@@ -30,8 +30,8 @@
 | **Medium** | 3 long | 40,960 SU | 1,333 FE per tick |
 | **Large** | 3 x 3 x 3 | 98,304 SU | 3,200 FE per tick |
 
-- Take **Forge Energy on every block**. TFMG's cable hubs and insulators and Power Grid's device connector plug right in, and so does any
-  other mod's cable. One TFMG hub at 255 V passes about 1,000 FE per tick, so give a hard-working large motor three, or more voltage.
+- Take **Forge Energy on every block**, from any mod's cable, and **the wires of Create: Power Grid** at the red and blue terminals on top. Both at once
+  is fine, see Power Grid. Nothing in this mod needs TFMG's voltage.
 - Click with an empty hand for **speed, start and stop**. A wrench turns it the other way round. Redstone on any part turns it down: 0 is the
   set speed, 15 stops it. The display on top shows the speed. Takes dye.
 - They only use as much as the load on the shaft needs, a twentieth when idling. With too little power they run and pause in turns.

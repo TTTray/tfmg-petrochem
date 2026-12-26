@@ -17,11 +17,15 @@ PARTS = {
     "create:mechanical_pump": {"copper": 1, "wood": 1}, "tfmg:electromagnetic_coil": {"steel": F(3, 4), "nickel": F(1, 2), "copper": 2, "COIL": 1},
     "minecraft:hopper": {"iron": 5, "wood": 8}, "minecraft:red_dye": {"dye": 1}, "minecraft:redstone": {"redstone": 1}, "minecraft:redstone_torch": {"redstone": 1}, "minecraft:glass_pane": {"glass": F(3, 8)}, "minecraft:redstone_lamp": {"redstone": 4, "glowstone": 1},
     "minecraft:glowstone": {"glowstone": 1}, "minecraft:daylight_detector": {"quartz": 3, "glass": 3, "wood": 2}, "tfmg:accumulator": {"lead": 13, "aluminum": 1, "copper": 1, "ACCUMULATOR": 1},
-    "minecraft:copper_ingot": {"copper": 1}, "minecraft:lever": {"wood": 1}, "create:electron_tube": {"iron": 1, "quartz": 1, "redstone": 8}, "minecraft:note_block": {"wood": 8, "redstone": 1},
+    "powergrid:wire": {"copper": F(1, 4)}, "minecraft:copper_block": {"copper": 9}, "minecraft:copper_ingot": {"copper": 1}, "minecraft:lever": {"wood": 1}, "create:electron_tube": {"iron": 1, "quartz": 1, "redstone": 8}, "minecraft:note_block": {"wood": 8, "redstone": 1},
     "minecraft:stone_button": {}, "minecraft:paper": {}, "tfmg:fireproof_bricks": {"brick": 4}, "create:propeller": {"iron": 5}, "create:brass_casing": {"brass": 1, "wood": 1}, "create:fluid_valve": {"iron": 2, "copper": 1}, "create:fluid_pipe": {"copper": 1},
     "create:brass_ingot": {"brass": 1}, "minecraft:gold_ingot": {"gold": 1}, "minecraft:ender_pearl": {"ender pearl": 1}, "minecraft:glowstone_dust": {"glowstone": F(1, 4)}, "tfmg:asphalt": {"asphalt": 1}, "minecraft:yellow_dye": {"dye": 1}, "minecraft:black_dye": {"dye": 1},
     "tfmgpetro:plastic": {"plastic": 1}, "tfmg:plastic_block": {"plastic": 1}, **{f"c:dyes/{c}": {"dye": 1} for c in C.DYES}, **{f"tfmgpetro:{c}_plastic": {"plastic": 1} for c in C.DYES}, "tfmg:flarestack": {"steel": 2, "iron": 3}, "create:blaze_burner": {"BLAZE": 1, "iron": 4},
 }
+
+
+# Tags that take the parts of more than one mod, counted as TFMG's.
+EITHER = {"tfmgpetro:coils": "tfmg:electromagnetic_coil", "tfmgpetro:battery_cells": "tfmg:accumulator", "tfmgpetro:line_wires": "tfmg:aluminum_wire"}
 
 
 def cost(item, depth=0):
@@ -32,7 +36,7 @@ def cost(item, depth=0):
     total = Counter()
     things = [r["key"][c] for row in r["pattern"] for c in row if c != " "] if "pattern" in r else r["ingredients"]
     for i in things:
-        for k, v in cost(i["item"] if "item" in i else i["tag"]).items():
+        for k, v in cost(i["item"] if "item" in i else EITHER.get(i["tag"], i["tag"])).items():
             total[k] += F(v) / n
     return total
 

@@ -1,0 +1,34 @@
+# Power Grid
+
+![Feeder breaker, battery, motors, electrolyzer and a light post on the wires of Power Grid](img/wires.webp)
+
+![Wires go on the red and blue terminals](img/wires_motor.webp)
+
+![The Feeder Breaker shows what goes through it](img/feeder.webp)
+
+![The Ponder scene, hold W on any of these machines](img/ponder_wires.webp)
+
+With **Create: Power Grid** installed, everything electric here also runs on its wires. The mod works without it too, on FE alone.
+
+- **Terminals**, red for plus and blue for minus: on top of all three **motors**, the **Battery Cabinet** and the cabinet in the foot of a **Power Pylon**, at the foot of
+  **Light Posts** and at the front of the **Electrolyzer**. Any wire of Power Grid fits. Goggles show volts, watts and amps.
+- **What a machine takes**: the watts it needs right now, at any voltage from **120 V** up. Twice the volts means half the amps, so big plants want a high voltage: a large
+  motor at full load takes 17,400 W, that is 72 A at 240 V and more than a copper wire likes, but only 18 A at 960 V. Below 120 V it gets less and less.
+  They start softly, so nothing trips when you switch on.
+- **Rotation costs what it costs in Power Grid**: 1 W makes 5.7 SU, a tenth less than in its own motor. Small, medium and large motor take 730, 7,200 and 17,400 W at full load.
+- A **Battery Cabinet** holds the voltage set at its front. It fills while the wires are above that voltage and gives when they fall below, so set it a little lower than
+  your generator. One cabinet moves up to 4,000 FE per tick either way.
+- A **Power Pylon** takes wires in at one end of the line and holds the voltage set at its front at the other end, also through unloaded chunks.
+- **Feeder Breaker**: switch, meter and fuse for a pair of wires, in at the left and out at the right. Click to switch, set the amps it trips at below the screen (0 = never),
+  a redstone signal holds it open, a comparator reads 15 while it is closed. It counts kWh.
+- **Control system**: sneak + click links a Feeder Breaker (`FB`: `power volts amps on trip limit energy`, set `on` and `limit`), and Power Grid's own gauges (`VM` volts, `AM` amps,
+  `WM` watts, `EM` energy meter) and its LV and MV switches (`SW`, set `on`). Motors, batteries and pylons have a `volts` reading.
+  `when FB-1.amps > 60 for 5s` / `set M-3.speed 128` keeps a line cool, `when VM-1 < 200` / `set FB-4 off` drops the least important line first.
+- **Electrolyzer**: splits water into hydrogen and half as much oxygen, 10 mB per tick for 400 FE per tick or 2,200 W. It does what a vat with two electrodes does, without TFMG's electricity.
+- Motors and batteries can be crafted from Power Grid's copper coils and batteries instead of TFMG's, and Power Line Cable from copper wire instead of aluminum.
+
+**For server owners:** Power Grid turns 1 W into 10 FE by default, while a watt costs its generators only 6.3 SU. Through a connector, any FE cable and any FE motor, of this mod or
+another, that gives back about **49 times** the rotation put in. `forgeEnergyPerWatt = 0.164` in `powergrid-server.toml` makes it about 80 %. The server log says so at every start
+while it is higher. On wires our motors never gain anything, whatever that number is. Storing and sending over pylons and batteries uses the same number both ways.
+
+Config: `[powerGrid]` (`leastVolts`, `volts`, `motorEfficiency`, `[powerGrid.electrolyzer]`).

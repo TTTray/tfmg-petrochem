@@ -197,6 +197,21 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 | `largeSuPerRpm` | 384 | Stress capacity in SU per RPM. |
 | `suPerFe` | 30.72 | SU one FE per tick is good for. The motors of Crafts & Additions and New Age give 34.1, their generators turn 34.1 to 45.5 SU back into one. |
 
+### [powerGrid]
+
+| Setting | Default | |
+|---|---|---|
+| `leastVolts` | 120 | Volts from which our machines run at full power. Below they get less, above they need fewer amps. |
+| `volts` | 240 | Volts a new battery cabinet or pylon gives. Each can be set at its front. |
+| `motorEfficiency` | 0.9 | How much rotation our motors make of what they take from wires, compared to Power Grid's own motors. |
+
+### [electrolyzer]
+
+| Setting | Default | |
+|---|---|---|
+| `water` | 10 | mB of water per tick. |
+| `power` | 400 | FE per tick at that rate. |
+
 ### [pipeline]
 
 | Setting | Default | |
