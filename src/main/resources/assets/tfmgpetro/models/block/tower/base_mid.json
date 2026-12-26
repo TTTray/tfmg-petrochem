@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "create:block/industrial_iron_block_top"
+    "all": "tfmg:block/steel_fluid_tank_inner"
   }
 }

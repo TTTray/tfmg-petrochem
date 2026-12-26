@@ -1,5 +1,5 @@
 {
-  "parent": "tfmgpetro:block/tower/loose_base",
+  "parent": "tfmgpetro:block/unit_twloose_base",
   "display": {
     "gui": {
       "rotation": [

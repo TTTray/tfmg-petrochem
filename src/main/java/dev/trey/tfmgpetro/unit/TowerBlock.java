@@ -189,25 +189,59 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
         }
     }
 
-    /** A piece of wall that swings open. Two above each other make a door one can walk through. */
+    /** A piece of wall that swings open. Those above each other are one door. A wrench bolts it; only an unbolted one opens. */
     public static final class Hatch extends Shell {
-        public static final BooleanProperty OPEN = net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN;
-        Hatch(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(OPEN, false)); }
-        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { super.createBlockStateDefinition(b); b.add(OPEN); }
-        @Override BlockState cut(BlockState s, int n, int x, int z) { return n == 0 ? super.cut(s, n, x, z).setValue(OPEN, false) : super.cut(s, n, x, z); }
-        @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(OPEN) ? Round.rim(size(s), s.getValue(Round.X), s.getValue(Round.Z), s.getValue(TRAY)) : getShape(s, l, p, c); }
+        public enum Door implements StringRepresentable { SHUT, BOLTED, OPEN; @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); } }
+        /** Where there is more of the same door. */
+        public enum Link implements StringRepresentable {
+            NONE, UP, DOWN, BOTH;
+            @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
+            static Link of(boolean up, boolean down) { return values()[(up ? 1 : 0) + (down ? 2 : 0)]; }
+        }
+        public static final EnumProperty<Door> DOOR = EnumProperty.create("door", Door.class);
+        public static final EnumProperty<Link> LINK = EnumProperty.create("link", Link.class);
+        Hatch(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(DOOR, Door.SHUT).setValue(LINK, Link.NONE)); }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { super.createBlockStateDefinition(b); b.add(DOOR, LINK); }
+        @Override BlockState cut(BlockState s, int n, int x, int z) { return n == 0 ? super.cut(s, n, x, z).setValue(DOOR, Door.SHUT).setValue(LINK, Link.NONE) : super.cut(s, n, x, z); }
+        @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(DOOR) == Door.OPEN ? Round.rim(size(s), s.getValue(Round.X), s.getValue(Round.Z), s.getValue(TRAY)) : getShape(s, l, p, c); }
+        /** The whole door at once. */
+        void all(Level level, BlockPos p, Door to) {
+            BlockPos low = p;
+            while (level.getBlockState(low.below()).is(this)) low = low.below();
+            for (BlockPos q = low; level.getBlockState(q).is(this); q = q.above()) level.setBlock(q, level.getBlockState(q).setValue(DOOR, to), UPDATE_ALL);
+            if (TowerBlockEntity.around(level, p) instanceof TowerBlockEntity t) t.look = true;
+        }
+        private static void sound(Level level, BlockPos p, net.minecraft.sounds.SoundEvent e, float pitch) { level.playSound(null, p, e, net.minecraft.sounds.SoundSource.BLOCKS, 1, pitch); }
+        /** Nobody is locked in: from inside the bar gives way to a bare hand. */
+        private static boolean inside(BlockState s, BlockPos p, Player who) {
+            BlockPos o = p.offset(-s.getValue(Round.X), 0, -s.getValue(Round.Z));
+            return who.getX() > o.getX() && who.getZ() > o.getZ() && who.getX() < o.getX() + size(s) && who.getZ() < o.getZ() + size(s);
+        }
         @Override
         protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
             if (size(s) == 0) return InteractionResult.PASS;
-            if (!level.isClientSide) {
-                boolean open = !s.getValue(OPEN);
-                BlockPos low = p;
-                while (level.getBlockState(low.below()).is(this)) low = low.below();
-                for (BlockPos q = low; level.getBlockState(q).is(this); q = q.above()) level.setBlock(q, level.getBlockState(q).setValue(OPEN, open), UPDATE_ALL);
-                level.playSound(null, p, open ? net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN : net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE, net.minecraft.sounds.SoundSource.BLOCKS, 1, 0.8F);
-                if (TowerBlockEntity.around(level, p) instanceof TowerBlockEntity t) t.look = true;
+            if (level.isClientSide) return InteractionResult.SUCCESS;
+            if (s.getValue(DOOR) == Door.BOLTED && !inside(s, p, player)) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("tfmgpetro.tower.is_bolted").withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+                sound(level, p, net.minecraft.sounds.SoundEvents.CHAIN_HIT, 0.7F);
+                return InteractionResult.CONSUME;
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            boolean open = s.getValue(DOOR) != Door.OPEN;
+            all(level, p, open ? Door.OPEN : Door.SHUT);
+            sound(level, p, open ? net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN : net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE, 0.8F);
+            return InteractionResult.CONSUME;
+        }
+        /** The bar goes on or off. An open door is shut with it. */
+        @Override
+        public InteractionResult onWrenched(BlockState s, UseOnContext c) {
+            if (size(s) == 0) return InteractionResult.PASS;
+            if (c.getLevel().isClientSide) return InteractionResult.SUCCESS;
+            boolean bolt = s.getValue(DOOR) != Door.BOLTED;
+            if (s.getValue(DOOR) == Door.OPEN) sound(c.getLevel(), c.getClickedPos(), net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE, 0.8F);
+            all(c.getLevel(), c.getClickedPos(), bolt ? Door.BOLTED : Door.SHUT);
+            sound(c.getLevel(), c.getClickedPos(), net.minecraft.sounds.SoundEvents.IRON_TRAPDOOR_CLOSE, bolt ? 0.6F : 0.9F);
+            if (c.getPlayer() != null) c.getPlayer().displayClientMessage(net.minecraft.network.chat.Component.translatable("tfmgpetro.tower." + (bolt ? "bolted" : "unbolted")).withStyle(bolt ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.YELLOW), true);
+            return InteractionResult.CONSUME;
         }
     }
 

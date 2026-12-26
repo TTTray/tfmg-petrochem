@@ -181,7 +181,7 @@ A distillation tower is made of real blocks, inside and out:
 
 1. **Tower Base**: lay a square of 3 x 3, 4 x 4 or 5 x 5. It closes to a round foundation.
 2. **Tower Shell** around the edge. A full ring snaps round. Click the top of the wall with a stack for the whole next ring; sneak to place single blocks. Goggles outline a missing one.
-3. **Tower Hatch**: click a piece of the wall to put it in there. Two above each other are a door. Rungs lead up inside.
+3. **Tower Hatch**: click a piece of the wall to put it in there. Two above each other are a door; it fits in the flat sides. Rungs lead up inside. **A wrench bolts the door**, and only a wrench takes the bar off again (from inside a hand will do).
 4. **Tower Tray**: click the wall at the height you want it, from inside or outside, or click a tray for the next one three blocks above. Takes 1, 4 or 9 for a tower of 3, 4 or 5 blocks.
    They need a block of air between them.
 5. **Tower Head**: click the top with it. One closes the whole tower.
@@ -196,7 +196,8 @@ A distillation tower is made of real blocks, inside and out:
 
 - **Trays** decide what it can split: 4 for crude oil, 14 for charge gas, 20 for ethylene and ethane, 24 for propylene and propane. Goggles and JEI tell. How far apart they are does not matter.
 - **Heat**: without burners a tower for warm jobs does half, with smouldering ones three quarters, superheated ones half as much again. The cold ones need none.
-- A hole in the wall, an open hatch or a missing head stops it. Nothing in it is lost, unless you break the base.
+- **Opening the door of a tower with something in it lets it all pour out** within eight seconds, and stops the tower. Shut the door in time and the rest stays in. After that it stays off until you click the wall with an empty hand, or start it from the control room, which gets an alarm.
+- A hole in the wall or a missing head stops it too, but nothing is lost that way, unless you break the base.
 - **Outside** it looks like the other big units: riveted plates, a flange every three rings, a walkway every twelve where no pipe is in the way. One can stand on the walkways and climb the yellow ladder.
 - It is only blocks, so it can be built on a ship, flown in whole or taken along.
 

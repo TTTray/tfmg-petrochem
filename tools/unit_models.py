@@ -74,7 +74,34 @@ def add(out, P):
         for a in (-1, 1):
             for b in (-1, 1): p.box((a * (h - 2.6) - 2.4, 4, b * (h - 2.6) - 2.4), (a * (h - 2.6) + 2.4, 20, b * (h - 2.6) + 2.4), "yellow", "worn"); p.box((a * (h - 2.6) - 1.4, 20, b * (h - 2.6) - 1.4), (a * (h - 2.6) + 1.4, 23, b * (h - 2.6) + 1.4), "white", "worn")
         p = out[t + "top"] = Part(); flange(p, 0, 2.4); P.shell(p, q, 0, ng(n, r * .82), 8); P.shell(p, ng(n, r * .82), 8, ng(n, r * .34), 13); face(p, ng(n, r * .34), 13, "iron")
+        # the door, for every flat place a block has it: frame, leaf with its handwheel, and the bar that locks it. Doors above each other are one
+        for x, a, b in {3: [(1, -8, 8)], 4: [(1, -12, 0), (2, 0, 12)], 5: [(2, -8, 8)]}[w]:
+            z, c = -r, (a + b) / 2
+            for link in ("none", "up", "down", "both"):
+                up, down = link in ("up", "both"), link in ("down", "both"); y0, y1 = 0 if down else 1.4, 16 if up else 14.6
+                p = out[f"{t}frame-{link}_{x}"] = Part()
+                for u in (a, b - 1.4): p.box((u, 0, z - 1.4), (u + 1.4, 16, z + 3), "yellow", "worn")
+                if not up: p.box((a, 14.6, z - 1.4), (b, 16, z + 3), "yellow", "worn")
+                if not down: p.box((a, 0, z - 1.4), (b, 1.4, z + 3), "yellow", "worn")
+                p = out[f"{t}leaf-{link}_{x}"] = Part(); p.box((a + 1.4, y0, z - .5), (b - 1.4, y1, z + 2.5), "iron", "worn")
+                for u in (a + 1.9, b - 3.1): p.box((u, y0, z - 1), (u + 1.2, y1, z - .5), "steel", "worn")  # stiffeners
+                for v, on in ((y0, not down), (y1 - 1.2, not up)):
+                    if on: p.box((a + 1.9, v, z - 1), (b - 1.9, v + 1.2, z - .5), "steel", "worn")
+                for v in (3, 11.4): p.box((b - 2.6, v, z - 2.2), (b - .4, v + 1.8, z - .9), "dark", "worn")  # hinges
+                if not up:
+                    v = 5 if down else 10.6; ring(p, "z", z - 3.4, z - 2.5, 1.7, 2.7, "brass", c=(c, v), n=8); p.box((c - .5, v - .5, z - 3), (c + .5, v + .5, z - .5), "dark", "worn"); p.box((c - 2, v - .35, z - 3.1), (c + 2, v + .35, z - 2.7), "brass", "worn"); p.box((c - .35, v - 2, z - 3.1), (c + .35, v + 2, z - 2.7), "brass", "worn")
+                if down and not up: p.box((c - 2.2, 9.4, z - 1.1), (c + 2.2, 12.6, z - .5), "dark", "worn"); p.box((c - 1.6, 10, z - 1.3), (c + 1.6, 12, z - 1.1), "glass", "flat") if "glass" in P.RAMP else None
+                if not down:
+                    v = 10 if up else 4.2
+                    for u in (a - .2, b - 1.6): p.box((u, v - 1.6, z - 3), (u + 1.8, v + 1.6, z - 1.4), "dark", "worn")
+                    p = out[f"{t}bolted-{link}_{x}"] = Part(); p.box((a - .8, v - .9, z - 2.8), (b + .8, v + .9, z - 1.6), "red", "worn")
+                    p = out[f"{t}free-{link}_{x}"] = Part(); p.box((a + 1.8, v - .9, z - 2.4), (a + 3.4, v + 5.2, z - 1.2), "red", "worn")
         p = out[t + "lamp"] = Part(); m = round(-r * .3); p.box((m - 1, 9, -m - 1), (m + 1, 14, -m + 1), "iron", "worn"); p.box((m - 1.8, 14, -m - 1.8), (m + 1.8, 18, -m + 1.8), "red", "flat")
+
+    # what the base looks like before it is part of a tower, and the door
+    p = out["unit_twloose_base"] = Part(); p.box((-8, 0, -8), (8, 4, 8), "andesite", "frame"); p.box((-7, 4, -7), (7, 15, 7), "rim", "flat"); p.box((-8, 15, -8), (8, 16, 8), "rim", "flat")
+    for a in (-1, 1):
+        for b in (-1, 1): p.box((a * 7 - 1, 4, b * 7 - 1), (a * 7 + 1, 15, b * 7 + 1), "yellow", "worn")
 
     # ---- cabin furnace: sections of three blocks along x, three deep, eleven high, burners under the floor
     W, H = 20, 16

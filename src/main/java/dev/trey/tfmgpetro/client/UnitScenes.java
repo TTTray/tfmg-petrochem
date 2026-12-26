@@ -67,7 +67,7 @@ final class UnitScenes {
         for (int y = 6; y <= 13; y++) { cut(s, u.select().fromTo(3, y, 3, 6, y, 6), four, false); s.world().showSection(behind.apply(y), Direction.DOWN); s.idle(3); }
         s.idle(15);
         for (int y : new int[]{5, 7, 9, 11}) { cut(s, u.select().fromTo(4, y, 4, 5, y, 5), four, false); s.world().showSection(u.select().fromTo(4, y, 4, 5, y, 5), Direction.DOWN); s.idle(10); }
-        say(s, "Go in through two Tower Hatches and put in Tower Trays where you want them: click the wall at that height. Rungs lead up inside", u.vector().topOf(4, 7, 4));
+        say(s, "Go in through two Tower Hatches and put in Tower Trays where you want them: click the wall at that height. A wrench bolts the door", u.vector().topOf(4, 7, 4));
         say(s, "The more trays, the harder the feed it can split: 20 for ethylene, 24 for propylene. Goggles tell how many are missing", u.vector().topOf(4, 11, 4));
         for (int y = 3; y <= 13; y++) { s.world().showSection(front.apply(y), Direction.SOUTH); s.idle(2); }
         cut(s, u.select().fromTo(3, 14, 3, 6, 14, 6), four, false);

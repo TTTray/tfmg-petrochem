@@ -34,6 +34,13 @@ public final class Round {
     static boolean corner(int n, int x, int z) { return (x == 0 || x == n - 1) && (z == 0 || z == n - 1); }
     /** The slice of the wall with the rungs. No tray closes it, so one can climb past them all. */
     static boolean ladder(int n, int x, int z) { return x == 0 && z == (n - 1) / 2; }
+    /** Where a door fits: a flat side, and not behind the rungs. tools/tower_models.py says the same. */
+    static boolean door(int n, int x, int z) {
+        Direction d = out(n, x, z);
+        if (d == null || ladder(n, x, z)) return false;
+        int i = d.getAxis() == Direction.Axis.X ? z : x;
+        return n == 4 || i == n / 2;
+    }
     /** The tray block next to the rungs leaves a bit more room. */
     static boolean notch(int n, int x, int z) { return x == 1 && z == (n - 1) / 2; }
     /** Which way a pipe on this slice points, null at the corners. */

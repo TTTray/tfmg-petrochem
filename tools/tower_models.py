@@ -7,8 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent / "src/main/resources/assets/tfmgpetro"
 OBJ, NS = ROOT / "models/block/tower", "tfmgpetro"
 WALL = 3 / 16
-TEX = {"side": "tfmg:block/steel_fluid_tank", "inner": "tfmg:block/steel_fluid_tank_inner", "top": "tfmg:block/steel_fluid_tank_top", "frame": "tfmg:block/steel_frame", "base": "create:block/industrial_iron_block",
-       "base_top": "create:block/industrial_iron_block_top", "tray": "create:block/fluid_tank_inner", "cap": "create:block/brass_block", "copper": "create:block/fluid_tank", "door": "tfmg:block/heavy_casing_door_bottom", "ladder": "tfmg:block/steel_block",
+TEX = {"side": "tfmg:block/steel_fluid_tank", "inner": "tfmg:block/steel_fluid_tank_inner", "top": "tfmg:block/steel_fluid_tank_top", "frame": "tfmg:block/steel_frame", "base_top": "tfmg:block/steel_fluid_tank_inner", "tray": "create:block/fluid_tank_inner", "cap": "create:block/brass_block", "copper": "create:block/fluid_tank", "ladder": "tfmg:block/steel_block",
        "glass": "minecraft:block/glass"}
 
 
@@ -79,9 +78,9 @@ def span(n, x):
     return lo, edge(x + 1)
 
 
-def arc(n, x, r, k=None):
+def arc(n, x, r, k=None, only=None):
     """The wall at distance r of its flat sides: its corners, and where it goes over into the next block."""
-    a, b = span(n, x)
+    a, b = only or span(n, x)
     at = [a] + [c for c in (202.5, 247.5, 292.5, 337.5) if a + .01 < c < b - .01] + [b]
     if k: at = [a + (b - a) * i / k for i in range(k + 1)]
     q = lambda t: r / math.cos(math.radians((t + 22.5) % 45 - 22.5))
@@ -91,8 +90,8 @@ def arc(n, x, r, k=None):
 
 def bent(p, n, x, r0, r1, y0, y1, mat, inner=None, top=None, v=None, bottom=False, ends=False):
     """A piece of round wall."""
-    o, u = arc(n, x, r1)
-    i, _ = arc(n, x, r0)
+    o, u = arc(n, x, r1, None, getattr(p, "arc", None))
+    i, _ = arc(n, x, r0, None, getattr(p, "arc", None))
     c = n / 2
     v0, v1 = v or (y0, y1)
     for k in range(len(o) - 1):
@@ -154,10 +153,8 @@ def parts():
             t = Part(); disc(t, floor(n, x, R - WALL, 3 / 16), "tray", True); disc(t, floor(n, x, R - WALL, 0), "tray", False); out[f"rim_{n}_{x}"] = (t, "cutout")
             b = Part(); disc(b, floor(n, x, R + .02, 1), "base_top", True); out[f"base_top_{n}_{x}"] = (b, "cutout")
             h = Part(); disc(h, floor(n, x, R - WALL, 0), "inner", False); out[f"lid_{n}_{x}"] = (h, "cutout")
-            d = Part(); bent(d, n, x, R - WALL, R + .04, 0, 1, "door", "door", "side", None, True, True); a, e = arc(n, x, R + .08, 6); q = a[1]; d.box((q[0] - .05, .4, q[1] - .05), (q[0] + .05, .62, q[1] + .05), "cap"); out[f"hatch_{n}_{x}"] = (d, "cutout")
-            s, e = span(n, x); a, _ = arc(n, x, R - .1); px, pz = a[0]; t = math.radians(270 if x > 0 else 225)
-            turn = lambda a, y, b, px=px, pz=pz, t=t: (px + a * math.cos(t) - b * math.sin(t), y, pz + a * math.sin(t) + b * math.cos(t))  # a goes outwards
-            d = Part(); d.box((0, 0, 0), (.9, 1, .12), "door", turn); d.box((.65, .4, .12), (.75, .62, .2), "cap", turn); out[f"hatch_open_{n}_{x}"] = (d, "cutout")
+            if n == 4 and x > 0:  # what is left of the wall beside a door
+                d = Part(); d.arc = (span(n, x)[0], 247.5) if x == 1 else (292.5, span(n, x)[1]); bent(d, n, x, R - WALL, R, 0, 1, None, "inner", "side"); out[f"inner_rest_{n}_{x}"] = (d, "cutout")
             if x > 0:
                 m = min(abs(x + .5 - n / 2) + .25, R)
                 deep = n / 2 - (R if m <= R * math.tan(math.pi / 8) else R * math.sqrt(2) - m) + .05
@@ -181,6 +178,11 @@ def parts():
     return out
 
 
+def flat_place(n, x):
+    """Where a door fits: a flat side. unit/Round.java says the same."""
+    return n == 3 and x == 1 or n == 4 and x > 0 or n == 5 and x == 2
+
+
 def states():
     """Blockstates out of parts: cells of the north side made, the others turned."""
     size = {3: "three", 4: "four", 5: "five"}
@@ -192,22 +194,28 @@ def states():
                 a, b = n - 1 - b, a
     def ap(m, y=0): return {"model": f"{NS}:block/tower/{m}", **({"y": y} if y else {})}
     def when(n, a, b, **k): return {"size": size[n], "x": str(a), "z": str(b), **k}
-    shell, hatch, base, head = [[{"when": {"size": "loose"}, "apply": {"model": f"{NS}:block/tower/loose_{m}"}}] for m in ("shell", "hatch", "base", "head")]
+    shell, hatch, base, head = [[{"when": {"size": "loose"}, "apply": {"model": f"{NS}:block/" + ("unit_twloose_base" if m == "base" else f"tower/loose_{m}")}}] for m in ("shell", "hatch", "base", "head")]
     tray = [{"when": {"size": "loose"}, "apply": {"model": f"{NS}:block/tower/tray"}}, *({"when": when(n, x, z), "apply": ap("tray_notch" if (x, z) == (1, (n - 1) // 2) else "tray")} for n in (3, 4, 5) for x in range(1, n - 1) for z in range(1, n - 1))]
     old = lambda m, y=0: {"model": f"{NS}:block/{m}", **({"y": y} if y else {})}  # out of plant_models.py, in the look of the other big units
     for n in (3, 4, 5):
         way, tw = (0, (n - 1) // 2), f"unit_tw{n}_"
         for x, a, b, y in cells(n):
-            for l in (shell, hatch):
-                l += [{"when": when(n, a, b, band=k), "apply": old(f"{tw}{m}_{x}", y)} for k, m in (("low", "low"), ("high", "high"))]
-                l.append({"when": when(n, a, b), "apply": ap(f"ladder_{n}", 270)} if (a, b) == way else {"when": when(n, a, b, tray="true"), "apply": ap(f"rim_{n}_{x}", y)})
-                if (a, b) == way: l.append({"when": when(n, a, b), "apply": old(tw + "rungs", 270)})
-                if (a, b) == (0, 0): l += [{"when": when(n, a, b), "apply": old(tw + "riser")}, {"when": when(n, a, b, band="mid|deck"), "apply": old(tw + "clamp")}]
+            shell += [{"when": when(n, a, b, band=k), "apply": old(f"{tw}{m}_{x}", y)} for k, m in (("low", "low"), ("high", "high"))]
+            shell.append({"when": when(n, a, b), "apply": ap(f"ladder_{n}", 270)} if (a, b) == way else {"when": when(n, a, b, tray="true"), "apply": ap(f"rim_{n}_{x}", y)})
+            if (a, b) != way: hatch.append({"when": when(n, a, b, tray="true"), "apply": ap(f"rim_{n}_{x}", y)})
+            if (a, b) == way: shell.append({"when": when(n, a, b), "apply": old(tw + "rungs", 270)})
+            if (a, b) == (0, 0): shell += [{"when": when(n, a, b), "apply": old(tw + "riser")}, {"when": when(n, a, b, band="mid|deck"), "apply": old(tw + "clamp")}]
+            if flat_place(n, x):
+                for k in ("none", "up", "down", "both"):
+                    w_ = lambda **q: when(n, a, b, link=k, **q)
+                    hatch += [{"when": w_(), "apply": old(f"{tw}frame-{k}_{x}", y)}, {"when": w_(door="shut|bolted"), "apply": old(f"{tw}leaf-{k}_{x}", y)}, {"when": w_(door="open"), "apply": old(f"{tw}wide-{k}_{x}", y)}]
+                    if k in ("none", "up"): hatch += [{"when": w_(door="bolted"), "apply": old(f"{tw}bolted-{k}_{x}", y)}, {"when": w_(door="shut"), "apply": old(f"{tw}free-{k}_{x}", y)}, {"when": w_(door="open"), "apply": old(f"{tw}wfree-{k}_{x}", y)}]
+                if n == 4: hatch += [{"when": when(n, a, b), "apply": old(f"{tw}rest_{x}", y)}, {"when": when(n, a, b), "apply": ap(f"inner_rest_{n}_{x}", y)}]
+            else: hatch += [{"when": when(n, a, b), "apply": old(f"{tw}plate1_{x}", y)}, {"when": when(n, a, b), "apply": ap(f"inner_{n}_{x}", y)}]
             shell += [{"when": when(n, a, b, look="wall|port", band=k), "apply": old(f"{tw}plate{c}_{x}", y)} for c, k in enumerate(("low", "mid|deck", "high"))]
             shell += [{"when": when(n, a, b, look="wall|port"), "apply": ap(f"inner_{n}_{x}", y)}, {"when": when(n, a, b, look="window"), "apply": ap(f"window_{n}_{x}", y)}, {"when": when(n, a, b, look="window"), "apply": ap(f"glass_{n}_{x}", y)}]
             if (a, b) != way: shell.append({"when": when(n, a, b, band="deck"), "apply": old(f"{tw}deck_{x}", y)})
             if x > 0: shell.append({"when": when(n, a, b, look="port"), "apply": ap(f"port_{n}_{x}", y)})
-            hatch += [{"when": when(n, a, b, open="false"), "apply": ap(f"hatch_{n}_{x}", y)}, {"when": when(n, a, b, open="true"), "apply": ap(f"hatch_open_{n}_{x}", y)}]
             if (a, b) == way: base.append({"when": when(n, a, b), "apply": old(tw + "rungs", 270)})
             base.append({"when": when(n, a, b), "apply": old(f"{tw}base_{x}", y)}); base.append({"when": when(n, a, b), "apply": ap(f"base_top_{n}_{x}", y)})
             head += [{"when": when(n, a, b), "apply": old(f"{tw}top_{x}", y)}, {"when": when(n, a, b), "apply": ap(f"lid_{n}_{x}", y)}]
@@ -228,10 +236,30 @@ def states():
     w("tower_shell", shell); w("tower_hatch", hatch); w("tower_base", base); w("tower_tray", tray); w("tower_head", head)
     w("distillation_column", [{"when": {"size": size[n]}, "apply": m} for n in (3, 4, 5) for m in (old(f"unit_tw{n}_base_0"), ap(f"base_top_{n}_0"))])
     cube = lambda side, top: {"parent": "minecraft:block/cube_column", "textures": {"side": side, "end": top}}
-    for n, m in (("loose_shell", cube(TEX["side"], TEX["top"])), ("loose_hatch", cube(TEX["door"], TEX["top"])), ("loose_base", cube(TEX["base"], TEX["base_top"])), ("base_mid", {"parent": "minecraft:block/cube_all", "textures": {"all": TEX["base_top"]}}),
+    for n, m in (("loose_shell", cube(TEX["side"], TEX["top"])), ("base_mid", {"parent": "minecraft:block/cube_all", "textures": {"all": TEX["base_top"]}}),
                  ("loose_head", {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": {"particle": TEX["side"], "s": TEX["side"], "t": TEX["top"], "c": TEX["copper"]}, "elements": [
                      {"from": a, "to": b, "faces": {d: {"texture": "#" + (t if d in ("up", "down") else s)} for d in ("north", "south", "east", "west", "up", "down")}} for a, b, s, t in (([0, 0, 0], [16, 5, 16], "s", "t"), ([2, 5, 2], [14, 9, 14], "s", "t"), ([5, 9, 5], [11, 13, 11], "c", "c"))]})):
         (OBJ / f"{n}.json").write_text(json.dumps(m, indent=2) + "\n")
+
+
+def loose_door():
+    """The door as one holds it: a leaf in its frame."""
+    import re
+    art = ROOT.parents[4] / "art/plant"
+    text, at = [], [0, 0, 0]
+    for k in ("frame-none", "leaf-none", "bolted-none"):
+        body = (art / f"unit_tw3_{k}_1.obj").read_text().split("\n")
+        for l in body:
+            if l[:2] == "v ": x, y, z = map(float, l[2:].split()); text.append("v %.5f %.5f %.5f" % (x, y, z + .34))
+            elif l[:3] in ("vt ", "vn "): text.append(l)
+            elif l[:2] == "f ": text.append("f " + " ".join("/".join(str(int(i) + o) for i, o in zip(c.split("/"), at)) for c in l[2:].split()))
+            elif l[:7] == "usemtl ": text.append(l)
+        for i, p in enumerate(("v ", "vt ", "vn ")): at[i] += sum(l.startswith(p) for l in body)
+    mt = {m for k in ("frame-none", "leaf-none", "bolted-none") for m in re.findall(r"newmtl [^\n]*\n[^\n]*\n[^\n]*\n", (art / f"unit_tw3_{k}_1.mtl").read_text())}
+    (OBJ / "loose_hatch.mtl").write_text("".join(sorted(mt)))
+    (OBJ / "loose_hatch.obj").write_text("mtllib loose_hatch.mtl\no loose_hatch\n" + "\n".join(text) + "\n")
+    (OBJ / "loose_hatch.json").write_text(json.dumps({"parent": "minecraft:block/block", "loader": "neoforge:obj", "model": f"{NS}:models/block/tower/loose_hatch.obj", "flip_v": True, "automatic_culling": False, "shade_quads": True, "ambientocclusion": False,
+                                                       "render_type": "minecraft:cutout", "textures": {"particle": "tfmg:block/steel_block"}}, indent=2) + "\n")
 
 
 def main():
@@ -240,6 +268,7 @@ def main():
     all = parts()
     for n, (p, k) in all.items(): p.write(n, k)
     states()
+    loose_door()
     return len(all)
 
 

@@ -5,7 +5,7 @@
     "size": "loose"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/loose_base"
+    "model": "tfmgpetro:block/unit_twloose_base"
    }
   },
   {

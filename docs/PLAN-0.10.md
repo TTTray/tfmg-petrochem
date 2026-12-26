@@ -56,3 +56,6 @@ Seen in the game: built with mouse clicks, climbed, on a flying Sable ship. NEXT
 0.8.31 (Dec 26, owner: "we had to redesign the towers and they looked good keep them looking that way" = 0.9.7, octagons, "Switch them"): the hand-built tower wears the old look. `tools/unit_models.py` makes whole rings (unit_tw*), `cut_towers` in
 `tools/plant_models.py` cuts them into a slice for every block; blockstate `band` says where in a section of three a ring is. Octagon everywhere (`Round.flat`). Walkways and the yellow ladder are real. Fixed: wrench made no windows by hand, a click on
 a started ring did not fill it. The clip of the building system: steps_film.py, clip.py. "Found unused register callbacks" at a client start is a check of Registrate that only stops a developer's game (6 of 39 starts on Dec 24 too): start again.
+
+0.8.32 (Dec 26, owner: door looks messed up, add a lock, opening spills and shuts down, base must not look like industrial iron): door out of tools/unit_models.py (frame, leaf, bar; blockstate door=shut|bolted|open, link). Wrench = bar, from inside a
+hand opens it. TowerBlockEntity.leak empties every tank in 8 s and trips the tower ("door"), whatever [units] trips says. Doors only in flat sides (Round.door). Loose base: unit_twloose_base.

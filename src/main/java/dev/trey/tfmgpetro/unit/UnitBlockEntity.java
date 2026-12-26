@@ -49,7 +49,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     private boolean stopped, cooled;
     private int limit = 100, dry;
     private float ready = 1;
-    private String trip = "";
+    String trip = "";
     /** What it splits, what cools it, what it burns, and what stays in it. */
     final FluidTank feed = new FluidTank(ROOM), cool = new FluidTank(ROOM), fuel = new FluidTank(ROOM), charge = new FluidTank(CHARGE), back = new FluidTank(ROOM);
     final FluidTank[] out = new FluidTank[OUTS];
@@ -300,6 +300,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         boolean was = runs;
         rate = 0;
         why = Component.empty();
+        leak();
         fire.second((net.minecraft.server.level.ServerLevel) level);
         if (fire.burning()) runs = stop("fire");
         else if (!trip.isEmpty()) { relieve(); runs = stop("tripped", Component.translatable("tfmgpetro.unit.trip_" + trip)); }
@@ -311,6 +312,9 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (kind == UnitKind.EXPANDER && was != runs) updateGeneratedRotation();
         if (was != runs || Near.anybody(level, worldPosition)) sendData();
     }
+
+    /** What runs out of an open door. */
+    void leak() {}
 
     /** Only with the setting: whatever has stood still comes up to its full rate slowly. */
     private void warm() {

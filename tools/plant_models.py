@@ -898,12 +898,19 @@ def cut_towers(all_):
     """The whole rings of the towers built by hand, one piece for every block of the north side. The rest is turned."""
     import tower_models as T
     for name in [n for n in all_ if n.startswith("unit_tw")]:
-        part, (_, w, kind) = all_.pop(name), name.split("_", 2); w = int(w[2:]); h = w * 8
+        part, (_, w, kind) = all_.pop(name), name.split("_", 2); w = int(w[2:]) if w[2:].isdigit() else 1; h = w * 8
         def piece(key, p, cx, cz):
             if p.f: all_[key] = Part().add(p, (-cx, 0, -cz))
         mid = lambda c: (c + .5) * 16 - h
         if kind in ("riser", "clamp", "elbow"): piece(name, Part().add(part, R=RY(45)), mid(0), mid(0)); continue
         if kind == "lamp": x, z = (int((sum(p[i] for f in part.f for p in f[1]) / sum(len(f[1]) for f in part.f) + h) // 16) for i in (0, 2)); piece(f"{name}_{x}{z}", part, mid(x), mid(z)); continue
+        if name.startswith("unit_twloose"): all_[name] = part; continue
+        if "-" in kind:  # the door; its leaf also stands open, swung round on the hinges
+            k, x = kind.split("_"); x = int(x); piece(name, part, mid(x), mid(0))
+            if k.startswith(("leaf", "free")):
+                hx, hz = {3: 8, 4: 0 if x == 1 else 12, 5: 8}[w] - 1.4, -(h - 2.5) - .5
+                swung = Part().add(Part().add(part, (-hx, 0, -hz)), (hx, 0, hz), RY(-105)); piece(name.replace("leaf", "wide").replace("free", "wfree"), swung, mid(x), mid(0))
+            continue
         if kind == "rungs": x = (w - 1) // 2 if w % 2 else w // 2; piece(name, part, mid(x), mid(0)); continue
         if kind in ("base", "top"):
             for x, z in [(i, 0) for i in range(w - 1)] + T.INNER[w]:
@@ -914,6 +921,7 @@ def cut_towers(all_):
             a, b = (math.radians(q) for q in T.span(w, x))
             planes = [((-math.sin(a), 0, math.cos(a)), 0), ((math.sin(b), 0, -math.cos(b)), 0)] + ([((0, 1, 0), 0), ((0, -1, 0), -16)] if kind.startswith("plate") else [])
             piece(f"{name}_{x}", clip(part, planes), mid(x), mid(0))
+            if kind == "plate1" and w == 4 and x > 0: piece(f"unit_tw4_rest_{x}", clip(part, planes + [((-1, 0, 0), 12) if x == 1 else ((1, 0, 0), 12)]), mid(x), mid(0))  # beside a door
 
 
 def write(name, part, at, size, centred):

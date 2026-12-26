@@ -340,6 +340,7 @@ public final class UnitSelfTest {
                 t.seconds(1);
                 TfmgPetro.LOG.info("[shots] pumps tower {} rings {} trays: {}", t.rings(), t.trays(), t.look());
             }
+            case "door" -> { BlockState d = l.getBlockState(p); if (d.getBlock() instanceof TowerBlock.Hatch h) h.all(l, p, TowerBlock.Hatch.Door.valueOf(a[2])); }
             case "feed" -> { if (l.getBlockEntity(p) instanceof TowerBlockEntity t) { t.feed.setFluid(Job.of(a[6], 16000)); t.cool.setFluid(Job.of(a[7], 16000)); t.seconds(1); TfmgPetro.LOG.info("[shots] pumps tower {} rings {} trays {} flanges: {}", t.rings(), t.trays(), t.ports().size(), t.look()); } }
             case "panes" -> { if (l.getBlockEntity(p) instanceof TowerBlockEntity t) { for (int y : new int[]{6, 7, 9, 10, 12, 13}) for (int[] c : Round.ring(t.size())) { BlockPos q = p.offset(c[0], y, c[1]); if (l.getBlockState(q).is(Units.SHELL.get())) TowerBlock.Shell.look(l, q, l.getBlockState(q), TowerBlock.Shell.Look.WINDOW); } t.scan(); TfmgPetro.LOG.info("[shots] pumps tower now {}", t.look()); } }
             case "fill" -> { if (l.getBlockEntity(p) instanceof UnitBlockEntity u) TfmgPetro.LOG.info("[shots] pumps fill {}: {}", a[6], fill(u, a[6], Integer.parseInt(a[7]))); else TfmgPetro.LOG.info("[shots] pumps fill {}: {}", a[6], fill(l, p, a.length > 8 ? Direction.byName(a[8]) : null, a[6], Integer.parseInt(a[7]))); }

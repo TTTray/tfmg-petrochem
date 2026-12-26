@@ -1,7 +1,13 @@
 {
-  "parent": "minecraft:block/cube_column",
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:obj",
+  "model": "tfmgpetro:models/block/tower/loose_hatch.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "render_type": "minecraft:cutout",
   "textures": {
-    "side": "tfmg:block/heavy_casing_door_bottom",
-    "end": "tfmg:block/steel_fluid_tank_top"
+    "particle": "tfmg:block/steel_block"
   }
 }
