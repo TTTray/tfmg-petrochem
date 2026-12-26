@@ -55,10 +55,11 @@ for x in range(4):
         if not ring: t[at(1)] = "create:blaze_burner[blaze=kindled,facing=north,waterlogged=false]"
         t[at(2)] = P + ("distillation_column[facing=south,size=four]" if x + z == 0 else f"tower_base[{SZ % (x, z)}]")
         for y in range(3, 14):
+            c = (y - 3) % 3; band = "low" if c == 0 else "high" if c == 2 else "deck" if (y - 3) // 3 % 4 == 2 else "mid"
             tray = y in (5, 7, 9, 11)
             if ring:
                 port = x == 0 and z == 2 and y in (4, 8, 12) or x == 3 and z == 2 and y == 6
-                t[at(y)] = P + (f"tower_hatch[open=false,{SZ % (x, z)},tray={str(tray).lower()}]" if x == 1 and z == 0 and y < 5 else f"tower_shell[look={'port' if port else 'wall'},{SZ % (x, z)},tray={str(tray).lower()}]")
+                t[at(y)] = P + (f"tower_hatch[band={band},open=false,{SZ % (x, z)},tray={str(tray).lower()}]" if x == 1 and z == 0 and y < 5 else f"tower_shell[band={band},look={'port' if port else 'wall'},{SZ % (x, z)},tray={str(tray).lower()}]")
             elif tray: t[at(y)] = P + f"tower_tray[{SZ % (x, z)}]"
         t[at(14)] = P + f"tower_head[{SZ % (x, z)}]"
 for y in (4, 8, 12): t.update({(x, y, 5): "create:fluid_pipe[east=true,west=true,north=false,south=false,up=false,down=false,waterlogged=false]" for x in (1, 2)})

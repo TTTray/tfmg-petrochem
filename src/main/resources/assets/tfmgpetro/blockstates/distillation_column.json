@@ -5,7 +5,15 @@
     "size": "three"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_3_0"
+    "model": "tfmgpetro:block/unit_tw3_base_0"
+   }
+  },
+  {
+   "when": {
+    "size": "three"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_3_0"
    }
   },
   {
@@ -13,7 +21,15 @@
     "size": "four"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_4_0"
+    "model": "tfmgpetro:block/unit_tw4_base_0"
+   }
+  },
+  {
+   "when": {
+    "size": "four"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_4_0"
    }
   },
   {
@@ -21,7 +37,15 @@
     "size": "five"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_5_0"
+    "model": "tfmgpetro:block/unit_tw5_base_0"
+   }
+  },
+  {
+   "when": {
+    "size": "five"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_5_0"
    }
   }
  ]

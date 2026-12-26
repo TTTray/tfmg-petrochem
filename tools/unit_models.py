@@ -52,6 +52,30 @@ def add(out, P):
         p = out[f"unit_{name}_top"] = Part(); P.shell(p, ng(n, r), 0, ng(n, r * .82), 8); P.shell(p, ng(n, r * .82), 8, ng(n, r * .34), 13)
         cyl(p, "y", 13, 20, 3.4, (0, 0), "rim", 8); beam(p, (-3.4, 18, -r - down - 3.4), (3.4, 24.8, 3.4), PIPE, 2, 4); cyl(p, "y", 0, 18, 3.4, (0, -r - down), "rim", 8); p.box((-1, 24.8, -1), (1, 28, 1), "iron", "worn"); p.box((-1.8, 28, -1.8), (1.8, 32, 1.8), "red", "flat")
 
+    # ---- the tower built by hand: the same plates, flanges, walkways and posts, for 3, 4 and 5 blocks. Whole rings; plant_models.py cuts them into blocks
+    for w in (3, 4, 5):
+        r, n = w * 8 - 2.5, 8; q = ng(n, r); t = f"unit_tw{w}_"
+        def flange(p, a, b): ring(p, "y", a, b, r - .5, r + 2, "rim", n=n); P.bolts(p, "y", a - .6, b + .6, r + .9, (0, 0), n)  # open in the middle, one looks down there
+        for c in range(3):  # three rings make a section
+            p = out[t + f"plate{c}"] = Part(); P.shell(p, q, -16 * c, q, 48 - 16 * c)
+        p = out[t + "low"] = Part(); flange(p, 0, 2.4)
+        p = out[t + "high"] = Part(); flange(p, 13.6, 16)
+        p = out[t + "deck"] = Part(); ring(p, "y", 4, 5.4, r, r + 9, "rim", n=n); deck(p, 5.5, r, r + 8, n); [ring(p, "y", 4 + h, 4.8 + h, r + 8, r + 9, "yellow", n=n) for h in (7, 13)]
+        for i in range(n): a = math.radians(360 / n * (i + .5)); k = (r + 8.4) / math.cos(math.pi / n); x, z = k * math.cos(a), k * math.sin(a); p.box((x - .5, 5, z - .5), (x + .5, 18, z + .5), "yellow", "worn")
+        # rungs outside, on the north side where the cutter wants them
+        x = {3: 0, 4: 8, 5: 0}[w]; p = out[t + "rungs"] = Part()
+        for o in (-3.2, 3.2): p.box((x + o - .5, 0, -r - 2.4), (x + o + .5, 16, -r - 1.4), "yellow", "worn")
+        for y in (4, 12): p.box((x - 2.8, y, -r - 2.3), (x + 2.8, y + .8, -r - 1.5), "yellow", "worn")
+        d = r + 3.6  # the line from the top; made on the north side and turned to a corner by the cutter
+        p = out[t + "riser"] = Part(); cyl(p, "y", 0, 16, 3, (0, -d), "rim", 8)
+        p = out[t + "clamp"] = Part(); fl(p, "y", 6, 9, 4.2, (0, -d), 8, 6)
+        p = out[t + "elbow"] = Part(); cyl(p, "y", 0, 6, 3, (0, -d), "rim", 8); beam(p, (-3, 5, -d - 3), (3, 11, -r * .5), PIPE, 2, 4)
+        h = w * 8; p = out[t + "base"] = Part(); p.box((-h, 0, -h), (h, 4, h), "andesite", "frame"); P.shell(p, ng(n, r + 2.2), 4, ng(n, r + .4), 16)
+        for a in (-1, 1):
+            for b in (-1, 1): p.box((a * (h - 2.6) - 2.4, 4, b * (h - 2.6) - 2.4), (a * (h - 2.6) + 2.4, 20, b * (h - 2.6) + 2.4), "yellow", "worn"); p.box((a * (h - 2.6) - 1.4, 20, b * (h - 2.6) - 1.4), (a * (h - 2.6) + 1.4, 23, b * (h - 2.6) + 1.4), "white", "worn")
+        p = out[t + "top"] = Part(); flange(p, 0, 2.4); P.shell(p, q, 0, ng(n, r * .82), 8); P.shell(p, ng(n, r * .82), 8, ng(n, r * .34), 13); face(p, ng(n, r * .34), 13, "iron")
+        p = out[t + "lamp"] = Part(); m = round(-r * .3); p.box((m - 1, 9, -m - 1), (m + 1, 14, -m + 1), "iron", "worn"); p.box((m - 1.8, 14, -m - 1.8), (m + 1.8, 18, -m + 1.8), "red", "flat")
+
     # ---- cabin furnace: sections of three blocks along x, three deep, eleven high, burners under the floor
     W, H = 20, 16
     p = out["unit_furnace_mid"] = Part()

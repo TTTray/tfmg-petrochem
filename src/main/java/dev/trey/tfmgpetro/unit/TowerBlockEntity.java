@@ -162,14 +162,15 @@ public class TowerBlockEntity extends UnitBlockEntity {
             if (!whole && gap == null) gap = hole;
             for (int x = 1; x < n - 1 && tray; x++) for (int z = 1; z < n - 1 && tray; z++) tray = level.getBlockState(at(x, up, z)).is(Units.TRAY.get());
             if (tray) trays.set(up);
-            boolean fresh = false;
+            boolean fresh = false, bare = true;
+            for (int[] c : ring) { BlockState s = level.getBlockState(at(c[0], up, c[1])); bare &= !(s.getBlock() instanceof TowerBlock.Hatch) && TowerBlock.Shell.look(s) != TowerBlock.Shell.Look.PORT; }
             for (int[] c : ring) {
                 BlockPos p = at(c[0], up, c[1]);
                 BlockState s = level.getBlockState(p);
                 if (!(s.getBlock() instanceof TowerBlock.Shell b)) continue;
                 fresh |= whole && TowerBlock.size(s) == 0;
                 BlockState t = b.cut(s, whole ? n : 0, c[0], c[1]);
-                if (whole) t = t.setValue(TowerBlock.Shell.TRAY, tray);
+                if (whole) t = t.setValue(TowerBlock.Shell.TRAY, tray).setValue(TowerBlock.Shell.BAND, TowerBlock.Shell.Band.at(up, bare));
                 put(p, s, t);
                 if (t.hasProperty(TowerBlock.Hatch.OPEN)) open |= t.getValue(TowerBlock.Hatch.OPEN);
                 TowerBlock.Shell.Look l = TowerBlock.Shell.look(t);
@@ -233,7 +234,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
             BlockPos p = at(c[0], to, c[1]);
             BlockState s = level.getBlockState(p);
             if (s.getBlock() instanceof TowerBlock.Shell) continue;
-            if (!s.canBeReplaced() || !level.isInWorldBounds(p) || !level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(p), e -> net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(Round.wall(size(), c[0], c[1], false).move(p.getX(), p.getY(), p.getZ()), net.minecraft.world.phys.shapes.Shapes.create(e.getBoundingBox()), net.minecraft.world.phys.shapes.BooleanOp.AND)).isEmpty()) return say("in_the_way", p.toShortString());
+            if (!s.canBeReplaced() || !level.isInWorldBounds(p) || !level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(p), e -> net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(Round.wall(size(), c[0], c[1], false, false).move(p.getX(), p.getY(), p.getZ()), net.minecraft.world.phys.shapes.Shapes.create(e.getBoundingBox()), net.minecraft.world.phys.shapes.BooleanOp.AND)).isEmpty()) return say("in_the_way", p.toShortString());
             if (stack.isEmpty()) { left++; continue; }
             level.setBlock(p, Units.SHELL.get().defaultBlockState(), Block.UPDATE_ALL);
             stack.consume(1, player);

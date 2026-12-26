@@ -15,7 +15,17 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_3_0"
+    "model": "tfmgpetro:block/unit_tw3_base_0"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_3_0"
    }
   },
   {
@@ -25,7 +35,18 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_3_0",
+    "model": "tfmgpetro:block/unit_tw3_base_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_3_0",
     "y": 90
    }
   },
@@ -36,7 +57,18 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_3_0",
+    "model": "tfmgpetro:block/unit_tw3_base_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_3_0",
     "y": 180
    }
   },
@@ -47,7 +79,18 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_3_0",
+    "model": "tfmgpetro:block/unit_tw3_base_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_3_0",
     "y": 270
    }
   },
@@ -58,7 +101,17 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_3_1"
+    "model": "tfmgpetro:block/unit_tw3_base_1"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_3_1"
    }
   },
   {
@@ -68,7 +121,18 @@
     "z": "1"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_3_1",
+    "model": "tfmgpetro:block/unit_tw3_base_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_3_1",
     "y": 90
    }
   },
@@ -79,7 +143,18 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_3_1",
+    "model": "tfmgpetro:block/unit_tw3_base_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_3_1",
     "y": 180
    }
   },
@@ -90,7 +165,29 @@
     "z": "1"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_3_1",
+    "model": "tfmgpetro:block/unit_tw3_rungs",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_base_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_3_1",
     "y": 270
    }
   },
@@ -111,7 +208,17 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_4_0"
+    "model": "tfmgpetro:block/unit_tw4_base_0"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_4_0"
    }
   },
   {
@@ -121,7 +228,18 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_4_0",
+    "model": "tfmgpetro:block/unit_tw4_base_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_4_0",
     "y": 90
    }
   },
@@ -132,7 +250,18 @@
     "z": "3"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_4_0",
+    "model": "tfmgpetro:block/unit_tw4_base_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_4_0",
     "y": 180
    }
   },
@@ -143,7 +272,18 @@
     "z": "3"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_4_0",
+    "model": "tfmgpetro:block/unit_tw4_base_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_4_0",
     "y": 270
    }
   },
@@ -154,7 +294,17 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_4_1"
+    "model": "tfmgpetro:block/unit_tw4_base_1"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_4_1"
    }
   },
   {
@@ -164,7 +314,18 @@
     "z": "1"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_4_1",
+    "model": "tfmgpetro:block/unit_tw4_base_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_4_1",
     "y": 90
    }
   },
@@ -175,7 +336,18 @@
     "z": "3"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_4_1",
+    "model": "tfmgpetro:block/unit_tw4_base_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_4_1",
     "y": 180
    }
   },
@@ -186,7 +358,18 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_4_1",
+    "model": "tfmgpetro:block/unit_tw4_base_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_4_1",
     "y": 270
    }
   },
@@ -197,7 +380,17 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_4_2"
+    "model": "tfmgpetro:block/unit_tw4_base_2"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_4_2"
    }
   },
   {
@@ -207,7 +400,18 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_4_2",
+    "model": "tfmgpetro:block/unit_tw4_base_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_4_2",
     "y": 90
    }
   },
@@ -218,7 +422,18 @@
     "z": "3"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_4_2",
+    "model": "tfmgpetro:block/unit_tw4_base_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_4_2",
     "y": 180
    }
   },
@@ -229,7 +444,29 @@
     "z": "1"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_4_2",
+    "model": "tfmgpetro:block/unit_tw4_rungs",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_base_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_4_2",
     "y": 270
    }
   },
@@ -280,7 +517,17 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_5_0"
+    "model": "tfmgpetro:block/unit_tw5_base_0"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_5_0"
    }
   },
   {
@@ -290,7 +537,18 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_5_0",
+    "model": "tfmgpetro:block/unit_tw5_base_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_5_0",
     "y": 90
    }
   },
@@ -301,7 +559,18 @@
     "z": "4"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_5_0",
+    "model": "tfmgpetro:block/unit_tw5_base_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "4"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_5_0",
     "y": 180
    }
   },
@@ -312,7 +581,18 @@
     "z": "4"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_5_0",
+    "model": "tfmgpetro:block/unit_tw5_base_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "4"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_5_0",
     "y": 270
    }
   },
@@ -323,7 +603,17 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_5_1"
+    "model": "tfmgpetro:block/unit_tw5_base_1"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_5_1"
    }
   },
   {
@@ -333,7 +623,18 @@
     "z": "1"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_5_1",
+    "model": "tfmgpetro:block/unit_tw5_base_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_5_1",
     "y": 90
    }
   },
@@ -344,7 +645,18 @@
     "z": "4"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_5_1",
+    "model": "tfmgpetro:block/unit_tw5_base_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "4"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_5_1",
     "y": 180
    }
   },
@@ -355,7 +667,18 @@
     "z": "3"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_5_1",
+    "model": "tfmgpetro:block/unit_tw5_base_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_5_1",
     "y": 270
    }
   },
@@ -366,7 +689,17 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_5_2"
+    "model": "tfmgpetro:block/unit_tw5_base_2"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_5_2"
    }
   },
   {
@@ -376,7 +709,18 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_5_2",
+    "model": "tfmgpetro:block/unit_tw5_base_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_5_2",
     "y": 90
    }
   },
@@ -387,7 +731,18 @@
     "z": "4"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_5_2",
+    "model": "tfmgpetro:block/unit_tw5_base_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "4"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_5_2",
     "y": 180
    }
   },
@@ -398,7 +753,29 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_5_2",
+    "model": "tfmgpetro:block/unit_tw5_rungs",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_base_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_5_2",
     "y": 270
    }
   },
@@ -409,7 +786,17 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_5_3"
+    "model": "tfmgpetro:block/unit_tw5_base_3"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_5_3"
    }
   },
   {
@@ -419,7 +806,18 @@
     "z": "3"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_5_3",
+    "model": "tfmgpetro:block/unit_tw5_base_3",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_5_3",
     "y": 90
    }
   },
@@ -430,7 +828,18 @@
     "z": "4"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_5_3",
+    "model": "tfmgpetro:block/unit_tw5_base_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "4"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_5_3",
     "y": 180
    }
   },
@@ -441,7 +850,18 @@
     "z": "1"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/base_5_3",
+    "model": "tfmgpetro:block/unit_tw5_base_3",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_top_5_3",
     "y": 270
    }
   },

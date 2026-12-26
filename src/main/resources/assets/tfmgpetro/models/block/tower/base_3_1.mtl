@@ -1,6 +1,0 @@
-newmtl base
-Kd 1 1 1
-map_Kd create:block/industrial_iron_block
-newmtl base_top
-Kd 1 1 1
-map_Kd create:block/industrial_iron_block_top

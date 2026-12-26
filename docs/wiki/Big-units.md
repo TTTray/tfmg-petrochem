@@ -34,6 +34,7 @@ A distillation tower is made of real blocks, inside and out:
 - **Trays** decide what it can split: 4 for crude oil, 14 for charge gas, 20 for ethylene and ethane, 24 for propylene and propane. Goggles and JEI tell. How far apart they are does not matter.
 - **Heat**: without burners a tower for warm jobs does half, with smouldering ones three quarters, superheated ones half as much again. The cold ones need none.
 - A hole in the wall, an open hatch or a missing head stops it. Nothing in it is lost, unless you break the base.
+- **Outside** it looks like the other big units: riveted plates, a flange every three rings, a walkway every twelve where no pipe is in the way. One can stand on the walkways and climb the yellow ladder.
 - It is only blocks, so it can be built on a ship, flown in whole or taken along.
 
 ### The others

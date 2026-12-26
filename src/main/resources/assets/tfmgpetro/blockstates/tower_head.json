@@ -15,7 +15,27 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_3_0"
+    "model": "tfmgpetro:block/unit_tw3_top_0"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_3_0"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_elbow"
    }
   },
   {
@@ -25,7 +45,18 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_3_0",
+    "model": "tfmgpetro:block/unit_tw3_top_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_3_0",
     "y": 90
    }
   },
@@ -36,7 +67,18 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_3_0",
+    "model": "tfmgpetro:block/unit_tw3_top_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_3_0",
     "y": 180
    }
   },
@@ -47,7 +89,18 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_3_0",
+    "model": "tfmgpetro:block/unit_tw3_top_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_3_0",
     "y": 270
    }
   },
@@ -58,7 +111,17 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_3_1"
+    "model": "tfmgpetro:block/unit_tw3_top_1"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_3_1"
    }
   },
   {
@@ -68,7 +131,18 @@
     "z": "1"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_3_1",
+    "model": "tfmgpetro:block/unit_tw3_top_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_3_1",
     "y": 90
    }
   },
@@ -79,7 +153,18 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_3_1",
+    "model": "tfmgpetro:block/unit_tw3_top_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_3_1",
     "y": 180
    }
   },
@@ -90,7 +175,18 @@
     "z": "1"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_3_1",
+    "model": "tfmgpetro:block/unit_tw3_top_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_3_1",
     "y": 270
    }
   },
@@ -101,7 +197,27 @@
     "z": "1"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_3_11"
+    "model": "tfmgpetro:block/tower/lid"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_top_11"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_lamp_11"
    }
   },
   {
@@ -121,7 +237,27 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_4_0"
+    "model": "tfmgpetro:block/unit_tw4_top_0"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_4_0"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_elbow"
    }
   },
   {
@@ -131,7 +267,18 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_4_0",
+    "model": "tfmgpetro:block/unit_tw4_top_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_4_0",
     "y": 90
    }
   },
@@ -142,7 +289,18 @@
     "z": "3"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_4_0",
+    "model": "tfmgpetro:block/unit_tw4_top_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_4_0",
     "y": 180
    }
   },
@@ -153,7 +311,18 @@
     "z": "3"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_4_0",
+    "model": "tfmgpetro:block/unit_tw4_top_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_4_0",
     "y": 270
    }
   },
@@ -164,7 +333,17 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_4_1"
+    "model": "tfmgpetro:block/unit_tw4_top_1"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_4_1"
    }
   },
   {
@@ -174,7 +353,18 @@
     "z": "1"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_4_1",
+    "model": "tfmgpetro:block/unit_tw4_top_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_4_1",
     "y": 90
    }
   },
@@ -185,7 +375,18 @@
     "z": "3"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_4_1",
+    "model": "tfmgpetro:block/unit_tw4_top_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_4_1",
     "y": 180
    }
   },
@@ -196,7 +397,18 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_4_1",
+    "model": "tfmgpetro:block/unit_tw4_top_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_4_1",
     "y": 270
    }
   },
@@ -207,7 +419,17 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_4_2"
+    "model": "tfmgpetro:block/unit_tw4_top_2"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_4_2"
    }
   },
   {
@@ -217,7 +439,18 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_4_2",
+    "model": "tfmgpetro:block/unit_tw4_top_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_4_2",
     "y": 90
    }
   },
@@ -228,7 +461,18 @@
     "z": "3"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_4_2",
+    "model": "tfmgpetro:block/unit_tw4_top_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_4_2",
     "y": 180
    }
   },
@@ -239,7 +483,18 @@
     "z": "1"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_4_2",
+    "model": "tfmgpetro:block/unit_tw4_top_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_4_2",
     "y": 270
    }
   },
@@ -250,7 +505,17 @@
     "z": "1"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_4_11"
+    "model": "tfmgpetro:block/tower/lid"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_top_11"
    }
   },
   {
@@ -260,7 +525,17 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_4_11",
+    "model": "tfmgpetro:block/tower/lid"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_top_11",
     "y": 270
    }
   },
@@ -271,7 +546,17 @@
     "z": "1"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_4_11",
+    "model": "tfmgpetro:block/tower/lid"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_top_11",
     "y": 90
    }
   },
@@ -282,8 +567,28 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_4_11",
+    "model": "tfmgpetro:block/tower/lid"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_top_11",
     "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_lamp_12"
    }
   },
   {
@@ -303,7 +608,27 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_0"
+    "model": "tfmgpetro:block/unit_tw5_top_0"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_5_0"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_elbow"
    }
   },
   {
@@ -313,7 +638,18 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_0",
+    "model": "tfmgpetro:block/unit_tw5_top_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_5_0",
     "y": 90
    }
   },
@@ -324,7 +660,18 @@
     "z": "4"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_0",
+    "model": "tfmgpetro:block/unit_tw5_top_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "4"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_5_0",
     "y": 180
    }
   },
@@ -335,7 +682,18 @@
     "z": "4"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_0",
+    "model": "tfmgpetro:block/unit_tw5_top_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "4"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_5_0",
     "y": 270
    }
   },
@@ -346,7 +704,17 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_1"
+    "model": "tfmgpetro:block/unit_tw5_top_1"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_5_1"
    }
   },
   {
@@ -356,7 +724,18 @@
     "z": "1"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_1",
+    "model": "tfmgpetro:block/unit_tw5_top_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_5_1",
     "y": 90
    }
   },
@@ -367,7 +746,18 @@
     "z": "4"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_1",
+    "model": "tfmgpetro:block/unit_tw5_top_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "4"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_5_1",
     "y": 180
    }
   },
@@ -378,7 +768,18 @@
     "z": "3"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_1",
+    "model": "tfmgpetro:block/unit_tw5_top_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_5_1",
     "y": 270
    }
   },
@@ -389,7 +790,17 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_2"
+    "model": "tfmgpetro:block/unit_tw5_top_2"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_5_2"
    }
   },
   {
@@ -399,7 +810,18 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_2",
+    "model": "tfmgpetro:block/unit_tw5_top_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_5_2",
     "y": 90
    }
   },
@@ -410,7 +832,18 @@
     "z": "4"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_2",
+    "model": "tfmgpetro:block/unit_tw5_top_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "4"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_5_2",
     "y": 180
    }
   },
@@ -421,7 +854,18 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_2",
+    "model": "tfmgpetro:block/unit_tw5_top_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_5_2",
     "y": 270
    }
   },
@@ -432,7 +876,17 @@
     "z": "0"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_3"
+    "model": "tfmgpetro:block/unit_tw5_top_3"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_5_3"
    }
   },
   {
@@ -442,7 +896,18 @@
     "z": "3"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_3",
+    "model": "tfmgpetro:block/unit_tw5_top_3",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_5_3",
     "y": 90
    }
   },
@@ -453,7 +918,18 @@
     "z": "4"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_3",
+    "model": "tfmgpetro:block/unit_tw5_top_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "4"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_5_3",
     "y": 180
    }
   },
@@ -464,7 +940,18 @@
     "z": "1"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_3",
+    "model": "tfmgpetro:block/unit_tw5_top_3",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/lid_5_3",
     "y": 270
    }
   },
@@ -475,7 +962,17 @@
     "z": "1"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_11"
+    "model": "tfmgpetro:block/tower/lid"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_top_11"
    }
   },
   {
@@ -485,7 +982,17 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_21",
+    "model": "tfmgpetro:block/tower/lid"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_top_21",
     "y": 270
    }
   },
@@ -496,7 +1003,17 @@
     "z": "3"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_11",
+    "model": "tfmgpetro:block/tower/lid"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_top_11",
     "y": 270
    }
   },
@@ -507,7 +1024,17 @@
     "z": "1"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_21"
+    "model": "tfmgpetro:block/tower/lid"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_top_21"
    }
   },
   {
@@ -517,7 +1044,17 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_22"
+    "model": "tfmgpetro:block/tower/lid"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_top_22"
    }
   },
   {
@@ -527,7 +1064,17 @@
     "z": "3"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_21",
+    "model": "tfmgpetro:block/tower/lid"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_top_21",
     "y": 180
    }
   },
@@ -538,7 +1085,17 @@
     "z": "1"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_11",
+    "model": "tfmgpetro:block/tower/lid"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_top_11",
     "y": 90
    }
   },
@@ -549,7 +1106,17 @@
     "z": "2"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_21",
+    "model": "tfmgpetro:block/tower/lid"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_top_21",
     "y": 90
    }
   },
@@ -560,8 +1127,28 @@
     "z": "3"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/head_5_11",
+    "model": "tfmgpetro:block/tower/lid"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_top_11",
     "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_lamp_13"
    }
   },
   {

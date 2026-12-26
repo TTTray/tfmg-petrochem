@@ -1,0 +1,7 @@
+newmtl steel_fluid_tank_connected
+Kd 1 1 1
+map_Kd tfmg:block/steel_fluid_tank_connected
+
+newmtl steel_pipes
+Kd 1 1 1
+map_Kd tfmg:block/steel_pipes

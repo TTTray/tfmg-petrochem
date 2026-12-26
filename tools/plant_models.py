@@ -871,6 +871,51 @@ def steeled(part, what, plates=False):
 safe = lambda m: m.replace(":", "_").replace("/", "_")
 
 
+def clip(part, planes):
+    """What of it lies on the inner side of all planes (normal, distance), with the texture cut along."""
+    out = Part()
+    for t, pts, uv in part.f:
+        q = [(V(p), tuple(u)) for p, u in zip(pts, uv)]
+        for n, d in planes:
+            n = V(n); r = []
+            for i in range(len(q)):
+                (a, ua), (b, ub) = q[i - 1], q[i]; da, db = a.dot(n) - d, b.dot(n) - d
+                if (da >= -1e-6) != (db >= -1e-6): k = da / (da - db); r.append((a + (b - a) * k, tuple(x + (y - x) * k for x, y in zip(ua, ub))))
+                if db >= -1e-6: r.append((b, ub))
+            q = r
+            if len(q) < 3: break
+        q = [q[i] for i in range(len(q)) if (q[i][0] - q[i - 1][0]).length > 1e-3] if len(q) >= 3 else []
+        if len(q) >= 3:
+            w = sum(((q[i][0] - q[0][0]).cross(q[i + 1][0] - q[0][0]) for i in range(1, len(q) - 1)), V((0, 0, 0)))
+            if w.length < .02: continue
+            for i in range(1, len(q) - 1, 2):  # the game wants three or four corners
+                p = [q[0], q[i], q[i + 1]] + ([q[i + 2]] if i + 2 < len(q) else [])
+                out.f.append((t, [c[0] for c in p], [c[1] for c in p]))
+    return out
+
+
+def cut_towers(all_):
+    """The whole rings of the towers built by hand, one piece for every block of the north side. The rest is turned."""
+    import tower_models as T
+    for name in [n for n in all_ if n.startswith("unit_tw")]:
+        part, (_, w, kind) = all_.pop(name), name.split("_", 2); w = int(w[2:]); h = w * 8
+        def piece(key, p, cx, cz):
+            if p.f: all_[key] = Part().add(p, (-cx, 0, -cz))
+        mid = lambda c: (c + .5) * 16 - h
+        if kind in ("riser", "clamp", "elbow"): piece(name, Part().add(part, R=RY(45)), mid(0), mid(0)); continue
+        if kind == "lamp": x, z = (int((sum(p[i] for f in part.f for p in f[1]) / sum(len(f[1]) for f in part.f) + h) // 16) for i in (0, 2)); piece(f"{name}_{x}{z}", part, mid(x), mid(z)); continue
+        if kind == "rungs": x = (w - 1) // 2 if w % 2 else w // 2; piece(name, part, mid(x), mid(0)); continue
+        if kind in ("base", "top"):
+            for x, z in [(i, 0) for i in range(w - 1)] + T.INNER[w]:
+                a, b = x * 16 - h, z * 16 - h; far = 99
+                piece(f"{name}_{x}" if z == 0 else f"{name}_{x}{z}", clip(part, [((1, 0, 0), a if x else -far), ((-1, 0, 0), -a - 16 if x < w - 1 else -far), ((0, 0, 1), b if z else -far), ((0, 0, -1), -b - 16)]), mid(x), mid(z))
+            continue
+        for x in range(w - 1):
+            a, b = (math.radians(q) for q in T.span(w, x))
+            planes = [((-math.sin(a), 0, math.cos(a)), 0), ((math.sin(b), 0, -math.cos(b)), 0)] + ([((0, 1, 0), 0), ((0, -1, 0), -16)] if kind.startswith("plate") else [])
+            piece(f"{name}_{x}", clip(part, planes), mid(x), mid(0))
+
+
 def write(name, part, at, size, centred):
     vs, ts, ns, lines = {}, {}, {}, []; idx = lambda d, k: d.setdefault(k, len(d) + 1); count = 0; used = []
     of = lambda t: EXT[t][0] if t in EXT else "painted" if t.split("_")[0] == "paint" else "steel"
@@ -908,6 +953,7 @@ if __name__ == "__main__":
     def size_of(f): n = V((0, 0, 0)); [n := n + (f[1][i] - f[1][0]).cross(f[1][i + 1] - f[1][0]) for i in range(1, len(f[1]) - 1)]; return n.length / 2
     for n in FAR:
         all_[n + "_far"] = Part(); all_[n + "_far"].f = [f for f in all_[n].f if size_of((f[0], [V(p) for p in f[1]], f[2])) > 5]
+    cut_towers(all_)
     sheet, at = pack(size)
     Image.fromarray(sheet.round().clip(0, 255).astype(np.uint8), "RGBA").save(OUT / "plant.png", optimize=True)
     for n, p in all_.items(): write(n, p, at, size, 0 if n.startswith(("pump", "large", "unit")) or "motor" in n else 8)

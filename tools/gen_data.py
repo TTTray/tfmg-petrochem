@@ -925,6 +925,7 @@ def write_unit_assets(lang):
         "heat": "Slow: %s blaze burners under the base would heat it", "coolant": "the coolant on its way back", "product": "product %s", "chosen": "Gives, chosen by hand: %s", "by_height": "Gives at this height: %s", "has_head": "The head is on already", "too_high": "No more than %s rings",
         "climb": "Go up to the top of the wall to build on it", "in_the_way": "Something is in the way at %s", "left": "%s more for this ring", "no_wall": "There is no wall at this height yet", "ring_first": "Close the ring first", "has_tray": "There is a tray here",
         "too_close": "Too close to the next tray, nobody could get between them", "more_trays": "Needs %s trays in one go for this width", "hatch_where": "Put it on a piece of the finished wall"}.items()})
+    for f in sorted((ROOT / "art/plant").glob("unit_tw*.obj")): plant_model(f.stem, f.stem)
     import tower_models
     tower_models.main()
     WRITTEN.update(tower_models.OBJ.glob("*"), *[(ASSETS / "blockstates").glob(b + ".json") for b in ("tower_*", "distillation_column")])

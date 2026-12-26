@@ -67,6 +67,15 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
     }
     void changed(Level level, BlockPos p) { TowerBlockEntity t = TowerBlockEntity.around(level, p); if (t != null) t.look = true; }
 
+    /** The yellow rungs outside, from the ground up: whoever leans on them goes up, whoever sneaks holds on. */
+    static void climb(BlockState s, BlockPos p, net.minecraft.world.entity.Entity e) {
+        if (size(s) == 0 || !Round.ladder(size(s), s.getValue(Round.X), s.getValue(Round.Z)) || !(e instanceof Player who) || who.isSpectator() || who.getAbilities().flying || who.getX() > p.getX() + 0.1) return;
+        var v = who.getDeltaMovement();
+        boolean up = who.horizontalCollision && who.zza > 0;
+        who.setDeltaMovement(v.x, up ? 0.2 : who.isShiftKeyDown() ? Math.max(v.y, 0) : Math.max(v.y, -0.15), v.z);
+        who.resetFallDistance();
+    }
+
     @Override public BlockPos getInformationSource(Level level, BlockPos p, BlockState s) {
         TowerBlockEntity t = TowerBlockEntity.around(level, p);
         if (t != null) t.lookedAt = p;
@@ -79,9 +88,10 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
         TowerBlockEntity t = TowerBlockEntity.around(level, p);
         if (t == null) return super.useItemOn(stack, s, level, p, player, hand, hit);
         if (t.take(stack, player)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
-        if (player.isShiftKeyDown() || !player.mayBuild() || size(s) == 0) return super.useItemOn(stack, s, level, p, player, hand, hit);
+        if (player.isShiftKeyDown() || !player.mayBuild()) return super.useItemOn(stack, s, level, p, player, hand, hit);
         if (stack.getItem() instanceof BlockItem b && t.build(b.getBlock(), stack, player, p)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
-        return super.useItemOn(stack, s, level, p, player, hand, hit);
+        // The wall only answers an empty hand, or a wrench and whatever else would never get their turn. A door opens for everybody.
+        return stack.isEmpty() || this instanceof Hatch && !(stack.getItem() instanceof com.simibubi.create.content.equipment.wrench.WrenchItem) ? super.useItemOn(stack, s, level, p, player, hand, hit) : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
     }
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
@@ -97,6 +107,7 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
     public static final class Base extends TowerBlock {
         Base(Properties p) { super(p); }
         @Override VoxelShape round(BlockState s, int n, int x, int z) { return Round.base(n, x, z); }
+        @Override protected void entityInside(BlockState s, Level level, BlockPos p, net.minecraft.world.entity.Entity e) { climb(s, p, e); }
         @Override void changed(Level level, BlockPos p) {
             super.changed(level, p);
             if (level.getBlockState(p).is(this)) level.scheduleTick(p, this, 2);
@@ -107,27 +118,36 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
     /** The wall. */
     public static class Shell extends TowerBlock {
         public enum Look implements StringRepresentable { WALL, WINDOW, PORT; @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); } }
+        /** Where in a section of three rings it is, for the flanges between them, and whether there is a walkway. */
+        public enum Band implements StringRepresentable {
+            LOW, MID, HIGH, DECK;
+            @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
+            /** @param y ring, from 1  @param free nothing sticks out of the wall here */
+            static Band at(int y, boolean free) { int c = (y - 1) % 3; return c == 0 ? LOW : c == 2 ? HIGH : free && (y - 1) / 3 % 4 == 2 ? DECK : MID; }
+        }
+        public static final EnumProperty<Band> BAND = EnumProperty.create("band", Band.class);
         public static final EnumProperty<Look> LOOK = EnumProperty.create("look", Look.class);
         /** Whether there is a tray at this height, which reaches into this block. */
         public static final BooleanProperty TRAY = BooleanProperty.create("tray");
 
         Shell(Properties p) {
             super(p);
-            registerDefaultState(defaultBlockState().setValue(TRAY, false));
+            registerDefaultState(defaultBlockState().setValue(TRAY, false).setValue(BAND, Band.LOW));
             if (getClass() == Shell.class) registerDefaultState(defaultBlockState().setValue(LOOK, Look.WALL));
         }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
             super.createBlockStateDefinition(b);
-            b.add(TRAY);
+            b.add(TRAY, BAND);
             if (getClass() == Shell.class) b.add(LOOK);
         }
         static Look look(BlockState s) { return s.hasProperty(LOOK) ? s.getValue(LOOK) : Look.WALL; }
         @Override BlockState cut(BlockState s, int n, int x, int z) {
             s = super.cut(s, n, x, z);
-            if (n == 0) s = s.setValue(TRAY, false);
+            if (n == 0) s = s.setValue(TRAY, false).setValue(BAND, Band.LOW);
             return look(s) == Look.PORT && (n == 0 || Round.out(n, x, z) == null) ? s.setValue(LOOK, Look.WALL) : s;
         }
-        @Override VoxelShape round(BlockState s, int n, int x, int z) { return Round.wall(n, x, z, s.getValue(TRAY)); }
+        @Override VoxelShape round(BlockState s, int n, int x, int z) { return Round.wall(n, x, z, s.getValue(TRAY), s.getValue(BAND) == Band.DECK); }
+        @Override protected void entityInside(BlockState s, Level level, BlockPos p, net.minecraft.world.entity.Entity e) { climb(s, p, e); }
         @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return look(s) == Look.PORT ? new DoorBlockEntity(p, s) : null; }
         @Override public boolean isLadder(BlockState s, LevelReader level, BlockPos p, LivingEntity e) { return size(s) > 0 && Round.ladder(size(s), s.getValue(Round.X), s.getValue(Round.Z)); }
         @Nullable static Direction out(BlockState s) { return size(s) == 0 ? null : Round.out(size(s), s.getValue(Round.X), s.getValue(Round.Z)); }
@@ -240,7 +260,7 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
         @Override
         protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos p, Player player, InteractionHand hand, BlockHitResult hit) {
             if (!player.isShiftKeyDown() && player.mayBuild() && stack.getItem() instanceof BlockItem b && level.getBlockEntity(p) instanceof TowerBlockEntity t && t.build(b.getBlock(), stack, player, p)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
-            return super.useItemOn(stack, s, level, p, player, hand, hit);
+            return stack.isEmpty() ? super.useItemOn(stack, s, level, p, player, hand, hit) : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
     }
 }

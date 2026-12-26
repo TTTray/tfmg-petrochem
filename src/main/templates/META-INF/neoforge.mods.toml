@@ -52,3 +52,10 @@ type="optional"
 versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="powergrid"
+type="optional"
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"

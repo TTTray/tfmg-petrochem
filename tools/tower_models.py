@@ -60,19 +60,33 @@ class Part:
                                                        "ambientocclusion": False, "render_type": "minecraft:" + kind, "textures": {"particle": "tfmg:block/steel_block"}}, indent=2) + "\n")
 
 
+INNER = {3: [(1, 1)], 4: [(1, 1)], 5: [(1, 1), (2, 1), (2, 2)]}
+
+
+def flat(n):
+    """From the middle of a tower to its flat sides."""
+    return n / 2 - 5 / 32
+
+
 def span(n, x):
-    """The angles of the circle that lie over block (x, 0) of the north side."""
-    r = n / 2
-    def edge(k): return 270 - math.degrees(math.asin((r - k) / r))  # where the circle crosses the line x = k
-    lo = edge(x) if x > 0 else 180 + math.degrees(math.asin((r - 1) / r))
+    """The angles of the wall that lie over block (x, 0) of the north side."""
+    a = flat(n)
+    def edge(k):  # where the wall crosses the line x = k
+        t = k - n / 2
+        z = -a if abs(t) <= a * math.tan(math.pi / 8) else -(a * math.sqrt(2) - abs(t))
+        return math.degrees(math.atan2(z, t)) + 360
+    lo = edge(x) if x > 0 else 180 + (270 - edge(1))
     return lo, edge(x + 1)
 
 
 def arc(n, x, r, k=None):
+    """The wall at distance r of its flat sides: its corners, and where it goes over into the next block."""
     a, b = span(n, x)
-    k = k or max(2, round((b - a) / 11))
+    at = [a] + [c for c in (202.5, 247.5, 292.5, 337.5) if a + .01 < c < b - .01] + [b]
+    if k: at = [a + (b - a) * i / k for i in range(k + 1)]
+    q = lambda t: r / math.cos(math.radians((t + 22.5) % 45 - 22.5))
     c = n / 2
-    return [(c + r * math.cos(math.radians(a + (b - a) * i / k)) - x, c + r * math.sin(math.radians(a + (b - a) * i / k))) for i in range(k + 1)], [i / k for i in range(k + 1)]
+    return [(c + q(t) * math.cos(math.radians(t)) - x, c + q(t) * math.sin(math.radians(t))) for t in at], [(t - a) / (b - a) for t in at]
 
 
 def bent(p, n, x, r0, r1, y0, y1, mat, inner=None, top=None, v=None, bottom=False, ends=False):
@@ -113,11 +127,6 @@ def disc(p, rows, mat, up):
             p.quad(pts, [(q[0], q[2]) for q in pts], mat, (0, 1 if up else -1, 0))
 
 
-def dome(n):
-    R, high = n / 2, {3: .8, 4: .9, 5: .95}[n]
-    return lambda r: .22 + (high - .22) * math.sqrt(max(0, 1 - (min(r, R) / R) ** 2))
-
-
 def round_box(p, cx, cz, y0, y1, r, mat, k=8, axis="y", v=None):
     """An upright eight-sided piece, or one along z."""
     c = [(r * math.cos(math.radians(22.5 + 45 * i)), r * math.sin(math.radians(22.5 + 45 * i))) for i in range(k)]
@@ -136,38 +145,31 @@ def round_box(p, cx, cz, y0, y1, r, mat, k=8, axis="y", v=None):
 def parts():
     out = {}
     for n in (3, 4, 5):
-        R = n / 2
+        R = flat(n)
         for x in range(n - 1):
-            w = Part(); bent(w, n, x, R - WALL, R, 0, 1, "side", "inner"); bent(w, n, x, R - WALL, R + .04, .93, 1, "side", None, "side", (.9, .97), True); out[f"wall_{n}_{x}"] = (w, "cutout")
-            w = Part(); bent(w, n, x, R - WALL, R, 0, .12, "side", "inner", "side"); bent(w, n, x, R - WALL, R, .86, 1, "side", "inner", None, None, True); bent(w, n, x, R - WALL, R + .04, .93, 1, "side", None, "side", (.9, .97), True)
+            w = Part(); bent(w, n, x, R - WALL, R, 0, 1, None, "inner", "side"); out[f"inner_{n}_{x}"] = (w, "cutout")
+            w = Part(); bent(w, n, x, R - WALL, R, 0, .12, "side", "inner", "side"); bent(w, n, x, R - WALL, R, .86, 1, "side", "inner", "side", None, True)
             bent(w, n, x, R - WALL * .6, R - WALL * .4, .12, .86, "frame", "frame"); out[f"window_{n}_{x}"] = (w, "cutout")
             g = Part(); bent(g, n, x, R - WALL * .5, R - WALL * .5, .12, .86, "glass", "glass"); out[f"glass_{n}_{x}"] = (g, "cutout")  # clear: what is seen through a tinted one is not drawn
-            t = Part(); rows = floor(n, x, R - WALL, 3 / 16); low = floor(n, x, R - WALL, 0); disc(t, rows, "tray", True); disc(t, low, "tray", False); out[f"rim_{n}_{x}"] = (t, "cutout")
-            b = Part(); bent(b, n, x, 0, R, 0, 1, "base"); bent(b, n, x, R - .1, R + .06, .78, 1, "base", None, "base", (.8, 1), True); disc(b, floor(n, x, R, 1), "base_top", True); disc(b, floor(n, x, R, 0), "base_top", False); out[f"base_{n}_{x}"] = (b, "cutout")
-            h = Part(); bent(h, n, x, R - .1, R, 0, .22, "side", None, None, (0, .22)); bent(h, n, x, R - .1, R + .06, 0, .12, "side", None, "side", (.85, .97), True); disc(h, floor(n, x, R, None, dome(n), 3), "side", True); disc(h, floor(n, x, R - WALL, 0), "inner", False); out[f"head_{n}_{x}"] = (h, "cutout")
-            d = Part(); bent(d, n, x, R - WALL, R + .05, 0, 1, "door", "door", "side", None, True, True); a, e = arc(n, x, R + .1, 6); q = a[1]; d.box((q[0] - .05, .4, q[1] - .05), (q[0] + .05, .62, q[1] + .05), "cap"); out[f"hatch_{n}_{x}"] = (d, "cutout")
-            s, e = span(n, x); m = math.radians(s + 2); px, pz = R + (R - .1) * math.cos(m) - x, R + (R - .1) * math.sin(m); t = math.radians((s + e) / 2)
+            t = Part(); disc(t, floor(n, x, R - WALL, 3 / 16), "tray", True); disc(t, floor(n, x, R - WALL, 0), "tray", False); out[f"rim_{n}_{x}"] = (t, "cutout")
+            b = Part(); disc(b, floor(n, x, R + .02, 1), "base_top", True); out[f"base_top_{n}_{x}"] = (b, "cutout")
+            h = Part(); disc(h, floor(n, x, R - WALL, 0), "inner", False); out[f"lid_{n}_{x}"] = (h, "cutout")
+            d = Part(); bent(d, n, x, R - WALL, R + .04, 0, 1, "door", "door", "side", None, True, True); a, e = arc(n, x, R + .08, 6); q = a[1]; d.box((q[0] - .05, .4, q[1] - .05), (q[0] + .05, .62, q[1] + .05), "cap"); out[f"hatch_{n}_{x}"] = (d, "cutout")
+            s, e = span(n, x); a, _ = arc(n, x, R - .1); px, pz = a[0]; t = math.radians(270 if x > 0 else 225)
             turn = lambda a, y, b, px=px, pz=pz, t=t: (px + a * math.cos(t) - b * math.sin(t), y, pz + a * math.sin(t) + b * math.cos(t))  # a goes outwards
-            d = Part(); d.box((0, 0, -.06), (.85, 1, .06), "door", turn); d.box((.6, .4, .06), (.7, .62, .14), "cap", turn); out[f"hatch_open_{n}_{x}"] = (d, "cutout")
+            d = Part(); d.box((0, 0, 0), (.9, 1, .12), "door", turn); d.box((.65, .4, .12), (.75, .62, .2), "cap", turn); out[f"hatch_open_{n}_{x}"] = (d, "cutout")
             if x > 0:
-                deep = R - math.sqrt(max(0, (R - .02) ** 2 - (max(abs(x - R), abs(x + 1 - R)) if abs(x + .5 - R) > .5 else .5) ** 2)) + .05
-                q = Part(); round_box(q, .5, .5, .1, min(.6, deep + .1), .25, "copper", axis="z"); round_box(q, .5, .5, 0, .1, .4, "copper", axis="z"); out[f"port_{n}_{x}"] = (q, "cutout")
-        # the way up: where it is, tower/Round.java says so too
+                m = min(abs(x + .5 - n / 2) + .25, R)
+                deep = n / 2 - (R if m <= R * math.tan(math.pi / 8) else R * math.sqrt(2) - m) + .05
+                q = Part(); round_box(q, .5, .5, .1, max(.16, deep), .25, "copper", axis="z"); round_box(q, .5, .5, 0, .1, .4, "copper", axis="z"); out[f"port_{n}_{x}"] = (q, "cutout")
+        # the way up: where it is, unit/Round.java says so too
         x = (n - 1) // 2 if n % 2 else n // 2  # as seen from the north; turned to the west
-        s, e = span(n, x); t = math.radians((s + e) / 2)
-        c = lambda a, y, b: (R + (R - WALL - a) * math.cos(t) - b * math.sin(t) - x, y, R + (R - WALL - a) * math.sin(t) + b * math.cos(t))
+        c = lambda a, y, b: (.5 + b, y, n / 2 - (R - WALL - a))
         l = Part()
         for z in (-.27, .27): l.box((.07, 0, z - .035), (.13, 1, z + .035), "ladder", c)
         for i in range(4): l.box((.075, .1 + i * .25, -.27), (.125, .15 + i * .25, .27), "ladder", c)
         out[f"ladder_{n}"] = (l, "cutout")
-        for i, j in {3: ((1, 1),), 4: ((1, 1),), 5: ((1, 1), (2, 1), (2, 2))}[n]:
-            f, h = dome(n), Part()
-            p = lambda a, b: (a, f(math.hypot(a + i - R, b + j - R)), b)
-            for a in range(3):
-                for b in range(3):
-                    q = [p(a / 3, b / 3), p((a + 1) / 3, b / 3), p((a + 1) / 3, (b + 1) / 3), p(a / 3, (b + 1) / 3)]; h.quad(q, [(k[0], k[2]) for k in q], "side", (0, 1, 0))
-            h.quad([(0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1)], [(0, 0), (1, 0), (1, 1), (0, 1)], "inner", (0, -1, 0))
-            out[f"head_{n}_{i}{j}"] = (h, "cutout")
+    f = Part(); f.quad([(0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1)], [(0, 0), (1, 0), (1, 1), (0, 1)], "inner", (0, -1, 0)); out["lid"] = (f, "cutout")
     f = Part(); f.box((0, 0, 0), (1, 3 / 16, 1), "tray")
     for a in (.25, .75):
         for b in (.25, .75): f.box((a - .1, 3 / 16, b - .1), (a + .1, 5 / 16, b + .1), "cap")
@@ -175,7 +177,7 @@ def parts():
     f = Part(); f.box((.25, 0, 0), (1, 3 / 16, 1), "tray")
     for b in (.25, .75): f.box((.65, 3 / 16, b - .1), (.85, 5 / 16, b + .1), "cap")
     out["tray_notch"] = (f, "cutout")
-    t = Part(); round_box(t, .5, .5, .45, .9, .25, "copper"); round_box(t, .5, .5, .9, 1, .4, "copper"); out["head_port"] = (t, "cutout")
+    t = Part(); round_box(t, .5, .5, .6, .9, .25, "copper"); round_box(t, .5, .5, .9, 1, .4, "copper"); out["head_port"] = (t, "cutout")
     return out
 
 
@@ -192,27 +194,39 @@ def states():
     def when(n, a, b, **k): return {"size": size[n], "x": str(a), "z": str(b), **k}
     shell, hatch, base, head = [[{"when": {"size": "loose"}, "apply": {"model": f"{NS}:block/tower/loose_{m}"}}] for m in ("shell", "hatch", "base", "head")]
     tray = [{"when": {"size": "loose"}, "apply": {"model": f"{NS}:block/tower/tray"}}, *({"when": when(n, x, z), "apply": ap("tray_notch" if (x, z) == (1, (n - 1) // 2) else "tray")} for n in (3, 4, 5) for x in range(1, n - 1) for z in range(1, n - 1))]
+    old = lambda m, y=0: {"model": f"{NS}:block/{m}", **({"y": y} if y else {})}  # out of plant_models.py, in the look of the other big units
     for n in (3, 4, 5):
-        way = (0, (n - 1) // 2)
+        way, tw = (0, (n - 1) // 2), f"unit_tw{n}_"
         for x, a, b, y in cells(n):
-            shell += [{"when": when(n, a, b, look="wall|port"), "apply": ap(f"wall_{n}_{x}", y)}, {"when": when(n, a, b, look="window"), "apply": ap(f"window_{n}_{x}", y)}, {"when": when(n, a, b, look="window"), "apply": ap(f"glass_{n}_{x}", y)}]
+            for l in (shell, hatch):
+                l += [{"when": when(n, a, b, band=k), "apply": old(f"{tw}{m}_{x}", y)} for k, m in (("low", "low"), ("high", "high"))]
+                l.append({"when": when(n, a, b), "apply": ap(f"ladder_{n}", 270)} if (a, b) == way else {"when": when(n, a, b, tray="true"), "apply": ap(f"rim_{n}_{x}", y)})
+                if (a, b) == way: l.append({"when": when(n, a, b), "apply": old(tw + "rungs", 270)})
+                if (a, b) == (0, 0): l += [{"when": when(n, a, b), "apply": old(tw + "riser")}, {"when": when(n, a, b, band="mid|deck"), "apply": old(tw + "clamp")}]
+            shell += [{"when": when(n, a, b, look="wall|port", band=k), "apply": old(f"{tw}plate{c}_{x}", y)} for c, k in enumerate(("low", "mid|deck", "high"))]
+            shell += [{"when": when(n, a, b, look="wall|port"), "apply": ap(f"inner_{n}_{x}", y)}, {"when": when(n, a, b, look="window"), "apply": ap(f"window_{n}_{x}", y)}, {"when": when(n, a, b, look="window"), "apply": ap(f"glass_{n}_{x}", y)}]
+            if (a, b) != way: shell.append({"when": when(n, a, b, band="deck"), "apply": old(f"{tw}deck_{x}", y)})
             if x > 0: shell.append({"when": when(n, a, b, look="port"), "apply": ap(f"port_{n}_{x}", y)})
             hatch += [{"when": when(n, a, b, open="false"), "apply": ap(f"hatch_{n}_{x}", y)}, {"when": when(n, a, b, open="true"), "apply": ap(f"hatch_open_{n}_{x}", y)}]
-            for l in (shell, hatch): l.append({"when": when(n, a, b), "apply": ap(f"ladder_{n}", 270)} if (a, b) == way else {"when": when(n, a, b, tray="true"), "apply": ap(f"rim_{n}_{x}", y)})
-            base.append({"when": when(n, a, b), "apply": ap(f"base_{n}_{x}", y)})
-            head.append({"when": when(n, a, b), "apply": ap(f"head_{n}_{x}", y)})
+            if (a, b) == way: base.append({"when": when(n, a, b), "apply": old(tw + "rungs", 270)})
+            base.append({"when": when(n, a, b), "apply": old(f"{tw}base_{x}", y)}); base.append({"when": when(n, a, b), "apply": ap(f"base_top_{n}_{x}", y)})
+            head += [{"when": when(n, a, b), "apply": old(f"{tw}top_{x}", y)}, {"when": when(n, a, b), "apply": ap(f"lid_{n}_{x}", y)}]
+            if (a, b) == (0, 0): head.append({"when": when(n, a, b), "apply": old(tw + "elbow")})
         for a in range(1, n - 1):
             for b in range(1, n - 1):
-                base.append({"when": when(n, a, b), "apply": ap("base_mid")})
-                for i, j in {3: ((1, 1),), 4: ((1, 1),), 5: ((1, 1), (2, 1), (2, 2))}[n]:
+                base.append({"when": when(n, a, b), "apply": ap("base_mid")}); head.append({"when": when(n, a, b), "apply": ap("lid")})
+                for i, j in INNER[n]:
                     p, q = i, j
                     for t in range(4):
-                        if (p, q) == (a, b): head.append({"when": when(n, a, b), "apply": ap(f"head_{n}_{i}{j}", t * 90)}); break
+                        if (p, q) == (a, b): head.append({"when": when(n, a, b), "apply": old(f"{tw}top_{i}{j}", t * 90)}); break
                         p, q = n - 1 - q, p
+        for a in range(n):
+            for b in range(n):
+                if (Path(__file__).resolve().parent.parent / f"art/plant/{tw}lamp_{a}{b}.obj").exists(): head.append({"when": when(n, a, b), "apply": old(f"{tw}lamp_{a}{b}")})
         head.append({"when": when(n, n // 2, n // 2), "apply": ap("head_port")})
     w = lambda name, l: (ROOT / f"blockstates/{name}.json").write_text(json.dumps({"multipart": l}, indent=1) + "\n")
     w("tower_shell", shell); w("tower_hatch", hatch); w("tower_base", base); w("tower_tray", tray); w("tower_head", head)
-    w("distillation_column", [{"when": {"size": size[n]}, "apply": ap(f"base_{n}_0")} for n in (3, 4, 5)])
+    w("distillation_column", [{"when": {"size": size[n]}, "apply": m} for n in (3, 4, 5) for m in (old(f"unit_tw{n}_base_0"), ap(f"base_top_{n}_0"))])
     cube = lambda side, top: {"parent": "minecraft:block/cube_column", "textures": {"side": side, "end": top}}
     for n, m in (("loose_shell", cube(TEX["side"], TEX["top"])), ("loose_hatch", cube(TEX["door"], TEX["top"])), ("loose_base", cube(TEX["base"], TEX["base_top"])), ("base_mid", {"parent": "minecraft:block/cube_all", "textures": {"all": TEX["base_top"]}}),
                  ("loose_head", {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": {"particle": TEX["side"], "s": TEX["side"], "t": TEX["top"], "c": TEX["copper"]}, "elements": [

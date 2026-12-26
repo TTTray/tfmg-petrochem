@@ -13,10 +13,100 @@
     "size": "three",
     "x": "0",
     "z": "0",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_low_0"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "0",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_high_0"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "0",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_3_0"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_riser"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "0",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_clamp"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "0",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate0_0"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "0",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate1_0"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "0",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate2_0"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "0",
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_3_0"
+    "model": "tfmgpetro:block/tower/inner_3_0"
    }
   },
   {
@@ -46,10 +136,85 @@
     "size": "three",
     "x": "0",
     "z": "0",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_deck_0"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "0",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_low_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "0",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_high_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "0",
     "tray": "true"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/rim_3_0"
+    "model": "tfmgpetro:block/tower/rim_3_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "0",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate0_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "0",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate1_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "0",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate2_0",
+    "y": 90
    }
   },
   {
@@ -60,7 +225,7 @@
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_3_0",
+    "model": "tfmgpetro:block/tower/inner_3_0",
     "y": 90
    }
   },
@@ -93,10 +258,10 @@
     "size": "three",
     "x": "2",
     "z": "0",
-    "tray": "true"
+    "band": "deck"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/rim_3_0",
+    "model": "tfmgpetro:block/unit_tw3_deck_0",
     "y": 90
    }
   },
@@ -105,10 +270,85 @@
     "size": "three",
     "x": "2",
     "z": "2",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_low_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "2",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_high_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "2",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_3_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "2",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate0_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "2",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate1_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "2",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate2_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "2",
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_3_0",
+    "model": "tfmgpetro:block/tower/inner_3_0",
     "y": 180
    }
   },
@@ -141,11 +381,86 @@
     "size": "three",
     "x": "2",
     "z": "2",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_deck_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "2",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_low_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "2",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_high_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "2",
     "tray": "true"
    },
    "apply": {
     "model": "tfmgpetro:block/tower/rim_3_0",
-    "y": 180
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "2",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate0_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "2",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate1_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "2",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate2_0",
+    "y": 270
    }
   },
   {
@@ -156,7 +471,7 @@
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_3_0",
+    "model": "tfmgpetro:block/tower/inner_3_0",
     "y": 270
    }
   },
@@ -189,11 +504,80 @@
     "size": "three",
     "x": "0",
     "z": "2",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_deck_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "0",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_low_1"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "0",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_high_1"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "0",
     "tray": "true"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/rim_3_0",
-    "y": 270
+    "model": "tfmgpetro:block/tower/rim_3_1"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "0",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate0_1"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "0",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate1_1"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "0",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate2_1"
    }
   },
   {
@@ -204,7 +588,7 @@
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_3_1"
+    "model": "tfmgpetro:block/tower/inner_3_1"
    }
   },
   {
@@ -234,6 +618,17 @@
     "size": "three",
     "x": "1",
     "z": "0",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_deck_1"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "0",
     "look": "port"
    },
    "apply": {
@@ -243,23 +638,12 @@
   {
    "when": {
     "size": "three",
-    "x": "1",
-    "z": "0",
-    "tray": "true"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/rim_3_1"
-   }
-  },
-  {
-   "when": {
-    "size": "three",
     "x": "2",
     "z": "1",
-    "look": "wall|port"
+    "band": "low"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_3_1",
+    "model": "tfmgpetro:block/unit_tw3_low_1",
     "y": 90
    }
   },
@@ -268,34 +652,10 @@
     "size": "three",
     "x": "2",
     "z": "1",
-    "look": "window"
+    "band": "high"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/window_3_1",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "size": "three",
-    "x": "2",
-    "z": "1",
-    "look": "window"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/glass_3_1",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "size": "three",
-    "x": "2",
-    "z": "1",
-    "look": "port"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/port_3_1",
+    "model": "tfmgpetro:block/unit_tw3_high_1",
     "y": 90
    }
   },
@@ -314,36 +674,111 @@
   {
    "when": {
     "size": "three",
-    "x": "1",
-    "z": "2",
-    "look": "wall|port"
+    "x": "2",
+    "z": "1",
+    "look": "wall|port",
+    "band": "low"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_3_1",
-    "y": 180
+    "model": "tfmgpetro:block/unit_tw3_plate0_1",
+    "y": 90
    }
   },
   {
    "when": {
     "size": "three",
-    "x": "1",
-    "z": "2",
+    "x": "2",
+    "z": "1",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate1_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "1",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate2_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "1",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/inner_3_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "1",
     "look": "window"
    },
    "apply": {
     "model": "tfmgpetro:block/tower/window_3_1",
-    "y": 180
+    "y": 90
    }
   },
   {
    "when": {
     "size": "three",
-    "x": "1",
-    "z": "2",
+    "x": "2",
+    "z": "1",
     "look": "window"
    },
    "apply": {
     "model": "tfmgpetro:block/tower/glass_3_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "1",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_deck_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "1",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_3_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "2",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_low_1",
     "y": 180
    }
   },
@@ -352,10 +787,10 @@
     "size": "three",
     "x": "1",
     "z": "2",
-    "look": "port"
+    "band": "high"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/port_3_1",
+    "model": "tfmgpetro:block/unit_tw3_high_1",
     "y": 180
    }
   },
@@ -374,36 +809,111 @@
   {
    "when": {
     "size": "three",
-    "x": "0",
-    "z": "1",
-    "look": "wall|port"
+    "x": "1",
+    "z": "2",
+    "look": "wall|port",
+    "band": "low"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_3_1",
-    "y": 270
+    "model": "tfmgpetro:block/unit_tw3_plate0_1",
+    "y": 180
    }
   },
   {
    "when": {
     "size": "three",
-    "x": "0",
-    "z": "1",
+    "x": "1",
+    "z": "2",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate1_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "2",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate2_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "2",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/inner_3_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "2",
     "look": "window"
    },
    "apply": {
     "model": "tfmgpetro:block/tower/window_3_1",
-    "y": 270
+    "y": 180
    }
   },
   {
    "when": {
     "size": "three",
-    "x": "0",
-    "z": "1",
+    "x": "1",
+    "z": "2",
     "look": "window"
    },
    "apply": {
     "model": "tfmgpetro:block/tower/glass_3_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "2",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_deck_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "2",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_3_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "1",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_low_1",
     "y": 270
    }
   },
@@ -412,10 +922,10 @@
     "size": "three",
     "x": "0",
     "z": "1",
-    "look": "port"
+    "band": "high"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/port_3_1",
+    "model": "tfmgpetro:block/unit_tw3_high_1",
     "y": 270
    }
   },
@@ -432,13 +942,201 @@
   },
   {
    "when": {
+    "size": "three",
+    "x": "0",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_rungs",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "1",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate0_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "1",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate1_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "1",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw3_plate2_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "1",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/inner_3_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_3_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_3_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "1",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_3_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "0",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_low_0"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "0",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_high_0"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "0",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_4_0"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_riser"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "0",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_clamp"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "0",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate0_0"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "0",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate1_0"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "0",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate2_0"
+   }
+  },
+  {
+   "when": {
     "size": "four",
     "x": "0",
     "z": "0",
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_4_0"
+    "model": "tfmgpetro:block/tower/inner_4_0"
    }
   },
   {
@@ -468,10 +1166,85 @@
     "size": "four",
     "x": "0",
     "z": "0",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_deck_0"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "0",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_low_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "0",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_high_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "0",
     "tray": "true"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/rim_4_0"
+    "model": "tfmgpetro:block/tower/rim_4_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "0",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate0_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "0",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate1_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "0",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate2_0",
+    "y": 90
    }
   },
   {
@@ -482,7 +1255,7 @@
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_4_0",
+    "model": "tfmgpetro:block/tower/inner_4_0",
     "y": 90
    }
   },
@@ -515,10 +1288,10 @@
     "size": "four",
     "x": "3",
     "z": "0",
-    "tray": "true"
+    "band": "deck"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/rim_4_0",
+    "model": "tfmgpetro:block/unit_tw4_deck_0",
     "y": 90
    }
   },
@@ -527,10 +1300,85 @@
     "size": "four",
     "x": "3",
     "z": "3",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_low_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "3",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_high_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "3",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_4_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "3",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate0_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "3",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate1_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "3",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate2_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "3",
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_4_0",
+    "model": "tfmgpetro:block/tower/inner_4_0",
     "y": 180
    }
   },
@@ -563,11 +1411,86 @@
     "size": "four",
     "x": "3",
     "z": "3",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_deck_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "3",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_low_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "3",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_high_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "3",
     "tray": "true"
    },
    "apply": {
     "model": "tfmgpetro:block/tower/rim_4_0",
-    "y": 180
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "3",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate0_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "3",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate1_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "3",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate2_0",
+    "y": 270
    }
   },
   {
@@ -578,7 +1501,7 @@
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_4_0",
+    "model": "tfmgpetro:block/tower/inner_4_0",
     "y": 270
    }
   },
@@ -611,11 +1534,80 @@
     "size": "four",
     "x": "0",
     "z": "3",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_deck_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "0",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_low_1"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "0",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_high_1"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "0",
     "tray": "true"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/rim_4_0",
-    "y": 270
+    "model": "tfmgpetro:block/tower/rim_4_1"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "0",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate0_1"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "0",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate1_1"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "0",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate2_1"
    }
   },
   {
@@ -626,7 +1618,7 @@
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_4_1"
+    "model": "tfmgpetro:block/tower/inner_4_1"
    }
   },
   {
@@ -656,6 +1648,17 @@
     "size": "four",
     "x": "1",
     "z": "0",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_deck_1"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "0",
     "look": "port"
    },
    "apply": {
@@ -665,192 +1668,475 @@
   {
    "when": {
     "size": "four",
-    "x": "1",
+    "x": "3",
+    "z": "1",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_low_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "1",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_high_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "1",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_4_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "1",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate0_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "1",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate1_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "1",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate2_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "1",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/inner_4_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_4_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_4_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "1",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_deck_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "1",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_4_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "3",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_low_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "3",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_high_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "3",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_4_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "3",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate0_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "3",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate1_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "3",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate2_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "3",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/inner_4_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "3",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_4_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "3",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_4_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "3",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_deck_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "3",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_4_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "2",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_low_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "2",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_high_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "2",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_4_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "2",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate0_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "2",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate1_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "2",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate2_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "2",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/inner_4_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "2",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_4_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "2",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_4_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "2",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_deck_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "2",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_4_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "0",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_low_2"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "0",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_high_2"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
     "z": "0",
     "tray": "true"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/rim_4_1"
-   }
-  },
-  {
-   "when": {
-    "size": "four",
-    "x": "3",
-    "z": "1",
-    "look": "wall|port"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/wall_4_1",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "size": "four",
-    "x": "3",
-    "z": "1",
-    "look": "window"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/window_4_1",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "size": "four",
-    "x": "3",
-    "z": "1",
-    "look": "window"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/glass_4_1",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "size": "four",
-    "x": "3",
-    "z": "1",
-    "look": "port"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/port_4_1",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "size": "four",
-    "x": "3",
-    "z": "1",
-    "tray": "true"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/rim_4_1",
-    "y": 90
+    "model": "tfmgpetro:block/tower/rim_4_2"
    }
   },
   {
    "when": {
     "size": "four",
     "x": "2",
-    "z": "3",
-    "look": "wall|port"
+    "z": "0",
+    "look": "wall|port",
+    "band": "low"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_4_1",
-    "y": 180
+    "model": "tfmgpetro:block/unit_tw4_plate0_2"
    }
   },
   {
    "when": {
     "size": "four",
     "x": "2",
-    "z": "3",
-    "look": "window"
+    "z": "0",
+    "look": "wall|port",
+    "band": "mid|deck"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/window_4_1",
-    "y": 180
+    "model": "tfmgpetro:block/unit_tw4_plate1_2"
    }
   },
   {
    "when": {
     "size": "four",
     "x": "2",
-    "z": "3",
-    "look": "window"
+    "z": "0",
+    "look": "wall|port",
+    "band": "high"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/glass_4_1",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "size": "four",
-    "x": "2",
-    "z": "3",
-    "look": "port"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/port_4_1",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "size": "four",
-    "x": "2",
-    "z": "3",
-    "tray": "true"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/rim_4_1",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "size": "four",
-    "x": "0",
-    "z": "2",
-    "look": "wall|port"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/wall_4_1",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "size": "four",
-    "x": "0",
-    "z": "2",
-    "look": "window"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/window_4_1",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "size": "four",
-    "x": "0",
-    "z": "2",
-    "look": "window"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/glass_4_1",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "size": "four",
-    "x": "0",
-    "z": "2",
-    "look": "port"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/port_4_1",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "size": "four",
-    "x": "0",
-    "z": "2",
-    "tray": "true"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/rim_4_1",
-    "y": 270
+    "model": "tfmgpetro:block/unit_tw4_plate2_2"
    }
   },
   {
@@ -861,7 +2147,7 @@
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_4_2"
+    "model": "tfmgpetro:block/tower/inner_4_2"
    }
   },
   {
@@ -891,6 +2177,17 @@
     "size": "four",
     "x": "2",
     "z": "0",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_deck_2"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "0",
     "look": "port"
    },
    "apply": {
@@ -900,23 +2197,12 @@
   {
    "when": {
     "size": "four",
-    "x": "2",
-    "z": "0",
-    "tray": "true"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/rim_4_2"
-   }
-  },
-  {
-   "when": {
-    "size": "four",
     "x": "3",
     "z": "2",
-    "look": "wall|port"
+    "band": "low"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_4_2",
+    "model": "tfmgpetro:block/unit_tw4_low_2",
     "y": 90
    }
   },
@@ -925,34 +2211,10 @@
     "size": "four",
     "x": "3",
     "z": "2",
-    "look": "window"
+    "band": "high"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/window_4_2",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "size": "four",
-    "x": "3",
-    "z": "2",
-    "look": "window"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/glass_4_2",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "size": "four",
-    "x": "3",
-    "z": "2",
-    "look": "port"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/port_4_2",
+    "model": "tfmgpetro:block/unit_tw4_high_2",
     "y": 90
    }
   },
@@ -971,36 +2233,111 @@
   {
    "when": {
     "size": "four",
-    "x": "1",
-    "z": "3",
-    "look": "wall|port"
+    "x": "3",
+    "z": "2",
+    "look": "wall|port",
+    "band": "low"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_4_2",
-    "y": 180
+    "model": "tfmgpetro:block/unit_tw4_plate0_2",
+    "y": 90
    }
   },
   {
    "when": {
     "size": "four",
-    "x": "1",
-    "z": "3",
+    "x": "3",
+    "z": "2",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate1_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "2",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate2_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "2",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/inner_4_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "2",
     "look": "window"
    },
    "apply": {
     "model": "tfmgpetro:block/tower/window_4_2",
-    "y": 180
+    "y": 90
    }
   },
   {
    "when": {
     "size": "four",
-    "x": "1",
-    "z": "3",
+    "x": "3",
+    "z": "2",
     "look": "window"
    },
    "apply": {
     "model": "tfmgpetro:block/tower/glass_4_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "2",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_deck_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "2",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_4_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "3",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_low_2",
     "y": 180
    }
   },
@@ -1009,10 +2346,10 @@
     "size": "four",
     "x": "1",
     "z": "3",
-    "look": "port"
+    "band": "high"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/port_4_2",
+    "model": "tfmgpetro:block/unit_tw4_high_2",
     "y": 180
    }
   },
@@ -1031,36 +2368,111 @@
   {
    "when": {
     "size": "four",
-    "x": "0",
-    "z": "1",
-    "look": "wall|port"
+    "x": "1",
+    "z": "3",
+    "look": "wall|port",
+    "band": "low"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_4_2",
-    "y": 270
+    "model": "tfmgpetro:block/unit_tw4_plate0_2",
+    "y": 180
    }
   },
   {
    "when": {
     "size": "four",
-    "x": "0",
-    "z": "1",
+    "x": "1",
+    "z": "3",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate1_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "3",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate2_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "3",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/inner_4_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "3",
     "look": "window"
    },
    "apply": {
     "model": "tfmgpetro:block/tower/window_4_2",
-    "y": 270
+    "y": 180
    }
   },
   {
    "when": {
     "size": "four",
-    "x": "0",
-    "z": "1",
+    "x": "1",
+    "z": "3",
     "look": "window"
    },
    "apply": {
     "model": "tfmgpetro:block/tower/glass_4_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "3",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_deck_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "3",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_4_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "1",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_low_2",
     "y": 270
    }
   },
@@ -1069,10 +2481,10 @@
     "size": "four",
     "x": "0",
     "z": "1",
-    "look": "port"
+    "band": "high"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/port_4_2",
+    "model": "tfmgpetro:block/unit_tw4_high_2",
     "y": 270
    }
   },
@@ -1089,13 +2501,201 @@
   },
   {
    "when": {
+    "size": "four",
+    "x": "0",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_rungs",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "1",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate0_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "1",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate1_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "1",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw4_plate2_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "1",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/inner_4_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_4_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_4_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "1",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_4_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "0",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_low_0"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "0",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_high_0"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "0",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_0"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "0"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_riser"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "0",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_clamp"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "0",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate0_0"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "0",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate1_0"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "0",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate2_0"
+   }
+  },
+  {
+   "when": {
     "size": "five",
     "x": "0",
     "z": "0",
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_5_0"
+    "model": "tfmgpetro:block/tower/inner_5_0"
    }
   },
   {
@@ -1125,10 +2725,85 @@
     "size": "five",
     "x": "0",
     "z": "0",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_deck_0"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "0",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_low_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "0",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_high_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "0",
     "tray": "true"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/rim_5_0"
+    "model": "tfmgpetro:block/tower/rim_5_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "0",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate0_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "0",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate1_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "0",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate2_0",
+    "y": 90
    }
   },
   {
@@ -1139,7 +2814,7 @@
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_5_0",
+    "model": "tfmgpetro:block/tower/inner_5_0",
     "y": 90
    }
   },
@@ -1172,10 +2847,10 @@
     "size": "five",
     "x": "4",
     "z": "0",
-    "tray": "true"
+    "band": "deck"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/rim_5_0",
+    "model": "tfmgpetro:block/unit_tw5_deck_0",
     "y": 90
    }
   },
@@ -1184,10 +2859,85 @@
     "size": "five",
     "x": "4",
     "z": "4",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_low_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "4",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_high_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "4",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "4",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate0_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "4",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate1_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "4",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate2_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "4",
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_5_0",
+    "model": "tfmgpetro:block/tower/inner_5_0",
     "y": 180
    }
   },
@@ -1220,11 +2970,86 @@
     "size": "five",
     "x": "4",
     "z": "4",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_deck_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "4",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_low_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "4",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_high_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "4",
     "tray": "true"
    },
    "apply": {
     "model": "tfmgpetro:block/tower/rim_5_0",
-    "y": 180
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "4",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate0_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "4",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate1_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "4",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate2_0",
+    "y": 270
    }
   },
   {
@@ -1235,7 +3060,7 @@
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_5_0",
+    "model": "tfmgpetro:block/tower/inner_5_0",
     "y": 270
    }
   },
@@ -1268,11 +3093,80 @@
     "size": "five",
     "x": "0",
     "z": "4",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_deck_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "0",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_low_1"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "0",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_high_1"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "0",
     "tray": "true"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/rim_5_0",
-    "y": 270
+    "model": "tfmgpetro:block/tower/rim_5_1"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "0",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate0_1"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "0",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate1_1"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "0",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate2_1"
    }
   },
   {
@@ -1283,7 +3177,7 @@
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_5_1"
+    "model": "tfmgpetro:block/tower/inner_5_1"
    }
   },
   {
@@ -1313,6 +3207,17 @@
     "size": "five",
     "x": "1",
     "z": "0",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_deck_1"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "0",
     "look": "port"
    },
    "apply": {
@@ -1322,192 +3227,475 @@
   {
    "when": {
     "size": "five",
-    "x": "1",
+    "x": "4",
+    "z": "1",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_low_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "1",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_high_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "1",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "1",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate0_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "1",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate1_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "1",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate2_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "1",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/inner_5_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "1",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_deck_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "1",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_5_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "4",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_low_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "4",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_high_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "4",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "4",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate0_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "4",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate1_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "4",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate2_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "4",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/inner_5_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "4",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "4",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "4",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_deck_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "4",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_5_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "3",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_low_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "3",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_high_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "3",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "3",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate0_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "3",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate1_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "3",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate2_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "3",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/inner_5_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "3",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "3",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "3",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_deck_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "3",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_5_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "0",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_low_2"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "0",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_high_2"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
     "z": "0",
     "tray": "true"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/rim_5_1"
+    "model": "tfmgpetro:block/tower/rim_5_2"
    }
   },
   {
    "when": {
     "size": "five",
-    "x": "4",
-    "z": "1",
-    "look": "wall|port"
+    "x": "2",
+    "z": "0",
+    "look": "wall|port",
+    "band": "low"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_5_1",
-    "y": 90
+    "model": "tfmgpetro:block/unit_tw5_plate0_2"
    }
   },
   {
    "when": {
     "size": "five",
-    "x": "4",
-    "z": "1",
-    "look": "window"
+    "x": "2",
+    "z": "0",
+    "look": "wall|port",
+    "band": "mid|deck"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/window_5_1",
-    "y": 90
+    "model": "tfmgpetro:block/unit_tw5_plate1_2"
    }
   },
   {
    "when": {
     "size": "five",
-    "x": "4",
-    "z": "1",
-    "look": "window"
+    "x": "2",
+    "z": "0",
+    "look": "wall|port",
+    "band": "high"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/glass_5_1",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "size": "five",
-    "x": "4",
-    "z": "1",
-    "look": "port"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/port_5_1",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "size": "five",
-    "x": "4",
-    "z": "1",
-    "tray": "true"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/rim_5_1",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "size": "five",
-    "x": "3",
-    "z": "4",
-    "look": "wall|port"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/wall_5_1",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "size": "five",
-    "x": "3",
-    "z": "4",
-    "look": "window"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/window_5_1",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "size": "five",
-    "x": "3",
-    "z": "4",
-    "look": "window"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/glass_5_1",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "size": "five",
-    "x": "3",
-    "z": "4",
-    "look": "port"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/port_5_1",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "size": "five",
-    "x": "3",
-    "z": "4",
-    "tray": "true"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/rim_5_1",
-    "y": 180
-   }
-  },
-  {
-   "when": {
-    "size": "five",
-    "x": "0",
-    "z": "3",
-    "look": "wall|port"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/wall_5_1",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "size": "five",
-    "x": "0",
-    "z": "3",
-    "look": "window"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/window_5_1",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "size": "five",
-    "x": "0",
-    "z": "3",
-    "look": "window"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/glass_5_1",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "size": "five",
-    "x": "0",
-    "z": "3",
-    "look": "port"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/port_5_1",
-    "y": 270
-   }
-  },
-  {
-   "when": {
-    "size": "five",
-    "x": "0",
-    "z": "3",
-    "tray": "true"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/rim_5_1",
-    "y": 270
+    "model": "tfmgpetro:block/unit_tw5_plate2_2"
    }
   },
   {
@@ -1518,7 +3706,7 @@
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_5_2"
+    "model": "tfmgpetro:block/tower/inner_5_2"
    }
   },
   {
@@ -1548,6 +3736,17 @@
     "size": "five",
     "x": "2",
     "z": "0",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_deck_2"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "0",
     "look": "port"
    },
    "apply": {
@@ -1557,23 +3756,12 @@
   {
    "when": {
     "size": "five",
-    "x": "2",
-    "z": "0",
-    "tray": "true"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/rim_5_2"
-   }
-  },
-  {
-   "when": {
-    "size": "five",
     "x": "4",
     "z": "2",
-    "look": "wall|port"
+    "band": "low"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_5_2",
+    "model": "tfmgpetro:block/unit_tw5_low_2",
     "y": 90
    }
   },
@@ -1582,34 +3770,10 @@
     "size": "five",
     "x": "4",
     "z": "2",
-    "look": "window"
+    "band": "high"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/window_5_2",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "size": "five",
-    "x": "4",
-    "z": "2",
-    "look": "window"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/glass_5_2",
-    "y": 90
-   }
-  },
-  {
-   "when": {
-    "size": "five",
-    "x": "4",
-    "z": "2",
-    "look": "port"
-   },
-   "apply": {
-    "model": "tfmgpetro:block/tower/port_5_2",
+    "model": "tfmgpetro:block/unit_tw5_high_2",
     "y": 90
    }
   },
@@ -1628,36 +3792,111 @@
   {
    "when": {
     "size": "five",
-    "x": "2",
-    "z": "4",
-    "look": "wall|port"
+    "x": "4",
+    "z": "2",
+    "look": "wall|port",
+    "band": "low"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_5_2",
-    "y": 180
+    "model": "tfmgpetro:block/unit_tw5_plate0_2",
+    "y": 90
    }
   },
   {
    "when": {
     "size": "five",
-    "x": "2",
-    "z": "4",
+    "x": "4",
+    "z": "2",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate1_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "2",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate2_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "2",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/inner_5_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "2",
     "look": "window"
    },
    "apply": {
     "model": "tfmgpetro:block/tower/window_5_2",
-    "y": 180
+    "y": 90
    }
   },
   {
    "when": {
     "size": "five",
-    "x": "2",
-    "z": "4",
+    "x": "4",
+    "z": "2",
     "look": "window"
    },
    "apply": {
     "model": "tfmgpetro:block/tower/glass_5_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "2",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_deck_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "2",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_5_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "4",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_low_2",
     "y": 180
    }
   },
@@ -1666,10 +3905,10 @@
     "size": "five",
     "x": "2",
     "z": "4",
-    "look": "port"
+    "band": "high"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/port_5_2",
+    "model": "tfmgpetro:block/unit_tw5_high_2",
     "y": 180
    }
   },
@@ -1688,36 +3927,111 @@
   {
    "when": {
     "size": "five",
-    "x": "0",
-    "z": "2",
-    "look": "wall|port"
+    "x": "2",
+    "z": "4",
+    "look": "wall|port",
+    "band": "low"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_5_2",
-    "y": 270
+    "model": "tfmgpetro:block/unit_tw5_plate0_2",
+    "y": 180
    }
   },
   {
    "when": {
     "size": "five",
-    "x": "0",
-    "z": "2",
+    "x": "2",
+    "z": "4",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate1_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "4",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate2_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "4",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/inner_5_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "4",
     "look": "window"
    },
    "apply": {
     "model": "tfmgpetro:block/tower/window_5_2",
-    "y": 270
+    "y": 180
    }
   },
   {
    "when": {
     "size": "five",
-    "x": "0",
-    "z": "2",
+    "x": "2",
+    "z": "4",
     "look": "window"
    },
    "apply": {
     "model": "tfmgpetro:block/tower/glass_5_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "4",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_deck_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "4",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_5_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "2",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_low_2",
     "y": 270
    }
   },
@@ -1726,10 +4040,10 @@
     "size": "five",
     "x": "0",
     "z": "2",
-    "look": "port"
+    "band": "high"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/port_5_2",
+    "model": "tfmgpetro:block/unit_tw5_high_2",
     "y": 270
    }
   },
@@ -1747,12 +4061,179 @@
   {
    "when": {
     "size": "five",
+    "x": "0",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_rungs",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "2",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate0_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "2",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate1_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "2",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate2_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "2",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/inner_5_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "2",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "2",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "2",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_5_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "0",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_low_3"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "0",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_high_3"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "0",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_3"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "0",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate0_3"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "0",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate1_3"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "0",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate2_3"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
     "x": "3",
     "z": "0",
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_5_3"
+    "model": "tfmgpetro:block/tower/inner_5_3"
    }
   },
   {
@@ -1782,6 +4263,17 @@
     "size": "five",
     "x": "3",
     "z": "0",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_deck_3"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "0",
     "look": "port"
    },
    "apply": {
@@ -1791,12 +4283,76 @@
   {
    "when": {
     "size": "five",
-    "x": "3",
-    "z": "0",
+    "x": "4",
+    "z": "3",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_low_3",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "3",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_high_3",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "3",
     "tray": "true"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/rim_5_3"
+    "model": "tfmgpetro:block/tower/rim_5_3",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "3",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate0_3",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "3",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate1_3",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "3",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate2_3",
+    "y": 90
    }
   },
   {
@@ -1807,7 +4363,7 @@
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_5_3",
+    "model": "tfmgpetro:block/tower/inner_5_3",
     "y": 90
    }
   },
@@ -1840,10 +4396,10 @@
     "size": "five",
     "x": "4",
     "z": "3",
-    "look": "port"
+    "band": "deck"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/port_5_3",
+    "model": "tfmgpetro:block/unit_tw5_deck_3",
     "y": 90
    }
   },
@@ -1852,10 +4408,10 @@
     "size": "five",
     "x": "4",
     "z": "3",
-    "tray": "true"
+    "look": "port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/rim_5_3",
+    "model": "tfmgpetro:block/tower/port_5_3",
     "y": 90
    }
   },
@@ -1864,10 +4420,85 @@
     "size": "five",
     "x": "1",
     "z": "4",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_low_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "4",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_high_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "4",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "4",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate0_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "4",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate1_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "4",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate2_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "4",
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_5_3",
+    "model": "tfmgpetro:block/tower/inner_5_3",
     "y": 180
    }
   },
@@ -1900,6 +4531,18 @@
     "size": "five",
     "x": "1",
     "z": "4",
+    "band": "deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_deck_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "4",
     "look": "port"
    },
    "apply": {
@@ -1910,13 +4553,76 @@
   {
    "when": {
     "size": "five",
-    "x": "1",
-    "z": "4",
+    "x": "0",
+    "z": "1",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_low_3",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "1",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_high_3",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "1",
     "tray": "true"
    },
    "apply": {
     "model": "tfmgpetro:block/tower/rim_5_3",
-    "y": 180
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "1",
+    "look": "wall|port",
+    "band": "low"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate0_3",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "1",
+    "look": "wall|port",
+    "band": "mid|deck"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate1_3",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "1",
+    "look": "wall|port",
+    "band": "high"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/unit_tw5_plate2_3",
+    "y": 270
    }
   },
   {
@@ -1927,7 +4633,7 @@
     "look": "wall|port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/wall_5_3",
+    "model": "tfmgpetro:block/tower/inner_5_3",
     "y": 270
    }
   },
@@ -1960,10 +4666,10 @@
     "size": "five",
     "x": "0",
     "z": "1",
-    "look": "port"
+    "band": "deck"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/port_5_3",
+    "model": "tfmgpetro:block/unit_tw5_deck_3",
     "y": 270
    }
   },
@@ -1972,10 +4678,10 @@
     "size": "five",
     "x": "0",
     "z": "1",
-    "tray": "true"
+    "look": "port"
    },
    "apply": {
-    "model": "tfmgpetro:block/tower/rim_5_3",
+    "model": "tfmgpetro:block/tower/port_5_3",
     "y": 270
    }
   }

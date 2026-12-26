@@ -69,7 +69,7 @@ final class TowerSelfTest {
         t.seconds(1);
         String gap = t.look();
         hold(new ItemStack(Units.SHELL.get(), 64));
-        click(l, o.offset(1, 5, 0), Direction.NORTH);
+        click(l, o.offset(1, 6, 0), Direction.NORTH); // on a loose one of the open ring
         check.accept("tower: a click puts up a ring of 12 and it snaps round, half a stack leaves a gap and says where: " + gap + ", then " + held() + " left", one == 52 && round && five && partly && gap.contains("gap") && t.complete() && held() == 57);
         for (int i = 6; i < 12; i++) { hold(new ItemStack(Units.SHELL.get(), 64)); click(l, o.offset(0, i, 1), Direction.WEST); }
         hold(new ItemStack(Units.SHELL.get(), 64));
@@ -81,7 +81,7 @@ final class TowerSelfTest {
         click(l, o.offset(1, 1, 0), Direction.NORTH);
         click(l, o.offset(1, 2, 0), Direction.NORTH);
         hold(ItemStack.EMPTY);
-        boolean shut = !l.noCollision(p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(o.getX() + 1.5, o.getY() + 1, o.getZ() + 0.3));
+        boolean shut = !l.noCollision(p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(o.getX() + 1.5, o.getY() + 1, o.getZ() + 0.4));
         click(l, o.offset(1, 1, 0), Direction.NORTH);
         boolean door = l.getBlockState(o.offset(1, 2, 0)).getValue(TowerBlock.Hatch.OPEN);
         boolean way = true;
@@ -104,7 +104,7 @@ final class TowerSelfTest {
         boolean up = true;
         for (double y = 1; y < 11; y += 0.1) {
             BlockPos q = o.offset(0, (int) y, 1);
-            up &= l.noCollision(p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(o.getX() + 0.8, o.getY() + y, o.getZ() + 1.5)) && l.getBlockState(q).getBlock().isLadder(l.getBlockState(q), l, q, p);
+            up &= l.noCollision(p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(o.getX() + 0.9, o.getY() + y, o.getZ() + 1.5)) && l.getBlockState(q).getBlock().isLadder(l.getBlockState(q), l, q, p);
         }
         boolean stands = !l.getBlockState(o.offset(1, 3, 1)).getCollisionShape(l, o.offset(1, 3, 1), CollisionContext.empty()).isEmpty() && l.getBlockState(o.offset(3, 3, 2)).getValue(TowerBlock.Shell.TRAY);
         check.accept("tower: trays go in from inside, four at a time, not too close, the next one from the last; rungs lead up past them: " + few + close + trays + up, few && close && trays && up && stands);
@@ -156,6 +156,16 @@ final class TowerSelfTest {
         t.turn(low);
         boolean other = give(l, low).is(job.out().get(Math.min(1, last)).getFluid());
         check.accept("tower: a pipe on the wall gets a flange; heavy low, light high, coolant back at the top ring, light on the head; a click chooses another: " + joined + right + in + other + " " + heavy + light + ret + dome, joined && right && in == 100 && other);
+
+        hold(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:wrench"))));
+        BlockPos pane = o.offset(2, 5, 0);
+        click(l, pane, Direction.NORTH);
+        boolean window = TowerBlock.Shell.look(l.getBlockState(pane)) == TowerBlock.Shell.Look.WINDOW;
+        click(l, pane, Direction.NORTH);
+        hold(new ItemStack(Blocks.STONE, 2));
+        click(l, pane, Direction.NORTH);
+        check.accept("tower: a wrench makes a window and a wall again, other blocks can be put on the wall", window && TowerBlock.Shell.look(l.getBlockState(pane)) == TowerBlock.Shell.Look.WALL && l.getBlockState(pane.north()).is(Blocks.STONE));
+        l.setBlock(pane.north(), Blocks.AIR.defaultBlockState(), 3);
 
         // kept when saved
         var tag = t.saveWithFullMetadata(l.registryAccess());

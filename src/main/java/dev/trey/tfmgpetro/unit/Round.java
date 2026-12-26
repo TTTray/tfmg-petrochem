@@ -47,42 +47,44 @@ public final class Round {
         for (int i = n - 1; i > 0; i--) l.add(new int[]{0, i});
         return l;
     }
-    static double dome(int n) { return n == 3 ? 0.8 : n == 4 ? 0.9 : 0.95; }
+    /** From the middle of a tower to its flat sides. It has eight. */
+    public static double flat(int n) { return n / 2.0 - 5 / 32.0; }
+    /** How far out a point is, measured to the flat sides. */
+    static double out(double x, double z) { x = Math.abs(x); z = Math.abs(z); return Math.max(Math.max(x, z), (x + z) / Math.sqrt(2)); }
 
     private static final Map<String, VoxelShape> SHAPES = new ConcurrentHashMap<>();
 
-    /** What is between two distances from the middle, in steps of a pixel. */
-    private static VoxelShape band(int n, int x, int z, double from, double to, double y0, double y1) {
+    /** What is between two distances from the middle, in steps of a pixel. A ring block may reach out of its place, as far as over in pixels. */
+    private static VoxelShape band(int n, int x, int z, double from, double to, double y0, double y1, int over) {
         VoxelShape s = Shapes.empty();
-        for (int i = 0; i < 16; i++) {
-            int start = -1;
-            for (int k = 0; k <= 16; k++) {
-                double d = Math.hypot(x + (i + 0.5) / 16 - n / 2.0, z + (k + 0.5) / 16 - n / 2.0);
-                boolean in = k < 16 && d >= from && d <= to;
-                if (in && start < 0) start = k;
-                if (!in && start >= 0) { s = Shapes.joinUnoptimized(s, Block.box(i, y0, start, i + 1, y1, k), BooleanOp.OR); start = -1; }
+        int x0 = x == 0 ? -over : 0, x1 = x == n - 1 ? 16 + over : 16, z0 = z == 0 ? -over : 0, z1 = z == n - 1 ? 16 + over : 16;
+        for (int i = x0; i < x1; i++) {
+            int start = Integer.MIN_VALUE;
+            for (int k = z0; k <= z1; k++) {
+                double d = out(x + (i + 0.5) / 16 - n / 2.0, z + (k + 0.5) / 16 - n / 2.0);
+                boolean in = k < z1 && d >= from && d <= to;
+                if (in && start == Integer.MIN_VALUE) start = k;
+                if (!in && start != Integer.MIN_VALUE) { s = Shapes.joinUnoptimized(s, Shapes.box(i / 16.0, y0 / 16, start / 16.0, (i + 1) / 16.0, y1 / 16, k / 16.0), BooleanOp.OR); start = Integer.MIN_VALUE; }
             }
         }
         return s.optimize();
     }
+    private static VoxelShape band(int n, int x, int z, double from, double to, double y0, double y1) { return band(n, x, z, from, to, y0, y1, 0); }
 
-    static VoxelShape wall(int n, int x, int z, boolean tray) {
-        return SHAPES.computeIfAbsent("w" + n + x + z + tray, k -> {
-            VoxelShape w = band(n, x, z, n / 2.0 - WALL, n / 2.0 + 0.05, 0, 16);
-            return tray && !ladder(n, x, z) ? Shapes.or(w, band(n, x, z, 0, n / 2.0 - WALL, 0, 3)) : w;
+    static VoxelShape wall(int n, int x, int z, boolean tray, boolean deck) {
+        return SHAPES.computeIfAbsent("w" + n + x + z + tray + deck, k -> {
+            VoxelShape w = band(n, x, z, flat(n) - WALL, flat(n) + 0.01, 0, 16);
+            if (tray && !ladder(n, x, z)) w = Shapes.or(w, band(n, x, z, 0, flat(n) - WALL, 0, 3));
+            return deck && !ladder(n, x, z) ? Shapes.or(w, band(n, x, z, flat(n), flat(n) + 9 / 16.0, 4, 5.5, 8)) : w;
         });
     }
-    static VoxelShape rim(int n, int x, int z, boolean tray) { return !tray || ladder(n, x, z) ? Shapes.empty() : SHAPES.computeIfAbsent("r" + n + x + z, k -> band(n, x, z, 0, n / 2.0 - WALL, 0, 3)); }
-    static VoxelShape base(int n, int x, int z) { return ring(n, x, z) ? SHAPES.computeIfAbsent("b" + n + x + z, k -> band(n, x, z, 0, n / 2.0 + 0.05, 0, 16)) : Shapes.block(); }
+    static VoxelShape rim(int n, int x, int z, boolean tray) { return !tray || ladder(n, x, z) ? Shapes.empty() : SHAPES.computeIfAbsent("r" + n + x + z, k -> band(n, x, z, 0, flat(n) - WALL, 0, 3)); }
+    static VoxelShape base(int n, int x, int z) { return ring(n, x, z) ? SHAPES.computeIfAbsent("b" + n + x + z, k -> Shapes.or(Block.box(ladder(n, x, z) ? 2 : 0, 0, 0, 16, 4, 16), band(n, x, z, 0, flat(n) + 0.02, 4, 16))) : Shapes.block(); }
     static VoxelShape head(int n, int x, int z) {
         return SHAPES.computeIfAbsent("h" + n + x + z, k -> {
-            VoxelShape s = Shapes.empty();
-            double r = n / 2.0, low = 0.22;
-            for (int i = 1; i <= 4; i++) { // four steps up
-                double at = r * Math.sqrt(1 - Math.pow((i - 1) / 4.0, 2)), top = low + (dome(n) - low) * i / 4;
-                s = Shapes.or(s, band(n, x, z, 0, at, 0, top * 16));
-            }
-            return x == n / 2 && z == n / 2 ? Shapes.or(s, Block.box(2, 13, 2, 14, 16, 14)) : s;
+            double r = flat(n);
+            VoxelShape s = Shapes.or(band(n, x, z, 0, r, 0, 4), band(n, x, z, 0, r * 0.9, 4, 8), band(n, x, z, 0, r * 0.7, 8, 10), band(n, x, z, 0, r * 0.45, 10, 13));
+            return x == n / 2 && z == n / 2 ? Shapes.or(s, Block.box(2, 10, 2, 14, 16, 14)) : s;
         });
     }
 

@@ -52,3 +52,7 @@ DCS: motor reading `cut`, such a motor does not count as low power. Real client:
 `TowerBlockEntity` (extends UnitBlockEntity of kind COLUMN, so splitting, control room, fire and JEI stay; scans only when a block changes), `Round` (geometry; same numbers in `tools/tower_models.py`), `client/TowerRenderer` (liquid on trays, outline of
 a gap), `TowerSelfTest`. The corner of the base turns into `distillation_column`, which has no item. Trays decide the job (old blocks / 3), width the rate, burners the heat. Tinted glass hides what is behind it, so windows are clear.
 Seen in the game: built with mouse clicks, climbed, on a flying Sable ship. NEXT, once they like it: same shell for amine, glycol (packing) and quench (sprays), then furnace and cooling cell. Those are still foundations with sections.
+
+0.8.31 (Dec 26, owner: "we had to redesign the towers and they looked good keep them looking that way" = 0.9.7, octagons, "Switch them"): the hand-built tower wears the old look. `tools/unit_models.py` makes whole rings (unit_tw*), `cut_towers` in
+`tools/plant_models.py` cuts them into a slice for every block; blockstate `band` says where in a section of three a ring is. Octagon everywhere (`Round.flat`). Walkways and the yellow ladder are real. Fixed: wrench made no windows by hand, a click on
+a started ring did not fill it. The clip of the building system: steps_film.py, clip.py. "Found unused register callbacks" at a client start is a check of Registrate that only stops a developer's game (6 of 39 starts on Dec 24 too): start again.
