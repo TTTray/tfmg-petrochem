@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "S",
+    "S",
+    "S"
+  ],
+  "key": {
+    "S": {
+      "item": "tfmg:steel_ingot"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:drill_pipe",
+    "count": 4
+  }
+}

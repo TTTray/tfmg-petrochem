@@ -71,7 +71,7 @@ public final class Units {
         modBus.addListener((RegisterCapabilitiesEvent e) -> {
             Block[] all = java.util.stream.Stream.concat(KINDS.values().stream().map(s -> (Block) s.block.get()), java.util.stream.Stream.of(PART.get())).toArray(Block[]::new);
             e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && u.port(p, side) instanceof UnitPort x ? new UnitBlockEntity.Access(u, x) : null, all);
-            e.registerBlock(Capabilities.ItemHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && of(u.kind).section != null ? new UnitBlockEntity.Hatch(u) : null, all);
+            e.registerBlock(Capabilities.ItemHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && (of(u.kind).section != null || u.kind == UnitKind.BLENDER) ? new UnitBlockEntity.Hatch(u) : null, all);
             e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> MainBlock.is(s) ? new Mains.Tap(l, p.immutable()) : null, MAIN.get(), STEEL_MAIN.get(), MAIN_REST.get());
         });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> { if (e.getLevel() instanceof net.minecraft.world.level.Level l) UnitIndex.forget(l); });

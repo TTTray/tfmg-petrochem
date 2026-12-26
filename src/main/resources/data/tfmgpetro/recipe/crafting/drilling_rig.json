@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "SMS",
+    "PTP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "S": {
+      "item": "tfmg:steel_ingot"
+    },
+    "M": {
+      "item": "tfmg:steel_mechanism"
+    },
+    "C": {
+      "item": "create:cogwheel"
+    },
+    "T": {
+      "item": "create:mechanical_drill"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:drilling_rig",
+    "count": 1
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PFP",
+    "RMR",
+    "PCP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "M": {
+      "item": "tfmg:steel_mechanism"
+    },
+    "F": {
+      "item": "create:fluid_pipe"
+    },
+    "R": {
+      "item": "create:propeller"
+    },
+    "C": {
+      "item": "create:shaft"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:turboexpander",
+    "count": 1
+  }
+}

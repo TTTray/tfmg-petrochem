@@ -29,7 +29,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
     static {
         for (UnitKind k : UnitKind.values()) {
             List<PartialModel> l = new ArrayList<>();
-            String n = switch (k) { case COLUMN -> "column"; case QUENCH -> "quench"; case FURNACE -> "furnace"; case COOLING -> "cooling"; case TRAIN -> "train"; case EXCHANGER -> "exchanger"; default -> "chiller"; };
+            String n = switch (k) { case COLUMN -> "column"; case QUENCH -> "quench"; case FURNACE -> "furnace"; case COOLING -> "cooling"; case TRAIN -> "train"; case EXCHANGER -> "exchanger"; case CHILLER -> "chiller"; default -> k.name().toLowerCase(java.util.Locale.ROOT); };
             if (k.tower) { // foundation, head, then two looks for every place a section can be
                 l.add(part(n + "_base"));
                 l.add(part(n + "_top"));

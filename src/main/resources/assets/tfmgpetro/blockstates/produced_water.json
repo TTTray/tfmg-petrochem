@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "tfmgpetro:block/produced_water"
+    }
+  }
+}

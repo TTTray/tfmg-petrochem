@@ -1,0 +1,6 @@
+{
+  "values": [
+    "tfmgpetro:pressurized_frac_fluid",
+    "tfmgpetro:flowing_pressurized_frac_fluid"
+  ]
+}

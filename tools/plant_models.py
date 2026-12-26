@@ -790,6 +790,7 @@ def parts():
         for a in (45, 135, 225, 315): x, z = 3.1 * math.cos(math.radians(a)), 3.1 * math.sin(math.radians(a)); p.box((x - .3, -5.4, z - .3), (x + .3, .6, z + .3), "iron", "flat")
         p.box((-2.6, .5, -2.6), (2.6, 1.3, 2.6), "iron", "bolt"); ring(p, "y", -3.6, -3, 2.7, 3.2, "iron", n=8)
     import unit_models, sys as _s; unit_models.add(out, _s.modules[__name__])
+    import gas_models; gas_models.add(out, _s.modules[__name__])
     return out
 
 
@@ -894,7 +895,7 @@ def write(name, part, at, size, centred):
 
 if __name__ == "__main__":
     from PIL import Image
-    all_, size = parts(), 512
+    all_, size = parts(), 1024
     for n in list(all_):
         if n.startswith("pipe_") and n.endswith(("band", "_x", "_y", "_z")): continue
         rims, paint = any(f[0].startswith("rim_") for f in all_[n].f), any(f[0].startswith("paint_") for f in all_[n].f)

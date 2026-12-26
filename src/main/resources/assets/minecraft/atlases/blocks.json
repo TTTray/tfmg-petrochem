@@ -162,6 +162,110 @@
     },
     {
       "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/raw_gas_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/raw_gas_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/sour_gas_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/sour_gas_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/sweet_gas_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/sweet_gas_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/natural_gas_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/natural_gas_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/cold_gas_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/cold_gas_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/condensate_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/condensate_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/produced_water_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/produced_water_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/drilling_mud_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/drilling_mud_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/frac_fluid_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/frac_fluid_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/pressurized_frac_fluid_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/pressurized_frac_fluid_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/amine_solution_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/amine_solution_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/mixed_refrigerant_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/mixed_refrigerant_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/lng_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/lng_flow"
+    },
+    {
+      "type": "minecraft:single",
       "resource": "tfmgpetro:fluid/ethylbenzene_still"
     },
     {

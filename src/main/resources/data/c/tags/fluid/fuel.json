@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
+    "tfmgpetro:natural_gas",
+    "tfmgpetro:flowing_natural_gas",
+    "tfmgpetro:sweet_gas",
+    "tfmgpetro:flowing_sweet_gas",
     "tfmgpetro:syngas",
     "tfmgpetro:flowing_syngas",
     "tfmgpetro:methane",

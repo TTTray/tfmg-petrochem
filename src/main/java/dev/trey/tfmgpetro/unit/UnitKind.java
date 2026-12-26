@@ -8,7 +8,17 @@ public enum UnitKind {
     COOLING("cooling_tower", "cooling_cell", 4, 5, 7, false, 1, 10),
     CHILLER("chiller", null, 4, 2, 2, false, 1, 1),
     TRAIN("chiller_train", "chiller_section", 5, 5, 5, false, 1, 3),
-    EXCHANGER("heat_exchanger", null, 5, 3, 3, false, 1, 1);
+    EXCHANGER("heat_exchanger", null, 5, 3, 3, false, 1, 1),
+    SEPARATOR("gas_separator", null, 5, 3, 4, false, 1, 1),
+    AMINE("amine_tower", null, 5, 3, 12, false, 1, 1),
+    GLYCOL("glycol_tower", null, 3, 3, 9, false, 1, 1),
+    EXPANDER("turboexpander", null, 4, 2, 3, false, 1, 1),
+    COLDBOX("cold_box", null, 5, 5, 8, false, 1, 1),
+    LNGTANK("lng_tank", "lng_tank_section", 7, 7, 3, true, 1, 8),
+    VAPORIZER("lng_vaporizer", null, 4, 2, 3, false, 1, 1),
+    BLENDER("frac_blender", null, 4, 2, 3, false, 1, 1),
+    FRACPUMP("frac_pump", null, 5, 2, 3, false, 1, 1),
+    TREATMENT("water_treatment", null, 4, 2, 3, false, 1, 1);
 
     public final String id, section;
     /** Blocks of one section to the right, to the back and up. */
@@ -29,7 +39,7 @@ public enum UnitKind {
     }
 
     /** What its tag starts with in a control system. */
-    public String prefix() { return switch (this) { case COLUMN -> "C"; case QUENCH -> "QT"; case FURNACE -> "CF"; case COOLING -> "CT"; case CHILLER, TRAIN -> "CH"; case EXCHANGER -> "HX"; }; }
+    public String prefix() { return switch (this) { case COLUMN -> "C"; case QUENCH -> "QT"; case FURNACE -> "CF"; case COOLING -> "CT"; case CHILLER, TRAIN -> "CH"; case EXCHANGER -> "HX"; case SEPARATOR -> "SEP"; case AMINE -> "AM"; case GLYCOL -> "GD"; case EXPANDER -> "EX"; case COLDBOX -> "CB"; case LNGTANK -> "LT"; case VAPORIZER -> "LV"; case BLENDER -> "BL"; case FRACPUMP -> "FP"; case TREATMENT -> "WT"; }; }
 
     /** Leftmost block of the footprint, counted from the foundation block. Towers have that in the middle of the front, rows at the left end. */
     public int left() { return tower || section == null ? -(wide / 2) : 0; }

@@ -2,9 +2,8 @@
 
 A refining and petrochemical add-on for **Create: The Factory Must Grow** (NeoForge 1.21.1).
 
-- **No new ores. No world generation.** Everything starts from the crude oil your pumpjacks already pump.
-- **No new machines.** (The only new blocks are the large steel tank with its gauge, ladder and catwalk, the flare, the pumps, the electric motors, the instruments, the control system, light and power and the pipeline.) Every step runs in TFMG's own **chemical vat** (heat, compressors, freezers, mixers,
-  electrodes) or **distillation tower**. The mod adds fluids, a few items, and recipes.
+- **No new ores. No world generation.** Oil and gas come from your pumpjacks, or from wells you drill yourself: what lies in the ground is worked out from the seed of the world.
+- **Small and large.** Every step of the refinery runs in TFMG's own **chemical vats** and **distillation tower**. The big units, up to 72 blocks high, do the same jobs by the hundred mB.
 - **Fully automatable.** Pipes in, pipes out. Catalysts sit inside the vat and are never used up.
 - Finally gives TFMG's **propane, butane and hydrogen** a real source.
 
@@ -213,6 +212,52 @@ slides in below, rows grow to the right. Sneak + wrench takes the last section o
 
 Config: `[units]`.
 
+## Oil and gas wells
+
+What is in the ground is worked out from the seed of the world. **Nothing is generated**, so land that has long been explored has it too. TFMG's own deposits and pumpjacks stay as they are.
+
+1. **Look.** A **Seismic Scanner** shows a map of 512 by 512 blocks round you: orange is oil, blue is gas, the brighter the richer. Striped is **shale**: wide, mostly gas, but it has to be fracked. Dark is nothing.
+2. **Drill.** A **Drilling Rig** drills straight down from where it stands, one block wide. Build a derrick round it, or put it on a **Sable ship** and hover up to 48 blocks over the spot, over land or sea. Drift a block and a half and it stops.
+   It needs rotation from the side (12,288 SU at 256 RPM), a **Drill Bit**, one **Drill Pipe** for every 8 blocks and one **Well Casing** for every block, by hand or hopper. Pipe in **Drilling Mud** (water and clay in a mixer), or it is four times slower.
+   A hole of 130 blocks takes about two minutes. The pipes come back up, a bit lasts about two wells.
+3. **Through the bedrock.** At the bottom it opens one block of the bedrock and taps what is there. There is no hole into the void. It leaves a **Wellhead** on top, and the rig can go on to the next spot.
+   It stops at anything that somebody has built, and says what and where. If it runs out of something, it goes on later; another rig can go on with the same hole.
+4. **Flow.** Raw gas leaves the wellhead at the front, crude oil at the back. A new well flows by itself, up to 160 mB of gas and 60 mB of oil per tick. In a few hours of flowing it weakens to a third and **stays there, it never runs dry**. A shaft from above pumps it and brings about half of its full flow more.
+   You can also take the wellhead off and set a **pumpjack of TFMG** on the casing: it finds the oil at the bottom like in one of TFMG's own deposits. Redstone shuts a well. Wells closer than 24 blocks share what is there.
+
+**Fracking.** A well in shale gives nothing until the rock is cracked:
+- A **Frac Blender** mixes water, a block of sand and 5 mB of ethylene glycol a bucket into frac fluid.
+- **Frac Pumps** put it under pressure, 50 mB per tick each for 24,576 SU at 256 RPM. The rock cracks from 150 mB per tick on, so it takes three or more side by side. With less most of it leaks away.
+- Pipe it into the **right side** of the wellhead, seen from its front. A frack takes 400 buckets, a little over two minutes with three pumps.
+- Then the gas flows. It weakens like any other well, and another frack brings it back to full.
+- Two fifths of the water come back as **Produced Water** on the left side. A **Water Treatment Skid** cleans it for the next frack.
+
+Nothing leaks, explodes or shakes. Everything is in the config under `[wells]`: speeds, flows, how fast wells weaken (0 = never), and the size of the fields.
+
+## Gas plant and LNG
+
+All of these are single machines like the big units: place one, pipe to its flanges, look at it with goggles. In TFMG's vats every step up to dry gas can be done on a small scale too.
+
+| Machine | Takes | Gives |
+|---|---|---|
+| **Gas Separator** | raw gas, 240 mB per tick | sour gas, condensate, produced water |
+| **Amine Tower** | sour gas, 120 mB per tick; a little steam; once 4,000 mB of amine solution | sweet gas, hydrogen sulfide, carbon dioxide |
+| **Glycol Tower** | sweet gas, 120 mB per tick; a little steam; once 4,000 mB of ethylene glycol | **natural gas**, a little water |
+| **Turboexpander** | natural gas, 120 mB per tick | cold gas, and 8,192 SU at its front |
+| **Distillation Column** | cold gas, with chilled coolant | methane, ethane, propane, butane |
+| **Cold Box** | methane, 100 mB per tick; as much chilled coolant; once 8,000 mB of mixed refrigerant; 49,152 SU at 256 RPM | **LNG**, a tenth of the volume; the coolant back |
+| **LNG Tank** | LNG, 4,000 buckets for every section, up to 8 | LNG; at the back a little methane that boils off |
+| **LNG Vaporizer** | LNG, 20 mB per tick; five times as much water | ten times as much methane; the water back |
+
+- **The cold in two steps.** A chiller cools the cooling fluid to chilled coolant, and that cools the mixed refrigerant in the cold box, which gets down to minus 162 degrees. Mixed refrigerant is nitrogen, methane, ethane and propane from a vat. It is filled in once.
+- **Without a turboexpander** a column splits natural gas as well, but gets only half of the ethane and propane.
+- **Hydrogen sulfide** becomes sulfur in a vat (Claus). **Condensate** becomes naphtha and gasoline in a column.
+- **LNG** burns ten times as long as methane, superheats a burner, and is a strong fuel for Create: Propulsion thrusters.
+- **Boil-off** is 0.02 % a minute. It waits in the tank until something takes it, nothing is lost. The vaporizer takes warm water too and gives cold water back, so it helps to cool the plant.
+- **Amine solution** is made of ethylene oxide, ammonia and water in a vat.
+
+Config: `[gas]`.
+
 ## Large steel tank
 
 A premium storage tank for tank farms, in steel only. Holds 8 buckets per block like a normal tank, but forms tanks up to
@@ -376,7 +421,7 @@ New Age, so running their generators from it gains nothing.
 ## Control system (DCS)
 
 1. Place a **Control Computer**. It gives you a 4-digit **plant code**.
-2. **Sneak + click** a motor, pump, tap, tank, flare, flow meter, pressure gauge, valve, loading arm, big unit, dock of Ports & Freight, power pylon, control redstone box or pipeline terminal **with empty hands**.
+2. **Sneak + click** a motor, pump, tap, tank, flare, flow meter, pressure gauge, valve, loading arm, big unit, drilling rig, wellhead, dock of Ports & Freight, power pylon, control redstone box or pipeline terminal **with empty hands**.
    Type the code and a tag such as `TK-1`. No transmitters, any distance, any dimension. Create's and TFMG's fluid tanks work too.
 3. Click the computer, a **Control Desk** or a wall of **LCD Panels** (they join up like display boards; wrench = next page).
 

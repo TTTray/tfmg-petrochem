@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    "DTD",
+    " D "
+  ],
+  "key": {
+    "S": {
+      "item": "tfmg:steel_ingot"
+    },
+    "T": {
+      "item": "create:mechanical_drill"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:drill_bit",
+    "count": 1
+  }
+}

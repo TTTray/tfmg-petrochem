@@ -38,6 +38,8 @@ public final class SelfTestTanks {
         dev.trey.tfmgpetro.arm.ArmSelfTest.run(level, SelfTestTanks::check);
         SteelTankSelfTest.run(level, SelfTestTanks::check);
         dev.trey.tfmgpetro.unit.UnitSelfTest.run(level, SelfTestTanks::check);
+        dev.trey.tfmgpetro.unit.GasSelfTest.run(level, SelfTestTanks::check);
+        dev.trey.tfmgpetro.well.WellSelfTest.run(level, SelfTestTanks::check);
         dev.trey.tfmgpetro.trade.TradeSelfTest.run(level, SelfTestTanks::check);
         dev.trey.tfmgpetro.power.PowerSelfTest.run(level, SelfTestTanks::check);
         dev.trey.tfmgpetro.power.GridSelfTest.run(level, SelfTestTanks::check);

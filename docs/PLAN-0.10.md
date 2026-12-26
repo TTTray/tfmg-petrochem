@@ -27,3 +27,8 @@ VERSIONS (owner, Dec 25): they have only ever played 0.7.6, so everything since 
 0.8.22: polish. Dock window wider, JEI page for the dock (`jei/DockCategory`, `trade/PriceList`), START page (`client/StartPage`), 14 slow vat steps faster and prices by effort (`tools/check_balance.py`), lag of the same plant 2.0 -> 0.5 ms a tick against 0.7.4.
 
 0.8.23: the export dock moved out into a mod of its own, Ports & Freight (`ports-freight/` in this repository, id `portsfreight`). Kind.DOCK reads its docks by reflection (`readings()`), `tools/check_balance.py` keeps a copy of its prices.
+
+0.8.24 (owner: "do 1 and 2, wait on 3"): package `well/` (Field = what lies where, from the seed; Rig, Wellhead, Wellbook, Scanner), ten new `UnitKind`s with their needs in `unit/Gear.java` and jobs in `Job.java`, models in `tools/gas_models.py`, Ponder structures by `tools/scenes.py`, tests `WellSelfTest`, `GasSelfTest`.
+A drilled well ends in TFMG's own `oil_deposit` where there is oil and the casing is in its tag `industrial_pipe`, so its pumpjack works on it. Seen in the game: a rig on a real Sable ship drills, taps and flies off.
+Not checked: drilling from a ship at sea, a whole gas plant piped up by hand, two players, full modpack client.
+PART 3, NOT STARTED, owner wants to wait: free of TFMG. 58 recipes run in its vat and towers, 74 of our 214 Java files and some 420 models name it. Fluids: use TFMG's when it is here, our own when not, so there are never two kinds of diesel.

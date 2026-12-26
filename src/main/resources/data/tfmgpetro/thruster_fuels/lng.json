@@ -1,0 +1,6 @@
+{
+  "fluid": "tfmgpetro:lng",
+  "thrust_multiplier": 1.35,
+  "consumption_multiplier": 0.6,
+  "required_mod": "tfmgpetro"
+}

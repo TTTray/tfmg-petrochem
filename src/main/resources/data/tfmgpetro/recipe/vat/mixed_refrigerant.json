@@ -1,0 +1,36 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:nitrogen",
+      "amount": 100
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:methane",
+      "amount": 250
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:ethane",
+      "amount": 350
+    },
+    {
+      "type": "neoforge:tag",
+      "tag": "c:propane",
+      "amount": 300
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:mixed_refrigerant",
+      "amount": 1000
+    }
+  ],
+  "processing_time": 80,
+  "pressure": 1,
+  "machines": [
+    "tfmg:mixer"
+  ]
+}

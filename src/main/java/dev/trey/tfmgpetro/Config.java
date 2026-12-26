@@ -192,6 +192,44 @@ public final class Config {
     public static boolean testCrowns;
     public static boolean unitCrowns() { return testCrowns || CROWNS.get(); }
 
+    static { B.comment("The gas plant and liquid gas.").push("gas"); }
+    private static final ModConfigSpec.IntValue GAS_RATE = B.comment("mB of gas an amine tower, a glycol tower or a turboexpander takes per tick. A separator takes twice as much.").defineInRange("gasRate", 120, 1, 10_000),
+            LNG_RATE = B.comment("mB of methane a cold box turns into a tenth as much liquid per tick at 256 RPM.").defineInRange("lngRate", 100, 1, 10_000),
+            LNG_ROOM = B.comment("mB a section of an LNG tank holds.").defineInRange("lngTankSection", 4_000_000, 1000, 200_000_000);
+    private static final ModConfigSpec.DoubleValue LNG_STRESS = B.comment("Stress a cold box needs, in SU per RPM.").defineInRange("coldBoxSuPerRpm", 192.0, 0, 65536),
+            BOIL_OFF = B.comment("Percent of an LNG tank that turns back into methane every minute. It waits in the tank until something takes it, nothing is ever lost.").defineInRange("boilOffPerMinute", 0.02, 0, 100),
+            EXPANDER_POWER = B.comment("SU a turboexpander gives while it works.").defineInRange("expanderSu", 8192.0, 0, 1_000_000);
+    static { B.pop(); }
+    public static int gasRate() { return GAS_RATE.get(); }
+    public static int lngRate() { return LNG_RATE.get(); }
+    public static int lngTankRoom() { return LNG_ROOM.get(); }
+    public static double lngStress() { return LNG_STRESS.get(); }
+    public static double lngBoilOff() { return BOIL_OFF.get(); }
+    public static double expanderPower() { return EXPANDER_POWER.get(); }
+
+    static { B.comment("Drilling, wells and fracking. What is in the ground is worked out from the seed of the world; nothing is generated.").push("wells"); }
+    private static final ModConfigSpec.DoubleValue DRILL_SPEED = B.comment("Blocks a drilling rig drills per second through stone at 256 RPM with mud. Without mud a quarter.").defineInRange("drillSpeed", 2.0, 0.01, 100), DRILL_STRESS = B.comment("Stress a drilling rig needs, in SU per RPM.").defineInRange("drillSuPerRpm", 48.0, 0, 65536),
+            DECLINE = B.comment("Hours of flowing in which a well loses most of its first pressure. It then goes on with what is left for good. 0 = wells never weaken.").defineInRange("declineHours", 3.0, 0, 10_000),
+            FLOOR = B.comment("What part of its first flow is left then.").defineInRange("declineTo", 0.3, 0, 1), FRAC_STRESS = B.comment("Stress a frac pump needs, in SU per RPM.").defineInRange("fracPumpSuPerRpm", 96.0, 0, 65536);
+    private static final ModConfigSpec.IntValue WELL_OIL = B.comment("mB of crude per tick from the richest oil.").defineInRange("oilRate", 60, 0, 100_000), WELL_GAS = B.comment("mB of raw gas per tick from the richest gas.").defineInRange("gasRate", 160, 0, 100_000),
+            WELL_NEAR = B.comment("Wells closer than this to each other share what is there.").defineInRange("spacing", 24, 0, 1000), FRAC_VOLUME = B.comment("Buckets of pressurized fluid one frack takes.").defineInRange("fracBuckets", 400, 1, 1_000_000),
+            FRAC_LEAST = B.comment("mB per tick it takes to crack the rock. With less most of it only leaks away.").defineInRange("fracRate", 150, 1, 100_000), FRAC_PUMP = B.comment("mB a frac pump moves per tick at 256 RPM.").defineInRange("fracPumpRate", 50, 1, 100_000),
+            AREA = B.comment("Size of oil and gas fields, in blocks. Changing it moves all of them.").defineInRange("fieldSize", 220, 32, 10_000), WELL_MUD = B.comment("mB of drilling mud for every block.").defineInRange("mudPerBlock", 50, 0, 10_000);
+    static { B.pop(); }
+    public static double drillSpeed() { return DRILL_SPEED.get(); }
+    public static double drillStress() { return DRILL_STRESS.get(); }
+    public static double declineHours() { return DECLINE.get(); }
+    public static double declineTo() { return FLOOR.get(); }
+    public static double fracPumpStress() { return FRAC_STRESS.get(); }
+    public static int wellOil() { return WELL_OIL.get(); }
+    public static int wellGas() { return WELL_GAS.get(); }
+    public static int wellSpacing() { return WELL_NEAR.get(); }
+    public static int fracBuckets() { return FRAC_VOLUME.get(); }
+    public static int fracRate() { return FRAC_LEAST.get(); }
+    public static int fracPumpRate() { return FRAC_PUMP.get(); }
+    public static int fieldSize() { return AREA.get(); }
+    public static int mudPerBlock() { return WELL_MUD.get(); }
+
     static { B.comment("The metering valve.").push("trade"); }
     private static final ModConfigSpec.IntValue METER_RATE = B.comment("mB per tick a metering valve lets through.").defineInRange("meterRate", 500, 1, 16_000);
     static { B.pop(); }

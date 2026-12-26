@@ -1,0 +1,30 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:ethylene_oxide",
+      "amount": 100
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:ammonia",
+      "amount": 100
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "minecraft:water",
+      "amount": 800
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:amine_solution",
+      "amount": 1000
+    }
+  ],
+  "processing_time": 80,
+  "machines": [
+    "tfmg:mixer"
+  ]
+}

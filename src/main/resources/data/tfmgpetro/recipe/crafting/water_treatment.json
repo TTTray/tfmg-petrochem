@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "TGT",
+    "TMT",
+    "PCP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "M": {
+      "item": "tfmg:steel_mechanism"
+    },
+    "T": {
+      "item": "tfmg:steel_fluid_tank"
+    },
+    "G": {
+      "item": "minecraft:charcoal"
+    },
+    "C": {
+      "item": "create:shaft"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:water_treatment",
+    "count": 1
+  }
+}

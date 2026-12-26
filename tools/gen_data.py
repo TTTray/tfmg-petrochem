@@ -204,7 +204,7 @@ def write_tank_assets(lang):
                  f"{NS}.tower.tip": "Needs a tall tower: %s industrial pipes between outputs"})
     both = {"replace": False, "values": [f"{NS}:{b}" for b in (name, name + "_controller", "tank_level_gauge", "steel_catwalk", "dyeable_steel_ladder", "flare_stack", "flare_hull", "flare_base", "flare_inlet", "flare_cap", "big_pump",
                                                                       "big_pump_part", "big_pump_nozzle", "big_pump_shaft", "large_pump", "large_pump_part", "large_pump_nozzle", "large_pump_shaft", "utility_pump", "feed_pump",
-                                                                      "feed_pump_nozzle", "feed_pump_shaft", "small_motor", "medium_motor", "medium_motor_part", "large_motor", "large_motor_part", "distillation_column", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "metering_valve", "road", "road_slab", "caged_ladder", "catwalk_stairs", "pipe_rack", "safety_sign", "bulkhead_light", "striped_steel", "unit_part", "water_main", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "pipeline", "pipeline_terminal", "pipeline_tap", "control_computer", "lcd_panel", "control_desk", "control_box", "light_post", "solar_light_post", "battery_cabinet", "breaker_panel", "siren", "power_pylon", "sorting_valve", "loading_arm", "buried_pipeline", "pipe_trestle", "pipe_bridge", "control_valve", "manifold")]}
+                                                                      "feed_pump_nozzle", "feed_pump_shaft", "small_motor", "medium_motor", "medium_motor_part", "large_motor", "large_motor_part", "distillation_column", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "gas_separator", "amine_tower", "glycol_tower", "turboexpander", "cold_box", "lng_tank", "lng_vaporizer", "frac_blender", "frac_pump", "water_treatment", "drilling_rig", "wellhead", "well_casing", "metering_valve", "road", "road_slab", "caged_ladder", "catwalk_stairs", "pipe_rack", "safety_sign", "bulkhead_light", "striped_steel", "unit_part", "water_main", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "pipeline", "pipeline_terminal", "pipeline_tap", "control_computer", "lcd_panel", "control_desk", "control_box", "light_post", "solar_light_post", "battery_cabinet", "breaker_panel", "siren", "power_pylon", "sorting_valve", "loading_arm", "buried_pipeline", "pipe_trestle", "pipe_bridge", "control_valve", "manifold")]}
     write_json(DATA / "minecraft/tags/block/climbable.json", {"replace": False, "values": [f"{NS}:dyeable_steel_ladder", f"{NS}:caged_ladder"]})
     write_json(DATA / "minecraft/tags/block/mineable/pickaxe.json", both)
 
@@ -890,36 +890,86 @@ def write_mains():
 
 
 def write_unit_assets(lang):
-    names = {"distillation_column": "Distillation Column", "quench_tower": "Quench Tower", "cabin_furnace": "Cabin Furnace", "cooling_tower": "Cooling Tower", "chiller": "Chiller Skid", "chiller_train": "Chiller Train", "heat_exchanger": "Heat Exchanger", "water_main": "Big Copper Pipe", "steel_main": "Big Steel Pipe", "main_part": "Big Pipe", "unit_part": "Plant Unit"}
+    names = {"distillation_column": "Distillation Column", "quench_tower": "Quench Tower", "cabin_furnace": "Cabin Furnace", "cooling_tower": "Cooling Tower", "chiller": "Chiller Skid", "chiller_train": "Chiller Train", "heat_exchanger": "Heat Exchanger", "gas_separator": "Gas Separator", "amine_tower": "Amine Tower", "glycol_tower": "Glycol Tower", "turboexpander": "Turboexpander", "cold_box": "Cold Box", "lng_tank": "LNG Tank", "lng_vaporizer": "LNG Vaporizer", "frac_blender": "Frac Blender", "frac_pump": "Frac Pump", "water_treatment": "Water Treatment Skid", "water_main": "Big Copper Pipe", "steel_main": "Big Steel Pipe", "main_part": "Big Pipe", "unit_part": "Plant Unit"}
     lang.update({f"block.{NS}.{k}": v for k, v in names.items()})
-    lang.update({f"item.{NS}.{k}": v for k, v in {"column_section": "Column Section", "quench_section": "Quench Tower Section", "furnace_section": "Furnace Section", "cooling_cell": "Cooling Cell", "chiller_section": "Chiller Train Section"}.items()})
+    lang.update({f"item.{NS}.{k}": v for k, v in {"column_section": "Column Section", "quench_section": "Quench Tower Section", "furnace_section": "Furnace Section", "cooling_cell": "Cooling Cell", "chiller_section": "Chiller Train Section", "lng_tank_section": "LNG Tank Section"}.items()})
     u = f"{NS}.unit."
     lang.update({u + k: v for k, v in {
         "short": "Needs more sections: %s of at least %s", "too_low": "Too low for this feed: needs %s blocks, is %s", "no_feed": "Waiting for something to work on", "no_water": "Needs cooling: pipe water in", "wants_water": "Slow: water would cool it",
         "wants_cold": "Slow: wants Chilled Coolant from a chiller", "wants_oil": "Wants 2,000 mB of Pyrolysis Fuel Oil as quench oil, loses a fifth without", "no_fuel": "Needs fuel: %s%% warm. Any firebox fuel, from the back if it could also be a feed", "warming": "Warming up: %s%%",
         "no_rotation": "Needs rotation at the front", "no_refrigerant": "Needs %s mB of refrigerant once: propane or ethane to start with, propylene or ethylene for full power", "full": "Full of %s", "return_full": "The return at the back is full",
         "jacks": "The jacks need rotation at the front", "no_room": "Something is in the way of the next section", "lifting": "Lifting: %s of %s sections", "runs": "Runs, %s mB per tick", "tall": "%s of %s sections, %s blocks high", "long": "%s of %s sections, %s blocks long",
-        "heat": "Heat: %s%%", "in": "In: ", "cooling": "Cooling: ", "fuel": "Fuel: ", "charge": "Inside for good: ", "out": "Out: ", "return": "Back: ", "here": "Comes out here: ", "held": "Stopped by the control system", "tripped": "TRIPPED: %s. Click with an empty hand to start again", "trip_cooling": "ran out of cooling water", "reset": "Started again", "limit": "Turned down to %s%%", "ready": "Starting up: %s%%"}.items()})
+        "wants_filling": "Needs %s mB of %s once", "wants_helper": "Needs %s", "no_sand": "Needs sand: by hand, belt or hopper", "sand": "Sand: %s of %s", "level": "Full to %s%%", "heat": "Heat: %s%%", "in": "In: ", "cooling": "Cooling: ", "fuel": "Fuel: ", "charge": "Inside for good: ", "out": "Out: ", "return": "Back: ", "here": "Comes out here: ", "held": "Stopped by the control system", "tripped": "TRIPPED: %s. Click with an empty hand to start again", "trip_cooling": "ran out of cooling water", "reset": "Started again", "limit": "Turned down to %s%%", "ready": "Starting up: %s%%"}.items()})
     lang.update({f"{NS}.port.{k}": v for k, v in {"feed": "Inlet: feed  ", "cool": "Inlet: cooling  ", "fuel": "Inlet: fuel  ", "charge": "Inlet: first filling  ", "out": "Outlet: product  ", "back": "Outlet: coolant back  "}.items()})
     lang.update({f"{NS}.main.empty": "Big pipe of %s pieces, empty", f"{NS}.main.holds": "%s, %s of %s mB in %s pieces"})
-    parts = ["column_base", "column_top", "column_mid", "column_plat", "quench_base", "quench_top", "quench_mid", "quench_plat", "quench_spray", "furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "chiller", "train_mid", "train_left", "train_right", "nozzle_small", "nozzle_small_ring", "nozzle_big", "nozzle_big_ring", "nozzle_blind", "exchanger"]
+    parts = ["column_base", "column_top", "column_mid", "column_plat", "quench_base", "quench_top", "quench_mid", "quench_plat", "quench_spray", "furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "chiller", "train_mid", "train_left", "train_right", "nozzle_small", "nozzle_small_ring", "nozzle_big", "nozzle_big_ring", "nozzle_blind", "exchanger", "separator", "amine", "glycol", "expander", "coldbox", "lngtank_base", "lngtank_top", "lngtank_mid", "lngtank_plat", "vaporizer", "blender", "fracpump", "treatment"]
     for m in parts: plant_model("unit_" + m, "unit_" + m)
     write_mains()
-    for b in ("distillation_column", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "unit_part"): write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": "tfmg:block/steel_block"}}})
+    for b in ("distillation_column", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "gas_separator", "amine_tower", "glycol_tower", "turboexpander", "cold_box", "lng_tank", "lng_vaporizer", "frac_blender", "frac_pump", "water_treatment", "unit_part"): write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": "tfmg:block/steel_block"}}})
     look = lambda model, size, up=0: {"parent": f"{NS}:block/{model}", "display": {"gui": {"rotation": [25, 30, 0], "translation": [0, up, 0], "scale": [size] * 3}, "ground": {"translation": [0, 2, 0], "scale": [size * .6] * 3}, "fixed": {"scale": [size] * 3},
             "thirdperson_righthand": {"rotation": [75, 45, 0], "scale": [size * .6] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [size * .6] * 3}}}
     for i, (m, s, up) in {"distillation_column": ("unit_column_base", .26, 0), "column_section": ("unit_column_plat", .26, -4), "quench_tower": ("unit_quench_base", .17, 0), "quench_section": ("unit_quench_spray", .18, -3), "cabin_furnace": ("unit_furnace_mid", .1, -6), "furnace_section": ("unit_furnace_mid", .1, -6),
-                             "cooling_tower": ("unit_cooling_mid", .13, -5), "cooling_cell": ("unit_cooling_mid", .13, -5), "chiller": ("unit_chiller", .3, 0), "chiller_train": ("unit_train_mid", .15, -5), "chiller_section": ("unit_train_mid", .15, -5), "heat_exchanger": ("unit_exchanger", .19, -4), "water_main": ("water_main/item", .3, 0), "steel_main": ("steel_main/item", .3, 0)}.items(): write_json(ASSETS / f"models/item/{i}.json", look(m, s, up))
+                             "cooling_tower": ("unit_cooling_mid", .13, -5), "cooling_cell": ("unit_cooling_mid", .13, -5), "chiller": ("unit_chiller", .3, 0), "chiller_train": ("unit_train_mid", .15, -5), "chiller_section": ("unit_train_mid", .15, -5), "heat_exchanger": ("unit_exchanger", .19, -4), "gas_separator": ("unit_separator", .2, -3), "amine_tower": ("unit_amine", .075, -7), "glycol_tower": ("unit_glycol", .1, -6.5), "turboexpander": ("unit_expander", .24, -4), "cold_box": ("unit_coldbox", .1, -6), "lng_tank": ("unit_lngtank_base", .13, 0), "lng_tank_section": ("unit_lngtank_plat", .13, -3), "lng_vaporizer": ("unit_vaporizer", .24, -4), "frac_blender": ("unit_blender", .24, -4), "frac_pump": ("unit_fracpump", .19, -3), "water_treatment": ("unit_treatment", .24, -4), "water_main": ("water_main/item", .3, 0), "steel_main": ("steel_main/item", .3, 0)}.items(): write_json(ASSETS / f"models/item/{i}.json", look(m, s, up))
     for i, lines in {"distillation_column": ["Foundation of a column, 3 x 3. Click it with Column Sections, turn the shaft at its front: jacks lift the tower and the next section slides in below", "Runs every distillation recipe. Hard ones need a tall tower: 60 blocks for ethylene, 72 for propylene", "Products leave at their height, heaviest lowest. Cooling makes it two and a half times as fast"],
                      "quench_tower": ["Foundation, 5 x 5, takes 8 sections. Cools the hot gas of a Cabin Furnace with water", "Keep 2,000 mB of Pyrolysis Fuel Oil in it as quench oil. Warm water leaves at the back"], "cabin_furnace": ["Cracks ethane, propane, LPG, butane, naphtha and diesel. Grows by Furnace Sections, up to 15 blocks long", "Needs a lot of firebox fuel and some water for its steam. Hot gas has to go through a Quench Tower"],
                      "cooling_tower": ["Turns Warm Water back into water. Grows by Cooling Cells, up to 10", "Needs rotation at the front, the faster the better"], "chiller_train": ["The large chiller. Grows by Chiller Train Sections, up to 3. A fourth less power for the same cooling than the skid", "Needs rotation, water and 8,000 mB of refrigerant once for every section. Start with propane, change to propylene later", "One section runs on a medium motor, three on a large one"], "chiller": ["Chills Cooling Fluid for the ethylene columns. Needs rotation, water and one filling of refrigerant", "Start with propane, change to propylene later"],
                      "heat_exchanger": ["Optional. Goes between a Cabin Furnace and a Quench Tower: the hot gas boils water into steam on its way through", "The Quench Tower then needs half the water, and a furnace that gets the steam in place of water burns a fifth less fuel", "Needs no rotation"],
+                     "gas_separator": ["The first machine after a gas well: Raw Gas becomes Sour Gas, Condensate and Produced Water", "Needs nothing else. 240 mB per tick"],
+                     "amine_tower": ["Washes hydrogen sulfide and carbon dioxide out of Sour Gas", "Fill in 4,000 mB of Amine Solution once, then it only needs a little steam at the back", "The hydrogen sulfide goes to sulfur in a vat"],
+                     "glycol_tower": ["Dries Sweet Gas into Natural Gas, or it would freeze up everything behind it", "Fill in 4,000 mB of Ethylene Glycol once, then it only needs a little steam at the back"],
+                     "turboexpander": ["Lets Natural Gas expand until it is Cold Gas, for a tall column that takes methane, ethane, propane and butane out of it", "Gives 8,192 SU at its front while it works"],
+                     "cold_box": ["Turns methane into LNG, a tenth of the volume", "Fill in 8,000 mB of Mixed Refrigerant once. Needs Chilled Coolant from a chiller and rotation: 49,152 SU at 256 RPM"],
+                     "lng_tank": ["Keeps LNG. Grows by LNG Tank Sections, up to 8, each for 4,000 buckets", "A little of it boils off as methane at the back. Nothing is lost if nobody takes it"],
+                     "lng_vaporizer": ["Turns LNG back into ten times as much methane with the warmth of water", "Takes Warm Water too and gives cold water back, like a cooling tower"],
+                     "frac_blender": ["Mixes water, sand and a little Ethylene Glycol into Frac Fluid. A block of sand and 5 mB of glycol for every bucket", "Sand by hand, belt or hopper"],
+                     "frac_pump": ["Puts Frac Fluid under pressure for a well in shale. 50 mB per tick at 256 RPM for 24,576 SU", "One is not enough: the rock cracks from 150 mB per tick on, so three or more side by side"],
+                     "water_treatment": ["Cleans Produced Water so that it can be used again. A tenth is lost"],
                      "water_main": ["A pipe of 2 x 2 blocks. All joined pieces are one tank, however long", "Click a big flange of a machine or another piece to go on from there. Dye colours the whole line, a wet sponge takes it off"], "steel_main": ["The same in steel, harder to blow up. A pipe of 2 x 2 blocks, all joined pieces are one tank", "Click a big flange of a machine or another piece to go on from there. Dye colours the whole line, a wet sponge takes it off"]}.items():
         for n, text in enumerate(lines, 1): lang[f"tooltip.{NS}.{i}.{n}"] = text
 
 
 DYES = {"white": 0xE9ECEC, "orange": 0xF07613, "magenta": 0xBD44B3, "light_blue": 0x3AAFD9, "yellow": 0xF8C627, "lime": 0x70B919, "pink": 0xED8DAC, "gray": 0x3E4447, "light_gray": 0x8E8E86, "cyan": 0x158991, "purple": 0x792AAC, "blue": 0x35399D,
         "brown": 0x724728, "green": 0x546D1B, "red": 0xA12722, "black": 0x141519}
+
+
+def write_well_assets(lang):
+    """Drilling rig, casing, wellhead, scanner."""
+    for m in ("drilling_rig", "drilling_table", "drill_string", "drill_tip", "well_casing", "wellhead"): plant_model(m, m)
+    turned = lambda m: {"variants": {f"facing={d}": {"model": f"{NS}:block/{m}", **({"y": r} if r else {})} for d, r in (("south", 0), ("west", 90), ("north", 180), ("east", 270))}}
+    for b in ("drilling_rig", "wellhead"): write_json(ASSETS / f"blockstates/{b}.json", turned(b))
+    write_json(ASSETS / "blockstates/well_casing.json", {"variants": {"": {"model": f"{NS}:block/well_casing"}}})
+    write_json(ASSETS / "models/block/tapped_reservoir.json", {"parent": "minecraft:block/cube_all", "textures": {"all": "minecraft:block/coal_block"}})
+    write_json(ASSETS / "blockstates/tapped_reservoir.json", {"variants": {"": {"model": f"{NS}:block/tapped_reservoir"}}})
+    show = lambda s, up=0: {"gui": {"rotation": [30, 30, 0], "translation": [0, up, 0], "scale": [s] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.35] * 3}, "fixed": {"scale": [.7] * 3}, "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}}
+    write_json(ASSETS / "models/block/drilling_rig_item.json", {"parent": "minecraft:block/block", "loader": "neoforge:composite", "textures": {"particle": "create:block/brass_casing"}, "children": {"rig": {"parent": f"{NS}:block/drilling_rig"}, "table": {"parent": f"{NS}:block/drilling_table"}}})
+    for i, (m, s) in {"drilling_rig": ("drilling_rig_item", .6), "well_casing": ("well_casing", .7), "drill_pipe": ("drill_string", .9), "drill_bit": ("drill_tip", 1.3)}.items(): write_json(ASSETS / f"models/item/{i}.json", {"parent": f"{NS}:block/{m}", "display": show(s, 0)})
+    img = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            if 2 <= x <= 13 and 1 <= y <= 10: c = (86, 92, 98) if x in (2, 13) or y in (1, 10) else (18, 34, 40) if y < 3 or (x * 3 + y) % 7 else (24, 48, 54)
+            elif 3 <= x <= 12 and 11 <= y <= 12: c = (185, 132, 57) if x % 3 else (90, 58, 28)
+            elif 7 <= x <= 8 and 13 <= y <= 15 or y == 15 and 5 <= x <= 10: c = (72, 78, 84)
+            else: continue
+            if 3 <= x <= 12 and 3 <= y <= 9:
+                if y == 5 + (x * x // 7) % 3: c = (226, 170, 60)
+                if y == 8 - (x // 4) % 2: c = (80, 170, 226)
+            img.putpixel((x, y), c + (255,))
+    write_png(ASSETS / "textures/item/seismic_scanner.png", img); write_json(ASSETS / "models/item/seismic_scanner.json", {"parent": "minecraft:item/handheld", "textures": {"layer0": f"{NS}:item/seismic_scanner"}})
+    for b in ("drilling_rig", "well_casing"): simple_drop(b)
+    lang.update({f"block.{NS}.drilling_rig": "Drilling Rig", f"block.{NS}.wellhead": "Wellhead", f"block.{NS}.well_casing": "Well Casing", f"block.{NS}.tapped_reservoir": "Tapped Reservoir", f"item.{NS}.drill_pipe": "Drill Pipe", f"item.{NS}.drill_bit": "Drill Bit", f"item.{NS}.seismic_scanner": "Seismic Scanner"})
+    lang.update({f"{NS}.rig.{k}": v for k, v in {"drills": "Drilling: %s of %s blocks", "waits": "Looking for the ground", "held": "Stopped. Click with an empty hand to go on", "finished": "Finished. The well is ready; click to look for another spot", "no_rotation": "Needs rotation from the side", "no_bit": "Needs a Drill Bit", "no_casing": "Out of Well Casing",
+        "no_pipe": "Needs %s Drill Pipes to go deeper", "in_the_way": "Stopped: %s was built by somebody", "too_high": "Too high: the ground has to be within 48 blocks below", "is_well": "There is a well here already", "has": "Pipes: %s, casing: %s, bit: %s%%", "mud": "Drilling Mud: %s mB", "no_mud": "No Drilling Mud: a quarter of the speed"}.items()})
+    lang.update({f"{NS}.well.{k}": v for k, v in {"waits": "Looking down the hole", "dry": "Dry hole: nothing is down there", "shut": "Shut by redstone", "loose": "Not on top of a well", "cracks": "Fracking: %s of %s buckets, %s mB per tick", "leaks": "Too slow to crack the rock, most of it leaks away: %s of %s buckets, %s of %s mB per tick",
+        "tight": "Shale: has to be fracked, %s of %s buckets", "full": "Full, nothing takes it away", "flows": "Flows: %s mB of gas and %s mB of oil per tick", "shale": "Shale: oil %s%%, gas %s%%", "field": "Oil %s%%, gas %s%%", "pressure": "Its own pressure: %s%%", "shares": "%s wells within %s blocks share this", "dirty": "Produced water: %s buckets", "nothing_here": "There is nothing to find in this dimension"}.items()})
+    for i, lines in {"seismic_scanner": ["Shows on a map where oil, gas and shale lie under the land round you", "Works in land that is long explored, nothing has to be generated"], "drilling_rig": ["Drills straight down through the bedrock and leaves a well. Build a derrick round it, or put it on a ship and hover over the spot", "Needs rotation from the side, a Drill Bit, Drill Pipes and Well Casing, by hand or hopper. Drilling Mud makes it four times as fast", "Stops at anything somebody has built. Sneak and click takes everything out again"],
+                     "well_casing": ["Lines the hole of a Drilling Rig, one for every block", "A pumpjack of TFMG can stand on it when the Wellhead is taken off"], "drill_pipe": ["One for every 8 blocks of depth. Comes back up again"], "drill_bit": ["Wears off, fastest in bedrock. Lasts about two wells"]}.items():
+        for n, text in enumerate(lines, 1): lang[f"tooltip.{NS}.{i}.{n}"] = text
+    # What a drill goes through. The rest was built by somebody.
+    opt = lambda i: {"id": i, "required": False}
+    write_json(DATA / f"{NS}/tags/block/drillable.json", {"replace": False, "values": ["#minecraft:base_stone_overworld", "#minecraft:base_stone_nether", "#minecraft:dirt", "#minecraft:sand", "#minecraft:terracotta", "#minecraft:ice", "#minecraft:snow", "#minecraft:leaves", "#minecraft:overworld_carver_replaceables", "#c:ores",
+        "minecraft:gravel", "minecraft:clay", "minecraft:sandstone", "minecraft:red_sandstone", "minecraft:calcite", "minecraft:smooth_basalt", "minecraft:dripstone_block", "minecraft:pointed_dripstone", "minecraft:amethyst_block", "minecraft:magma_block", "minecraft:obsidian", "minecraft:sculk", "minecraft:mud", "minecraft:moss_block", "minecraft:mycelium",
+        "minecraft:raw_iron_block", "minecraft:raw_copper_block", "minecraft:cobweb", opt("#create:stone_types/veridium"), opt("create:asurine"), opt("create:crimsite"), opt("create:limestone"), opt("create:ochrum"), opt("create:scorchia"), opt("create:scoria"), opt("create:veridium"), opt("tfmg:fossilstone"), opt("tfmg:galena"), opt("tfmg:bauxite")]})
+    write_json(DATA / "tfmg/tags/block/industrial_pipe.json", {"replace": False, "values": [f"{NS}:well_casing"]})
 
 
 def write_site_assets(lang):
@@ -1120,7 +1170,7 @@ def write_site_assets(lang):
 
 def write_ponder_lang(lang):
     """Ponder reads captions from the language file; take them from the scenes so they are written only once."""
-    src = "".join((ROOT / f"src/main/java/dev/trey/tfmgpetro/client/{f}.java").read_text() for f in ("PonderScenes", "PartScenes", "UnitScenes"))
+    src = "".join((ROOT / f"src/main/java/dev/trey/tfmgpetro/client/{f}.java").read_text() for f in ("PonderScenes", "PartScenes", "UnitScenes", "WellScenes"))
     for part in re.split(r'(?:scene|b)\.title\("', src)[1:]:
         scene, title = part.split('"')[0], part.split('"')[2]
         lang[f"{NS}.ponder.{scene}.header"] = title
@@ -1202,6 +1252,7 @@ def gen_assets(fluids):
     write_sounds(lang)
     write_advancements(lang)
     write_unit_assets(lang)
+    write_well_assets(lang)
     write_site_assets(lang)
     write_ponder_lang(lang)
     write_tooltips(lang)

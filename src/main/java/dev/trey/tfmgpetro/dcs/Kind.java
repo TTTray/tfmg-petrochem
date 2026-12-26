@@ -59,7 +59,10 @@ public enum Kind {
     /** One end of a power line: what goes in and out here, how full the line is, and what it carries altogether. short: more is wanted than comes in. */
     PYLON("PY", "FE/t", 32_000, List.of("flow", "in", "out", "level", "short", "on"), List.of("on")),
     /** A water cannon. fire: 1 while something in its reach burns. */
-    MONITOR("FM", "mB/t", 200, List.of("flow", "fire", "level", "on"), List.of("on"));
+    MONITOR("FM", "mB/t", 200, List.of("flow", "fire", "level", "on"), List.of("on")),
+    /** flow: raw gas; oil: crude; pressure and fracked in percent. */
+    WELL("WH", "mB/t", 160, List.of("flow", "oil", "pressure", "fracked", "on"), List.of("on")),
+    RIG("DR", "m", 128, List.of("depth", "drills", "on"), List.of("on"));
 
     /** Tanks of other mods that may be linked. */
     static final TagKey<Block> TANKS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "linkable_tanks"));
@@ -117,6 +120,8 @@ public enum Kind {
         if (b instanceof BreakerBlock) return new At(BREAKER, p.immutable());
         if (b instanceof PylonBlock) return new At(PYLON, PylonBlock.foot(s, p).immutable());
         if (b instanceof dev.trey.tfmgpetro.fire.FireMonitorBlock) return new At(MONITOR, p.immutable());
+        if (b instanceof dev.trey.tfmgpetro.well.WellheadBlock) return new At(WELL, p.immutable());
+        if (b instanceof dev.trey.tfmgpetro.well.RigBlock) return new At(RIG, p.immutable());
         if (b instanceof SirenBlock) return new At(SIREN, p.immutable());
         if (b instanceof dev.trey.tfmgpetro.unit.UnitBlock || b instanceof dev.trey.tfmgpetro.unit.UnitPartBlock) return dev.trey.tfmgpetro.unit.UnitBlockEntity.of(level, p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u ? new At(UNIT, u.getBlockPos().immutable(), u.kind.prefix()) : null;
         BlockPos cap = FlareRemote.cap(level, p);
@@ -222,6 +227,14 @@ public enum Kind {
                 if (d == null) return false;
                 put(to, d[0], d[1], d[2] / 1000, d[3]);
             }
+            case WELL -> {
+                if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.well.WellheadBlockEntity w)) return false;
+                put(to, w.gasFlow(), w.oilFlow(), w.pressure(), w.fracked(), w.on() ? 1 : 0);
+            }
+            case RIG -> {
+                if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.well.RigBlockEntity r)) return false;
+                put(to, r.depth(), r.drills() ? 1 : 0, r.on() ? 1 : 0);
+            }
             case MONITOR -> {
                 if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.fire.FireMonitorBlockEntity m)) return false;
                 put(to, m.flow(), m.sees() ? 1 : 0, m.level(), m.on() ? 1 : 0);
@@ -283,6 +296,8 @@ public enum Kind {
             case ARM -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.arm.ArmBlockEntity a) a.set(on); }
             case METER -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.trade.MeterBlockEntity m) switch (prop) { case "on" -> m.stop(!on); case "batch" -> m.lot(Math.max(1, n) * 1000); default -> { if (on) m.batch(); else m.cancel(); } } }
             case PYLON -> Grid.of(level).on(p, on);
+            case WELL -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.well.WellheadBlockEntity w) w.set(on); }
+            case RIG -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.well.RigBlockEntity r) r.set(on); }
             case MONITOR -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.fire.FireMonitorBlockEntity m) m.set(on); }
             case UNIT -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u) if (prop.equals("on")) u.hold(!on); else u.limit(n); }
             case SIREN -> SirenBlock.from(level, p, n);

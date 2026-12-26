@@ -41,7 +41,7 @@ public final class JeiPages implements IModPlugin {
         var level = Minecraft.getInstance().level;
         if (level != null) TYPES.forEach((k, t) -> r.addRecipes(t, Job.all(level, k).stream().filter(j -> !j.like().isEmpty()).toList()));
         for (ItemLike i : List.of(dev.trey.tfmgpetro.trade.Trade.METER_ITEM.get(), dev.trey.tfmgpetro.site.Site.FERTILIZER.get(), dev.trey.tfmgpetro.site.Site.ROAD.get(), dev.trey.tfmgpetro.dcs.Dcs.TABLET.get(),
-                Units.MAIN_ITEM.get(), Units.STEEL_MAIN_ITEM.get())) info(r, i.asItem());
+                dev.trey.tfmgpetro.well.Wells.SCANNER.get(), dev.trey.tfmgpetro.well.Wells.RIG_ITEM.get(), dev.trey.tfmgpetro.well.Wells.CASING_ITEM.get(), dev.trey.tfmgpetro.well.Wells.PIPE.get(), dev.trey.tfmgpetro.well.Wells.BIT.get(), Units.MAIN_ITEM.get(), Units.STEEL_MAIN_ITEM.get())) info(r, i.asItem());
         for (UnitKind k : UnitKind.values()) info(r, Units.of(k).item().get());
     }
 

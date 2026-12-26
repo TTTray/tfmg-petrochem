@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "create:block/brass_casing"
+  },
+  "children": {
+    "rig": {
+      "parent": "tfmgpetro:block/drilling_rig"
+    },
+    "table": {
+      "parent": "tfmgpetro:block/drilling_table"
+    }
+  }
+}

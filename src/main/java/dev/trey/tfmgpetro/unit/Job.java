@@ -54,6 +54,16 @@ public record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, 
                 jobs.add(fixed("hot_heavy_charge_gas", 200, of("tempered_heavy_charge_gas", 200), of("steam", 100)));
             }
             case COOLING -> jobs.add(fixed("warm_water", 100, new FluidStack(Fluids.WATER, 98)));
+            case SEPARATOR -> jobs.add(fixed("raw_gas", 1000, of("sour_gas", 880), of("condensate", 60), of("produced_water", 60)));
+            case AMINE -> jobs.add(fixed("sour_gas", 1000, of("sweet_gas", 920), of("hydrogen_sulfide", 50), of("tfmg:carbon_dioxide", 30)));
+            case GLYCOL -> jobs.add(fixed("sweet_gas", 1000, of("natural_gas", 980), new FluidStack(Fluids.WATER, 5)));
+            case EXPANDER -> jobs.add(fixed("natural_gas", 1000, of("cold_gas", 1000)));
+            case COLDBOX -> { Job j = fixed("methane", 1000, of("lng", 100)); jobs.add(new Job(j.feed, j.amount, j.out, 0, true, j.like)); }
+            case LNGTANK -> jobs.add(fixed("lng", 1000, of("lng", 1000), of("methane", 10)));
+            case VAPORIZER -> jobs.add(fixed("lng", 100, of("methane", 1000)));
+            case BLENDER -> jobs.add(fixed("minecraft:water", 1000, of("frac_fluid", 1000)));
+            case FRACPUMP -> jobs.add(fixed("frac_fluid", 1000, of("pressurized_frac_fluid", 1000)));
+            case TREATMENT -> jobs.add(fixed("produced_water", 1000, new FluidStack(Fluids.WATER, 900)));
             case CHILLER, TRAIN -> jobs.add(fixed("tfmg:cooling_fluid", 100, of("chilled_coolant", 100)));
             default -> {
                 for (var h : level.getRecipeManager().getRecipes()) {

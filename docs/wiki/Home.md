@@ -2,7 +2,7 @@
 
 Turn the crude oil your pumpjacks already pump into fuels, plastics, rubber, fertiliser and power. This add-on for **Create: The Factory Must Grow** adds a full refinery, the tanks and pipelines to feed it, and a control room to run it.
 
-- **No new ores and no world generation.** It works in worlds you already have.
+- **No new ores and no world generation.** It works in worlds you already have, also the oil and gas you drill for.
 - **Everything can be automated.** Pipes in, pipes out. Catalysts never wear out.
 - **Made for servers.** Big tanks, long pipelines and flares cost next to nothing. See [Servers and config](Servers.md).
 

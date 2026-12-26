@@ -47,7 +47,20 @@ FLUIDS = [
     ("hot_heavy_charge_gas", "Hot Heavy Charge Gas",  0xE07A38, True,  1100),
     ("tempered_light_charge_gas", "Tempered Light Charge Gas", 0xF4BC84, True, 850),
     ("tempered_heavy_charge_gas", "Tempered Heavy Charge Gas", 0xD48A50, True, 850),
+    ("raw_gas",            "Raw Gas",                 0xC8B890, True,  320),
+    ("sour_gas",           "Sour Gas",                0xD8D090, True,  310),
+    ("sweet_gas",          "Sweet Gas",               0xC8E0D0, True,  310),
+    ("natural_gas",        "Natural Gas",             0xB8DCE8, True,  300),
+    ("cold_gas",           "Cold Gas",                0x90C8F0, True,  190),
     # liquids
+    ("condensate",              "Condensate",                0xE8D890, False, 300, 700, 700),
+    ("produced_water",          "Produced Water",            0x6E7A5A, False, 320, 1060, 1100),
+    ("drilling_mud",            "Drilling Mud",              0x6B5640, False, 300, 1300, 3000),
+    ("frac_fluid",              "Frac Fluid",                0xB8A878, False, 300, 1100, 2000),
+    ("pressurized_frac_fluid",  "Pressurized Frac Fluid",    0xD88850, False, 310, 1150, 1500),
+    ("amine_solution",          "Amine Solution",            0xC8D870, False, 310, 1010, 1300),
+    ("mixed_refrigerant",       "Mixed Refrigerant",         0xB0E0F8, False, 170, 550, 600),
+    ("lng",                     "Liquefied Natural Gas",     0xD0F0FF, False, 111, 450, 500),
     ("ethylbenzene",            "Ethylbenzene",              0xEEE6CC, False, 300, 870, 750),
     ("stabilized_crude",        "Stabilized Crude Oil",      0x2A2018, False, 300, 900, 4000),
     ("pyrolysis_gasoline",      "Pyrolysis Gasoline",        0xE0A030, False, 300, 750, 900),
@@ -76,6 +89,7 @@ TANK_BANDS = {
     "steam": 0xB9D6E6, "light_charge_gas": 0xE08A3C, "heavy_charge_gas": 0x8A4A22, "butadiene": 0xC8C03A,
     "hydrogen_sulfide": 0xE6D81E, "nitrogen": 0x3A4FC0, "oxygen": 0x35C4E8, "ammonia": 0x2FA79A,
     "c2_cut": 0x1F7F6A, "c3_cut": 0xB0528C, "syngas": 0x7A4FB0, "ethylene_oxide": 0xD04848, "hot_light_charge_gas": 0xF06A1C, "hot_heavy_charge_gas": 0xB03A10,
+    "raw_gas": 0x8A6A30, "sour_gas": 0xB8A818, "sweet_gas": 0x58A878, "natural_gas": 0x2890B0, "cold_gas": 0x2058D0,
     "tempered_light_charge_gas": 0xE88A50, "tempered_heavy_charge_gas": 0xA05028,
 }
 
@@ -96,13 +110,14 @@ FLUID_TAGS = {
                        "butadiene", "hydrogen_sulfide", "ammonia", "c2_cut", "c3_cut", "syngas", "ethylene_oxide",
                        "ethylbenzene", "stabilized_crude", "pyrolysis_gasoline",
                        "pyrolysis_fuel_oil", "vacuum_gas_oil", "reformate", "benzene", "toluene", "xylene",
+                       "raw_gas", "sour_gas", "sweet_gas", "natural_gas", "cold_gas", "condensate", "lng",
                        "styrene", "methanol", "ultra_low_sulfur_diesel", "jet_fuel", "premium_gasoline"],
-    "c:fuel": ["syngas", "methane", "ethane", "associated_gas", "tail_gas", "methanol", "ultra_low_sulfur_diesel",
+    "c:fuel": ["natural_gas", "sweet_gas", "syngas", "methane", "ethane", "associated_gas", "tail_gas", "methanol", "ultra_low_sulfur_diesel",
                   "jet_fuel", "premium_gasoline", "reformate"],
     # Tail gas back into the fireboxes that heat the cracking vats closes the loop.
-    "tfmg:firebox_fuel": ["syngas", "methane", "ethane", "associated_gas", "tail_gas", "methanol", "ultra_low_sulfur_diesel",
+    "tfmg:firebox_fuel": ["natural_gas", "sweet_gas", "raw_gas", "sour_gas", "syngas", "methane", "ethane", "associated_gas", "tail_gas", "methanol", "ultra_low_sulfur_diesel",
                           "jet_fuel"],
-    "tfmg:blast_stove_fuel": ["methane", "tail_gas", "associated_gas"],
+    "tfmg:blast_stove_fuel": ["natural_gas", "methane", "tail_gas", "associated_gas"],
 }
 
 # What a fire does to a large tank of it. Entries starting with # are tags, a trailing ? means "if it exists".
@@ -114,7 +129,7 @@ FLUID_TAGS["tfmgpetro:explosive"] = [
     "tfmg:gasoline", "tfmg:naphtha", "tfmg:lpg", "tfmg:butane", "tfmg:propane", "tfmg:hydrogen", "tfmg:ethylene",
     "tfmg:propylene", "tfmg:furnace_gas", "methane", "ethane", "associated_gas", "tail_gas", "light_charge_gas",
     "heavy_charge_gas", "hot_light_charge_gas", "hot_heavy_charge_gas", "tempered_light_charge_gas", "tempered_heavy_charge_gas", "c2_cut", "c3_cut", "syngas", "ethylene_oxide", "butadiene", "hydrogen_sulfide",
-    "pyrolysis_gasoline", "reformate", "benzene", "methanol",
+    "pyrolysis_gasoline", "reformate", "benzene", "methanol", "raw_gas", "sour_gas", "sweet_gas", "natural_gas", "cold_gas", "condensate", "lng", "mixed_refrigerant",
     "premium_gasoline", "#c:gasoline?", "#c:ethanol?"]
 
 ITEM_TAGS = {
@@ -159,6 +174,9 @@ BURNER_FUELS = {
     "#c:butane":               (7000, False),
     "pyrolysis_fuel_oil":      (6000, False),
     "ethane":                  (5000, False),
+    "natural_gas":             (4400, False),
+    "condensate":              (8000, False),
+    "lng":                     (40000, True),    # ten buckets of methane
     "methane":                 (4000, False),
     "associated_gas":          (4000, False),
     "methanol":                (4000, False),
@@ -180,6 +198,7 @@ THRUSTER_FUELS = {
     "jet_fuel":                (1.30, 0.65),
     "premium_gasoline":        (1.25, 0.70),
     "ultra_low_sulfur_diesel": (1.10, 1.00),
+    "lng":                     (1.35, 0.60),
     "methanol":                (0.85, 1.10),
 }
 
@@ -278,6 +297,7 @@ TOWER_SPACING = {
     "c2_cut": ("c2Splitter", 25, "Ethylene from ethane: 15 degrees apart"),
     "c3_cut": ("c3Splitter", 29, "Propylene from propane: 6 degrees apart, the tallest tower in any refinery"),
     "associated_gas": ("gasPlant", 2, "Methane, ethane, propane and butane from associated gas"),
+    "cold_gas": ("coldPlant", 4, "Methane from ethane in gas from a turboexpander: far below zero"),
     "tfmg:lpg": ("lpgSplitter", 9, "Propane from butane"),
     "reformate": ("aromatics", 3, "Benzene, toluene and xylene"),
 }
@@ -312,6 +332,20 @@ tower("stabilized_crude", "stabilized_crude", 300,
        ("tfmg:gasoline", 65)], 1000)
 tower("stabilized_crude_light", "stabilized_crude", 200,
       [("tfmg:heavy_oil", 145), ("tfmg:diesel", 50), ("tfmg:gasoline", 5)], 600)
+
+# ---------------------------------------------------------------------------------------------------------------------
+# 1b. Gas from the ground. The machines in unit/Job.java do this by the hundred mB; these are the small ways, in a vat, with a little less.
+# ---------------------------------------------------------------------------------------------------------------------
+vat("raw_gas_separation", fluids_in=[("raw_gas", 500)], fluids_out=[("sour_gas", 430), ("condensate", 25), ("produced_water", 30)], machines=["tfmg:centrifuge"], time=60)
+vat("gas_sweetening", fluids_in=[("sour_gas", 500), ("amine_solution", 10)], fluids_out=[("sweet_gas", 440), ("hydrogen_sulfide", 25), ("tfmg:carbon_dioxide", 15)], heat=1, time=60)
+vat("gas_drying", fluids_in=[("sweet_gas", 500), ("ethylene_glycol", 5)], fluids_out=[("natural_gas", 490)], heat=1, time=60)
+vat("produced_water_cleaning", fluids_in=[("produced_water", 500)], fluids_out=[(WATER, 400)], heat=1, time=60)
+vat("amine_solution", fluids_in=[("ethylene_oxide", 100), ("ammonia", 100), (WATER, 800)], fluids_out=[("amine_solution", 1000)], machines=["tfmg:mixer"], time=80)
+vat("mixed_refrigerant", fluids_in=[("nitrogen", 100), ("methane", 250), ("ethane", 350), ("#c:propane", 300)], fluids_out=[("mixed_refrigerant", 1000)], pressure=1, machines=["tfmg:mixer"], time=80)
+# Without a turboexpander a tower gets less out of the gas; with the cold of one, nearly all of it.
+tower("natural_gas", "natural_gas", 200, [("tfmg:lpg", 12), ("ethane", 14), ("methane", 174)], 300)
+tower("cold_gas", "cold_gas", 200, [("tfmg:butane", 8), ("tfmg:propane", 14), ("ethane", 26), ("methane", 152)], 300)
+tower("condensate", "condensate", 200, [("tfmg:naphtha", 120), ("tfmg:gasoline", 50), ("tfmg:lpg", 30)], 300)
 
 # ---------------------------------------------------------------------------------------------------------------------
 # 2. Steam and hydrogen
@@ -615,6 +649,26 @@ _shaped("pipe_rack", ["SSS", "S S"], {}, 8, "building")
 _shaped("safety_sign", ["YB", "SS"], {"Y": iin("minecraft:yellow_dye"), "B": iin("minecraft:black_dye")}, 8, "building")
 _shaped("bulkhead_light", ["SGS", " L "], {"G": iin("minecraft:glass_pane"), "L": iin("minecraft:glowstone_dust")}, 4, "building")
 _shaped("striped_steel", ["SYS", "BSB", "SYS"], {"Y": iin("minecraft:yellow_dye"), "B": iin("minecraft:black_dye")}, 8, "building")
+# The oil field. A well takes some 130 casings and 17 drill pipes, a bit lasts two of them; the pipes come back up.
+_shaped("seismic_scanner", [" L ", "RNR", "PEP"], {"L": iin("lcd_panel"), "R": iin("minecraft:redstone"), "N": iin("minecraft:note_block"), "E": iin("create:electron_tube")})
+_shaped("drilling_rig", ["PCP", "SMS", "PTP"], {"C": iin("create:cogwheel"), "T": iin("create:mechanical_drill")})
+_shaped("drill_bit", ["SSS", "DTD", " D "], {"T": iin("create:mechanical_drill"), "D": iin("minecraft:diamond")})
+_shaped("drill_pipe", ["S", "S", "S"], {}, 4)
+_shaped("well_casing", ["S S", "S S", "S S"], {}, 32)
+_T, _F, _SH = iin("tfmg:steel_fluid_tank"), iin("create:fluid_pipe"), iin("create:shaft")
+_shaped("frac_pump", ["PMP", "SUS", "PCP"], {"U": iin("utility_pump"), "C": _SH})
+_shaped("frac_blender", ["H T", "SMT", "PCP"], {"H": iin("minecraft:hopper"), "T": _T, "C": _SH})
+_shaped("water_treatment", ["TGT", "TMT", "PCP"], {"T": _T, "G": iin("minecraft:charcoal"), "C": _SH})
+_shaped("gas_separator", ["FGF", "TTT", "S S"], {"F": _F, "T": _T, "G": iin("minecraft:glass_pane")})
+_shaped("amine_tower", ["TFT", "TMT", "PPP"], {"F": _F, "T": _T})
+_shaped("glycol_tower", ["FTF", " T ", "PMP"], {"F": _F, "T": _T})
+_shaped("turboexpander", ["PFP", "RMR", "PCP"], {"F": _F, "R": iin("create:propeller"), "C": _SH})
+_shaped("cold_box", ["WFW", "WMW", "PMP"], {"W": iin("#minecraft:wool"), "F": _F})
+_shaped("lng_tank", ["SWS", "SFS", "PPP"], {"W": iin("#minecraft:wool"), "F": _F})
+_shaped("lng_tank_section", ["PWP", "W W", "PWP"], {"W": iin("#minecraft:wool")})
+_shaped("lng_vaporizer", ["FFF", "BBB", "PPP"], {"F": _F, "B": iin("minecraft:iron_bars")})
+mixing("drilling_mud", fluids_in=[(WATER, 1000)], items_in=["minecraft:clay_ball", "minecraft:clay_ball"], fluids_out=[("drilling_mud", 1000)])
+mixing("frac_fluid", fluids_in=[(WATER, 1000), ("ethylene_glycol", 10)], items_in=["#minecraft:sand"], fluids_out=[("frac_fluid", 1000)])
 # Straight from the mixer, like a road crew does it.
 mixing("road", fluids_in=[("tfmg:liquid_asphalt", 1000)], items_in=["minecraft:gravel"], items_out=[("road", 2)])
 DYES = ["white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"]
@@ -681,6 +735,12 @@ RECIPES["crafting/flare_cap"] = {
 ADVANCEMENTS = [
     ("root", None, "light_charge_gas_bucket", "Petrochemical Works", "Get your hands on some crude oil", "tfmg:crude_oil_bucket"),
     ("gas", "root", "associated_gas_bucket", "More Than Oil", "Stabilize crude in a vat and catch the gas that comes off", "associated_gas_bucket"),
+    ("scanner", "root", "seismic_scanner", "Down to Earth", "Build a seismic scanner and see what is under you", "seismic_scanner"),
+    ("rig", "scanner", "drilling_rig", "Drill, Baby", "Build a drilling rig", "drilling_rig"),
+    ("raw_gas", "rig", "raw_gas_bucket", "Struck Gas", "Get raw gas out of the ground", "raw_gas_bucket"),
+    ("natural_gas", "raw_gas", "natural_gas_bucket", "Pipeline Quality", "Clean and dry raw gas", "natural_gas_bucket"),
+    ("lng", "natural_gas", "lng_bucket", "Minus One Hundred and Sixty-Two", "Turn methane into liquid", "lng_bucket"),
+    ("frack", "rig", "frac_pump", "Under Pressure, Too", "Build a frac pump", "frac_pump"),
     ("steam", "gas", "steam_bucket", "Under Pressure", "Boil water into steam. It cracks, reforms and runs turbines", "steam_bucket"),
     ("cracking", "steam", "heavy_charge_gas_bucket", "Cracked It", "Crack a feed with steam in a fireproof vat into charge gas",
      ["light_charge_gas_bucket", "heavy_charge_gas_bucket"]),

@@ -43,6 +43,10 @@ final class UnitCategory implements IRecipeCategory<Job> {
         int n = j.amount();
         List<Extra> l = new ArrayList<>();
         boolean tempered = j.like().getFirst().getHoverName().getString().startsWith("Tempered");
+        if (dev.trey.tfmgpetro.unit.Gear.of(kind) instanceof dev.trey.tfmgpetro.unit.Gear g) {
+            if (g.helper() != null) l.add(new Extra(Job.of(g.helper(), Math.max(1, (int) (n * g.ratio()))), g.back() == null ? "heats" : kind == UnitKind.VAPORIZER ? "warms" : "cools"));
+            if (g.fills() != null) l.add(new Extra(Job.of(g.fills(), g.used() > 0 ? n * g.used() / 1000 : g.fill()), g.used() > 0 ? "and sand" : "once"));
+        }
         switch (kind) {
             case COLUMN -> l.add(new Extra(Job.of(j.cold() ? "chilled_coolant" : "minecraft:water", n), "cools"));
             case QUENCH -> { l.add(new Extra(Job.of("minecraft:water", n * (tempered ? 1 : 2)), "cools")); if (!tempered) l.add(new Extra(Job.of("pyrolysis_fuel_oil", 2000), "once")); }
@@ -56,6 +60,7 @@ final class UnitCategory implements IRecipeCategory<Job> {
 
     private List<Extra> returns(Job j) {
         int n = j.amount();
+        if (dev.trey.tfmgpetro.unit.Gear.of(kind) instanceof dev.trey.tfmgpetro.unit.Gear g) return g.back() == null ? List.of() : List.of(new Extra(Job.of(g.back(), Math.max(1, (int) (n * g.ratio()))), "back"));
         return switch (kind) {
             case COLUMN -> List.of(new Extra(Job.of(j.cold() ? "tfmg:cooling_fluid" : "warm_water", n), "back"));
             case QUENCH, TRAIN -> List.of(new Extra(Job.of("warm_water", extras(j).getFirst().what.getAmount()), "back"));
@@ -113,7 +118,9 @@ final class UnitCategory implements IRecipeCategory<Job> {
             case QUENCH -> "8 sections, " + Config.unitQuenchRate() + " mB per tick";
             case COOLING -> Config.unitCoolingRate() + " mB per tick for each cell";
             case EXCHANGER -> Config.unitExchangerRate() + " mB per tick";
-            default -> "Train section " + Config.unitTrainRate() + ", skid " + Config.unitChillerRate() + " mB/t";
+            case LNGTANK -> "Keeps " + Config.lngTankRoom() / 1000 + " B a section, a little boils off";
+            case CHILLER, TRAIN -> "Train section " + Config.unitTrainRate() + ", skid " + Config.unitChillerRate() + " mB/t";
+            default -> dev.trey.tfmgpetro.unit.Gear.of(kind).rate() + (dev.trey.tfmgpetro.unit.Gear.of(kind).stress() > 0 ? " mB/t" : " mB per tick") + (dev.trey.tfmgpetro.unit.Gear.of(kind).stress() > 0 ? ", " + String.format(java.util.Locale.ROOT, "%,d", (int) (256 * dev.trey.tfmgpetro.unit.Gear.of(kind).stress())) + " SU" : "");
         };
         g.drawString(font, foot, 4, getHeight() - 10, 0xFF606060, false);
     }

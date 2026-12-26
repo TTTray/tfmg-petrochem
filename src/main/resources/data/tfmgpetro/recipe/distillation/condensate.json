@@ -1,0 +1,25 @@
+{
+  "type": "tfmg:distillation",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:condensate",
+      "amount": 200
+    }
+  ],
+  "processing_time": 300,
+  "results": [
+    {
+      "id": "tfmg:naphtha",
+      "amount": 120
+    },
+    {
+      "id": "tfmg:gasoline",
+      "amount": 50
+    },
+    {
+      "id": "tfmg:lpg",
+      "amount": 30
+    }
+  ]
+}

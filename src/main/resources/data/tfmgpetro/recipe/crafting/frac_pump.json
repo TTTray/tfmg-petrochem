@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PMP",
+    "SUS",
+    "PCP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "S": {
+      "item": "tfmg:steel_ingot"
+    },
+    "M": {
+      "item": "tfmg:steel_mechanism"
+    },
+    "U": {
+      "item": "tfmgpetro:utility_pump"
+    },
+    "C": {
+      "item": "create:shaft"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:frac_pump",
+    "count": 1
+  }
+}

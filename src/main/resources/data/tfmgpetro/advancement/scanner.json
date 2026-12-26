@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:root",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:seismic_scanner"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.scanner"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.scanner.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:seismic_scanner"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

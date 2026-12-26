@@ -1,0 +1,31 @@
+{
+  "parent": "tfmgpetro:rig",
+  "display": {
+    "icon": {
+      "id": "tfmgpetro:raw_gas_bucket"
+    },
+    "title": {
+      "translate": "advancement.tfmgpetro.raw_gas"
+    },
+    "description": {
+      "translate": "advancement.tfmgpetro.raw_gas.desc"
+    }
+  },
+  "criteria": {
+    "has_0": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "tfmgpetro:raw_gas_bucket"
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_0"
+    ]
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:sour_gas",
+      "amount": 500
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:amine_solution",
+      "amount": 10
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:sweet_gas",
+      "amount": 440
+    },
+    {
+      "id": "tfmgpetro:hydrogen_sulfide",
+      "amount": 25
+    },
+    {
+      "id": "tfmg:carbon_dioxide",
+      "amount": 15
+    }
+  ],
+  "processing_time": 60,
+  "heat_level": 1
+}

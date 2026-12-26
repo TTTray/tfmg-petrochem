@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "tfmgpetro:block/wellhead"
+    },
+    "facing=west": {
+      "model": "tfmgpetro:block/wellhead",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "tfmgpetro:block/wellhead",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "tfmgpetro:block/wellhead",
+      "y": 270
+    }
+  }
+}

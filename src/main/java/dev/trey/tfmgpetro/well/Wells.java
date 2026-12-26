@@ -1,0 +1,84 @@
+package dev.trey.tfmgpetro.well;
+
+import com.simibubi.create.api.stress.BlockStressValues;
+import dev.trey.tfmgpetro.Config;
+import dev.trey.tfmgpetro.PetroRegistry;
+import dev.trey.tfmgpetro.TfmgPetro;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.List;
+
+/** Registration of the oil and gas field: scanner, drilling rig, casing, wellhead. */
+public final class Wells {
+    private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, TfmgPetro.MODID);
+    /** What a drill goes through. Everything else was built by somebody, and it stops. */
+    static final TagKey<Block> DRILLABLE = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "drillable"));
+
+    private static BlockBehaviour.Properties steel() { return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(4, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion(); }
+
+    public static final DeferredBlock<RigBlock> RIG = PetroRegistry.BLOCKS.registerBlock("drilling_rig", RigBlock::new, steel());
+    public static final DeferredBlock<WellheadBlock> WELLHEAD = PetroRegistry.BLOCKS.registerBlock("wellhead", WellheadBlock::new, steel().noLootTable());
+    /** A steel pipe down the hole. TFMG's pumpjack takes it for its own industrial pipe, by tag. */
+    public static final DeferredBlock<Block> CASING = PetroRegistry.BLOCKS.registerBlock("well_casing", p -> new Block(p) {
+        private static final VoxelShape SHAPE = Block.box(4, 0, 4, 12, 16, 12);
+        @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos at, CollisionContext c) { return SHAPE; }
+    }, steel());
+    /** The end of a well in the bedrock. Where there is oil and TFMG is here, its own deposit goes there instead. */
+    public static final DeferredBlock<Block> TAPPED = PetroRegistry.BLOCKS.registerBlock("tapped_reservoir", Block::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(-1, 3_600_000).noLootTable());
+
+    public static final DeferredItem<BlockItem> RIG_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(RIG), CASING_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(CASING);
+    public static final DeferredItem<Item> PIPE = PetroRegistry.ITEMS.registerSimpleItem("drill_pipe"), BIT = PetroRegistry.ITEMS.registerSimpleItem("drill_bit", new Item.Properties().durability(600));
+    public static final DeferredItem<ScannerItem> SCANNER = PetroRegistry.ITEMS.registerItem("seismic_scanner", ScannerItem::new, new Item.Properties().stacksTo(1));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RigBlockEntity>> RIG_ENTITY = ENTITIES.register("drilling_rig", () -> BlockEntityType.Builder.of(RigBlockEntity::new, RIG.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WellheadBlockEntity>> HEAD_ENTITY = ENTITIES.register("wellhead", () -> BlockEntityType.Builder.of(WellheadBlockEntity::new, WELLHEAD.get()).build(null));
+
+    public static List<Item> items() { return List.of(SCANNER.get(), RIG_ITEM.get(), BIT.get(), PIPE.get(), CASING_ITEM.get()); }
+
+    /** Air if TFMG has no such block. */
+    static Block deposit() { return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("tfmg", "oil_deposit")); }
+    static boolean isDeposit(BlockState s) { Block d = deposit(); return s.is(TAPPED.get()) || d != Blocks.AIR && s.is(d); }
+
+    public static void register(IEventBus bus) {
+        ENTITIES.register(bus);
+        bus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
+            BlockStressValues.IMPACTS.register(RIG.get(), Config::drillStress);
+            BlockStressValues.IMPACTS.register(WELLHEAD.get(), () -> 16);
+        }));
+        bus.addListener((RegisterPayloadHandlersEvent e) -> ScannerItem.register(e.registrar("1").optional()));
+        bus.addListener((RegisterCapabilitiesEvent e) -> {
+            e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, RIG_ENTITY.get(), (r, side) -> r.mud);
+            e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, RIG_ENTITY.get(), (r, side) -> r.hatch);
+            e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, HEAD_ENTITY.get(), WellheadBlockEntity::pipes);
+        });
+    }
+
+    public static void init() {}
+
+    private Wells() {}
+}

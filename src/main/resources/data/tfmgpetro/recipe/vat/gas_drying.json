@@ -1,0 +1,23 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:sweet_gas",
+      "amount": 500
+    },
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:ethylene_glycol",
+      "amount": 5
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:natural_gas",
+      "amount": 490
+    }
+  ],
+  "processing_time": 60,
+  "heat_level": 1
+}

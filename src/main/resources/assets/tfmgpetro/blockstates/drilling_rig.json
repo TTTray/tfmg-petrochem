@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "tfmgpetro:block/drilling_rig"
+    },
+    "facing=west": {
+      "model": "tfmgpetro:block/drilling_rig",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "tfmgpetro:block/drilling_rig",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "tfmgpetro:block/drilling_rig",
+      "y": 270
+    }
+  }
+}

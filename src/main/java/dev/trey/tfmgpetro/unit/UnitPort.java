@@ -70,6 +70,59 @@ public record UnitPort(Role role, boolean big, int r, int u, int b, Face face, i
                 l.add(small(Role.COOL, 1, 0, 2, Face.BEHIND, 0));
                 l.add(small(Role.OUT, 3, 2, 1, Face.TOP, 1));
             }
+            case SEPARATOR -> {
+                l.add(small(Role.FEED, 0, 1, 1, Face.LEFT, 0));
+                l.add(small(Role.OUT, 4, 3, 1, Face.RIGHT, 0));
+                l.add(small(Role.OUT, 4, 1, 1, Face.RIGHT, 1));
+                l.add(small(Role.OUT, 3, 0, 2, Face.BEHIND, 2));
+            }
+            case AMINE -> {
+                l.add(small(Role.FEED, 0, 1, 1, Face.LEFT, 0));
+                l.add(small(Role.OUT, 0, 1, 2, Face.BEHIND, 0)); // the line from the top comes down here
+                l.add(small(Role.COOL, 2, 1, 2, Face.BEHIND, 0));
+                l.add(small(Role.CHARGE, 0, 1, 0, Face.FRONT, 0));
+                l.add(small(Role.OUT, 4, 1, 0, Face.RIGHT, 1));
+                l.add(small(Role.OUT, 4, 1, 2, Face.RIGHT, 2));
+            }
+            case GLYCOL -> {
+                l.add(small(Role.FEED, 0, 1, 1, Face.LEFT, 0));
+                l.add(small(Role.OUT, 2, 1, 1, Face.RIGHT, 0));
+                l.add(small(Role.COOL, 0, 1, 2, Face.BEHIND, 0));
+                l.add(small(Role.OUT, 2, 1, 2, Face.BEHIND, 1));
+                l.add(small(Role.CHARGE, 0, 1, 0, Face.FRONT, 0));
+            }
+            case COLDBOX -> {
+                l.add(small(Role.FEED, 0, 1, 2, Face.LEFT, 0));
+                l.add(small(Role.OUT, 4, 1, 2, Face.RIGHT, 0));
+                l.add(small(Role.COOL, 0, 1, 4, Face.BEHIND, 0));
+                l.add(small(Role.BACK, 4, 1, 4, Face.BEHIND, 0));
+                l.add(small(Role.CHARGE, 4, 1, 0, Face.FRONT, 0));
+            }
+            case LNGTANK -> {
+                if (sections == 0) break;
+                l.add(small(Role.FEED, 0, 1, 3, Face.LEFT, 0));
+                l.add(small(Role.OUT, 6, 1, 3, Face.RIGHT, 0));
+                l.add(small(Role.OUT, 3, 1, 6, Face.BEHIND, 1)); // boil-off
+            }
+            case EXPANDER, TREATMENT -> {
+                l.add(small(Role.FEED, 0, 1, 1, Face.LEFT, 0));
+                l.add(small(Role.OUT, 3, 1, 1, Face.RIGHT, 0));
+            }
+            case VAPORIZER -> {
+                l.add(small(Role.FEED, 0, 1, 1, Face.LEFT, 0));
+                l.add(small(Role.OUT, 3, 1, 1, Face.RIGHT, 0));
+                l.add(small(Role.COOL, 1, 0, 1, Face.BEHIND, 0));
+                l.add(small(Role.BACK, 3, 0, 1, Face.BEHIND, 0));
+            }
+            case BLENDER -> {
+                l.add(small(Role.FEED, 0, 0, 1, Face.LEFT, 0));
+                l.add(small(Role.OUT, 3, 0, 1, Face.RIGHT, 0));
+                l.add(small(Role.CHARGE, 3, 1, 1, Face.BEHIND, 0));
+            }
+            case FRACPUMP -> {
+                l.add(small(Role.FEED, 0, 0, 1, Face.LEFT, 0));
+                l.add(small(Role.OUT, 4, 0, 1, Face.RIGHT, 0));
+            }
             default -> {
                 l.add(small(Role.FEED, 0, 1, 1, Face.LEFT, 0));
                 l.add(small(Role.OUT, 3, 1, 1, Face.RIGHT, 0));

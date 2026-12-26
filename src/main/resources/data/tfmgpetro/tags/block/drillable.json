@@ -1,0 +1,77 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:base_stone_overworld",
+    "#minecraft:base_stone_nether",
+    "#minecraft:dirt",
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:ice",
+    "#minecraft:snow",
+    "#minecraft:leaves",
+    "#minecraft:overworld_carver_replaceables",
+    "#c:ores",
+    "minecraft:gravel",
+    "minecraft:clay",
+    "minecraft:sandstone",
+    "minecraft:red_sandstone",
+    "minecraft:calcite",
+    "minecraft:smooth_basalt",
+    "minecraft:dripstone_block",
+    "minecraft:pointed_dripstone",
+    "minecraft:amethyst_block",
+    "minecraft:magma_block",
+    "minecraft:obsidian",
+    "minecraft:sculk",
+    "minecraft:mud",
+    "minecraft:moss_block",
+    "minecraft:mycelium",
+    "minecraft:raw_iron_block",
+    "minecraft:raw_copper_block",
+    "minecraft:cobweb",
+    {
+      "id": "#create:stone_types/veridium",
+      "required": false
+    },
+    {
+      "id": "create:asurine",
+      "required": false
+    },
+    {
+      "id": "create:crimsite",
+      "required": false
+    },
+    {
+      "id": "create:limestone",
+      "required": false
+    },
+    {
+      "id": "create:ochrum",
+      "required": false
+    },
+    {
+      "id": "create:scorchia",
+      "required": false
+    },
+    {
+      "id": "create:scoria",
+      "required": false
+    },
+    {
+      "id": "create:veridium",
+      "required": false
+    },
+    {
+      "id": "tfmg:fossilstone",
+      "required": false
+    },
+    {
+      "id": "tfmg:galena",
+      "required": false
+    },
+    {
+      "id": "tfmg:bauxite",
+      "required": false
+    }
+  ]
+}

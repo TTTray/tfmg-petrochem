@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "tfmgpetro:block/pressurized_frac_fluid"
+    }
+  }
+}

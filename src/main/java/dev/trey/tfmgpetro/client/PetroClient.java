@@ -64,6 +64,7 @@ public final class PetroClient {
         });
         dev.trey.tfmgpetro.flare.Flares.clientUpdate = FlareRenderer::update;
         dev.trey.tfmgpetro.flare.FlarePanel.show = FlareScreen::show;
+        dev.trey.tfmgpetro.well.ScannerItem.show = ScannerScreen::show;
         dev.trey.tfmgpetro.motor.MotorPanel.show = MotorScreen::show;
         dev.trey.tfmgpetro.trade.TradePanel.show = TradeScreen::show;
         dev.trey.tfmgpetro.plant.ValuePanel.show = ValueScreen::show;
@@ -99,6 +100,8 @@ public final class PetroClient {
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.unit.Units.ENTITY.get(), c -> UnitRenderer.IT);
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.trade.Trade.METER_ENTITY.get(), c -> new MeterRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.power.Power.PYLON_ENTITY.get(), c -> new PylonRenderer());
+        event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.RIG_ENTITY.get(), c -> new RigRenderer());
+        event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.HEAD_ENTITY.get(), c -> (w, partial, pose, buffers, light, overlay) -> { if (w.getSpeed() != 0) RigRenderer.shaft(w, net.minecraft.core.Direction.UP, pose, buffers, light); });
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.fire.FireGear.MONITOR_ENTITY.get(), c -> new FireMonitorRenderer());
         event.registerBlockEntityRenderer(Pipelines.SORTER_ENTITY.get(), c -> new SorterRenderer());
         event.registerBlockEntityRenderer(Pipelines.WINDOW_ENTITY.get(), c -> new PipelineWindowRenderer());
@@ -111,6 +114,7 @@ public final class PetroClient {
         PipeModel.register(event);
         event.register(InstrumentRenderer.NEEDLE);
         event.register(FireMonitorRenderer.GUN);
+        for (ModelResourceLocation m : List.of(RigRenderer.TABLE, RigRenderer.STRING, RigRenderer.TIP)) event.register(m);
     }
 
     @SubscribeEvent

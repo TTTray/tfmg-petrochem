@@ -2,6 +2,170 @@
 
 Every block of the mod, in a normal crafting table. **Cost** is what one block takes, counted back to raw metal, so you can plan ahead. Parts marked **\*** need a small production line of their own; see [the harder parts](Getting-started.md).
 
+## Oil and gas wells
+
+### Seismic Scanner
+
+| | | |
+|---|---|---|
+|   | LCD Panel |   |
+| Redstone | Note Block | Redstone |
+| Heavy Plate | Electron Tube | Heavy Plate |
+
+Cost: 12 redstone, 8 wood, 2.7 steel, 1.2 iron, 1.2 quartz, 0.19 glass
+
+### Drilling Rig
+
+| | | |
+|---|---|---|
+| Heavy Plate | Cogwheel | Heavy Plate |
+| Steel Ingot | Steel Mechanism \* | Steel Ingot |
+| Heavy Plate | Mechanical Drill | Heavy Plate |
+
+Cost: 9 steel, 4 wood, 2 nickel, 2 lead, 1.4 iron
+
+### Drill Bit
+
+| | | |
+|---|---|---|
+| Steel Ingot | Steel Ingot | Steel Ingot |
+| Diamond | Mechanical Drill | Diamond |
+|   | Diamond |   |
+
+Cost: 3 steel, 3 diamond, 1.3 iron, 1 wood
+
+### Drill Pipe (makes 4)
+
+| | | |
+|---|---|---|
+| Steel Ingot |   |   |
+| Steel Ingot |   |   |
+| Steel Ingot |   |   |
+
+Cost: 0.75 steel
+
+### Well Casing (makes 32)
+
+| | | |
+|---|---|---|
+| Steel Ingot |   | Steel Ingot |
+| Steel Ingot |   | Steel Ingot |
+| Steel Ingot |   | Steel Ingot |
+
+Cost: 0.19 steel
+
+### Frac Blender
+
+| | | |
+|---|---|---|
+| Hopper |   | Steel Fluid Tank |
+| Steel Ingot | Steel Mechanism \* | Steel Fluid Tank |
+| Heavy Plate | Shaft | Heavy Plate |
+
+Cost: 18 wood, 8 steel, 5.1 iron, 2 nickel, 2 lead
+
+### Frac Pump
+
+| | | |
+|---|---|---|
+| Heavy Plate | Steel Mechanism \* | Heavy Plate |
+| Steel Ingot | Utility Pump | Steel Ingot |
+| Heavy Plate | Shaft | Heavy Plate |
+
+Cost: 12 steel, 3 wood, 2 nickel, 2 lead, 1 copper, 0.22 iron
+
+### Water Treatment Skid
+
+| | | |
+|---|---|---|
+| Steel Fluid Tank | Charcoal | Steel Fluid Tank |
+| Steel Fluid Tank | Steel Mechanism \* | Steel Fluid Tank |
+| Heavy Plate | Shaft | Heavy Plate |
+
+Cost: 18 wood, 9 steel, 2 nickel, 2 lead, 1 charcoal, 0.11 iron
+
+## Gas plant and LNG
+
+### Gas Separator
+
+| | | |
+|---|---|---|
+| Fluid Pipe | Glass Pane | Fluid Pipe |
+| Steel Fluid Tank | Steel Fluid Tank | Steel Fluid Tank |
+| Steel Ingot |   | Steel Ingot |
+
+Cost: 12 wood, 5 steel, 2 copper, 0.38 glass
+
+### Amine Tower
+
+| | | |
+|---|---|---|
+| Steel Fluid Tank | Fluid Pipe | Steel Fluid Tank |
+| Steel Fluid Tank | Steel Mechanism \* | Steel Fluid Tank |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+
+Cost: 18 wood, 10 steel, 2 nickel, 2 lead, 1 copper
+
+### Glycol Tower
+
+| | | |
+|---|---|---|
+| Fluid Pipe | Steel Fluid Tank | Fluid Pipe |
+|   | Steel Fluid Tank |   |
+| Heavy Plate | Steel Mechanism \* | Heavy Plate |
+
+Cost: 10 wood, 7 steel, 2 copper, 2 nickel, 2 lead
+
+### Turboexpander
+
+| | | |
+|---|---|---|
+| Heavy Plate | Fluid Pipe | Heavy Plate |
+| Propeller | Steel Mechanism \* | Propeller |
+| Heavy Plate | Shaft | Heavy Plate |
+
+Cost: 10 iron, 7 steel, 2 nickel, 2 lead, 2 wood, 1 copper
+
+### Cold Box
+
+| | | |
+|---|---|---|
+| Wool | Fluid Pipe | Wool |
+| Wool | Steel Mechanism \* | Wool |
+| Heavy Plate | Steel Mechanism \* | Heavy Plate |
+
+Cost: 8 steel, 4 wool, 4 nickel, 4 lead, 4 wood, 1 copper
+
+### LNG Tank
+
+| | | |
+|---|---|---|
+| Steel Ingot | Wool | Steel Ingot |
+| Steel Ingot | Fluid Pipe | Steel Ingot |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+
+Cost: 7 steel, 1 wool, 1 copper
+
+### LNG Tank Section
+
+| | | |
+|---|---|---|
+| Heavy Plate | Wool | Heavy Plate |
+| Wool |   | Wool |
+| Heavy Plate | Wool | Heavy Plate |
+
+Cost: 4 steel, 4 wool
+
+### LNG Vaporizer
+
+| | | |
+|---|---|---|
+| Fluid Pipe | Fluid Pipe | Fluid Pipe |
+| Iron Bars | Iron Bars | Iron Bars |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+
+Cost: 3 copper, 3 steel, 1.1 iron
+
 ## Big units
 
 ### Distillation Column

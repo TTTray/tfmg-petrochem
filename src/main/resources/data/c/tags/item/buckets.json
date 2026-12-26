@@ -1,6 +1,14 @@
 {
   "replace": false,
   "values": [
+    "tfmgpetro:condensate_bucket",
+    "tfmgpetro:produced_water_bucket",
+    "tfmgpetro:drilling_mud_bucket",
+    "tfmgpetro:frac_fluid_bucket",
+    "tfmgpetro:pressurized_frac_fluid_bucket",
+    "tfmgpetro:amine_solution_bucket",
+    "tfmgpetro:mixed_refrigerant_bucket",
+    "tfmgpetro:lng_bucket",
     "tfmgpetro:ethylbenzene_bucket",
     "tfmgpetro:stabilized_crude_bucket",
     "tfmgpetro:pyrolysis_gasoline_bucket",

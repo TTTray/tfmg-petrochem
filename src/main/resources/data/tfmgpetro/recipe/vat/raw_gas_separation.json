@@ -1,0 +1,28 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:raw_gas",
+      "amount": 500
+    }
+  ],
+  "results": [
+    {
+      "id": "tfmgpetro:sour_gas",
+      "amount": 430
+    },
+    {
+      "id": "tfmgpetro:condensate",
+      "amount": 25
+    },
+    {
+      "id": "tfmgpetro:produced_water",
+      "amount": 30
+    }
+  ],
+  "processing_time": 60,
+  "machines": [
+    "tfmg:centrifuge"
+  ]
+}

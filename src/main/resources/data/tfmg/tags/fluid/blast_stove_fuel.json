@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "tfmgpetro:natural_gas",
+    "tfmgpetro:flowing_natural_gas",
     "tfmgpetro:methane",
     "tfmgpetro:flowing_methane",
     "tfmgpetro:tail_gas",

@@ -1,0 +1,18 @@
+{
+  "type": "tfmg:vat",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:produced_water",
+      "amount": 500
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:water",
+      "amount": 400
+    }
+  ],
+  "processing_time": 60,
+  "heat_level": 1
+}
