@@ -216,7 +216,7 @@ A big pipe laid against the wall of a tower gets its flanges by itself.
 
 **Everything else** is put together from the parts one sees on it:
 
-1. **Foundation**: put it down where the front should be. There has to be room for the whole machine behind it and to its sides.
+1. **Foundation**: made in Mechanical Crafters, five by five, the way the machine is laid out. Put it down where the front should be. There has to be room for the whole machine behind it and to its sides.
 2. **Parts**: hold one and green outlines show where it goes. Click the machine with it and it drops into place, in any order. With empty hands the outlines show all that is missing; so do goggles.
 3. **Walls**, only for the four that have them: click with stacks of Tower Shell, a layer each time. Single shells can be placed by hand too.
 4. **Tower Hatch**: click the finished machine with it. The door goes where it belongs. Some want something inside as well: open the door and click it with that.

@@ -1,23 +1,28 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": false,
   "category": "misc",
-  "pattern": [
-    "PXP",
-    "SXS"
-  ],
   "key": {
+    "T": {
+      "item": "tfmg:steel_truss"
+    },
     "P": {
       "item": "tfmg:heavy_plate"
     },
-    "S": {
-      "item": "tfmg:steel_ingot"
-    },
-    "X": {
+    "F": {
       "item": "create:fluid_pipe"
     }
   },
+  "pattern": [
+    "TTTTT",
+    "FPPPF",
+    "FFFFF",
+    "FPPPF",
+    "TTTTT"
+  ],
   "result": {
     "id": "tfmgpetro:heat_exchanger",
     "count": 1
-  }
+  },
+  "show_notification": false
 }

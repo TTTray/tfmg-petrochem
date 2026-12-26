@@ -1,27 +1,31 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": false,
   "category": "misc",
-  "pattern": [
-    "SWS",
-    "SFS",
-    "PPP"
-  ],
   "key": {
+    "T": {
+      "item": "tfmg:steel_truss"
+    },
     "P": {
       "item": "tfmg:heavy_plate"
     },
-    "S": {
-      "item": "tfmg:steel_ingot"
+    "F": {
+      "item": "create:fluid_pipe"
     },
     "W": {
       "tag": "minecraft:wool"
-    },
-    "F": {
-      "item": "create:fluid_pipe"
     }
   },
+  "pattern": [
+    "TWWWT",
+    "WPPPW",
+    "WPFPW",
+    "WPPPW",
+    "TWWWT"
+  ],
   "result": {
     "id": "tfmgpetro:lng_tank",
     "count": 1
-  }
+  },
+  "show_notification": false
 }

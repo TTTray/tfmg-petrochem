@@ -920,7 +920,7 @@ def kit_list(k):
     return l[0] if len(l) == 1 else ", ".join(l[:-1]) + " and " + l[-1]
 
 
-def kit_line(k): return f"Foundation. Click it with {kit_list(k)}, outlines show where they go. Then a Tower Hatch, and a wrench for the bolt"
+def kit_line(k): return f"Foundation, made in Mechanical Crafters. Click it with {kit_list(k)}, outlines show where they go. Then a Tower Hatch, and a wrench for the bolt"
 
 
 def write_unit_assets(lang):

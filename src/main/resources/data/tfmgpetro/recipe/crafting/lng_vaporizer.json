@@ -1,23 +1,28 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": false,
   "category": "misc",
-  "pattern": [
-    "PXP",
-    "SXS"
-  ],
   "key": {
-    "P": {
-      "item": "tfmg:heavy_plate"
+    "T": {
+      "item": "tfmg:steel_truss"
     },
-    "S": {
-      "item": "tfmg:steel_ingot"
+    "F": {
+      "item": "create:fluid_pipe"
     },
-    "X": {
+    "I": {
       "item": "minecraft:iron_bars"
     }
   },
+  "pattern": [
+    "TTTTT",
+    "TIIIT",
+    "FIIIF",
+    "TIIIT",
+    "TTTTT"
+  ],
   "result": {
     "id": "tfmgpetro:lng_vaporizer",
     "count": 1
-  }
+  },
+  "show_notification": false
 }

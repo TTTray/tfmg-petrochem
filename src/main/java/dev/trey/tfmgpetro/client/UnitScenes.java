@@ -86,7 +86,7 @@ final class UnitScenes {
         var kit = dev.trey.tfmgpetro.unit.Site.kit(dev.trey.tfmgpetro.unit.UnitKind.TRAIN).parts();
         unit(s, at, 0, 0, false, 0, 1);
         show(s, u.select().fromTo(8, 1, 4, 12, 5, 8), Direction.DOWN);
-        say(s, "Every big unit starts with its foundation. This one is for a Chiller Train", u.vector().topOf(10, 1, 5));
+        say(s, "Every big unit starts with its foundation, made in Mechanical Crafters. This one is for a Chiller Train", u.vector().topOf(10, 1, 5));
         say(s, "Click it with the parts it is made of, in any order. Outlines show where each one goes, green for what you hold", u.vector().topOf(10, 1, 5));
         for (int i = 0; i < kit.size(); i++) {
             click(s, u.vector().topOf(10, 3, 5), new ItemStack(kit.get(i).item()));

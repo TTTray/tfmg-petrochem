@@ -64,6 +64,8 @@ public final class JeiPages implements IModPlugin {
     @Override public void onRuntimeAvailable(IJeiRuntime r) { runtime = r; }
 
     /** Screenshot test. */
+    /** Pictures: how something is made. */
+    public static void recipe(net.minecraft.world.item.ItemStack what) { runtime.getRecipesGui().show(runtime.getJeiHelpers().getFocusFactory().createFocus(mezz.jei.api.recipe.RecipeIngredientRole.OUTPUT, mezz.jei.api.constants.VanillaTypes.ITEM_STACK, what)); }
     public static void open(String kind) {
         if (kind.equals("USES")) { runtime.getRecipesGui().show(runtime.getJeiHelpers().getFocusFactory().createFocus(mezz.jei.api.recipe.RecipeIngredientRole.INPUT, mezz.jei.api.constants.VanillaTypes.ITEM_STACK, new net.minecraft.world.item.ItemStack(dev.trey.tfmgpetro.motor.Motors.of(dev.trey.tfmgpetro.motor.MotorKind.MEDIUM).item().get()))); return; }
         runtime.getRecipesGui().showTypes(List.of(kind.equals("MAP") ? PowerMapCategory.TYPE : kind.equals("POWER") ? PowerCategory.TYPE : TYPES.get(UnitKind.valueOf(kind)))); }

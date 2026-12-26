@@ -1,26 +1,37 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": false,
   "category": "misc",
-  "pattern": [
-    "PXP",
-    "SCS"
-  ],
   "key": {
+    "T": {
+      "item": "tfmg:steel_truss"
+    },
     "P": {
       "item": "tfmg:heavy_plate"
     },
     "S": {
       "item": "tfmg:steel_ingot"
     },
-    "X": {
-      "item": "minecraft:charcoal"
-    },
     "C": {
       "item": "create:shaft"
+    },
+    "F": {
+      "item": "create:fluid_pipe"
+    },
+    "K": {
+      "item": "minecraft:charcoal"
     }
   },
+  "pattern": [
+    "TTTTT",
+    "PKPKP",
+    "SFFFS",
+    "PKPKP",
+    "TTCTT"
+  ],
   "result": {
     "id": "tfmgpetro:water_treatment",
     "count": 1
-  }
+  },
+  "show_notification": false
 }

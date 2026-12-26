@@ -1,26 +1,31 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": false,
   "category": "misc",
-  "pattern": [
-    "PXP",
-    "SCS"
-  ],
   "key": {
+    "T": {
+      "item": "tfmg:steel_truss"
+    },
     "P": {
       "item": "tfmg:heavy_plate"
     },
-    "S": {
-      "item": "tfmg:steel_ingot"
+    "F": {
+      "item": "create:fluid_pipe"
     },
-    "X": {
+    "H": {
       "item": "tfmg:fireproof_bricks"
-    },
-    "C": {
-      "item": "create:shaft"
     }
   },
+  "pattern": [
+    "THTHT",
+    "HFFFH",
+    "TPPPT",
+    "HFFFH",
+    "THTHT"
+  ],
   "result": {
     "id": "tfmgpetro:cabin_furnace",
     "count": 1
-  }
+  },
+  "show_notification": false
 }

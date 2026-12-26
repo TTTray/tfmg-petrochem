@@ -660,17 +660,22 @@ _shaped("drum", ["PPP", "T T", "PPP"], {"T": iin("tfmg:steel_ingot")}, 2)
 _shaped("industrial_fan", [" S ", "SRS", " C "], {"R": iin("create:propeller"), "C": _SH})
 _shaped("burner", ["F", "B", "T"], {"F": iin("minecraft:flint_and_steel"), "B": iin("tfmg:fireproof_bricks"), "T": iin("create:fluid_pipe")}, 3)
 _shaped("control_panel", ["GRG", "PEP"], {"G": iin("minecraft:glass_pane"), "R": iin("minecraft:redstone"), "E": iin("create:electron_tube")}, 2)
-_base = lambda name, mark, more=None: _shaped(name, ["PXP", "SCS"] if more is None else ["PXP", "SXS"], {"X": mark, "C": _SH})
-_base("chiller", iin("minecraft:snowball")); _base("chiller_train", iin("minecraft:snow_block")); _base("turboexpander", iin("create:propeller")); _base("water_treatment", iin("minecraft:charcoal"))
-_base("cabin_furnace", iin("tfmg:fireproof_bricks")); _base("cooling_tower", iin("create:fluid_pipe")); _base("cold_box", iin("#minecraft:wool"))
-_base("heat_exchanger", iin("create:fluid_pipe"), 1); _base("gas_separator", iin("minecraft:glass_pane"), 1); _base("electrolyzer", iin("minecraft:copper_block"), 1); _base("lng_vaporizer", iin("minecraft:iron_bars"), 1)
+# Five by five, for Mechanical Crafters: a frame of trusses with the machine in it as seen from above, the shaft at the front where it needs one.
+_KEY = {"T": iin("tfmg:steel_truss"), "P": _PL, "S": _S, "C": _SH, "F": iin("create:fluid_pipe"), "N": iin("minecraft:snowball"), "B": iin("minecraft:snow_block"), "G": iin("minecraft:glass_pane"), "K": iin("minecraft:charcoal"),
+        "R": iin("create:propeller"), "W": iin("#minecraft:wool"), "U": iin("create:copper_sheet"), "I": iin("minecraft:iron_bars"), "H": iin("tfmg:fireproof_bricks")}
+for _name, _pattern in {
+        "chiller": ["TTTTT", "TPPPT", "SNNNS", "TPPPT", "TTCTT"], "chiller_train": ["TTTTT", "PBPBP", "PBPBP", "PBPBP", "TTCTT"], "heat_exchanger": ["TTTTT", "FPPPF", "FFFFF", "FPPPF", "TTTTT"],
+        "gas_separator": ["TTTTT", "TPFPT", "SGGGS", "TPFPT", "TTTTT"], "water_treatment": ["TTTTT", "PKPKP", "SFFFS", "PKPKP", "TTCTT"], "turboexpander": ["TTTTT", "TPFPT", "RCCCR", "TPFPT", "TTCTT"],
+        "electrolyzer": ["TTTTT", "PUPUP", "PUPUP", "SFUFS", "TTTTT"], "lng_vaporizer": ["TTTTT", "TIIIT", "FIIIF", "TIIIT", "TTTTT"], "cabin_furnace": ["THTHT", "HFFFH", "TPPPT", "HFFFH", "THTHT"],
+        "cooling_tower": ["TTTTT", "PFFFP", "PFPFP", "PFFFP", "TTCTT"], "cold_box": ["TWWWT", "WPFPW", "WFPFW", "WPFPW", "TWCWT"], "lng_tank": ["TWWWT", "WPPPW", "WPFPW", "WPPPW", "TWWWT"]}.items():
+    RECIPES["crafting/" + _name] = {"type": "create:mechanical_crafting", "accept_mirrored": False, "category": "misc", "key": {k: v for k, v in _KEY.items() if any(k in r for r in _pattern)}, "pattern": _pattern,
+                                    "result": {"id": P + _name, "count": 1}, "show_notification": False}
 # what goes inside and makes a tower what it is, or a machine complete
 _CU, _IR = iin("create:copper_sheet"), iin("create:iron_sheet")
 _shaped("spray_ring", ["CFC", " C "], {"C": _CU, "F": _F}, 4)
 _shaped("packing", ["III", "I I", "III"], {"I": _IR}, 12)
 _shaped("drying_packing", ["AAA", "ALA", "AAA"], {"A": iin("packing"), "L": iin("minecraft:clay_ball")}, 8)
 _shaped("tube_bundle", ["CCC", "PFP", "CCC"], {"C": _CU, "F": _F}, 2)
-_shaped("lng_tank", ["SWS", "SFS", "PPP"], {"W": iin("#minecraft:wool"), "F": _F})
 mixing("drilling_mud", fluids_in=[(WATER, 1000)], items_in=["minecraft:clay_ball", "minecraft:clay_ball"], fluids_out=[("drilling_mud", 1000)])
 mixing("frac_fluid", fluids_in=[(WATER, 1000), ("ethylene_glycol", 10)], items_in=["#minecraft:sand"], fluids_out=[("frac_fluid", 1000)])
 # Straight from the mixer, like a road crew does it.
