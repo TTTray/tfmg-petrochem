@@ -26,9 +26,16 @@ public class UnitPartBlock extends Block implements net.minecraft.world.level.bl
     /** Part of a flange. */
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty DOOR = net.minecraft.world.level.block.state.properties.BooleanProperty.create("door");
 
-    public UnitPartBlock(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(DOOR, false)); }
+    /** Only the skid of a machine that is not finished. */
+    public static final net.minecraft.world.level.block.state.properties.BooleanProperty LOW = net.minecraft.world.level.block.state.properties.BooleanProperty.create("low");
+    static final VoxelShape SKID = box(0, 0, 0, 16, 4, 16);
 
-    @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) { b.add(DOOR); }
+    public UnitPartBlock(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(DOOR, false).setValue(LOW, false)); }
+
+    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(LOW) ? SKID : Shapes.block(); }
+    @Override protected VoxelShape getOcclusionShape(BlockState s, BlockGetter l, BlockPos p) { return s.getValue(LOW) ? Shapes.empty() : super.getOcclusionShape(s, l, p); }
+
+    @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) { b.add(DOOR, LOW); }
     @Override public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos p, BlockState s) { return s.getValue(DOOR) ? new DoorBlockEntity(p, s) : null; }
 
     @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.INVISIBLE; }

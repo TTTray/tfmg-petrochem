@@ -41,6 +41,10 @@ public final class Units {
     public static final DeferredBlock<TowerBlock.Tray> DRYING = PetroRegistry.BLOCKS.registerBlock("drying_packing", p -> new TowerBlock.Tray(UnitKind.GLYCOL, p), steel().sound(SoundType.COPPER_GRATE));
     /** Goes into furnaces, chillers and whatever else passes heat from one stream to the other. */
     public static final DeferredItem<Item> TUBES = PetroRegistry.ITEMS.registerSimpleItem("tube_bundle", new Item.Properties());
+    /** What the machines are put together from. */
+    private static final Map<String, DeferredItem<Item>> MACHINE = new java.util.LinkedHashMap<>();
+    static { for (String s : new String[]{"compressor", "drum", "industrial_fan", "burner", "control_panel"}) MACHINE.put(s, PetroRegistry.ITEMS.registerSimpleItem(s, new Item.Properties())); }
+    static Item part(String name) { return name.equals("tube_bundle") ? TUBES.get() : MACHINE.get(name).get(); }
     public static final DeferredBlock<TowerBlock.Head> HEAD = PetroRegistry.BLOCKS.registerBlock("tower_head", TowerBlock.Head::new, steel());
     private static final DeferredItem<BlockItem> BASE_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(BASE);
     private static final List<DeferredItem<BlockItem>> TOWER = List.of(PetroRegistry.ITEMS.registerSimpleBlockItem(SHELL), PetroRegistry.ITEMS.registerSimpleBlockItem(HATCH), PetroRegistry.ITEMS.registerSimpleBlockItem(TRAY), PetroRegistry.ITEMS.registerSimpleBlockItem(HEAD));
@@ -79,6 +83,7 @@ public final class Units {
         List<Item> l = new ArrayList<>();
         for (Set s : KINDS.values()) { if (s.item == BASE_ITEM) { l.add(BASE_ITEM.get()); for (var i : TOWER) l.add(i.get()); continue; } l.add(s.item.get()); }
         l.add(TUBES.get());
+        for (var m : MACHINE.values()) l.add(m.get());
         l.add(MAIN_ITEM.get());
         l.add(STEEL_MAIN_ITEM.get());
         return l;

@@ -79,6 +79,16 @@ final class UnitCategory implements IRecipeCategory<Job> {
         b.addSlot(role, x + 1, y + 1).setBackground(slot, -1, -1).setFluidRenderer(most, false, 16, 16).addIngredients(NeoForgeTypes.FLUID_STACK, what);
     }
 
+    /** What it is put together from, one after the other in one slot. */
+    private List<net.minecraft.world.item.ItemStack> parts() {
+        var l = new java.util.ArrayList<net.minecraft.world.item.ItemStack>();
+        var n = new java.util.LinkedHashMap<net.minecraft.world.item.Item, Integer>();
+        for (var p : dev.trey.tfmgpetro.unit.Site.kit(kind).parts()) n.merge(p.item(), 1, Integer::sum);
+        if (dev.trey.tfmgpetro.unit.Site.kit(kind).walls() > 0) l.add(Units.SHELL.toStack());
+        n.forEach((i, k) -> l.add(new net.minecraft.world.item.ItemStack(i, k)));
+        return l;
+    }
+
     private int right(Job j, int i, int all) { return 2 + (kind == UnitKind.COLUMN ? all - 1 - i : i) * 19; }
 
     @Override
@@ -91,7 +101,7 @@ final class UnitCategory implements IRecipeCategory<Job> {
         y = 4 + all * 19;
         for (Extra e : returns(j)) put(b, RecipeIngredientRole.OUTPUT, 100, y, List.of(e.what));
         b.addSlot(RecipeIngredientRole.CATALYST, 65, 24).addItemStack(Units.of(kind).item().toStack());
-        if (dev.trey.tfmgpetro.unit.Site.way(kind) != null) b.addSlot(RecipeIngredientRole.CATALYST, 65, 43).addItemStack(Units.SHELL.toStack());
+        if (dev.trey.tfmgpetro.unit.Site.way(kind) != null) b.addSlot(RecipeIngredientRole.CATALYST, 65, 43).addItemStacks(parts());
         if (kind.walls() && kind != UnitKind.COLUMN) b.addSlot(RecipeIngredientRole.CATALYST, 65, 43).addItemStack(Units.BASE.toStack());
         if (kind == UnitKind.COLUMN) b.addSlot(RecipeIngredientRole.CATALYST, 65, 43).addItemStack(Units.TRAY.toStack());
     }

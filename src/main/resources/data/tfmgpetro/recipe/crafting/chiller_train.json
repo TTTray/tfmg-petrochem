@@ -2,22 +2,21 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "PCP",
-    "TMT",
-    "PTP"
+    "PXP",
+    "SCS"
   ],
   "key": {
     "P": {
       "item": "tfmg:heavy_plate"
     },
+    "S": {
+      "item": "tfmg:steel_ingot"
+    },
+    "X": {
+      "item": "minecraft:snow_block"
+    },
     "C": {
       "item": "create:shaft"
-    },
-    "M": {
-      "item": "tfmg:steel_mechanism"
-    },
-    "T": {
-      "item": "tfmg:steel_fluid_tank"
     }
   },
   "result": {

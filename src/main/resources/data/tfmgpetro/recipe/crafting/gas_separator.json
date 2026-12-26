@@ -2,21 +2,17 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "FGF",
-    "TTT",
-    "S S"
+    "PXP",
+    "SXS"
   ],
   "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
     "S": {
       "item": "tfmg:steel_ingot"
     },
-    "F": {
-      "item": "create:fluid_pipe"
-    },
-    "T": {
-      "item": "tfmg:steel_fluid_tank"
-    },
-    "G": {
+    "X": {
       "item": "minecraft:glass_pane"
     }
   },

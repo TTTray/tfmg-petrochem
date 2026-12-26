@@ -629,14 +629,11 @@ for _name, _pattern in (("flow_meter", ["PGP", "PRP", " S "]), ("pressure_gauge"
 _S, _I, _PL = iin("tfmg:steel_ingot"), iin("tfmg:steel_mechanism"), iin("tfmg:heavy_plate")
 for _name, _pattern, _key, _count in (
         ("tower_base", ["PPP", "SPS"], {}, 9), ("tower_shell", ["PPP", "P P", "PPP"], {}, 32), ("tower_hatch", ["T", "H"], {"T": iin("tower_shell"), "H": iin("minecraft:iron_trapdoor")}, 1),
-        ("tower_tray", ["BCB", "CCC"], {"C": iin("create:copper_sheet"), "B": iin("create:brass_nugget")}, 4), ("tower_head", [" F ", "PMP", "SSS"], {"F": iin("create:fluid_pipe"), "M": _I}, 1), ("cabin_furnace", ["PMP", "FBF", "SCS"], {"C": iin("create:shaft"), "M": _I, "F": iin("tfmg:fireproof_bricks"), "B": {"item": "create:blaze_burner"}}, 1),
-        ("cooling_tower", ["SFS", "PMP", "SCS"], {"C": iin("create:shaft"), "M": _I, "F": iin("create:propeller")}, 1), ("chiller", ["PCP", "TMT", "PPP"], {"C": iin("create:shaft"), "M": _I, "T": iin("tfmg:steel_fluid_tank")}, 1),
-        ("chiller_train", ["PCP", "TMT", "PTP"], {"C": iin("create:shaft"), "M": _I, "T": iin("tfmg:steel_fluid_tank")}, 1), ("water_main", ["CCC", "C C", "CCC"], {"C": iin("minecraft:copper_ingot")}, 8), ("steel_main", ["CCC", "C C", "CCC"], {"C": iin("tfmg:steel_ingot")}, 8)):
+        ("tower_tray", ["BCB", "CCC"], {"C": iin("create:copper_sheet"), "B": iin("create:brass_nugget")}, 4), ("tower_head", [" F ", "PMP", "SSS"], {"F": iin("create:fluid_pipe"), "M": _I}, 1), ("water_main", ["CCC", "C C", "CCC"], {"C": iin("minecraft:copper_ingot")}, 8), ("steel_main", ["CCC", "C C", "CCC"], {"C": iin("tfmg:steel_ingot")}, 8)):
     _all = {"P": _PL, "S": _S, **_key}
     RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": _pattern, "key": {k: v for k, v in _all.items() if any(k in row for row in _pattern)}, "result": {"id": P + _name, "count": _count}}
 # Selling, roads, plastic, plant dressing. What you place by the dozen stays cheap.
 _shaped = lambda name, pattern, key, count=1, cat="misc": RECIPES.__setitem__("crafting/" + name, {"type": "minecraft:crafting_shaped", "category": cat, "pattern": pattern, "key": {k: v for k, v in {"P": _PL, "S": _S, "M": _I, **key}.items() if any(k in r for r in pattern)}, "result": {"id": P + name, "count": count}})
-_shaped("heat_exchanger", ["CCC", "TPT", "S S"], {"C": iin("create:fluid_pipe"), "T": iin("tfmg:steel_fluid_tank")})
 _shaped("metering_valve", [" G ", "BVB", " E "], {"G": iin("minecraft:gold_ingot"), "B": iin("create:brass_ingot"), "V": iin("control_valve"), "E": iin("create:electron_tube")})
 _shaped("control_tablet", ["BLB", "RER", "BAB"], {"B": iin("create:brass_ingot"), "L": iin("lcd_panel"), "R": iin("minecraft:redstone"), "E": iin("create:electron_tube"), "A": iin("minecraft:ender_pearl")})
 _shaped("road", ["AAA", "AAA"], {"A": iin("tfmg:asphalt")}, 8, "building")
@@ -657,19 +654,23 @@ _T, _F, _SH = iin("tfmg:steel_fluid_tank"), iin("create:fluid_pipe"), iin("creat
 _shaped("frac_pump", ["PFP", "CUC", "SSS"], {"F": _F, "C": _SH, "U": iin("create:mechanical_pump")}, 2)
 _shaped("frac_mixer", ["PHP", "CWC", "SSS"], {"H": iin("minecraft:hopper"), "C": _SH, "W": iin("create:whisk")})
 _shaped("frac_interface", [" F ", "PRP", "SCS"], {"F": _F, "R": iin("create:portable_fluid_interface"), "C": iin("create:copper_casing")})
-_shaped("electrolyzer", ["FGF", "TWT", "PEP"], {"F": _F, "G": iin("minecraft:glass_pane"), "T": _T, "W": iin("minecraft:copper_block"), "E": iin("create:electron_tube")})
-_shaped("water_treatment", ["TGT", "TMT", "PCP"], {"T": _T, "G": iin("minecraft:charcoal"), "C": _SH})
-_shaped("gas_separator", ["FGF", "TTT", "S S"], {"F": _F, "T": _T, "G": iin("minecraft:glass_pane")})
+# the parts the machines are put together from; the foundations themselves are cheap
+_shaped("compressor", ["PCP", "RMR", "PPP"], {"C": _SH, "R": iin("create:propeller")})
+_shaped("drum", ["PPP", "T T", "PPP"], {"T": iin("tfmg:steel_ingot")}, 2)
+_shaped("industrial_fan", [" S ", "SRS", " C "], {"R": iin("create:propeller"), "C": _SH})
+_shaped("burner", ["F", "B", "T"], {"F": iin("minecraft:flint_and_steel"), "B": iin("tfmg:fireproof_bricks"), "T": iin("create:fluid_pipe")}, 3)
+_shaped("control_panel", ["GRG", "PEP"], {"G": iin("minecraft:glass_pane"), "R": iin("minecraft:redstone"), "E": iin("create:electron_tube")}, 2)
+_base = lambda name, mark, more=None: _shaped(name, ["PXP", "SCS"] if more is None else ["PXP", "SXS"], {"X": mark, "C": _SH})
+_base("chiller", iin("minecraft:snowball")); _base("chiller_train", iin("minecraft:snow_block")); _base("turboexpander", iin("create:propeller")); _base("water_treatment", iin("minecraft:charcoal"))
+_base("cabin_furnace", iin("tfmg:fireproof_bricks")); _base("cooling_tower", iin("create:fluid_pipe")); _base("cold_box", iin("#minecraft:wool"))
+_base("heat_exchanger", iin("create:fluid_pipe"), 1); _base("gas_separator", iin("minecraft:glass_pane"), 1); _base("electrolyzer", iin("minecraft:copper_block"), 1); _base("lng_vaporizer", iin("minecraft:iron_bars"), 1)
 # what goes inside and makes a tower what it is, or a machine complete
 _CU, _IR = iin("create:copper_sheet"), iin("create:iron_sheet")
 _shaped("spray_ring", ["CFC", " C "], {"C": _CU, "F": _F}, 4)
 _shaped("packing", ["III", "I I", "III"], {"I": _IR}, 12)
 _shaped("drying_packing", ["AAA", "ALA", "AAA"], {"A": iin("packing"), "L": iin("minecraft:clay_ball")}, 8)
 _shaped("tube_bundle", ["CCC", "PFP", "CCC"], {"C": _CU, "F": _F}, 2)
-_shaped("turboexpander", ["PFP", "RMR", "PCP"], {"F": _F, "R": iin("create:propeller"), "C": _SH})
-_shaped("cold_box", ["WFW", "WMW", "PMP"], {"W": iin("#minecraft:wool"), "F": _F})
 _shaped("lng_tank", ["SWS", "SFS", "PPP"], {"W": iin("#minecraft:wool"), "F": _F})
-_shaped("lng_vaporizer", ["FFF", "BBB", "PPP"], {"F": _F, "B": iin("minecraft:iron_bars")})
 mixing("drilling_mud", fluids_in=[(WATER, 1000)], items_in=["minecraft:clay_ball", "minecraft:clay_ball"], fluids_out=[("drilling_mud", 1000)])
 mixing("frac_fluid", fluids_in=[(WATER, 1000), ("ethylene_glycol", 10)], items_in=["#minecraft:sand"], fluids_out=[("frac_fluid", 1000)])
 # Straight from the mixer, like a road crew does it.

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " S ",
+    "SRS",
+    " C "
+  ],
+  "key": {
+    "S": {
+      "item": "tfmg:steel_ingot"
+    },
+    "R": {
+      "item": "create:propeller"
+    },
+    "C": {
+      "item": "create:shaft"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:industrial_fan",
+    "count": 1
+  }
+}

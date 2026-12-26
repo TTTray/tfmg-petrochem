@@ -53,15 +53,32 @@ A distillation tower is made of real blocks, inside and out:
 
 A big pipe laid against the wall of a tower gets its flanges by itself.
 
-**Everything else** has a foundation of its own:
+**Everything else** is put together from the parts one sees on it:
 
-1. **Foundation**: put it down where the front should be. There has to be room for the whole unit behind it and to its sides.
-2. **Tower Shell**: click it with a stack. Every click puts up one layer, and a full layer turns into a slice of the machine. An outline shows where the next one goes. Hoppers and belts can bring shells too, and single ones can be placed by hand.
-3. **Tower Hatch**: click the finished unit with it. The door goes where it belongs.
-4. **What goes inside**: open the door and click it with Tube Bundles (furnace, chillers, exchanger, cold box, vaporizer) or Packing (cooling tower, separator, water treatment). Goggles tell how many. The LNG tank, turboexpander and electrolyzer need nothing.
+1. **Foundation**: put it down where the front should be. There has to be room for the whole machine behind it and to its sides.
+2. **Parts**: hold one and green outlines show where it goes. Click the machine with it and it drops into place, in any order. With empty hands the outlines show all that is missing; so do goggles.
+3. **Walls**, only for the four that have them: click with stacks of Tower Shell, a layer each time. Single shells can be placed by hand too.
+4. **Tower Hatch**: click the finished machine with it. The door goes where it belongs. Some want something inside as well: open the door and click it with that.
 5. **Bolt it** with a wrench. The same rules as for a tower's door: opened with something in it, everything pours out within eight seconds and the unit stops.
 
-Furnace, cooling tower, chiller train and LNG tank grow: go on clicking with shells for the next section. What stands goes on working until the new section is closed; then click the unit with what the new section needs inside. The door can stay bolted for that. Sneak + wrench takes the last layer off. Breaking any piece takes the whole unit down and gives everything back.
+| Machine | Parts | Inside, through the door |
+|---|---|---|
+| Chiller Skid | 2 Steel Drums, Compressor and Control Panel | nothing |
+| Chiller Train, each section | 3 Steel Drums, Compressor and Control Panel | nothing |
+| Heat Exchanger | 2 Steel Drums | 2 Tube Bundles |
+| Gas Separator | Steel Drum | 2 Packing |
+| Water Treatment | 3 Steel Drums | 2 Packing |
+| Turboexpander | 2 Compressors and Control Panel | nothing |
+| Electrolyzer | Tube Bundle, Steel Drum and Control Panel | nothing |
+| LNG Vaporizer | 2 Tube Bundles and Industrial Fan | nothing |
+| Cabin Furnace, each section | Stacks of Tower Shell for the walls and 3 Furnace Burners | 2 Tube Bundles |
+| Cooling Tower, each cell | Stacks of Tower Shell for the walls and Industrial Fan | 4 Packing |
+| Cold Box | Stacks of Tower Shell for the walls and Compressor | 3 Tube Bundles |
+| LNG Tank, each section | Stacks of Tower Shell for the walls | nothing |
+
+Hoppers and belts can bring parts and shells too.
+
+Furnace, cooling tower, chiller train and LNG tank grow: go on with the same parts for the next section. What stands goes on working until the new section is closed; then click the unit with what the new section needs inside. The door can stay bolted for that. Sneak + wrench takes the last part or layer off. Breaking any piece takes the whole unit down and gives everything back.
 
 **By ship.** A unit can be built on a Sable ship and flown in, whole, with what is in it. Hover within 4 blocks over an empty foundation of the same kind that has rotation: it is lowered onto it.
 
@@ -104,7 +121,7 @@ Config: `[units]`.
 
 ![Spray rings in a quench tower](img/unit_inside.webp)
 
-![A cooling tower going up: foundation, layers, first cell, second cell](img/unit_build.webp)
+![Holding a drum: green outlines show its places on a chiller train](img/unit_build.webp)
 
 ![Building a chiller train, from the Ponder scene](img/unit_build_ponder.webp)
 

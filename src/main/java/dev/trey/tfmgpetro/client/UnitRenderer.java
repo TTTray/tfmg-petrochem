@@ -47,8 +47,10 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
                 for (int i = 0; i < k.most; i++) l.add(part(n + "_mid"));
                 for (int i = 0; i < (k == UnitKind.COOLING ? k.most : k == UnitKind.TRAIN ? 0 : 1); i++) l.add(part(n + (k == UnitKind.COOLING ? "_fan" : "_stack")));
             }
-            for (int y = 0; y < k.high; y++) l.add(part(n + "_l" + y)); // slices of the section that is being built
-            l.add(part("twloose_base"));
+            var kit = dev.trey.tfmgpetro.unit.Site.kit(k); // of the section that is being built: the slices of its walls, its parts, and what it stands on
+            for (int y = 0; y < kit.walls(); y++) l.add(part(n + "_l" + y));
+            for (int i = 0; i < kit.parts().size(); i++) l.add(part(n + "_p" + i));
+            l.add(part(kit.walls() > 0 ? "twloose_base" : n + "_skid"));
             for (String s : new String[]{"neck", "neck2", "tubes", "tubes2"}) l.add(part("door_" + s));
             for (String s : DOOR) l.add(part("tw3_" + s + "_1"));
             for (String s : new String[]{"small", "small_ring"}) for (int i = 0; i < SMALL; i++) l.add(part("nozzle_" + s));
@@ -112,14 +114,17 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         pose.mulPose(Axis.YP.rotationDegrees(-u.facing().toYRot())); // the models look south
         pose.translate(-0.5, 0, -0.5 - (k.deep - 1) / 2.0);
         if (shift == 0) { flanges(u, pose, to); door(u, pose, to); }
-        int slices = PARTS.get(k).size() - NOZZLES - DOORS - k.high;
-        if (n == 0) { // the foundation alone, until the rest of the first layer hides it
-            if (u.layers() == 0) { pose.pushPose(); pose.translate(0, 0, (k.deep - 1) / 2.0); to.put(slices + k.high, WHITE, pose); pose.popPose(); }
+        var kit = dev.trey.tfmgpetro.unit.Site.kit(k);
+        int base = PARTS.get(k).size() - NOZZLES - DOORS, pieces = base - kit.parts().size(), slices = pieces - kit.walls();
+        if (n == 0 && kit.walls() > 0 && u.layers() == 0) { // the foundation alone, until the rest of the first layer hides it
+            pose.pushPose(); pose.translate(0, 0, (k.deep - 1) / 2.0); to.put(base, WHITE, pose); pose.popPose();
         }
-        if (n < k.most && u.layers() > 0) {
+        if (n < k.most && u.started()) {
             pose.pushPose();
             if (k.tower) pose.translate(0, n * k.high, 0); else pose.translate(k.section == null ? k.wide % 2 == 0 ? -0.5 : 0 : (k.wide - 1) / 2.0 + n * k.wide, 0, 0);
-            for (int y = 0; y < u.layers(); y++) to.put(slices + y, WHITE, pose);
+            for (int y = 0; y < Math.min(u.layers(), kit.walls()); y++) to.put(slices + y, WHITE, pose);
+            for (int i = 0; i < kit.parts().size(); i++) if ((u.pieces() >> i & 1) != 0) to.put(pieces + i, WHITE, pose);
+            if (kit.walls() == 0) to.put(base, WHITE, pose);
             pose.popPose();
         }
         if (n == 0) { pose.popPose(); return; }
@@ -226,11 +231,24 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
             pose.translate(-0.5, -0.5, -0.5);
     }
 
-    /** Where the next shells go, for whoever holds some. */
+    /** Where the next shells or parts go: those one holds, or with something else in hand all that a machine close by still lacks. */
     private static void next(UnitBlockEntity u) {
         var me = Minecraft.getInstance().player;
-        if (me == null || u.sections() >= u.kind.most || u.getLevel() != me.level() || !me.isHolding(s -> s.is(dev.trey.tfmgpetro.unit.Units.SHELL.get().asItem())) || me.distanceToSqr(u.getBlockPos().getCenter()) > 20 * 20) return;
-        net.createmod.catnip.outliner.Outliner.getInstance().showAABB(u, u.next().deflate(0.02)).colored(0xE8B23A).lineWidth(1 / 16F);
+        if (me == null || u.sections() >= u.kind.most || u.getLevel() != me.level() || me.distanceToSqr(u.getBlockPos().getCenter()) > 20 * 20) return;
+        var kit = dev.trey.tfmgpetro.unit.Site.kit(u.kind);
+        var out = net.createmod.catnip.outliner.Outliner.getInstance();
+        if (me.isHolding(s -> s.is(dev.trey.tfmgpetro.unit.Units.SHELL.get().asItem()))) {
+            if (u.layers() < kit.walls()) out.showAABB(u, u.next().deflate(0.02)).colored(0xE8B23A).lineWidth(1 / 16F);
+            return;
+        }
+        boolean mine = kit.parts().stream().anyMatch(p -> me.isHolding(p.item()));
+        if (!mine && (!u.started() || me.distanceToSqr(u.getBlockPos().getCenter()) > 10 * 10)) return;
+        for (int i : u.free(null)) {
+            var p = kit.parts().get(i);
+            boolean now = me.isHolding(p.item());
+            if (mine && !now || p.after() > u.layers()) continue;
+            out.showAABB(net.createmod.catnip.data.Pair.of(u, i), u.spot(i)).colored(now ? 0x4FBF5B : 0xE8B23A).lineWidth(now ? 1 / 16F : 1 / 32F);
+        }
     }
 
     /** Steam over the fans, thin smoke over the stack. */

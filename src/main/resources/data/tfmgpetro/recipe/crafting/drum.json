@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "T T",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "T": {
+      "item": "tfmg:steel_ingot"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:drum",
+    "count": 2
+  }
+}

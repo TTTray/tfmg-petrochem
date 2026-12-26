@@ -116,7 +116,8 @@ def add(out, P):
     for x in (-18, 18):
         for z in (-W + 4, W - 4): p.box((x - 3.5, 0, z - 3.5), (x + 3.5, 3, z + 3.5), "andesite", "frame"); beam(p, (x - 2, 3, z - 2), (x + 2, 30, z + 2), PIPE, 1, 4)
     slab(p, (-24, 30, -W), (24, 34, W)); slab(p, (-24, 34, -W + 1), (24, 100, W - 1))
-    for x in (-14, 0, 14): cyl(p, "y", 16, 30, 4.4, (x, 0), "iron", 8); cyl(p, "y", 14, 17, 5.2, (x, 0), "brass", 8)
+    for i, x in enumerate((-14, 0, 14)): p.at(f"p{i}"); cyl(p, "y", 16, 30, 4.4, (x, 0), "iron", 8); cyl(p, "y", 14, 17, 5.2, (x, 0), "brass", 8)
+    p.at()
     for z in (-9, 9): cyl(p, "x", -24, 24, 2, (z, 11), "copper", 8)
     for x in (-24, 0):
         for z in (-W, W): beam(p, (x - 1.6, 30, z - 1.6), (x + 1.6, 102, z + 1.6), PIPE, 1, 4)
@@ -168,18 +169,20 @@ def add(out, P):
     # ---- chiller: 4 wide, 2 deep, 2 high: compressor, two drums, a gauge board
     p = out["unit_chiller"] = Part(); p.box((-28, 0, -15), (28, 4, 15), "andesite", "frame")
     for r, y, w in ((7.5, 12, 27), (5, 25, 24)):
+        p.at("p0" if w == 27 else "p1")
         P.shell(p, ng(8, r, (-5, y)), -w, ng(8, r, (-5, y)), w, "x"); [fl(p, "x", x, x + 2.4, r + 1.6, (-5, y), 8, 8) for x in (-w, w - 2.4)]
-    p.box((-4, 4, 3), (20, 8, 14), "iron", "frame"); cyl(p, "z", 2, 13, 7, (8, 14), "rim", 8); fl(p, "z", 9, 11, 8.4, (8, 14), 8, 8); cyl(p, "z", 13, 16, 3, (8, 8), "iron", 8)
+    p.at("p2"); p.box((-4, 4, 3), (20, 8, 14), "iron", "frame"); cyl(p, "z", 2, 13, 7, (8, 14), "rim", 8); fl(p, "z", 9, 11, 8.4, (8, 14), 8, 8); cyl(p, "z", 13, 16, 3, (8, 8), "iron", 8)
     tube(p, [(12, 20, 8), (18, 20, 8), (18, 25, -2)], 2, "copper"); tube(p, [(4, 19, 8), (-6, 19, 8), (-6, 13, 0)], 2, "copper")
-    p.box((18, 4, 8), (27, 28, 13), "brass", "frame"); p.box((19, 17, 13), (26, 26, 13.3), "lcd", "flat"); p.box((19.5, 10, 13), (21.5, 13, 13.7), "green", "flat"); p.box((23.5, 10, 13), (25.5, 13, 13.7), "red", "flat")
+    p.at("p3"); p.box((18, 4, 8), (27, 28, 13), "brass", "frame"); p.box((19, 17, 13), (26, 26, 13.3), "lcd", "flat"); p.box((19.5, 10, 13), (21.5, 13, 13.7), "green", "flat"); p.box((23.5, 10, 13), (25.5, 13, 13.7), "red", "flat")
 
     # ---- chiller train: sections of 5 x 5 x 5: chilling vessel at the back, condenser in front, both right through; compressor between and above, a separator drum
     W = 40
     p = out["unit_train_mid"] = Part(); p.box((-W, 0, -39), (W, 4, 39), "andesite", "frame")
     for z in (-24, 24):
-        P.shell(p, ng(8, 12, (z, 16)), -W, ng(8, 12, (z, 16)), W, "x")
+        p.at("p0" if z < 0 else "p1"); P.shell(p, ng(8, 12, (z, 16)), -W, ng(8, 12, (z, 16)), W, "x")
         for x in (-W, W - 3): fl(p, "x", x, x + 3, 13.6, (z, 16), 8, 8)
         for x in (-24, 20): beam(p, (x - 3, 4, z - 10), (x + 3, 9, z + 10), PIPE, 2, 4)
+    p.at("p3")
     for x in (-30, 8):   # frame that carries the compressor
         for z in (-9, 9): beam(p, (x - 2, 4, z - 2), (x + 2, 34, z + 2), PIPE, 1, 4)
         beam(p, (x - 2, 31, -12), (x + 2, 35, 12), PIPE, 2, 4)
@@ -187,13 +190,13 @@ def add(out, P):
     P.shell(p, ng(8, 14, (0, 52)), -28, ng(8, 14, (0, 52)), 6, "x"); [fl(p, "x", x, x + 3, 16, (0, 52), 8, 8) for x in (-28, -12.5, 3)]
     loft(p, ng(8, 14, (0, 52)), -28, ng(8, 7, (0, 52)), -34, "x", "rim"); loft(p, ng(8, 14, (0, 52)), 6, ng(8, 7, (0, 52)), 12, "x", "rim")
     cyl(p, "x", -W, W, 2.4, (0, 52), "iron", 8); cyl(p, "x", -39, -34, 5, (0, 52), "brass", 12)  # one shaft for all sections, coupling
-    P.shell(p, ng(8, 10, (27, 0)), 8, ng(8, 10, (27, 0)), 70); P.shell(p, ng(8, 10, (27, 0)), 70, ng(8, 4, (27, 0)), 76); face(p, ng(8, 4, (27, 0)), 76, "rim")
+    p.at("p2"); P.shell(p, ng(8, 10, (27, 0)), 8, ng(8, 10, (27, 0)), 70); P.shell(p, ng(8, 10, (27, 0)), 70, ng(8, 4, (27, 0)), 76); face(p, ng(8, 4, (27, 0)), 76, "rim")
     for y in (8, 66): fl(p, "y", y, y + 2.4, 11.6, (27, 0), 8, 8)
     for a in (45, 135, 225, 315): x, z = 27 + 8 * math.cos(math.radians(a)), 8 * math.sin(math.radians(a)); p.box((x - 1.4, 4, z - 1.4), (x + 1.4, 9, z + 1.4), "iron", "worn")
     tube(p, [(27, 26, -24), (27, 40, -24), (27, 40, -8)], 4, "copper"); fl(p, "y", 27, 30, 6, (27, -24), 8, 6)          # cold gas up into the drum
-    tube(p, [(27, 60, 6), (27, 60, 20), (-4, 60, 20), (-4, 60, 10)], 3.4, "copper")                                      # and to the compressor
+    p.at("p3"); tube(p, [(27, 60, 6), (27, 60, 20), (-4, 60, 20), (-4, 60, 10)], 3.4, "copper")                                      # and to the compressor
     tube(p, [(-20, 52, 12), (-20, 52, 24), (-20, 26, 24)], 4, "copper"); fl(p, "y", 28, 31, 6, (-20, 24), 8, 6)          # hot gas down into the condenser
-    p.box((25, 28, 25), (36, 44, 30), "brass", "frame"); p.box((26, 35, 30), (35, 42.6, 30.3), "lcd", "flat"); p.box((27, 30, 30), (29, 33, 30.8), "green", "flat"); p.box((32, 30, 30), (34, 33, 30.8), "red", "flat"); beam(p, (29, 26, 26), (32, 28, 29), PIPE, 1, 4)
+    p.at("p4"); p.box((25, 28, 25), (36, 44, 30), "brass", "frame"); p.box((26, 35, 30), (35, 42.6, 30.3), "lcd", "flat"); p.box((27, 30, 30), (29, 33, 30.8), "green", "flat"); p.box((32, 30, 30), (34, 33, 30.8), "red", "flat"); beam(p, (29, 26, 26), (32, 28, 29), PIPE, 1, 4)
     for s, nm in ((-1, "left"), (1, "right")):
         p = out[f"unit_train_{nm}"] = Part(); face(p, [(-1, -1), (1, -1), (1, 1), (-1, 1)], 0, "dark") if False else None
         for z in (-24, 24): loft(p, ng(8, 12, (z, 16)), 0, ng(8, 9.5, (z, 16)), s * 3, "x", "rim")
@@ -204,10 +207,10 @@ def add(out, P):
     # ---- heat exchanger, 5 x 3 x 3: hot gas straight through the shell, a steam drum on top of it
     p = out["unit_exchanger"] = Part(); c = (8, 16)
     for x in (-24, 24): p.box((x - 6, 0, -14), (x + 6, 3, 23), "andesite", "frame"); beam(p, (x - 4, 3, -4), (x + 4, 9, 20), PIPE, 2, 4)
-    P.shell(p, ng(8, 14, c), -34, ng(8, 14, c), 34, "x")
+    p.at("p0"); P.shell(p, ng(8, 14, c), -34, ng(8, 14, c), 34, "x")
     for x in (-34, -24, 21, 31): fl(p, "x", x, x + 3, 15.6, c, 8, 8)
     for s in (-1, 1): loft(p, ng(8, 14, c), s * 34, ng(8, 11, c), s * 39.6, "x", "rim")
-    P.shell(p, ng(8, 8, (0, 38)), -26, ng(8, 8, (0, 38)), 26, "x")
+    p.at("p1"); P.shell(p, ng(8, 8, (0, 38)), -26, ng(8, 8, (0, 38)), 26, "x")
     for s in (-1, 1): loft(p, ng(8, 8, (0, 38)), s * 26, ng(8, 4, (0, 38)), s * 30, "x", "rim"); fl(p, "x", *sorted((s * 23, s * 26)), 9.4, (0, 38), 8, 8)
     for x in (-14, 0, 14): tube(p, [(x, 27, 4), (x, 33, 2)], 2.6, "copper"); tube(p, [(x + 6, 38, -7), (x + 6, 38, -13), (x + 6, 14, -13), (x + 6, 14, -5)], 2, "copper")
     cyl(p, "y", 44, 47.4, 4, (16, 0), "rim", 8); cyl(p, "z", -23, -4, 4, (-16, 8), "rim", 8); fl(p, "z", -14, -12, 5.4, (-16, 8), 8, 6)

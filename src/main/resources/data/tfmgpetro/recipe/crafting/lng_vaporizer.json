@@ -2,18 +2,17 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "FFF",
-    "BBB",
-    "PPP"
+    "PXP",
+    "SXS"
   ],
   "key": {
     "P": {
       "item": "tfmg:heavy_plate"
     },
-    "F": {
-      "item": "create:fluid_pipe"
+    "S": {
+      "item": "tfmg:steel_ingot"
     },
-    "B": {
+    "X": {
       "item": "minecraft:iron_bars"
     }
   },

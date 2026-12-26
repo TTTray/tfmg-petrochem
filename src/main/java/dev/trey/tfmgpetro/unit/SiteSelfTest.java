@@ -69,9 +69,9 @@ final class SiteSelfTest {
         u.tick();
         boolean single = put == 13 && u.layers() == 1;
         var hopper = l.getCapability(Capabilities.ItemHandler.BLOCK, o, null);
-        int fed = 0;
-        for (int i = 0; i < 400 && u.sections() < 2; i++) { int left = hopper == null ? 64 : hopper.insertItem(0, new ItemStack(shell, 64), false).getCount(); fed += 64 - left; u.feedLayer(); }
-        boolean auto = u.sections() == 2 && u.layers() == 0 && fed >= 13 * 14 && fed <= 13 * 14 + 64 && !u.runs();
+        int fed = 0, fans = 0;
+        for (int i = 0; i < 400 && u.sections() < 2; i++) { int left = hopper == null ? 64 : hopper.insertItem(0, new ItemStack(shell, 64), false).getCount(); fed += 64 - left; u.feedLayer(); if (hopper != null && u.layers() == 7) { if (hopper.insertItem(0, new ItemStack(Units.part("industrial_fan"), 5), false).getCount() == 4) fans++; } }
+        boolean auto = u.sections() == 2 && u.layers() == 0 && fed >= 13 * 14 && fed <= 13 * 14 + 64 && fans == 2 && !u.runs();
         check.accept("site: a ring of single shells closes by itself, and a hopper builds the rest: " + put + " " + fed + " " + u.sections(), single && auto);
         // longer: the new cell gets its packing with the door bolted
         u.door(2);
@@ -113,22 +113,43 @@ final class SiteSelfTest {
     private static String one(UnitKind k, BlockPos o, Item shell, Item hatch) {
         l.setBlock(o, Units.of(k).block().get().defaultBlockState().setValue(UnitBlock.FACING, Direction.NORTH), 3);
         if (!(l.getBlockEntity(o) instanceof UnitBlockEntity u)) return "no entity";
-        if (u.height() != 0 || solid(o) != 1) return "stands before it is built";
+        Site.Kit kit = Site.kit(k);
+        int skid = u.open() ? k.wide * k.deep : 1;
+        if (solid(o) != skid) return "stands before it is built: " + solid(o);
         hold(new ItemStack(hatch));
         click(o, Direction.NORTH);
         if (held() != 1 || u.door() != 0) return "takes a door without a wall";
         int used = 0, ring = Site.ring(k);
+        java.util.Map<Item, Integer> parts = new java.util.LinkedHashMap<>();
+        // the last part first, to see that the order does not matter; what stands on the walls has to wait
+        for (int i = kit.parts().size() - 1; i >= 0; i--) {
+            Site.Piece x = kit.parts().get(i);
+            parts.merge(x.item(), 1, Integer::sum);
+            hold(new ItemStack(x.item(), 2));
+            click(o, Direction.NORTH);
+            if (x.after() > 0 ? held() != 2 : held() != 1) return "part " + x.part() + " " + held();
+        }
         hold(new ItemStack(shell, 3));
         click(o, Direction.NORTH);
-        if (u.layers() != 0 || held() != 0) return "three shells: " + u.layers() + " " + held();
-        used += 3;
-        for (int i = 0; i < k.high; i++) {
-            hold(new ItemStack(shell, 64));
-            click(o, Direction.NORTH);
-            used += 64 - held();
-            if (i < k.high - 1 && (u.layers() != i + 1 || u.sections() != 0)) return "layer " + i + ": " + u.layers();
+        if (kit.walls() == 0 && held() != 3) return "takes shells";
+        if (kit.walls() > 0) {
+            if (u.layers() != 0 || held() != 0) return "three shells: " + u.layers() + " " + held();
+            used += 3;
+            for (int i = 0; i < k.high; i++) {
+                hold(new ItemStack(shell, 64));
+                click(o, Direction.NORTH);
+                used += 64 - held();
+                if (i < k.high - 1 && (u.layers() != i + 1 || u.sections() != 0)) return "layer " + i + ": " + u.layers();
+            }
+            for (Site.Piece x : kit.parts()) if (x.after() > 0) {
+                if (u.sections() != 0) return "whole without its " + x.part();
+                hold(new ItemStack(x.item(), 2));
+                click(o, Direction.NORTH);
+                if (held() != 1) return "does not take its " + x.part();
+            }
+            if (used != ring * k.high - 1) return "built with " + used + " of " + (ring * k.high - 1);
         }
-        if (u.sections() != 1 || used != ring * k.high - 1) return "built with " + used + " of " + (ring * k.high - 1);
+        if (u.sections() != 1 || u.layers() != 0 || u.pieces() != 0 || solid(o) != k.wide * k.deep * k.high) return "not whole: " + u.sections() + " " + solid(o);
         u.seconds(1);
         if (!u.look().contains("Hatch")) return "does not ask for a door: " + u.look();
         hold(new ItemStack(hatch));
@@ -186,9 +207,10 @@ final class SiteSelfTest {
         copy.loadWithComponents(tag, l.registryAccess());
         if (copy.sections() != 1 || copy.door() != 3 || copy.insides() != need || !copy.tripped()) return "not saved";
         // and down again
-        for (int i = 0; i < k.high; i++) u.giveBack(p);
-        if (u.sections() != 0 || u.layers() != 0 || solid(o) != 1) return "left standing: " + solid(o);
-        if (has(shell) + lies(o, shell) != used || has(hatch) + lies(o, hatch) != 1 || need > 0 && has(Site.piece(k)) + lies(o, Site.piece(k)) != need) return "gave back " + has(shell) + " of " + used + ", " + has(hatch) + ", " + (need > 0 ? has(Site.piece(k)) : 0);
+        for (int i = 0; i < 40 && (u.sections() > 0 || u.layers() > 0 || u.pieces() > 0); i++) u.giveBack(p);
+        for (var x : parts.entrySet()) { int n = x.getValue() + (x.getKey() == Site.piece(k) ? need : 0); if (has(x.getKey()) + lies(o, x.getKey()) != n) return "gave back " + (has(x.getKey()) + lies(o, x.getKey())) + " of " + n + " " + x.getKey(); }
+        if (u.sections() != 0 || u.layers() != 0 || solid(o) != skid) return "left standing: " + solid(o);
+        if (has(shell) + lies(o, shell) != used || has(hatch) + lies(o, hatch) != 1 || need > 0 && !parts.containsKey(Site.piece(k)) && has(Site.piece(k)) + lies(o, Site.piece(k)) != need) return "gave back " + has(shell) + " of " + used + ", " + has(hatch) + ", " + (need > 0 ? has(Site.piece(k)) : 0);
         u.giveBack(p);
         return solid(o) == 0 && has(Units.of(k).item().get().asItem()) + lies(o, Units.of(k).item().get().asItem()) == 1 ? null : "the foundation stays";
     }

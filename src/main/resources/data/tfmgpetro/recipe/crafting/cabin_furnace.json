@@ -2,8 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "PMP",
-    "FBF",
+    "PXP",
     "SCS"
   ],
   "key": {
@@ -13,17 +12,11 @@
     "S": {
       "item": "tfmg:steel_ingot"
     },
-    "C": {
-      "item": "create:shaft"
-    },
-    "M": {
-      "item": "tfmg:steel_mechanism"
-    },
-    "F": {
+    "X": {
       "item": "tfmg:fireproof_bricks"
     },
-    "B": {
-      "item": "create:blaze_burner"
+    "C": {
+      "item": "create:shaft"
     }
   },
   "result": {

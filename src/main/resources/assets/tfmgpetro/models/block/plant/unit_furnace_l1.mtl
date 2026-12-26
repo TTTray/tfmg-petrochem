@@ -1,7 +1,3 @@
-newmtl steel
-Kd 1 1 1
-map_Kd tfmgpetro:block/plant
-
 newmtl cast_iron_block
 Kd 1 1 1
 map_Kd tfmg:block/cast_iron_block

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "RMR",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "M": {
+      "item": "tfmg:steel_mechanism"
+    },
+    "C": {
+      "item": "create:shaft"
+    },
+    "R": {
+      "item": "create:propeller"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:compressor",
+    "count": 1
+  }
+}

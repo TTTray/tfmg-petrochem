@@ -2,8 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "SFS",
-    "PMP",
+    "PXP",
     "SCS"
   ],
   "key": {
@@ -13,14 +12,11 @@
     "S": {
       "item": "tfmg:steel_ingot"
     },
+    "X": {
+      "item": "create:fluid_pipe"
+    },
     "C": {
       "item": "create:shaft"
-    },
-    "M": {
-      "item": "tfmg:steel_mechanism"
-    },
-    "F": {
-      "item": "create:propeller"
     }
   },
   "result": {

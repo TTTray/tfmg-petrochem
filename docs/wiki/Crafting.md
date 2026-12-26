@@ -88,11 +88,10 @@ Cost: 9 copper, 4 steel, 2 wood, 1 iron
 
 | | | |
 |---|---|---|
-| Steel Fluid Tank | Charcoal | Steel Fluid Tank |
-| Steel Fluid Tank | Steel Mechanism \* | Steel Fluid Tank |
-| Heavy Plate | Shaft | Heavy Plate |
+| Heavy Plate | Charcoal | Heavy Plate |
+| Steel Ingot | Shaft | Steel Ingot |
 
-Cost: 18 wood, 9 steel, 2 nickel, 2 lead, 1 charcoal, 0.11 iron
+Cost: 4 steel, 1 charcoal, 0.11 iron
 
 ## Gas plant and LNG
 
@@ -100,11 +99,10 @@ Cost: 18 wood, 9 steel, 2 nickel, 2 lead, 1 charcoal, 0.11 iron
 
 | | | |
 |---|---|---|
-| Fluid Pipe | Glass Pane | Fluid Pipe |
-| Steel Fluid Tank | Steel Fluid Tank | Steel Fluid Tank |
-| Steel Ingot |   | Steel Ingot |
+| Heavy Plate | Glass Pane | Heavy Plate |
+| Steel Ingot | Glass Pane | Steel Ingot |
 
-Cost: 12 wood, 5 steel, 2 copper, 0.38 glass
+Cost: 4 steel, 0.75 glass
 
 ### Packing (makes 12)
 
@@ -130,21 +128,19 @@ Cost: 0.67 iron, 0.12 clay
 
 | | | |
 |---|---|---|
-| Heavy Plate | Fluid Pipe | Heavy Plate |
-| Propeller | Steel Mechanism \* | Propeller |
-| Heavy Plate | Shaft | Heavy Plate |
+| Heavy Plate | Propeller | Heavy Plate |
+| Steel Ingot | Shaft | Steel Ingot |
 
-Cost: 10 iron, 7 steel, 2 nickel, 2 lead, 2 wood, 1 copper
+Cost: 5.1 iron, 4 steel
 
 ### Cold Box
 
 | | | |
 |---|---|---|
-| Wool | Fluid Pipe | Wool |
-| Wool | Steel Mechanism \* | Wool |
-| Heavy Plate | Steel Mechanism \* | Heavy Plate |
+| Heavy Plate | Wool | Heavy Plate |
+| Steel Ingot | Shaft | Steel Ingot |
 
-Cost: 8 steel, 4 wool, 4 nickel, 4 lead, 4 wood, 1 copper
+Cost: 4 steel, 1 wool, 0.11 iron
 
 ### LNG Tank
 
@@ -160,11 +156,10 @@ Cost: 7 steel, 1 wool, 1 copper
 
 | | | |
 |---|---|---|
-| Fluid Pipe | Fluid Pipe | Fluid Pipe |
-| Iron Bars | Iron Bars | Iron Bars |
-| Heavy Plate | Heavy Plate | Heavy Plate |
+| Heavy Plate | Iron Bars | Heavy Plate |
+| Steel Ingot | Iron Bars | Steel Ingot |
 
-Cost: 3 copper, 3 steel, 1.1 iron
+Cost: 4 steel, 0.75 iron
 
 ## Big units
 
@@ -224,6 +219,55 @@ Cost: 8 steel, 2 nickel, 2 lead, 2 wood, 1 copper
 
 Cost: 1 copper
 
+### Compressor
+
+| | | |
+|---|---|---|
+| Heavy Plate | Shaft | Heavy Plate |
+| Propeller | Steel Mechanism \* | Propeller |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+
+Cost: 10 iron, 8 steel, 2 nickel, 2 lead, 2 wood
+
+### Steel Drum (makes 2)
+
+| | | |
+|---|---|---|
+| Heavy Plate | Heavy Plate | Heavy Plate |
+| Steel Ingot |   | Steel Ingot |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+
+Cost: 4 steel
+
+### Industrial Fan
+
+| | | |
+|---|---|---|
+|   | Steel Ingot |   |
+| Steel Ingot | Propeller | Steel Ingot |
+|   | Shaft |   |
+
+Cost: 5.1 iron, 3 steel
+
+### Furnace Burner (makes 3)
+
+| | | |
+|---|---|---|
+| Flint And Steel |   |   |
+| Fireproof Bricks |   |   |
+| Fluid Pipe |   |   |
+
+Cost: 1.3 brick, 0.33 iron, 0.33 flint, 0.33 copper
+
+### Control Panel (makes 2)
+
+| | | |
+|---|---|---|
+| Glass Pane | Redstone | Glass Pane |
+| Heavy Plate | Electron Tube | Heavy Plate |
+
+Cost: 4.5 redstone, 1 steel, 0.5 iron, 0.5 quartz, 0.38 glass
+
 ### Tube Bundle (makes 2)
 
 | | | |
@@ -238,51 +282,46 @@ Cost: 3.5 copper, 1 steel
 
 | | | |
 |---|---|---|
-| Heavy Plate | Steel Mechanism \* | Heavy Plate |
-| Fireproof Bricks | Blaze Burner | Fireproof Bricks |
+| Heavy Plate | Fireproof Bricks | Heavy Plate |
 | Steel Ingot | Shaft | Steel Ingot |
 
-Cost: 8 brick, 7 steel, 4.1 iron, 2 nickel, 2 lead, 2 wood
+Cost: 4 steel, 4 brick, 0.11 iron
 
 ### Cooling Tower
 
 | | | |
 |---|---|---|
-| Steel Ingot | Propeller | Steel Ingot |
-| Heavy Plate | Steel Mechanism \* | Heavy Plate |
+| Heavy Plate | Fluid Pipe | Heavy Plate |
 | Steel Ingot | Shaft | Steel Ingot |
 
-Cost: 9 steel, 5.1 iron, 2 nickel, 2 lead, 2 wood
+Cost: 4 steel, 1 copper, 0.11 iron
 
 ### Chiller Skid
 
 | | | |
 |---|---|---|
-| Heavy Plate | Shaft | Heavy Plate |
-| Steel Fluid Tank | Steel Mechanism \* | Steel Fluid Tank |
-| Heavy Plate | Heavy Plate | Heavy Plate |
+| Heavy Plate | Snowball | Heavy Plate |
+| Steel Ingot | Shaft | Steel Ingot |
 
-Cost: 10 steel, 10 wood, 2 nickel, 2 lead, 0.11 iron
+Cost: 4 steel, 0.25 snow, 0.11 iron
 
 ### Chiller Train
 
 | | | |
 |---|---|---|
-| Heavy Plate | Shaft | Heavy Plate |
-| Steel Fluid Tank | Steel Mechanism \* | Steel Fluid Tank |
-| Heavy Plate | Steel Fluid Tank | Heavy Plate |
+| Heavy Plate | Snow Block | Heavy Plate |
+| Steel Ingot | Shaft | Steel Ingot |
 
-Cost: 14 wood, 10 steel, 2 nickel, 2 lead, 0.11 iron
+Cost: 4 steel, 1 snow, 0.11 iron
 
 ### Heat Exchanger
 
 | | | |
 |---|---|---|
-| Fluid Pipe | Fluid Pipe | Fluid Pipe |
-| Steel Fluid Tank | Heavy Plate | Steel Fluid Tank |
-| Steel Ingot |   | Steel Ingot |
+| Heavy Plate | Fluid Pipe | Heavy Plate |
+| Steel Ingot | Fluid Pipe | Steel Ingot |
 
-Cost: 8 wood, 5 steel, 3 copper
+Cost: 4 steel, 2 copper
 
 ### Big Copper Pipe (makes 8)
 
@@ -834,8 +873,7 @@ Cost: 8 redstone, 5 steel, 1 wood, 1 iron, 1 quartz, 0.5 copper
 
 | | | |
 |---|---|---|
-| Fluid Pipe | Glass Pane | Fluid Pipe |
-| Steel Fluid Tank | Copper Block | Steel Fluid Tank |
-| Heavy Plate | Electron Tube | Heavy Plate |
+| Heavy Plate | Copper Block | Heavy Plate |
+| Steel Ingot | Copper Block | Steel Ingot |
 
-Cost: 11 copper, 8 wood, 8 redstone, 4 steel, 1 iron, 1 quartz, 0.38 glass
+Cost: 18 copper, 4 steel

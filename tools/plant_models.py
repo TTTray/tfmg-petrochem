@@ -133,7 +133,12 @@ def orient(pts,uv,out):
     return (pts,uv) if float(np.dot(n,out))>=0 else (pts[::-1],uv[::-1])
 class Part:
     """Faces are (texture, corners, uv). Nothing is drawn from behind in game, so every face has to know which way is out"""
-    def __init__(s): s.f=[]
+    def __init__(s): s.f=[]; s.marks=[]
+    def at(s,name=""):
+        """what comes from here on is a part of the machine that is placed by itself; "" the frame it stands on"""
+        s.marks=s.marks+[(len(s.f),name)]
+    def piece(s,name):
+        p=Part(); m=[(0,"")]+s.marks+[(len(s.f),"")]; p.f=[x for (a,n),(b,_) in zip(m,m[1:]) if n==name for x in s.f[a:b]]; return p
     def poly(s,t,pts,uv,out=None):
         pts=[V(p) for p in pts]
         if out is not None: s.f.append((t,*orient(pts,uv,V(out))))
@@ -894,17 +899,48 @@ def clip(part, planes):
     return out
 
 
-SLICED = {"furnace_mid": 11, "cooling_mid": 7, "train_mid": 5, "lngtank_mid": 3, "chiller": 2, "exchanger": 3, "separator": 4, "expander": 3, "coldbox": 8, "vaporizer": 3, "treatment": 3, "electrolyzer": 3}
+# How the big units are built by hand. "walls": layers of Tower Shell for each section. The parts are placed in any order, but not before so many layers stand. The game reads all of it from tfmgpetro_kits.json.
+KITS = {
+    "chiller": ("chiller", 0, [("drum", 0), ("drum", 0), ("compressor", 0), ("control_panel", 0)]),
+    "train": ("train_mid", 0, [("drum", 0), ("drum", 0), ("drum", 0), ("compressor", 0), ("control_panel", 0)]),
+    "exchanger": ("exchanger", 0, [("drum", 0), ("drum", 0)]),
+    "separator": ("separator", 0, [("drum", 0)]),
+    "treatment": ("treatment", 0, [("drum", 0), ("drum", 0), ("drum", 0)]),
+    "expander": ("expander", 0, [("compressor", 0), ("compressor", 0), ("control_panel", 0)]),
+    "electrolyzer": ("electrolyzer", 0, [("tube_bundle", 0), ("drum", 0), ("control_panel", 0)]),
+    "vaporizer": ("vaporizer", 0, [("tube_bundle", 0), ("tube_bundle", 0), ("industrial_fan", 0)]),
+    "furnace": ("furnace_mid", 11, [("burner", 0), ("burner", 0), ("burner", 0)]),
+    "cooling": ("cooling_mid", 7, [("industrial_fan", 7)]),
+    "coldbox": ("coldbox", 8, [("compressor", 1)]),
+    "lngtank": ("lngtank_mid", 3, []),
+}
 
 
-def cut_layers(all_):
-    """The machines that are built up ring by ring: one piece for every layer, with an inside, for as long as one can look into them."""
-    for k, high in SLICED.items():
-        for y in range(high):
-            p = clip(all_["unit_" + k], ([((0, 1, 0), y * 16)] if y else []) + ([((0, -1, 0), -y * 16 - 16)] if y < high - 1 else []))
+def kit_models():
+    """Every model the kits need, for gen_data.py."""
+    return [f"{k}_l{y}" for k, (_, w, _) in KITS.items() for y in range(w)] + [f"{k}_skid" for k, (_, w, _) in KITS.items() if not w] + [f"{k}_p{i}" for k, (_, _, l) in KITS.items() for i in range(len(l))] + [f"item_{n}" for n in ("compressor", "drum", "industrial_fan", "burner", "control_panel")]
+
+
+def cut_kits(all_):
+    """The machines in the pieces they are built from: one for every layer of the walls, with an inside for as long as one can look into them, and one for every part."""
+    import json
+    table = {}
+    for k, (name, walls, parts_) in KITS.items():
+        frame = all_.pop(f"unit_{k}_frame"); boxes = []
+        for y in range(walls):
+            p = clip(frame, ([((0, 1, 0), y * 16)] if y else []) + ([((0, -1, 0), -y * 16 - 16)] if y < walls - 1 else []))
             p.f = p.f + [(t, pts[::-1], uv[::-1]) for t, pts, uv in p.f]
-            if not p.f: p.box((-1, y * 16, -1), (1, y * 16 + 1, 1), "dark")
-            all_[f"unit_{k.replace('_mid', '')}_l{y}"] = p
+            all_[f"unit_{k}_l{y}"] = p
+        if not walls: all_[f"unit_{k}_skid"] = frame
+        for i, (what, after) in enumerate(parts_):
+            p = all_[f"unit_{k}_p{i}"]; assert p.f, (k, i)
+            pts = [q for f in p.f for q in f[1]]; boxes.append({"part": what, "after": after, "box": [round(fn(q[a] for q in pts), 1) for fn in (min, max) for a in range(3)]})
+        table[k] = {"walls": walls, "parts": boxes}
+    # as one holds them
+    for n, m in (("compressor", "chiller_p2"), ("drum", "exchanger_p0"), ("industrial_fan", "cooling_fan"), ("burner", "furnace_p0"), ("control_panel", "chiller_p3")):
+        src = all_["unit_" + m]; pts = [q for f in src.f for q in f[1]]; lo, hi = ([fn(q[a] for q in pts) for a in range(3)] for fn in (min, max)); s = 15 / max(b - a for a, b in zip(lo, hi)); c = [(a + b) / 2 for a, b in zip(lo, hi)]
+        p = all_["unit_item_" + n] = Part(); p.f = [(t, [V(((q[0] - c[0]) * s, (q[1] - c[1]) * s + 8, (q[2] - c[2]) * s)) for q in pts_], uv) for t, pts_, uv in src.f]
+    (OUT.parent.parent / "src/main/resources/tfmgpetro_kits.json").write_text(json.dumps(table, indent=1) + "\n")
 
 
 def cut_towers(all_):
@@ -962,6 +998,9 @@ def write(name, part, at, size, centred):
 if __name__ == "__main__":
     from PIL import Image
     all_, size = parts(), 1024
+    for k, (name, _, l) in KITS.items():  # apart before they get their textures, which adds faces
+        all_[f"unit_{k}_frame"] = all_["unit_" + name].piece("")
+        for i in range(len(l)): all_[f"unit_{k}_p{i}"] = Part().add(all_["unit_cooling_fan"]) if k == "cooling" else all_["unit_" + name].piece(f"p{i}")
     for n in list(all_):
         if n.startswith("pipe_") and n.endswith(("band", "_x", "_y", "_z")): continue
         rims, paint = any(f[0].startswith("rim_") for f in all_[n].f), any(f[0].startswith("paint_") for f in all_[n].f)
@@ -975,7 +1014,7 @@ if __name__ == "__main__":
     for n in FAR:
         all_[n + "_far"] = Part(); all_[n + "_far"].f = [f for f in all_[n].f if size_of((f[0], [V(p) for p in f[1]], f[2])) > 5]
     cut_towers(all_)
-    cut_layers(all_)
+    cut_kits(all_)
     sheet, at = pack(size)
     Image.fromarray(sheet.round().clip(0, 255).astype(np.uint8), "RGBA").save(OUT / "plant.png", optimize=True)
     for n, p in all_.items(): write(n, p, at, size, 0 if n.startswith(("pump", "large", "unit")) or "motor" in n else 8)

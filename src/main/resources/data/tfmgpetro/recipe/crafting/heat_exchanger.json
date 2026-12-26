@@ -2,9 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "CCC",
-    "TPT",
-    "S S"
+    "PXP",
+    "SXS"
   ],
   "key": {
     "P": {
@@ -13,11 +12,8 @@
     "S": {
       "item": "tfmg:steel_ingot"
     },
-    "C": {
+    "X": {
       "item": "create:fluid_pipe"
-    },
-    "T": {
-      "item": "tfmg:steel_fluid_tank"
     }
   },
   "result": {

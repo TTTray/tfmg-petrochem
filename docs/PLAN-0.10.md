@@ -64,3 +64,6 @@ hand opens it. TowerBlockEntity.leak empties every tank in 8 s and trips the tow
 Design: quench/amine/glycol = the hand-built tower, what stands inside decides (spray_ring, packing, drying_packing; TowerBlockEntity.become swaps the core). The other 12 = Site.java: foundation, rings of tower_shell per layer (UnitBlockEntity.build/snap),
 tower_hatch as door (Site.way), pieces through the open door (Site.pieces: tube_bundle or packing), wrench bolt, leak/spill/trip for all. Section items are gone. Layer slices unit_*_l<y> from plant_models.cut_layers.
 Tests: SiteSelfTest builds all 12 with clicks. The self-test world has to be deleted before a run (utest.sh, test8.sh do), a crashed run leaves machines in it. Fixed: towers could only be linked to the DCS by their corner block.
+
+0.8.34 (Dec 26, owner: chiller and others should need different parts, easy but fun): machines are put together from the parts one sees. tools/plant_models.py KITS is the one table (part.at("p0") marks in unit_models/gas_models say which faces belong to which part); it writes
+tfmgpetro_kits.json, read by Site.java. UnitBlockEntity.install/refit/complete. Only furnace, cooling, cold box and LNG tank have shell walls. Exempt, agreed: small and medium motors, pumps, single blocks and what is built block by block already. Left as candidates: large motor, loading arm.

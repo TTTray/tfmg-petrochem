@@ -83,22 +83,25 @@ final class UnitScenes {
         b.title("unit_building", "Building the big units");
         CreateSceneBuilder s = open(b, 19, 0.45F, -1);
         BlockPos at = u.grid().at(12, 1, 4);
-        ItemStack shell = new ItemStack(Units.SHELL.get());
+        var kit = dev.trey.tfmgpetro.unit.Site.kit(dev.trey.tfmgpetro.unit.UnitKind.TRAIN).parts();
         unit(s, at, 0, 0, false, 0, 1);
         show(s, u.select().fromTo(8, 1, 4, 12, 5, 8), Direction.DOWN);
-        say(s, "Every big unit starts with its foundation. This one is for a Chiller Train", u.vector().topOf(at));
-        click(s, u.vector().topOf(at), shell);
-        for (int i = 1; i <= 3; i++) { unit(s, at, 0, i, false, 0, 1); s.idle(12); }
-        say(s, "Click it with Tower Shell. Every click puts up a layer, and a full layer turns into a slice of the machine. An outline shows where the next one goes", u.vector().topOf(10, 3, 5));
-        for (int i = 4; i <= 4; i++) { unit(s, at, 0, i, false, 0, 1); s.idle(8); }
-        unit(s, at, 1, 0, false, 0, 1);
-        s.world().modifyBlockEntity(at, UnitBlockEntity.class, x -> { x.door(3); x.inside(0); });
-        s.idle(15);
-        say(s, "Click it with a Tower Hatch for its door. Open the door and put in what belongs inside: Tube Bundles here and in furnaces, Packing in cooling towers", u.vector().topOf(9, 4, 6));
-        s.world().modifyBlockEntity(at, UnitBlockEntity.class, x -> { x.door(2); x.inside(2); });
+        say(s, "Every big unit starts with its foundation. This one is for a Chiller Train", u.vector().topOf(10, 1, 5));
+        say(s, "Click it with the parts it is made of, in any order. Outlines show where each one goes, green for what you hold", u.vector().topOf(10, 1, 5));
+        for (int i = 0; i < kit.size(); i++) {
+            click(s, u.vector().topOf(10, 3, 5), new ItemStack(kit.get(i).item()));
+            if (i < kit.size() - 1) unit(s, at, 0, i + 1, false, 0, 1); else { unit(s, at, 1, 0, false, 0, 1); s.world().modifyBlockEntity(at, UnitBlockEntity.class, x -> x.door(0)); }
+            s.idle(12);
+        }
+        say(s, "Furnaces, cooling towers, cold boxes and LNG tanks have walls as well: click them with stacks of Tower Shell, a layer each time", u.vector().topOf(9, 4, 6));
+        click(s, u.vector().centerOf(8, 1, 4), new ItemStack(Units.HATCH.get()));
+        s.world().modifyBlockEntity(at, UnitBlockEntity.class, x -> x.door(3));
+        s.idle(10);
+        say(s, "A Tower Hatch is its door. Some machines want Tube Bundles or Packing in there, goggles tell", u.vector().topOf(9, 4, 6));
+        s.world().modifyBlockEntity(at, UnitBlockEntity.class, x -> x.door(2));
         say(s, "Shut it and bolt it with a wrench. If somebody opens the door of a unit at work, all of it pours out and the unit stops", u.vector().topOf(9, 4, 6));
         unit(s, at, 1, 3, false, 0, 1);
-        say(s, "Go on with shells for another section, if it takes more than one. Sneak and wrench takes the last layer off", u.vector().topOf(5, 3, 5));
+        say(s, "Some can be made longer: go on with the same parts. Sneak and wrench takes the last one off", u.vector().topOf(5, 3, 5));
         unit(s, at, 2, 0, false, 0, 1);
         s.idle(20);
         s.markAsFinished();

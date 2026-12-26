@@ -40,6 +40,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     private int sections, store;
     /** Finished layers of the section that is being built, pieces put inside, and the door: 0 none, 1 shut, 2 bolted, 3 open. */
     private int layers, insides, door;
+    /** Which parts of that section are in their place, a bit for each. */
+    private int pieces;
     /** A loose shell was put down next to it. */
     boolean look = true;
     /** How far it still is from its place, up or down; and whether a new section is sliding in. */
@@ -76,10 +78,18 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     public int sections() { return sections; }
     public Direction facing() { return getBlockState().getValue(UnitBlock.FACING); }
     public int layers() { return layers; }
+    public int pieces() { return pieces; }
+    final Site.Kit kit() { return Site.kit(kind); }
+    /** A machine without walls stands on a skid that is there from the start. */
+    boolean open() { return kit().walls() == 0 && !(this instanceof TowerBlockEntity); }
+    /** Something of the next section stands already. */
+    public boolean started() { return layers > 0 || pieces > 0 || sections == 0 && open(); }
+    /** The foundation itself is only skid yet. */
+    boolean bare() { return sections == 0 && open() && !filled(0, -kind.left(), 0, 0); }
     public int insides() { return insides; }
     public int door() { return door; }
     int wanted() { return Site.pieces(kind) * Math.max(1, sections); }
-    public int height() { return kind.tower ? sections * kind.high + layers : sections > 0 ? kind.high : layers; }
+    public int height() { return kind.tower ? sections * kind.high + layers : sections > 0 || open() || pieces > 0 ? kind.high : layers; }
     public boolean runs() { return runs; }
     public float heat() { return heat; }
 
@@ -106,12 +116,120 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         int[] i = inside(p);
         if (i[0] < 0 || i[1] < 0 || i[2] < 0 || i[2] >= kind.deep || i[0] >= (kind.tower ? kind.wide : kind.wide * (sections + 1)) || !kind.tower && i[1] >= kind.high) return false;
         int section = kind.tower ? i[1] / kind.high : i[0] / kind.wide, layer = kind.tower ? i[1] % kind.high : i[1];
-        return section < sections || section == sections && layer < layers;
+        return section < sections || section == sections && started() && (open() ? layer == 0 || filled(section, kind.tower ? i[0] : i[0] % kind.wide, layer, i[2]) : layer < layers);
+    }
+
+    private static final java.util.Map<UnitKind, List<Set<Integer>>> FILLS = new java.util.EnumMap<>(UnitKind.class);
+    /** Whether a part that stands fills this block of an open machine: a third of it at least. */
+    private boolean filled(int section, int r, int u, int b) {
+        if (section < sections) return true;
+        if (section > sections || pieces == 0) return false;
+        List<Set<Integer>> all;
+        synchronized (FILLS) {
+            all = FILLS.computeIfAbsent(kind, k -> {
+                List<Set<Integer>> l = new ArrayList<>();
+                for (Site.Piece p : Site.kit(k).parts()) {
+                    Set<Integer> in = new java.util.HashSet<>();
+                    for (int x = 0; x < k.wide; x++) for (int y = 0; y < k.high; y++) for (int z = 0; z < k.deep; z++) {
+                        double[] lo = {x * 16 - k.wide * 8, y * 16, k.deep * 8 - z * 16 - 16};
+                        double share = 1;
+                        for (int a = 0; a < 3; a++) share *= Math.max(0, Math.min(lo[a] + 16, p.box()[a + 3]) - Math.max(lo[a], p.box()[a])) / 16;
+                        if (share > 0.33) in.add(x + 16 * y + 256 * z);
+                    }
+                    l.add(in);
+                }
+                return l;
+            });
+        }
+        for (int i = 0; i < all.size(); i++) if ((pieces >> i & 1) != 0 && all.get(i).contains(r + 16 * u + 256 * b)) return true;
+        return false;
+    }
+
+    /** Puts the blocks of the section that is being built where its parts are. */
+    private void refit() {
+        busy = true;
+        BlockState part = Units.PART.get().defaultBlockState(), low = part.setValue(UnitPartBlock.LOW, true);
+        for (int y = 0; y < kind.high; y++) for (BlockPos p : layer(sections, y, false)) {
+            int[] i = inside(p);
+            BlockState is = level.getBlockState(p);
+            BlockState want = !started() ? null : filled(sections, i[0] % kind.wide, y, i[2]) ? part : y == 0 ? low : null;
+            if (want == null) { if (is.is(Units.PART.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL); }
+            else if (is != want) level.setBlock(p, want, Block.UPDATE_ALL);
+        }
+        busy = false;
+    }
+
+    /** Where a part of the next section stands or would stand. */
+    public AABB spot(int piece) {
+        double[] b = kit().parts().get(piece).box();
+        Direction right = facing().getCounterClockWise(), front = facing();
+        double mid = kind.left() + kind.wide / 2.0 - 0.5 + (kind.tower ? 0 : sections * kind.wide), deep = (kind.deep - 1) / 2.0;
+        Vec3 o = Vec3.atBottomCenterOf(worldPosition).add(right.getStepX() * mid - front.getStepX() * deep, kind.tower ? sections * kind.high : 0, right.getStepZ() * mid - front.getStepZ() * deep);
+        AABB box = null;
+        for (int i = 0; i < 6; i += 3) {
+            double x = b[i] / 16, z = b[i + 2] / 16;
+            Vec3 q = o.add(right.getStepX() * x + front.getStepX() * z, b[i + 1] / 16, right.getStepZ() * x + front.getStepZ() * z);
+            AABB one = new AABB(q, q);
+            box = box == null ? one : box.minmax(one);
+        }
+        return box;
+    }
+    /** Which places are still empty for this, or all of them. */
+    public List<Integer> free(@Nullable net.minecraft.world.item.Item what) {
+        List<Integer> l = new ArrayList<>();
+        if (sections < kind.most) for (int i = 0; i < kit().parts().size(); i++) if ((pieces >> i & 1) == 0 && (what == null || kit().parts().get(i).item() == what)) l.add(i);
+        return l;
+    }
+    private boolean needs(ItemStack s) { return !free(s.getItem()).isEmpty(); }
+
+    /** A part goes where it belongs. @return what is wrong, null if nothing */
+    @Nullable
+    MutableComponent install(ItemStack stack, boolean simulate) {
+        List<Integer> l = free(stack.getItem());
+        if (l.isEmpty()) return say("has_part");
+        int n = l.getFirst();
+        if (kit().parts().get(n).after() > layers) return say("walls_first");
+        if (open()) {
+            boolean last = Integer.bitCount(pieces) + 1 == kit().parts().size();
+            int was = pieces;
+            pieces |= 1 << n;
+            MutableComponent no = null;
+            for (int y = 0; y < kind.high && no == null; y++) for (BlockPos p : layer(sections, y, false)) {
+                BlockState s = level.getBlockState(p);
+                int[] i = inside(p);
+                if (!s.is(Units.PART.get()) && (!level.isInWorldBounds(p) || !level.isLoaded(p) || !s.canBeReplaced())) { no = say("in_the_way", p.toShortString()); break; }
+                if ((last || filled(sections, i[0] % kind.wide, y, i[2])) && !level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(p).deflate(0.01)).isEmpty()) { no = say("step_back"); break; }
+            }
+            if (no != null || simulate) pieces = was;
+            if (no != null) return no;
+        }
+        if (simulate) return null;
+        AABB at = spot(n);
+        pieces |= 1 << n;
+        BlockPos c = BlockPos.containing(at.getCenter());
+        level.playSound(null, c, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.5F, 1.1F);
+        level.playSound(null, c, SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1.2F, 0.8F);
+        if (level instanceof net.minecraft.server.level.ServerLevel w) w.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, at.getCenter().x, at.getCenter().y, at.getCenter().z, 30, at.getXsize() / 3, at.getYsize() / 3, at.getZsize() / 3, 0.1);
+        complete();
+        if (started() && open()) refit();
+        changed();
+        return null;
+    }
+    /** All walls and all parts: that makes a section. */
+    private void complete() {
+        if (layers < kit().walls() || pieces != kit().all()) return;
+        if (open()) { busy = true; for (int y = 0; y < kind.high; y++) for (BlockPos p : layer(sections, y, false)) level.setBlock(p, Units.PART.get().defaultBlockState(), Block.UPDATE_ALL); busy = false; }
+        layers = pieces = 0;
+        sections++;
+        room();
+        UnitIndex.of(level).put(this);
+        doorsFor = -1;
+        level.playSound(null, worldPosition, SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1.5F, 0.7F);
     }
 
     AABB box() {
         Direction right = facing().getCounterClockWise(), behind = facing().getOpposite();
-        BlockPos a = worldPosition.relative(right, kind.left()), b = a.relative(right, (kind.tower ? 1 : Math.max(1, sections + (layers > 0 ? 1 : 0))) * kind.wide - 1).relative(behind, kind.deep - 1).above(Math.max(1, height()) - 1);
+        BlockPos a = worldPosition.relative(right, kind.left()), b = a.relative(right, (kind.tower ? 1 : Math.max(1, sections + (layers > 0 || pieces > 0 ? 1 : 0))) * kind.wide - 1).relative(behind, kind.deep - 1).above(Math.max(1, height()) - 1);
         return AABB.encapsulatingFullBlocks(a, b);
     }
 
@@ -131,7 +249,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
 
     // ---- building it
 
-    void placed() { changed(); }
+    void placed() { if (open()) refit(); changed(); }
 
     private void fillIn(int from, int to) {
         doorsFor = -1;
@@ -154,7 +272,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     }
 
     private boolean room(int from, int to) {
-        for (BlockPos p : places(kind, worldPosition, facing(), from, to)) if (!level.isInWorldBounds(p) || !level.isLoaded(p) || !level.getBlockState(p).canBeReplaced()) return false;
+        for (BlockPos p : places(kind, worldPosition, facing(), from, to)) if (!level.isInWorldBounds(p) || !level.isLoaded(p) || !level.getBlockState(p).canBeReplaced() && !(has(p) && level.getBlockState(p).is(Units.PART.get()))) return false;
         return true;
     }
 
@@ -175,7 +293,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     /** The unit that waits for a shell at this place. */
     @Nullable
     static UnitBlockEntity waiting(net.minecraft.world.level.Level level, BlockPos p) {
-        for (UnitBlockEntity u : UnitIndex.of(level).all) if (!(u instanceof TowerBlockEntity) && !u.isRemoved() && u.sections < u.kind.most && u.next().contains(p.getCenter())) return u;
+        for (UnitBlockEntity u : UnitIndex.of(level).all) if (!(u instanceof TowerBlockEntity) && !u.isRemoved() && u.sections < u.kind.most && u.layers < u.kit().walls() && u.next().contains(p.getCenter())) return u;
         return null;
     }
     /** The room of the next layer. */
@@ -190,6 +308,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     @Nullable
     MutableComponent build(ItemStack stack, @Nullable Player player) {
         if (sections >= kind.most) return say("whole");
+        if (open()) return say("no_shell_here");
+        if (layers >= kind.high) return say("part_first", missing());
         List<BlockPos> ring = layer(sections, layers, true);
         for (BlockPos p : layer(sections, layers, false)) {
             BlockState s = level.getBlockState(p);
@@ -207,20 +327,28 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         level.playSound(null, ring.getFirst(), SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1, 0.9F);
         return say("left", left);
     }
-    private boolean ringed() { for (BlockPos p : layer(sections, layers, true)) if (!loose(level.getBlockState(p))) return false; return true; }
+    /** The parts that are still missing, for a line of text. */
+    Component missing() {
+        java.util.Map<net.minecraft.world.item.Item, Integer> n = new java.util.LinkedHashMap<>();
+        for (int i : free(null)) n.merge(kit().parts().get(i).item(), 1, Integer::sum);
+        MutableComponent c = Component.empty();
+        n.forEach((i, k) -> { if (!c.getSiblings().isEmpty()) c.append(", "); if (k > 1) c.append(k + " x "); c.append(i.getDescription()); });
+        return c;
+    }
+    private boolean ringed() { if (open() || layers >= kind.high) return false; for (BlockPos p : layer(sections, layers, true)) if (!loose(level.getBlockState(p))) return false; return true; }
 
     /** A full ring turns into a slice of the machine. */
     private void snap() {
         List<BlockPos> all = layer(sections, layers, false);
-        if (++layers >= kind.high) { layers = 0; sections++; room(); }
+        layers++;
         UnitIndex.of(level).put(this);
         busy = true;
         for (BlockPos p : all) level.setBlock(p, Units.PART.get().defaultBlockState(), Block.UPDATE_ALL);
         busy = false;
+        complete();
         doorsFor = -1;
         BlockPos c = all.get(all.size() / 2);
         level.playSound(null, c, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.2F, 0.6F);
-        if (sections > 0 && layers == 0) level.playSound(null, c, SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1.5F, 0.7F);
         if (level instanceof net.minecraft.server.level.ServerLevel l) for (BlockPos p : all) l.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 2, 0.4, 0.3, 0.4, 0.1);
         changed();
     }
@@ -238,11 +366,15 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         }
         if (stack.is(net.minecraft.world.item.Items.FLINT_AND_STEEL) || stack.is(net.minecraft.world.item.Items.FIRE_CHARGE)) return !level.isClientSide && fire.light();
         if (this instanceof TowerBlockEntity) return false;
-        boolean shell = stack.is(Units.SHELL.get().asItem()), hatch = stack.is(Units.HATCH.get().asItem()), piece = Site.pieces(kind) > 0 && stack.is(Site.piece(kind));
-        if (!shell && !hatch && !piece || !player.mayBuild()) return false;
+        boolean shell = stack.is(Units.SHELL.get().asItem()), hatch = stack.is(Units.HATCH.get().asItem()), part = needs(stack), piece = !part && Site.pieces(kind) > 0 && stack.is(Site.piece(kind));
+        // a part that has no place here any more still gets an answer
+        boolean other = !part && !piece && kit().parts().stream().anyMatch(x -> stack.is(x.item()));
+        if (!shell && !hatch && !piece && !part && !other || !player.mayBuild()) return false;
         if (level.isClientSide) return true;
         MutableComponent no;
-        if (shell) no = build(stack, player);
+        if (other) no = say("has_part");
+        else if (part) { no = install(stack, false); if (no == null) stack.consume(1, player); }
+        else if (shell) no = build(stack, player);
         else if (hatch) {
             no = sections == 0 ? say("door_later") : door > 0 ? say("has_door") : null;
             if (no == null) { door = 1; stack.consume(1, player); level.playSound(null, doorCells().getFirst(), SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1, 0.9F); changed(); }
@@ -358,7 +490,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     /** What it was built from, without the foundation. */
     private List<ItemStack> parts() {
         List<ItemStack> l = new ArrayList<>();
-        int shells = store + (sections * kind.high + layers) * Site.ring(kind) - (sections + layers > 0 ? 1 : 0); // the foundation stands in for one
+        int shells = open() ? 0 : store + (sections * kind.high + layers) * Site.ring(kind) - (sections + layers > 0 ? 1 : 0); // the foundation stands in for one
+        for (int i = 0; i < kit().parts().size(); i++) for (int n = sections + (pieces >> i & 1); n > 0; n -= 64) l.add(new ItemStack(kit().parts().get(i).item(), Math.min(64, n)));
         for (; shells > 0; shells -= 64) l.add(Units.SHELL.toStack(Math.min(64, shells)));
         if (door > 0) l.add(Units.HATCH.toStack());
         for (int n = insides; n > 0; n -= 64) l.add(new ItemStack(Site.piece(kind), Math.min(64, n)));
@@ -369,22 +502,28 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     void giveBack(Player player) {
         java.util.function.Consumer<ItemStack> give = s -> player.getInventory().placeItemBackInInventory(s);
         if (store > 0) { give.accept(Units.SHELL.toStack(Math.min(64, store))); store -= Math.min(64, store); changed(); return; }
-        if (sections + layers == 0) {
-            busy = true;
+        if (sections == 0 && layers == 0 && pieces == 0) {
+            busy = false;
             if (!player.isCreative()) give.accept(Units.of(kind).item().get().getDefaultInstance());
+            busy = true;
+            for (int y = 0; y < kind.high; y++) for (BlockPos p : layer(0, y, false)) if (level.getBlockState(p).is(Units.PART.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             level.destroyBlock(worldPosition, false);
             return;
         }
-        BlockPos first = doorCells().isEmpty() ? null : doorCells().getFirst();
-        if (layers == 0) { sections--; layers = kind.high; }
-        layers--;
-        List<BlockPos> gone = layer(sections, layers, false);
-        busy = true;
-        for (BlockPos p : gone) if (level.getBlockState(p).is(Units.PART.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-        busy = false;
-        int shells = Site.ring(kind) - (sections + layers == 0 ? 1 : 0);
-        give.accept(Units.SHELL.toStack(shells));
-        if (door > 0 && (first == null || sections == 0)) { door = 0; give.accept(Units.HATCH.toStack()); }
+        if (layers == 0 && pieces == 0) { sections--; layers = kit().walls(); pieces = kit().all(); }
+        int top = Integer.SIZE - 1 - Integer.numberOfLeadingZeros(pieces);
+        if (pieces != 0 && (layers == 0 || kit().parts().get(top).after() == layers)) {
+            pieces &= ~(1 << top);
+            give.accept(new ItemStack(kit().parts().get(top).item()));
+        } else {
+            layers--;
+            busy = true;
+            for (BlockPos p : layer(sections, layers, false)) if (level.getBlockState(p).is(Units.PART.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            busy = false;
+            give.accept(Units.SHELL.toStack(Site.ring(kind) - (sections + layers == 0 ? 1 : 0)));
+        }
+        if (open()) refit();
+        if (door > 0 && sections == 0) { door = 0; give.accept(Units.HATCH.toStack()); }
         int most = sections == 0 ? 0 : wanted();
         if (insides > most) { give.accept(new ItemStack(Site.piece(kind), insides - most)); insides = most; }
         room();
@@ -397,10 +536,10 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (busy || level.isClientSide) return;
         busy = true;
         UnitIndex.of(level).drop(this);
-        for (int s = 0; s <= sections; s++) for (int y = 0; y < (s < sections ? kind.high : layers); y++) for (BlockPos p : layer(s, y, false)) if (level.getBlockState(p).is(Units.PART.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        for (int s = 0; s <= Math.min(sections, kind.most - 1); s++) for (int y = 0; y < (s < sections || open() && started() ? kind.high : layers); y++) for (BlockPos p : layer(s, y, false)) if (level.getBlockState(p).is(Units.PART.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         Block.popResource(level, worldPosition, Units.of(kind).item().get().getDefaultInstance());
         for (ItemStack s : parts()) Block.popResource(level, worldPosition, s);
-        sections = layers = store = insides = door = 0;
+        sections = layers = pieces = store = insides = door = 0;
         if (level.getBlockState(worldPosition).is(getBlockState().getBlock())) level.setBlock(worldPosition, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }
 
@@ -408,7 +547,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
 
     /** Shells that belts and hoppers brought go up a layer at a time. */
     private void lift() {
-        if (sections >= kind.most || this instanceof TowerBlockEntity) return;
+        if (sections >= kind.most || this instanceof TowerBlockEntity || open() || layers >= kind.high) return;
         int need = 0;
         for (BlockPos p : layer(sections, layers, true)) if (!loose(level.getBlockState(p))) need++;
         if (store < need) return;
@@ -418,10 +557,10 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
 
     /** A unit like this one on a ship that hovers over an empty foundation is lowered onto it, however tall it is. */
     private void fromShip() {
-        if (this instanceof TowerBlockEntity || sections + layers + store > 0 || getSpeed() == 0 || shift != 0) return;
+        if (this instanceof TowerBlockEntity || sections + layers + pieces + store > 0 || getSpeed() == 0 || shift != 0) return;
         Vec3 here = worldPosition.getCenter();
         for (UnitBlockEntity u : UnitIndex.of(level).all) {
-            if (u == this || u.kind != kind || u.sections <= sections || u.layers > 0 || u.shift != 0) continue;
+            if (u == this || u.kind != kind || u.sections <= sections || u.layers > 0 || u.pieces > 0 || u.shift != 0) continue;
             Vec3 there = Ports.where(level, u.worldPosition);
             if (there == null || Math.hypot(there.x - here.x, there.z - here.z) > Config.unitReach() || there.y < here.y - 2 || there.y > here.y + 40) continue;
             int n = u.sections;
@@ -641,7 +780,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     /** What it still lacks before it can work, null if nothing. */
     @Nullable
     Component lacks() {
-        if (sections == 0) return say("site", layers, kind.high);
+        if (sections == 0) return layers < kit().walls() ? say("site", layers, kind.high) : say("part_first", missing());
         if (door == 0) return say("no_door");
         if (door == 3) return say("open");
         if (insides < wanted()) return say("no_insides", wanted() - insides, new ItemStack(Site.piece(kind)).getHoverName());
@@ -924,7 +1063,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         @Override public int getSlots() { return 1; }
         @Override public ItemStack getStackInSlot(int i) { return Units.SHELL.toStack(u.store); }
         @Override public ItemStack insertItem(int i, ItemStack s, boolean simulate) {
-            if (!isItemValid(i, s)) return s;
+            if (u.needs(s)) return u.install(s, simulate) == null ? s.copyWithCount(s.getCount() - 1) : s;
+            if (!isItemValid(i, s) || u.open()) return s;
             int n = Math.min(s.getCount(), Math.min(64, ((u.kind.most - u.sections) * u.kind.high - u.layers) * Site.ring(u.kind)) - u.store);
             if (n <= 0) return s;
             if (!simulate) { u.store += n; u.setChanged(); }
@@ -932,7 +1072,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         }
         @Override public ItemStack extractItem(int i, int n, boolean simulate) { return ItemStack.EMPTY; }
         @Override public int getSlotLimit(int i) { return 64; }
-        @Override public boolean isItemValid(int i, ItemStack s) { return s.is(Units.SHELL.get().asItem()); }
+        @Override public boolean isItemValid(int i, ItemStack s) { return s.is(Units.SHELL.get().asItem()) || u.needs(s); }
     }
 
     // ---- what it says
@@ -951,6 +1091,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
         if (kind.most > 1) t.add(Component.literal("     ").append(Component.translatable(kind.tower ? "tfmgpetro.unit.tall" : "tfmgpetro.unit.long", sections, kind.most, kind.tower ? sections * kind.high : sections * kind.wide).withStyle(ChatFormatting.GRAY)));
         if (layers > 0 && sections > 0) t.add(Component.literal("     ").append(say("next", layers, kind.high).withStyle(ChatFormatting.GRAY)));
+        if (started() && !free(null).isEmpty()) t.add(Component.literal("     ").append(say("parts", missing()).withStyle(ChatFormatting.GOLD)));
         if (door == 1) t.add(Component.literal("     ").append(say("loose").withStyle(ChatFormatting.YELLOW)));
         t.add(Component.literal("     ").append(status()));
         if (runs && !why.getString().isEmpty()) t.add(Component.literal("     ").append(why.copy().withStyle(ChatFormatting.YELLOW)));
@@ -978,6 +1119,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         t.putInt("Sections", sections);
         t.putInt("Store", store);
         t.putInt("Layers", layers);
+        t.putInt("Parts", pieces);
         t.putInt("Insides", insides);
         t.putInt("Hatch", door);
         t.putFloat("Shift", shift);
@@ -1009,15 +1151,16 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     @Override
     protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) {
         super.read(t, r, client);
-        int had = sections * 100 + layers;
+        int had = (sections * 100 + layers) * 64 + pieces;
         sections = Math.clamp(t.getInt("Sections"), 0, kind.most);
         store = t.getInt("Store");
-        layers = Math.clamp(t.getInt("Layers"), 0, kind.high - 1);
+        layers = Math.clamp(t.getInt("Layers"), 0, kind.high);
+        pieces = t.getInt("Parts") & kit().all();
         insides = t.getInt("Insides");
         door = t.getInt("Hatch");
         if (kind == UnitKind.LNGTANK) feed.setCapacity(Math.max(1, sections) * Config.lngTankRoom());
         // The client moves it by itself; only a new lift comes from the server.
-        if (!client || had != sections * 100 + layers || t.getFloat("Shift") == 0) before = shift = t.getFloat("Shift");
+        if (!client || had != (sections * 100 + layers) * 64 + pieces || t.getFloat("Shift") == 0) before = shift = t.getFloat("Shift");
         sliding = t.getBoolean("Sliding");
         heat = t.getFloat("Heat");
         runs = t.getBoolean("Runs");
@@ -1040,12 +1183,12 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             smallPipes = t.getInt("Small");
             var c = Component.Serializer.fromJson(t.getString("Why"), r);
             why = c == null ? Component.empty() : c;
-            if (had != sections * 100 + layers && level != null) { UnitIndex.of(level).put(this); invalidateRenderBoundingBox(); }
+            if (had != (sections * 100 + layers) * 64 + pieces && level != null) { UnitIndex.of(level).put(this); invalidateRenderBoundingBox(); }
         }
     }
 
     /** For the renderer: changes when a flange comes or goes. */
-    public int portsKey() { return (((sections * 16 + shownProducts) * 31 + smallPipes) * 12 + layers) * 8 + door * 2 + (insides > 0 ? 1 : 0); }
+    public int portsKey() { return ((((sections * 16 + shownProducts) * 31 + smallPipes) * 12 + layers) * 8 + door * 2 + (insides > 0 ? 1 : 0)) * 64 + pieces; }
     /** Whether a small pipe ends at this block of a big flange, counted by big flange and by cells(). */
     public boolean smallPipe(int flange, int cell) { return (smallPipes >> flange * 4 + cell & 1) != 0; }
     private int smallPipes;
@@ -1070,10 +1213,11 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     boolean anySmall() { return smallPipes != 0; }
     static boolean testing;
 
-    /** Ponder only: so many sections, layers of the next one, and what is in it. */
+    /** Ponder only: so many sections, layers (or parts, where there are no walls) of the next one, and what is in it. */
     public void show(int n, int layers, boolean works, float warmth, int products) {
         sections = n;
-        this.layers = layers;
+        this.layers = open() ? 0 : layers;
+        pieces = open() ? (1 << layers) - 1 : 0;
         door = n > 0 ? 2 : 0;
         insides = n > 0 ? wanted() : 0;
         shownProducts = products;
@@ -1086,6 +1230,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         invalidateRenderBoundingBox();
     }
     /** Ponder and pictures. */
+    public void piece(int mask) { pieces = mask; }
     public void door(int now) { door = now; }
     public void inside(int now) { insides = now; }
     public void small(int mask) { smallPipes = mask; }
@@ -1097,7 +1242,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     void raise(int n, int more, int door) {
         if (n > 0) grow(n);
         this.door = n > 0 ? door : 0;
-        for (int i = 0; i < more; i++) build(Units.SHELL.toStack(64), null);
+        for (int i = 0; i < more; i++) if (open() || layers >= kind.high) install(new ItemStack(kit().parts().get(free(null).getFirst()).item()), false); else build(Units.SHELL.toStack(64), null);
         changed();
     }
 
@@ -1108,7 +1253,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     void grow(int n) {
         int from = sections;
         sections = n;
-        layers = 0;
+        layers = pieces = 0;
         door = 2;
         insides = wanted();
         room();
