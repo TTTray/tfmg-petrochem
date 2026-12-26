@@ -21,11 +21,11 @@ final class WellScenes {
     static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(id("drilling_rig"), id("drill_bit"), id("drill_pipe"), id("well_casing"), id("seismic_scanner")).addStoryBoard("drilling", WellScenes::drilling).addStoryBoard("fracking", WellScenes::fracking);
         helper.forComponents(id("frac_pump"), id("frac_mixer"), id("frac_interface"), id("water_treatment")).addStoryBoard("fracking", WellScenes::fracking).addStoryBoard("drilling", WellScenes::drilling);
-        helper.forComponents(id("gas_separator"), id("amine_tower"), id("glycol_tower"), id("turboexpander")).addStoryBoard("gas_plant", WellScenes::gas).addStoryBoard("lng", WellScenes::lng);
-        helper.forComponents(id("cold_box"), id("lng_tank"), id("lng_tank_section"), id("lng_vaporizer")).addStoryBoard("lng", WellScenes::lng).addStoryBoard("gas_plant", WellScenes::gas);
+        helper.forComponents(id("gas_separator"), id("packing"), id("drying_packing"), id("turboexpander")).addStoryBoard("gas_plant", WellScenes::gas).addStoryBoard("lng", WellScenes::lng);
+        helper.forComponents(id("cold_box"), id("lng_tank"), id("lng_vaporizer")).addStoryBoard("lng", WellScenes::lng).addStoryBoard("gas_plant", WellScenes::gas);
     }
 
-    private static void unit(CreateSceneBuilder s, BlockPos at, int n, boolean works) { s.world().modifyBlockEntity(at, UnitBlockEntity.class, u -> u.show(n, false, works, 0, 3)); }
+    private static void unit(CreateSceneBuilder s, BlockPos at, int n, boolean works) { s.world().modifyBlockEntity(at, UnitBlockEntity.class, u -> u.show(n, 0, works, 0, 3)); }
 
     private static void drilling(SceneBuilder b, SceneBuildingUtil u) {
         b.title("drilling", "Drilling a well");
@@ -97,16 +97,14 @@ final class WellScenes {
     private static void gas(SceneBuilder b, SceneBuildingUtil u) {
         b.title("gas_plant", "From raw gas to natural gas");
         CreateSceneBuilder s = open(b, 21, 0.33F, 0);
-        BlockPos sep = u.grid().at(18, 1, 9), am = u.grid().at(11, 1, 9), gl = u.grid().at(5, 1, 9), ex = u.grid().at(3, 1, 3);
+        BlockPos sep = u.grid().at(18, 1, 9), ex = u.grid().at(3, 1, 3);
         unit(s, sep, 1, true);
         show(s, u.select().fromTo(16, 1, 9, 20, 4, 11), Direction.DOWN);
         say(s, "Raw Gas from a well goes into a Gas Separator first. It takes out light oil and water", u.vector().centerOf(18, 3, 10));
-        unit(s, am, 1, true);
-        show(s, u.select().fromTo(9, 1, 9, 13, 12, 11), Direction.DOWN);
-        say(s, "Sour Gas still has hydrogen sulfide in it. An Amine Tower washes it out. Fill in Amine Solution once and give it a little steam", u.vector().centerOf(11, 7, 10));
-        unit(s, gl, 1, true);
-        show(s, u.select().fromTo(4, 1, 9, 6, 9, 11), Direction.DOWN);
-        say(s, "A Glycol Tower dries it, or it would freeze up everything behind it. Now it is Natural Gas: burn it, or go on", u.vector().centerOf(5, 6, 10));
+        show(s, u.select().fromTo(9, 1, 9, 12, 13, 12), Direction.DOWN);
+        say(s, "Sour Gas still has hydrogen sulfide in it. A tower with Packing inside, an Amine Tower, washes it out. Fill in Amine Solution once and give it a little steam", u.vector().centerOf(11, 7, 10));
+        show(s, u.select().fromTo(4, 1, 9, 6, 11, 11), Direction.DOWN);
+        say(s, "One with Drying Packing, a Glycol Tower, dries it, or it would freeze up everything behind it. Now it is Natural Gas: burn it, or go on", u.vector().centerOf(5, 6, 10));
         unit(s, ex, 1, true);
         show(s, u.select().fromTo(1, 1, 3, 4, 3, 4), Direction.DOWN);
         say(s, "A Turboexpander lets it expand until it is very cold and gives rotation while it does", u.vector().centerOf(3, 2, 3));
@@ -125,7 +123,7 @@ final class WellScenes {
         say(s, "The cold is made in two steps: a chiller gives it Chilled Coolant, and the Mixed Refrigerant inside does the rest. Fill in 8,000 mB of that once", u.vector().centerOf(14, 3, 12));
         unit(s, tank, 3, false);
         show(s, u.select().fromTo(2, 1, 9, 8, 10, 15), Direction.DOWN);
-        say(s, "An LNG Tank grows by sections like a column, up to 8. Each keeps 4,000 buckets, as much gas as 40,000", u.vector().centerOf(5, 6, 12));
+        say(s, "An LNG Tank is built up with Tower Shell, layer by layer, up to 8 sections. Each keeps 4,000 buckets, as much gas as 40,000", u.vector().centerOf(5, 6, 12));
         say(s, "A little boils off all the time and comes out at the back as methane. It waits there, nothing is lost", u.vector().centerOf(5, 2, 12));
         unit(s, vap, 1, true);
         show(s, u.select().fromTo(9, 1, 3, 12, 3, 4), Direction.DOWN);

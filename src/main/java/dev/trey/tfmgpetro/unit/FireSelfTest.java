@@ -29,13 +29,7 @@ import java.util.function.BiConsumer;
 
 /** Fires on units, what fights them, and the hot water of CROWNS where that mod is there. */
 public final class FireSelfTest {
-    private static UnitBlockEntity unit(ServerLevel l, UnitKind k, BlockPos p, int sections) {
-        if (k == UnitKind.COLUMN) { TowerBlockEntity t = TowerBlockEntity.raise(l, p, 4, sections * 2 + 2, 2, false); t.flanges(4); return t; }
-        l.setBlock(p, Units.of(k).block().get().defaultBlockState().setValue(UnitBlock.FACING, Direction.NORTH), 3);
-        UnitBlockEntity u = (UnitBlockEntity) l.getBlockEntity(p);
-        if (sections > u.sections()) u.grow(sections);
-        return u;
-    }
+    private static UnitBlockEntity unit(ServerLevel l, UnitKind k, BlockPos p, int sections) { return UnitSelfTest.put(l, k, p, Direction.NORTH, sections); }
 
     private static FireMonitorBlockEntity monitor(ServerLevel l, BlockPos p, FluidStack f) {
         l.setBlock(p, FireGear.MONITOR.get().defaultBlockState().setValue(FireMonitorBlock.FACING, Direction.EAST), 3);

@@ -54,13 +54,14 @@ public class UnitPartBlock extends Block implements net.minecraft.world.level.bl
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos p, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.getItem() instanceof com.simibubi.create.content.equipment.wrench.WrenchItem) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION; // on to the door
         return UnitIndex.of(level).get(p) instanceof UnitBlockEntity u && u.take(stack, player) ? ItemInteractionResult.sidedSuccess(level.isClientSide) : super.useItemOn(stack, s, level, p, player, hand, hit);
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
         if (!(UnitIndex.of(level).get(p) instanceof UnitBlockEntity u)) return InteractionResult.PASS;
-        if (!level.isClientSide) u.ask(player);
+        if (!level.isClientSide) if (u.isDoor(p)) u.knock(p, player); else u.ask(player);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
@@ -69,9 +70,15 @@ public class UnitPartBlock extends Block implements net.minecraft.world.level.bl
         if (!level.isClientSide && shot.isOnFire()) UnitFire.ignite(level, hit.getBlockPos());
     }
 
-    @Override public InteractionResult onWrenched(BlockState s, UseOnContext c) { return InteractionResult.PASS; }
+    /** The bar of the door goes on or off. */
+    @Override
+    public InteractionResult onWrenched(BlockState s, UseOnContext c) {
+        if (!(UnitIndex.of(c.getLevel()).get(c.getClickedPos()) instanceof UnitBlockEntity u) || !u.isDoor(c.getClickedPos())) return InteractionResult.PASS;
+        if (!c.getLevel().isClientSide) u.bolt(c.getClickedPos(), c.getPlayer());
+        return InteractionResult.sidedSuccess(c.getLevel().isClientSide);
+    }
 
-    /** Takes the last section off again. */
+    /** Takes the last layer off again. */
     @Override
     public InteractionResult onSneakWrenched(BlockState s, UseOnContext c) {
         if (!(UnitIndex.of(c.getLevel()).get(c.getClickedPos()) instanceof UnitBlockEntity u) || c.getPlayer() == null) return InteractionResult.PASS;

@@ -894,6 +894,19 @@ def clip(part, planes):
     return out
 
 
+SLICED = {"furnace_mid": 11, "cooling_mid": 7, "train_mid": 5, "lngtank_mid": 3, "chiller": 2, "exchanger": 3, "separator": 4, "expander": 3, "coldbox": 8, "vaporizer": 3, "treatment": 3, "electrolyzer": 3}
+
+
+def cut_layers(all_):
+    """The machines that are built up ring by ring: one piece for every layer, with an inside, for as long as one can look into them."""
+    for k, high in SLICED.items():
+        for y in range(high):
+            p = clip(all_["unit_" + k], ([((0, 1, 0), y * 16)] if y else []) + ([((0, -1, 0), -y * 16 - 16)] if y < high - 1 else []))
+            p.f = p.f + [(t, pts[::-1], uv[::-1]) for t, pts, uv in p.f]
+            if not p.f: p.box((-1, y * 16, -1), (1, y * 16 + 1, 1), "dark")
+            all_[f"unit_{k.replace('_mid', '')}_l{y}"] = p
+
+
 def cut_towers(all_):
     """The whole rings of the towers built by hand, one piece for every block of the north side. The rest is turned."""
     import tower_models as T
@@ -962,6 +975,7 @@ if __name__ == "__main__":
     for n in FAR:
         all_[n + "_far"] = Part(); all_[n + "_far"].f = [f for f in all_[n].f if size_of((f[0], [V(p) for p in f[1]], f[2])) > 5]
     cut_towers(all_)
+    cut_layers(all_)
     sheet, at = pack(size)
     Image.fromarray(sheet.round().clip(0, 255).astype(np.uint8), "RGBA").save(OUT / "plant.png", optimize=True)
     for n, p in all_.items(): write(n, p, at, size, 0 if n.startswith(("pump", "large", "unit")) or "motor" in n else 8)

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "AAA",
+    "ALA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "tfmgpetro:packing"
+    },
+    "L": {
+      "item": "minecraft:clay_ball"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:drying_packing",
+    "count": 8
+  }
+}

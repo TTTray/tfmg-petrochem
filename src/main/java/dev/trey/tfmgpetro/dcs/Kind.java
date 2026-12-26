@@ -130,7 +130,7 @@ public enum Kind {
         if (b instanceof dev.trey.tfmgpetro.well.WellheadBlock) return new At(WELL, p.immutable());
         if (b instanceof dev.trey.tfmgpetro.well.RigBlock) return new At(RIG, p.immutable());
         if (b instanceof SirenBlock) return new At(SIREN, p.immutable());
-        if (b instanceof dev.trey.tfmgpetro.unit.UnitBlock || b instanceof dev.trey.tfmgpetro.unit.UnitPartBlock) return dev.trey.tfmgpetro.unit.UnitBlockEntity.of(level, p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u ? new At(UNIT, u.getBlockPos().immutable(), u.kind.prefix()) : null;
+        if (b instanceof dev.trey.tfmgpetro.unit.UnitBlock || b instanceof dev.trey.tfmgpetro.unit.UnitPartBlock || b instanceof dev.trey.tfmgpetro.unit.TowerBlock) return dev.trey.tfmgpetro.unit.UnitBlockEntity.of(level, p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u ? new At(UNIT, u.getBlockPos().immutable(), u.kind.prefix()) : null;
         if (Wires.ON && dev.trey.tfmgpetro.wire.Links.kind(level, p) instanceof Kind k) return new At(k, p.immutable());
         BlockPos cap = FlareRemote.cap(level, p);
         if (cap != null) return new At(FLARE, cap);

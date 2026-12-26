@@ -629,11 +629,9 @@ for _name, _pattern in (("flow_meter", ["PGP", "PRP", " S "]), ("pressure_gauge"
 _S, _I, _PL = iin("tfmg:steel_ingot"), iin("tfmg:steel_mechanism"), iin("tfmg:heavy_plate")
 for _name, _pattern, _key, _count in (
         ("tower_base", ["PPP", "SPS"], {}, 9), ("tower_shell", ["PPP", "P P", "PPP"], {}, 32), ("tower_hatch", ["T", "H"], {"T": iin("tower_shell"), "H": iin("minecraft:iron_trapdoor")}, 1),
-        ("tower_tray", ["BCB", "CCC"], {"C": iin("create:copper_sheet"), "B": iin("create:brass_nugget")}, 4), ("tower_head", [" F ", "PMP", "SSS"], {"F": iin("create:fluid_pipe"), "M": _I}, 1), ("quench_tower", ["PCP", "SMS", "PTP"], {"C": iin("create:shaft"), "M": _I, "T": iin("create:fluid_pipe")}, 1),
-        ("cabin_furnace", ["PMP", "FBF", "SCS"], {"C": iin("create:shaft"), "M": _I, "F": iin("tfmg:fireproof_bricks"), "B": {"item": "create:blaze_burner"}}, 1),
+        ("tower_tray", ["BCB", "CCC"], {"C": iin("create:copper_sheet"), "B": iin("create:brass_nugget")}, 4), ("tower_head", [" F ", "PMP", "SSS"], {"F": iin("create:fluid_pipe"), "M": _I}, 1), ("cabin_furnace", ["PMP", "FBF", "SCS"], {"C": iin("create:shaft"), "M": _I, "F": iin("tfmg:fireproof_bricks"), "B": {"item": "create:blaze_burner"}}, 1),
         ("cooling_tower", ["SFS", "PMP", "SCS"], {"C": iin("create:shaft"), "M": _I, "F": iin("create:propeller")}, 1), ("chiller", ["PCP", "TMT", "PPP"], {"C": iin("create:shaft"), "M": _I, "T": iin("tfmg:steel_fluid_tank")}, 1),
-        ("chiller_train", ["PCP", "TMT", "PTP"], {"C": iin("create:shaft"), "M": _I, "T": iin("tfmg:steel_fluid_tank")}, 1), ("chiller_section", ["PLP", "TKT", "SSS"], {"L": iin("create:fluid_pipe"), "K": iin("create:cogwheel"), "T": iin("tfmg:steel_fluid_tank")}, 1), ("quench_section", ["P P", "PTP", "P P"], {"T": iin("create:fluid_pipe")}, 2), ("furnace_section", ["PPP", "FTF", "S S"], {"F": iin("tfmg:fireproof_bricks"), "T": iin("create:fluid_pipe")}, 1),
-        ("cooling_cell", ["SFS", "PTP", "SSS"], {"F": iin("create:propeller"), "T": iin("create:fluid_pipe")}, 1), ("water_main", ["CCC", "C C", "CCC"], {"C": iin("minecraft:copper_ingot")}, 8), ("steel_main", ["CCC", "C C", "CCC"], {"C": iin("tfmg:steel_ingot")}, 8)):
+        ("chiller_train", ["PCP", "TMT", "PTP"], {"C": iin("create:shaft"), "M": _I, "T": iin("tfmg:steel_fluid_tank")}, 1), ("water_main", ["CCC", "C C", "CCC"], {"C": iin("minecraft:copper_ingot")}, 8), ("steel_main", ["CCC", "C C", "CCC"], {"C": iin("tfmg:steel_ingot")}, 8)):
     _all = {"P": _PL, "S": _S, **_key}
     RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": _pattern, "key": {k: v for k, v in _all.items() if any(k in row for row in _pattern)}, "result": {"id": P + _name, "count": _count}}
 # Selling, roads, plastic, plant dressing. What you place by the dozen stays cheap.
@@ -662,12 +660,15 @@ _shaped("frac_interface", [" F ", "PRP", "SCS"], {"F": _F, "R": iin("create:port
 _shaped("electrolyzer", ["FGF", "TWT", "PEP"], {"F": _F, "G": iin("minecraft:glass_pane"), "T": _T, "W": iin("minecraft:copper_block"), "E": iin("create:electron_tube")})
 _shaped("water_treatment", ["TGT", "TMT", "PCP"], {"T": _T, "G": iin("minecraft:charcoal"), "C": _SH})
 _shaped("gas_separator", ["FGF", "TTT", "S S"], {"F": _F, "T": _T, "G": iin("minecraft:glass_pane")})
-_shaped("amine_tower", ["TFT", "TMT", "PPP"], {"F": _F, "T": _T})
-_shaped("glycol_tower", ["FTF", " T ", "PMP"], {"F": _F, "T": _T})
+# what goes inside and makes a tower what it is, or a machine complete
+_CU, _IR = iin("create:copper_sheet"), iin("create:iron_sheet")
+_shaped("spray_ring", ["CFC", " C "], {"C": _CU, "F": _F}, 4)
+_shaped("packing", ["III", "I I", "III"], {"I": _IR}, 12)
+_shaped("drying_packing", ["AAA", "ALA", "AAA"], {"A": iin("packing"), "L": iin("minecraft:clay_ball")}, 8)
+_shaped("tube_bundle", ["CCC", "PFP", "CCC"], {"C": _CU, "F": _F}, 2)
 _shaped("turboexpander", ["PFP", "RMR", "PCP"], {"F": _F, "R": iin("create:propeller"), "C": _SH})
 _shaped("cold_box", ["WFW", "WMW", "PMP"], {"W": iin("#minecraft:wool"), "F": _F})
 _shaped("lng_tank", ["SWS", "SFS", "PPP"], {"W": iin("#minecraft:wool"), "F": _F})
-_shaped("lng_tank_section", ["PWP", "W W", "PWP"], {"W": iin("#minecraft:wool")})
 _shaped("lng_vaporizer", ["FFF", "BBB", "PPP"], {"F": _F, "B": iin("minecraft:iron_bars")})
 mixing("drilling_mud", fluids_in=[(WATER, 1000)], items_in=["minecraft:clay_ball", "minecraft:clay_ball"], fluids_out=[("drilling_mud", 1000)])
 mixing("frac_fluid", fluids_in=[(WATER, 1000), ("ethylene_glycol", 10)], items_in=["#minecraft:sand"], fluids_out=[("frac_fluid", 1000)])

@@ -65,7 +65,11 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
         super.onRemove(s, level, p, now, moving);
         if (!level.isClientSide && !now.is(this)) changed(level, p);
     }
-    void changed(Level level, BlockPos p) { TowerBlockEntity t = TowerBlockEntity.around(level, p); if (t != null) t.look = true; }
+    void changed(Level level, BlockPos p) {
+        TowerBlockEntity t = TowerBlockEntity.around(level, p);
+        if (t != null) t.look = true;
+        else if (this instanceof Shell && UnitBlockEntity.waiting(level, p) instanceof UnitBlockEntity u) u.look = true;
+    }
 
     /** The yellow rungs outside, from the ground up: whoever leans on them goes up, whoever sneaks holds on. */
     static void climb(BlockState s, BlockPos p, net.minecraft.world.entity.Entity e) {
@@ -86,7 +90,7 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos p, Player player, InteractionHand hand, BlockHitResult hit) {
         TowerBlockEntity t = TowerBlockEntity.around(level, p);
-        if (t == null) return super.useItemOn(stack, s, level, p, player, hand, hit);
+        if (t == null) return size(s) == 0 && !player.isShiftKeyDown() && stack.is(Units.SHELL.get().asItem()) && UnitBlockEntity.waiting(level, p) instanceof UnitBlockEntity u && u.take(stack, player) ? ItemInteractionResult.sidedSuccess(level.isClientSide) : super.useItemOn(stack, s, level, p, player, hand, hit);
         if (t.take(stack, player)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
         if (player.isShiftKeyDown() || !player.mayBuild()) return super.useItemOn(stack, s, level, p, player, hand, hit);
         if (stack.getItem() instanceof BlockItem b && t.build(b.getBlock(), stack, player, p)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -152,6 +156,12 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
         @Override public boolean isLadder(BlockState s, LevelReader level, BlockPos p, LivingEntity e) { return size(s) > 0 && Round.ladder(size(s), s.getValue(Round.X), s.getValue(Round.Z)); }
         @Nullable static Direction out(BlockState s) { return size(s) == 0 ? null : Round.out(size(s), s.getValue(Round.X), s.getValue(Round.Z)); }
 
+        /** A big pipe against the wall wants flanges too. */
+        @Override
+        protected void neighborChanged(BlockState s, Level level, BlockPos p, Block who, BlockPos from, boolean moving) {
+            super.neighborChanged(s, level, p, who, from, moving);
+            if (!level.isClientSide && look(s) == Look.WALL && s.hasProperty(LOOK) && out(s) != null && from.equals(p.relative(out(s))) && MainBlock.is(level.getBlockState(from))) look(level, p, s, Look.PORT);
+        }
         /** A pipe put right on the wall gets a flange to hold on to. */
         @Override
         protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos p, Player player, InteractionHand hand, BlockHitResult hit) {
@@ -249,7 +259,9 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
     public static final class Tray extends TowerBlock {
         private static final VoxelShape PLATE = Shapes.or(box(0, 0, 0, 16, 3, 16), box(2.4, 3, 2.4, 13.6, 5, 13.6)), FLOOR = box(0, 0, 0, 16, 3, 16), NOTCH = box(4, 0, 0, 16, 3, 16);
         private static boolean notch(BlockState s) { return size(s) > 0 && Round.notch(size(s), s.getValue(Round.X), s.getValue(Round.Z)); }
-        Tray(Properties p) { super(p); }
+        /** What a tower is that has these inside. */
+        final UnitKind makes;
+        Tray(UnitKind makes, Properties p) { super(p); this.makes = makes; }
         @Override VoxelShape loose() { return PLATE; }
         @Override VoxelShape round(BlockState s, int n, int x, int z) { return notch(s) ? NOTCH : PLATE; }
         @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return notch(s) ? NOTCH : FLOOR; }
@@ -278,7 +290,7 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
 
     /** The corner of a finished foundation: looks like the others and holds everything the tower knows. */
     public static final class Core extends UnitBlock {
-        Core(Properties p) { super(UnitKind.COLUMN, p); registerDefaultState(defaultBlockState().setValue(Round.SIZE, Round.Size.THREE).setValue(FACING, Direction.SOUTH)); }
+        Core(UnitKind k, Properties p) { super(k, p); registerDefaultState(defaultBlockState().setValue(Round.SIZE, Round.Size.THREE).setValue(FACING, Direction.SOUTH)); }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { super.createBlockStateDefinition(b); b.add(Round.SIZE); }
         @Override protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState s) { return net.minecraft.world.level.block.RenderShape.MODEL; }
         @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return Round.base(Math.max(3, size(s)), 0, 0); }

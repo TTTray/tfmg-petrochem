@@ -106,25 +106,25 @@ Cost: 18 wood, 9 steel, 2 nickel, 2 lead, 1 charcoal, 0.11 iron
 
 Cost: 12 wood, 5 steel, 2 copper, 0.38 glass
 
-### Amine Tower
+### Packing (makes 12)
 
 | | | |
 |---|---|---|
-| Steel Fluid Tank | Fluid Pipe | Steel Fluid Tank |
-| Steel Fluid Tank | Steel Mechanism \* | Steel Fluid Tank |
-| Heavy Plate | Heavy Plate | Heavy Plate |
+| Iron Sheet | Iron Sheet | Iron Sheet |
+| Iron Sheet |   | Iron Sheet |
+| Iron Sheet | Iron Sheet | Iron Sheet |
 
-Cost: 18 wood, 10 steel, 2 nickel, 2 lead, 1 copper
+Cost: 0.67 iron
 
-### Glycol Tower
+### Drying Packing (makes 8)
 
 | | | |
 |---|---|---|
-| Fluid Pipe | Steel Fluid Tank | Fluid Pipe |
-|   | Steel Fluid Tank |   |
-| Heavy Plate | Steel Mechanism \* | Heavy Plate |
+| Packing | Packing | Packing |
+| Packing | Clay Ball | Packing |
+| Packing | Packing | Packing |
 
-Cost: 10 wood, 7 steel, 2 copper, 2 nickel, 2 lead
+Cost: 0.67 iron, 0.12 clay
 
 ### Turboexpander
 
@@ -155,16 +155,6 @@ Cost: 8 steel, 4 wool, 4 nickel, 4 lead, 4 wood, 1 copper
 | Heavy Plate | Heavy Plate | Heavy Plate |
 
 Cost: 7 steel, 1 wool, 1 copper
-
-### LNG Tank Section
-
-| | | |
-|---|---|---|
-| Heavy Plate | Wool | Heavy Plate |
-| Wool |   | Wool |
-| Heavy Plate | Wool | Heavy Plate |
-
-Cost: 4 steel, 4 wool
 
 ### LNG Vaporizer
 
@@ -225,25 +215,24 @@ Cost: 1 copper
 
 Cost: 8 steel, 2 nickel, 2 lead, 2 wood, 1 copper
 
-### Quench Tower
+### Spray Ring (makes 4)
 
 | | | |
 |---|---|---|
-| Heavy Plate | Shaft | Heavy Plate |
-| Steel Ingot | Steel Mechanism \* | Steel Ingot |
-| Heavy Plate | Fluid Pipe | Heavy Plate |
+| Copper Sheet | Fluid Pipe | Copper Sheet |
+|   | Copper Sheet |   |
 
-Cost: 9 steel, 2 nickel, 2 lead, 2 wood, 1 copper, 0.11 iron
+Cost: 1 copper
 
-### Quench Tower Section (makes 2)
+### Tube Bundle (makes 2)
 
 | | | |
 |---|---|---|
-| Heavy Plate |   | Heavy Plate |
+| Copper Sheet | Copper Sheet | Copper Sheet |
 | Heavy Plate | Fluid Pipe | Heavy Plate |
-| Heavy Plate |   | Heavy Plate |
+| Copper Sheet | Copper Sheet | Copper Sheet |
 
-Cost: 3 steel, 0.5 copper
+Cost: 3.5 copper, 1 steel
 
 ### Cabin Furnace
 
@@ -255,16 +244,6 @@ Cost: 3 steel, 0.5 copper
 
 Cost: 8 brick, 7 steel, 4.1 iron, 2 nickel, 2 lead, 2 wood
 
-### Furnace Section
-
-| | | |
-|---|---|---|
-| Heavy Plate | Heavy Plate | Heavy Plate |
-| Fireproof Bricks | Fluid Pipe | Fireproof Bricks |
-| Steel Ingot |   | Steel Ingot |
-
-Cost: 8 brick, 5 steel, 1 copper
-
 ### Cooling Tower
 
 | | | |
@@ -274,16 +253,6 @@ Cost: 8 brick, 5 steel, 1 copper
 | Steel Ingot | Shaft | Steel Ingot |
 
 Cost: 9 steel, 5.1 iron, 2 nickel, 2 lead, 2 wood
-
-### Cooling Cell
-
-| | | |
-|---|---|---|
-| Steel Ingot | Propeller | Steel Ingot |
-| Heavy Plate | Fluid Pipe | Heavy Plate |
-| Steel Ingot | Steel Ingot | Steel Ingot |
-
-Cost: 7 steel, 5 iron, 1 copper
 
 ### Chiller Skid
 
@@ -304,16 +273,6 @@ Cost: 10 steel, 10 wood, 2 nickel, 2 lead, 0.11 iron
 | Heavy Plate | Steel Fluid Tank | Heavy Plate |
 
 Cost: 14 wood, 10 steel, 2 nickel, 2 lead, 0.11 iron
-
-### Chiller Train Section
-
-| | | |
-|---|---|---|
-| Heavy Plate | Fluid Pipe | Heavy Plate |
-| Steel Fluid Tank | Cogwheel | Steel Fluid Tank |
-| Steel Ingot | Steel Ingot | Steel Ingot |
-
-Cost: 9 wood, 7 steel, 1 copper, 0.11 iron
 
 ### Heat Exchanger
 

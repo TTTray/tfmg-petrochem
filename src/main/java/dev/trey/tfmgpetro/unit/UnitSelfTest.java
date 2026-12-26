@@ -17,10 +17,12 @@ import java.util.function.BiConsumer;
 
 /** The units on real blocks: from hot gas to ethylene, and the water round and round. */
 public final class UnitSelfTest {
-    private static UnitBlockEntity put(ServerLevel l, UnitKind k, BlockPos p, Direction front, int sections) {
-        if (k == UnitKind.COLUMN) { // so many trays
-            TowerBlockEntity t = TowerBlockEntity.raise(l, p, 4, sections * 2 + 2, 2, false);
-            t.flanges(3);
+    /** A finished unit. Towers stand with their north west corner at p; a column gets so many trays. */
+    static UnitBlockEntity put(ServerLevel l, UnitKind k, BlockPos p, Direction front, int sections) {
+        if (k.walls()) {
+            int layers = k == UnitKind.COLUMN ? sections : k.layers();
+            TowerBlockEntity t = TowerBlockEntity.raise(l, p, k == UnitKind.QUENCH ? 5 : 4, layers * 2 + 2, 2, false, switch (k) { case QUENCH -> Units.SPRAY.get(); case AMINE -> Units.PACKING.get(); case GLYCOL -> Units.DRYING.get(); default -> Units.TRAY.get(); });
+            t.flanges(k == UnitKind.QUENCH || k == UnitKind.GLYCOL ? 2 : 3);
             return t;
         }
         BlockState s = Units.of(k).block().get().defaultBlockState().setValue(UnitBlock.FACING, front);
@@ -64,6 +66,7 @@ public final class UnitSelfTest {
         for (int x = o.getX() - 48; x <= o.getX() + 48; x += 16) for (int z = o.getZ() - 48; z <= o.getZ() + 48; z += 16) l.getChunk(new BlockPos(x, 80, z));
 
         TowerSelfTest.run(l, check);
+        SiteSelfTest.run(l, check);
         UnitBlockEntity.testing = true;
 
         // cracking: naphtha to hot gas, quenched
@@ -160,7 +163,7 @@ public final class UnitSelfTest {
         check.accept("units: Create's pipes join every flange and every side of a big pipe " + loose + holds, loose.isEmpty() && holds);
         // pipes on neighbouring flanges must not run into each other
         StringBuilder bad = new StringBuilder();
-        for (UnitKind k : UnitKind.values()) if (k != UnitKind.COLUMN) for (int n = k.tower ? k.least : 1; n <= k.most; n++) {
+        for (UnitKind k : UnitKind.values()) if (!k.walls()) for (int n = k.tower ? k.least : 1; n <= k.most; n++) {
             var big = UnitPort.of(k, n, 6).stream().filter(UnitPort::big).toList();
             for (UnitPort x : big) for (UnitPort y : big) if (x != y) {
                 int[] a1 = before(k, n, x), b1 = before(k, n, y);
@@ -171,7 +174,7 @@ public final class UnitSelfTest {
         check.accept("units: big pipes on neighbouring flanges stay apart " + bad, bad.isEmpty());
         // what makes a loop with another unit lies on one grid of 2 x 2, or the second line would arrive one block aside
         boolean grid = true;
-        for (UnitKind k : UnitKind.values()) if (k != UnitKind.FURNACE && k != UnitKind.COLUMN) for (int n = k.tower ? k.least : 1; n <= k.most; n++) {
+        for (UnitKind k : UnitKind.values()) if (k != UnitKind.FURNACE && !k.walls()) for (int n = k.tower ? k.least : 1; n <= k.most; n++) {
             int[] zero = null;
             for (UnitPort p : UnitPort.of(k, n, 2)) if (p.big() && (k == UnitKind.COOLING || p.role() == UnitPort.Role.COOL || p.role() == UnitPort.Role.BACK)) {
                 int[] at = before(k, n, p);
@@ -262,15 +265,16 @@ public final class UnitSelfTest {
         check.accept("units: with a start-up time it begins at a tenth and gets to full rate by itself: " + first + " to " + qu.rate(), first == 12 && qu.rate() == 120);
 
         // a small pipe on a big flange
-        UnitPort big = qu.ports().stream().filter(x -> x.big() && x.role() == UnitPort.Role.BACK).findFirst().orElseThrow();
-        BlockPos at = qu.cells(big)[2].relative(qu.side(big.face()));
+        UnitBlockEntity tr = put(l, UnitKind.TRAIN, p.offset(0, 0, -16), Direction.SOUTH, 1);
+        UnitPort big = tr.ports().stream().filter(x -> x.big() && x.role() == UnitPort.Role.BACK).findFirst().orElseThrow();
+        BlockPos at = tr.cells(big)[2].relative(tr.side(big.face()));
         l.setBlock(at, net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("create:fluid_pipe")).defaultBlockState(), 3);
-        qu.seconds(1);
-        int n = (int) qu.ports().stream().filter(UnitPort::big).takeWhile(x -> x != big).count();
-        boolean small = qu.smallPipe(n, 2) && !qu.smallPipe(n, 0);
+        tr.seconds(1);
+        int n = (int) tr.ports().stream().filter(UnitPort::big).takeWhile(x -> x != big).count();
+        boolean small = tr.smallPipe(n, 2) && !tr.smallPipe(n, 0);
         l.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
-        qu.seconds(1);
-        check.accept("units: a small pipe on a big flange gets a small nozzle, which goes away with it", small && !qu.anySmall());
+        tr.seconds(1);
+        check.accept("units: a small pipe on a big flange gets a small nozzle, which goes away with it", small && !tr.anySmall());
         dev.trey.tfmgpetro.dcs.DcsSelfTest.units(l, qu, p.above(10), check);
         l.setBlock(flare, Blocks.AIR.defaultBlockState(), 3);
     }
@@ -344,7 +348,11 @@ public final class UnitSelfTest {
             case "feed" -> { if (l.getBlockEntity(p) instanceof TowerBlockEntity t) { t.feed.setFluid(Job.of(a[6], 16000)); t.cool.setFluid(Job.of(a[7], 16000)); t.seconds(1); TfmgPetro.LOG.info("[shots] pumps tower {} rings {} trays {} flanges: {}", t.rings(), t.trays(), t.ports().size(), t.look()); } }
             case "panes" -> { if (l.getBlockEntity(p) instanceof TowerBlockEntity t) { for (int y : new int[]{6, 7, 9, 10, 12, 13}) for (int[] c : Round.ring(t.size())) { BlockPos q = p.offset(c[0], y, c[1]); if (l.getBlockState(q).is(Units.SHELL.get())) TowerBlock.Shell.look(l, q, l.getBlockState(q), TowerBlock.Shell.Look.WINDOW); } t.scan(); TfmgPetro.LOG.info("[shots] pumps tower now {}", t.look()); } }
             case "fill" -> { if (l.getBlockEntity(p) instanceof UnitBlockEntity u) TfmgPetro.LOG.info("[shots] pumps fill {}: {}", a[6], fill(u, a[6], Integer.parseInt(a[7]))); else TfmgPetro.LOG.info("[shots] pumps fill {}: {}", a[6], fill(l, p, a.length > 8 ? Direction.byName(a[8]) : null, a[6], Integer.parseInt(a[7]))); }
-            case "add" -> { if (l.getCapability(Capabilities.ItemHandler.BLOCK, p, null) instanceof net.neoforged.neoforge.items.IItemHandler h && l.getBlockEntity(p) instanceof UnitBlockEntity u) h.insertItem(0, new net.minecraft.world.item.ItemStack(Units.of(u.kind).section().get(), Integer.parseInt(a[2])), false); }
+            case "site" -> { // sections layers x y z side, door 0-3, pieces inside: a unit that is not finished
+                UnitBlockEntity u = put(l, UnitKind.valueOf(a[9]), p, Direction.byName(a[6]), 0);
+                u.raise(Integer.parseInt(a[2]), Integer.parseInt(a[7]), Integer.parseInt(a[8]));
+            }
+            case "open" -> { if (UnitIndex.of(l).get(p) instanceof UnitBlockEntity u) { u.door(1); u.knock(p, net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(l)); } }
             case "look" -> { if (l.getBlockEntity(p) instanceof UnitBlockEntity u) TfmgPetro.LOG.info("[shots] pumps unit {} {}: {}", u.kind.id, u.sections(), u.look()); else TfmgPetro.LOG.info("[shots] pumps unit none at {}", p); }
             default -> put(l, UnitKind.valueOf(a[1]), p, Direction.byName(a[6]), Integer.parseInt(a[2]));
         }

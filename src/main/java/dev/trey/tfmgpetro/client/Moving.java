@@ -44,7 +44,7 @@ final class Moving {
     static PartialModel part(String name) { return PartialModel.of(ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "block/" + name)); }
 
     static <T extends BlockEntity> void register(BlockEntityType<T> type, Machine<T> machine, java.util.function.Function<T, List<PartialModel>> parts) {
-        SimpleBlockEntityVisualizer.builder(type).factory((c, at, partial) -> new Visual<>(c, at, partial, machine, parts.apply(at))).skipVanillaRender(x -> !(x instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity)).apply();
+        SimpleBlockEntityVisualizer.builder(type).factory((c, at, partial) -> new Visual<>(c, at, partial, machine, parts.apply(at))).skipVanillaRender(x -> !(x instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity)).apply();
     }
 
     /** Without Flywheel the processor moves every corner of every face, so from further off it gets a model without bolts and edges. */

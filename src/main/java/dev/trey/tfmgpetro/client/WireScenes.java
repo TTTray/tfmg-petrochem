@@ -63,7 +63,7 @@ final class WireScenes {
         say(s, "A Battery Cabinet holds the voltage set at its front. It fills while the wires are above that and gives when they fall below", u.vector().topOf(battery));
         say(s, "So set it a little lower than your generator. A pylon that gives power out holds a voltage the same way", u.vector().topOf(battery));
         show(s, u.select().position(cell), Direction.DOWN);
-        s.world().modifyBlockEntity(cell, UnitBlockEntity.class, x -> x.show(1, false, true, 0, 2));
+        s.world().modifyBlockEntity(cell, UnitBlockEntity.class, x -> x.show(1, 0, true, 0, 2));
         pair(e, motor, 0, cell, 0);
         s.idle(20);
         say(s, "An Electrolyzer makes hydrogen and oxygen out of water with nothing but this", u.vector().topOf(6, 3, 8));

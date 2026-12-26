@@ -91,7 +91,8 @@ final class UnitCategory implements IRecipeCategory<Job> {
         y = 4 + all * 19;
         for (Extra e : returns(j)) put(b, RecipeIngredientRole.OUTPUT, 100, y, List.of(e.what));
         b.addSlot(RecipeIngredientRole.CATALYST, 65, 24).addItemStack(Units.of(kind).item().toStack());
-        if (Units.of(kind).section() != null) b.addSlot(RecipeIngredientRole.CATALYST, 65, 43).addItemStack(Units.of(kind).section().toStack(Math.max(1, kind.tower ? kind.least : 1)));
+        if (dev.trey.tfmgpetro.unit.Site.way(kind) != null) b.addSlot(RecipeIngredientRole.CATALYST, 65, 43).addItemStack(Units.SHELL.toStack());
+        if (kind.walls() && kind != UnitKind.COLUMN) b.addSlot(RecipeIngredientRole.CATALYST, 65, 43).addItemStack(Units.BASE.toStack());
         if (kind == UnitKind.COLUMN) b.addSlot(RecipeIngredientRole.CATALYST, 65, 43).addItemStack(Units.TRAY.toStack());
     }
 
@@ -116,7 +117,7 @@ final class UnitCategory implements IRecipeCategory<Job> {
         String foot = switch (kind) {
             case COLUMN -> (j.blocks() + 2) / 3 + " trays, " + Config.unitColumnRate() + " mB/t at 4 x 4" + (j.cold() ? "" : ", heated");
             case FURNACE -> Config.unitFurnaceRate() + " mB per tick for each section";
-            case QUENCH -> "8 sections, " + Config.unitQuenchRate() + " mB per tick";
+            case QUENCH -> "6 layers, " + Config.unitQuenchRate() + " mB/t at 5 x 5";
             case COOLING -> Config.unitCoolingRate() + " mB per tick for each cell";
             case EXCHANGER -> Config.unitExchangerRate() + " mB per tick";
             case LNGTANK -> "Keeps " + Config.lngTankRoom() / 1000 + " B a section, a little boils off";

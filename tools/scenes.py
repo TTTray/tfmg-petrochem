@@ -42,7 +42,23 @@ g[8, 6, 7] = P + "frac_mixer[facing=north]"; g[9, 6, 7] = "create:shaft[axis=x,w
 tank = lambda x, z, high: {(x, 6 + y, z): "create:fluid_tank[bottom=%s,light_level=0,shape=window,top=%s]" % (str(y == 0).lower(), str(y == high - 1).lower()) for y in range(high)}
 g.update(tank(8, 8, 3)); g[8, 7, 7] = "barrel[facing=up,open=false]"
 save("fracking", (15, 10), g)
-save("gas_plant", (21, 14), {(18, 1, 9): P + "gas_separator[facing=north]", (11, 1, 9): P + "amine_tower[facing=north]", (5, 1, 9): P + "glycol_tower[facing=north]", (3, 1, 3): P + "turboexpander[facing=north]"})
+def tower(x0, y0, z0, n, inside, block, core, ports=(), every=2):
+    """A finished tower with so many layers inside; its corner stands at the north west."""
+    t, sz = {}, "size=%s,x=%%d,z=%%d" % {3: "three", 4: "four", 5: "five"}[n]; levels = [2 + i * every for i in range(inside)]; top = levels[-1] + 2; w = 1 if n < 5 else 2
+    for x in range(n):
+        for z in range(n):
+            at = lambda y: (x0 + x, y0 + y, z0 + z)
+            t[at(0)] = P + (f"{core}[facing=south,size={sz[5:].split(',')[0]}]" if x + z == 0 else f"tower_base[{sz % (x, z)}]")
+            for y in range(1, top):
+                c = (y - 1) % 3; band = "low" if c == 0 else "high" if c == 2 else "mid"; tray = str(y in levels).lower()
+                if x in (0, n - 1) or z in (0, n - 1): t[at(y)] = P + (f"tower_hatch[band={band},door=bolted,link={'up' if y == 1 else 'down'},{sz % (x, z)},tray={tray}]" if (x, z) == (w, 0) and y < 3 else f"tower_shell[band={band},look={'port' if (x, y, z) in ports else 'wall'},{sz % (x, z)},tray={tray}]")
+                elif y in levels: t[at(y)] = P + f"{block}[{sz % (x, z)}]"
+            t[at(top)] = P + f"tower_head[{sz % (x, z)}]"
+    return t
+
+
+save("gas_plant", (21, 14), {(18, 1, 9): P + "gas_separator[facing=north]", (3, 1, 3): P + "turboexpander[facing=north]", **tower(9, 1, 9, 4, 5, "packing", "amine_tower"), **tower(4, 1, 9, 3, 4, "drying_packing", "glycol_tower")})
+save("unit_cracking", (21, 16), {(7, 1, 7): "create:fluid_pipe[east=true,waterlogged=false,south=false,north=false,west=false,up=true,down=false]", (10, 1, 6): "tfmgpetro:heat_exchanger[facing=north]", (13, 1, 7): "create:fluid_pipe[east=false,waterlogged=false,south=false,north=false,west=true,up=true,down=false]", (19, 1, 6): "tfmgpetro:cabin_furnace[facing=north]", (7, 2, 7): "create:fluid_pipe[east=true,waterlogged=false,south=false,north=false,west=false,up=true,down=true]", (13, 2, 7): "create:fluid_pipe[east=false,waterlogged=false,south=false,north=false,west=true,up=true,down=true]", (7, 3, 7): "create:fluid_pipe[east=false,waterlogged=false,south=false,north=false,west=false,up=true,down=true]", (13, 3, 7): "create:fluid_pipe[east=true,waterlogged=false,south=false,north=false,west=false,up=true,down=true]", (7, 4, 7): "create:fluid_pipe[east=false,waterlogged=false,south=false,north=false,west=false,up=true,down=true]", (13, 4, 7): "create:fluid_pipe[east=false,waterlogged=false,south=false,north=false,west=false,up=true,down=true]", (6, 5, 7): "create:fluid_pipe[east=true,waterlogged=false,south=false,north=false,west=true,up=false,down=false]", (7, 5, 7): "create:fluid_pipe[east=false,waterlogged=false,south=false,north=false,west=true,up=false,down=true]", (13, 5, 7): "create:fluid_pipe[east=true,waterlogged=false,south=false,north=false,west=false,up=false,down=true]", **tower(1, 1, 5, 5, 6, "spray_ring", "quench_tower", [(4, 4, 2)])})
 save("lng", (19, 12), {(14, 1, 10): P + "cold_box[facing=north]", (5, 1, 9): P + "lng_tank[facing=north]", (11, 1, 3): P + "lng_vaporizer[facing=north]"})
 save("wires", (13, 6), {(11, 1, 3): "powergrid:creative_voltage_source[facing=north]", (8, 1, 3): P + "feeder_breaker[facing=north,on=true,tripped=false]", (5, 1, 3): P + "small_motor[color=0,facing=north]", (5, 1, 2): "create:cogwheel[axis=z,waterlogged=false]",
                         (2, 1, 3): P + "battery_cabinet[charge=3,color=0,facing=north]", (6, 1, 8): P + "electrolyzer[facing=north]"})

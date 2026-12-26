@@ -55,7 +55,7 @@ public class UnitBlock extends KineticBlock implements EntityBlock {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext c) {
         BlockState s = defaultBlockState().setValue(FACING, c.getHorizontalDirection().getOpposite());
-        for (BlockPos p : UnitBlockEntity.places(kind, c.getClickedPos(), s.getValue(FACING), 0, UnitBlockEntity.start(kind)))
+        for (BlockPos p : UnitBlockEntity.places(kind, c.getClickedPos(), s.getValue(FACING), 0, 1))
             if (!c.getLevel().isInWorldBounds(p) || !c.getLevel().getBlockState(p).canBeReplaced(c)) return null;
         return s;
     }

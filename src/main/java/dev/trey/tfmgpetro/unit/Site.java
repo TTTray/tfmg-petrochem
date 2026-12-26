@@ -1,0 +1,45 @@
+package dev.trey.tfmgpetro.unit;
+
+import net.minecraft.world.item.Item;
+
+import javax.annotation.Nullable;
+
+/** How the units that are no towers are built by hand: a foundation, rings of Tower Shell, a door and what goes in through it. */
+public final class Site {
+    /** Where the door is: block to the right, up, side, how many blocks tall, and how many pixels the wall lies behind the edge there. Small machines have a smaller one, moved a few pixels so it sits right. */
+    public record Way(int r, int u, UnitPort.Face face, int tall, double inset, double size, double right, double up) {
+        Way(int r, int u, UnitPort.Face face, int tall, double inset) { this(r, u, face, tall, inset, 1, 0, 0); }
+    }
+
+    /** null for what is built like a tower */
+    @Nullable
+    public static Way way(UnitKind k) {
+        return switch (k) {
+            case FURNACE -> new Way(1, 2, UnitPort.Face.FRONT, 2, 2);
+            case COOLING -> new Way(1, 0, UnitPort.Face.BEHIND, 2, 3);
+            case CHILLER -> new Way(1, 1, UnitPort.Face.FRONT, 1, 6);
+            case TRAIN -> new Way(4, 0, UnitPort.Face.FRONT, 1, 4, 0.72, -1.5, 5);
+            case EXCHANGER -> new Way(2, 1, UnitPort.Face.FRONT, 1, 2);
+            case SEPARATOR -> new Way(1, 1, UnitPort.Face.FRONT, 1, 8, 0.8, -3, 2);
+            case EXPANDER -> new Way(1, 1, UnitPort.Face.FRONT, 1, 2, 0.72, -3, 3);
+            case VAPORIZER -> new Way(1, 1, UnitPort.Face.FRONT, 1, 2, 0.8, -5, 2);
+            case COLDBOX -> new Way(3, 0, UnitPort.Face.FRONT, 2, 4);
+            case LNGTANK -> new Way(4, 1, UnitPort.Face.FRONT, 2, 6);
+            case TREATMENT -> new Way(1, 1, UnitPort.Face.FRONT, 1, 3, 0.8, -7, 0);
+            case ELECTROLYZER -> new Way(3, 1, UnitPort.Face.FRONT, 1, 3, 0.72, -3.5, 0);
+            default -> null;
+        };
+    }
+
+    /** How many pieces go in for every section, 0 for nothing. */
+    public static int pieces(UnitKind k) {
+        return switch (k) { case COOLING -> 4; case COLDBOX -> 3; case FURNACE, TRAIN, EXCHANGER, SEPARATOR, TREATMENT -> 2; case CHILLER, VAPORIZER -> 1; default -> 0; };
+    }
+    public static Item piece(UnitKind k) { return k == UnitKind.COOLING || k == UnitKind.SEPARATOR || k == UnitKind.TREATMENT ? Units.PACKING.get().asItem() : Units.TUBES.get(); }
+
+    /** Shells for one layer. */
+    public static int ring(UnitKind k) { return k.deep <= 2 ? k.wide * k.deep : 2 * (k.wide + k.deep) - 4; }
+    static boolean edge(UnitKind k, int r, int b) { return r == 0 || b == 0 || r == k.wide - 1 || b == k.deep - 1; }
+
+    private Site() {}
+}

@@ -26,17 +26,20 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
     /** Most flanges of a size on one unit. Each has a ring behind it that shows by its colour what it is for. */
     private static final int SMALL = 11, BIG = 5;
 
+    /** Pieces of the door: for one block, the lower and the upper of two. The upper one has no bar. */
+    private static final String[] DOOR = {"frame-none", "leaf-none", "wide-none", "bolted-none", "free-none", "wfree-none", "frame-up", "leaf-up", "wide-up", "bolted-up", "free-up", "wfree-up", "frame-down", "leaf-down", "wide-down"};
+    private static final int NOZZLES = 2 * SMALL + 3 * BIG, DOORS = DOOR.length + 5;
+
     static {
         for (UnitKind k : UnitKind.values()) {
-            if (k == UnitKind.COLUMN) { PARTS.put(k, List.of()); continue; } // stands there as blocks
+            if (k.walls()) { PARTS.put(k, List.of()); continue; } // stands there as blocks
             List<PartialModel> l = new ArrayList<>();
-            String n = switch (k) { case COLUMN -> "column"; case QUENCH -> "quench"; case FURNACE -> "furnace"; case COOLING -> "cooling"; case TRAIN -> "train"; case EXCHANGER -> "exchanger"; case CHILLER -> "chiller"; default -> k.name().toLowerCase(java.util.Locale.ROOT); };
+            String n = k == UnitKind.TRAIN ? "train" : k.name().toLowerCase(java.util.Locale.ROOT);
             if (k.tower) { // foundation, head, then two looks for every place a section can be
                 l.add(part(n + "_base"));
                 l.add(part(n + "_top"));
                 for (int i = 0; i < k.most; i++) l.add(part(n + "_mid"));
                 for (int i = 0; i < k.most; i++) l.add(part(n + "_plat"));
-                if (k == UnitKind.QUENCH) for (int i = 0; i < k.most; i++) l.add(part(n + "_spray"));
             } else if (k.section == null) l.add(part(n));
             else { // both ends, the sections, then a fan for each cell or the stack
                 l.add(part(n + "_left"));
@@ -44,6 +47,10 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
                 for (int i = 0; i < k.most; i++) l.add(part(n + "_mid"));
                 for (int i = 0; i < (k == UnitKind.COOLING ? k.most : k == UnitKind.TRAIN ? 0 : 1); i++) l.add(part(n + (k == UnitKind.COOLING ? "_fan" : "_stack")));
             }
+            for (int y = 0; y < k.high; y++) l.add(part(n + "_l" + y)); // slices of the section that is being built
+            l.add(part("twloose_base"));
+            for (String s : new String[]{"neck", "neck2", "tubes", "tubes2"}) l.add(part("door_" + s));
+            for (String s : DOOR) l.add(part("tw3_" + s + "_1"));
             for (String s : new String[]{"small", "small_ring"}) for (int i = 0; i < SMALL; i++) l.add(part("nozzle_" + s));
             for (String s : new String[]{"big", "big_ring"}) for (int i = 0; i < BIG; i++) l.add(part("nozzle_" + s));
             for (int i = 0; i < BIG; i++) l.add(part("nozzle_blind"));
@@ -51,9 +58,39 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         }
     }
 
+    /** The door where {@link dev.trey.tfmgpetro.unit.Site} has it, on a short neck out of the wall. */
+    private static void door(UnitBlockEntity u, PoseStack pose, Moving.Out to) {
+        var w = dev.trey.tfmgpetro.unit.Site.way(u.kind);
+        if (w == null || u.door() == 0 || u.sections() == 0) return;
+        int first = PARTS.get(u.kind).size() - NOZZLES - DOORS + 1;
+        boolean two = w.tall() == 2, open = u.door() == 3, bolted = u.door() == 2, behind = w.face() == dev.trey.tfmgpetro.unit.UnitPort.Face.BEHIND;
+        pose.pushPose();
+        pose.translate(u.kind.left() + w.r() + 0.5 + w.right() / 16, w.u() + w.up() / 16, (behind ? -1 : 1) * (u.kind.deep - 1) / 2.0 + 0.5);
+        if (!behind) pose.mulPose(Axis.YP.rotationDegrees(180)); // the door itself looks north
+        pose.translate(0, 0, -(8 - w.inset() - 2.5 * w.size()) / 16);
+        pose.scale((float) w.size(), (float) w.size(), (float) w.size());
+        pose.translate(-0.5, 0, -0.5);
+        to.put(first + (two ? 1 : 0), WHITE, pose);
+        if (u.insides() > 0) to.put(first + (two ? 3 : 2), WHITE, pose);
+        int d = first + 4 + (two ? 6 : 0);
+        to.put(d, WHITE, pose);
+        to.put(d + (open ? 2 : 1), WHITE, pose);
+        to.put(d + (bolted ? 3 : open ? 5 : 4), WHITE, pose);
+        if (two) {
+            pose.translate(0, 1, 0);
+            to.put(first + 4 + 12, WHITE, pose);
+            to.put(first + 4 + (open ? 14 : 13), WHITE, pose);
+        }
+        pose.popPose();
+    }
+
     private static PartialModel part(String n) { return Moving.part("unit_" + n); }
 
-    @Override public void render(UnitBlockEntity u, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) { if (u instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity t) TowerRenderer.draw(t, pose, buffers); else Moving.draw(u, partial, pose, buffers, this, PARTS.get(u.kind), PARTS.get(u.kind)); }
+    @Override public void render(UnitBlockEntity u, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        TowerRenderer.spill(u, pose, buffers);
+        if (u instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity t) TowerRenderer.draw(t, pose, buffers);
+        else if (!dev.engine_room.flywheel.api.visualization.VisualizationManager.supportsVisualization(u.getLevel())) Moving.draw(u, partial, pose, buffers, this, PARTS.get(u.kind), PARTS.get(u.kind));
+    }
     @Override public int getViewDistance() { return 256; }
     @Override public boolean shouldRenderOffScreen(UnitBlockEntity u) { return true; }
     @Override public net.minecraft.world.phys.AABB getRenderBoundingBox(UnitBlockEntity u) { return u.getRenderBoundingBox(); }
@@ -66,7 +103,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
 
     @Override
     public void place(UnitBlockEntity u, float partial, PoseStack pose, Moving.Out to) {
-        if (u.kind == UnitKind.COLUMN) return;
+        if (u.kind.walls()) return;
         UnitKind k = u.kind;
         int n = u.sections();
         float shift = net.minecraft.util.Mth.lerp(partial, u.before, u.shift), slide = u.sliding ? Math.abs(shift) / k.high * 4 : 0;
@@ -74,7 +111,18 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-u.facing().toYRot())); // the models look south
         pose.translate(-0.5, 0, -0.5 - (k.deep - 1) / 2.0);
-        if (shift == 0) flanges(u, pose, to);
+        if (shift == 0) { flanges(u, pose, to); door(u, pose, to); }
+        int slices = PARTS.get(k).size() - NOZZLES - DOORS - k.high;
+        if (n == 0) { // the foundation alone, until the rest of the first layer hides it
+            if (u.layers() == 0) { pose.pushPose(); pose.translate(0, 0, (k.deep - 1) / 2.0); to.put(slices + k.high, WHITE, pose); pose.popPose(); }
+        }
+        if (n < k.most && u.layers() > 0) {
+            pose.pushPose();
+            if (k.tower) pose.translate(0, n * k.high, 0); else pose.translate(k.section == null ? k.wide % 2 == 0 ? -0.5 : 0 : (k.wide - 1) / 2.0 + n * k.wide, 0, 0);
+            for (int y = 0; y < u.layers(); y++) to.put(slices + y, WHITE, pose);
+            pose.popPose();
+        }
+        if (n == 0) { pose.popPose(); return; }
         if (k.section == null) pose.translate(k.wide % 2 == 0 ? -0.5 : 0, 0, 0); // four wide, so its middle lies between two blocks
         else if (!k.tower) { // a little room at both ends for the flanges
             float l = n * k.wide;
@@ -89,8 +137,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
                 boolean fresh = i == 0 && u.sliding;
                 pose.pushPose();
                 pose.translate(0, i * k.high + (fresh ? 0 : shift), fresh ? slide * 1.5 : 0);
-                int look = floors[i] ? 1 : k == UnitKind.QUENCH && !crossed(u, i) ? 2 : 0;
-                to.put(2 + i + look * k.most, WHITE, pose);
+                to.put(2 + i + (floors[i] ? k.most : 0), WHITE, pose);
                 pose.popPose();
             }
             if (n > 0) {
@@ -140,8 +187,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
     private static boolean[] floors(UnitBlockEntity u) {
         int n = u.sections();
         boolean[] l = new boolean[n];
-        boolean quench = u.kind == UnitKind.QUENCH;
-        for (int down = quench ? 0 : 1; down < n; down += quench ? 3 : 4) for (int off : new int[]{0, -1, 1}) {
+        for (int down = 1; down < n; down += 4) for (int off : new int[]{0, -1, 1}) {
             int i = n - 1 - down + off;
             if (i <= 0 || i >= n || crossed(u, i) || l[i] || l[i - 1] || i + 1 < n && l[i + 1]) continue;
             l[i] = true;
@@ -180,9 +226,17 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
             pose.translate(-0.5, -0.5, -0.5);
     }
 
+    /** Where the next shells go, for whoever holds some. */
+    private static void next(UnitBlockEntity u) {
+        var me = Minecraft.getInstance().player;
+        if (me == null || u.sections() >= u.kind.most || u.getLevel() != me.level() || !me.isHolding(s -> s.is(dev.trey.tfmgpetro.unit.Units.SHELL.get().asItem())) || me.distanceToSqr(u.getBlockPos().getCenter()) > 20 * 20) return;
+        net.createmod.catnip.outliner.Outliner.getInstance().showAABB(u, u.next().deflate(0.02)).colored(0xE8B23A).lineWidth(1 / 16F);
+    }
+
     /** Steam over the fans, thin smoke over the stack. */
     static void puff(UnitBlockEntity u) {
         if (u instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity t) { TowerRenderer.gap(t); return; }
+        next(u);
         if (!u.runs() && !(u.kind == UnitKind.FURNACE && u.heat() > 0.1F)) return;
         Minecraft mc = Minecraft.getInstance();
         var level = u.getLevel();

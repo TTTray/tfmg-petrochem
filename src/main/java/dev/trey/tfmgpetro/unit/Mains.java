@@ -138,14 +138,20 @@ final class Mains {
     /** At every flange with a main in front of it: takes what the unit needs there, or gives what comes out. */
     static void serve(UnitBlockEntity u, List<UnitPort> all) {
         for (UnitPort p : all) {
-            if (!p.big()) continue;
+            if (!p.big() && !(u instanceof TowerBlockEntity)) continue;
             Direction d = u.side(p.face());
             BlockPos q = null;
             for (BlockPos c : u.cells(p)) if (u.getLevel().isLoaded(c.relative(d)) && MainBlock.is(u.getLevel().getBlockState(c.relative(d)))) { q = c.relative(d); break; }
             if (q == null || !(at(u.getLevel(), q) instanceof Net n)) continue;
             MainBlock.greet(u.getLevel(), q, d.getOpposite());
-            var door = new UnitBlockEntity.Access(u, p);
             var go = IFluidHandler.FluidAction.EXECUTE;
+            if (u instanceof TowerBlockEntity t) {
+                var flange = t.big(p);
+                if (!n.fluid.isEmpty() && flange.isFluidValid(0, n.fluid)) n.drain(flange.fill(n.fluid, go), go);
+                else flange.drain(n.fill(flange.getFluidInTank(0), go), go);
+                continue;
+            }
+            var door = new UnitBlockEntity.Access(u, p);
             if (u.gives(p)) door.drain(n.fill(door.getFluidInTank(0), go), go);
             else n.drain(door.fill(n.fluid, go), go);
         }

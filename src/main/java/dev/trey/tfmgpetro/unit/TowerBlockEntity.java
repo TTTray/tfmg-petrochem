@@ -42,18 +42,12 @@ public class TowerBlockEntity extends UnitBlockEntity {
     private int rings, windows;
     private final BitSet trays = new BitSet();
     private boolean head, open, loose;
-    /** The lowest piece of an open door, how far it is down to the ground there, and what pours out. */
+    /** Whether there are different things inside. */
+    private boolean mixed;
+    /** The lowest piece of an open door. */
     @Nullable private BlockPos door;
-    private int drop;
-    private FluidStack spill = FluidStack.EMPTY;
-    /** Client: how far the puddle has spread, 0 to 1, and of what. */
-    public float puddle;
-    public FluidStack puddleOf = FluidStack.EMPTY;
-    @Nullable public BlockPos puddleAt;
     /** The first gap in the wall, null if there is none. */
     @Nullable private BlockPos gap;
-    /** Set by its blocks when one comes or goes. */
-    boolean look = true;
     /** Flanges for which somebody chose what they give: 1 and up a product, -1 the coolant. The others go by their height. */
     private final Map<BlockPos, Integer> chosen = new TreeMap<>();
     private List<UnitPort> ports = List.of();
@@ -158,6 +152,8 @@ public class TowerBlockEntity extends UnitBlockEntity {
         gap = null;
         open = loose = false;
         door = null;
+        mixed = false;
+        UnitKind is = null;
         windows = 0;
         for (; up <= HIGH; up++) {
             BlockPos hole = null;
@@ -169,8 +165,12 @@ public class TowerBlockEntity extends UnitBlockEntity {
             if (walls == 0) break;
             boolean whole = hole == null, tray = whole;
             if (!whole && gap == null) gap = hole;
-            for (int x = 1; x < n - 1 && tray; x++) for (int z = 1; z < n - 1 && tray; z++) tray = level.getBlockState(at(x, up, z)).is(Units.TRAY.get());
-            if (tray) trays.set(up);
+            for (int x = 1; x < n - 1 && tray; x++) for (int z = 1; z < n - 1 && tray; z++) tray = level.getBlockState(at(x, up, z)).getBlock() instanceof TowerBlock.Tray b && level.getBlockState(at(1, up, 1)).is(b);
+            if (tray) {
+                trays.set(up);
+                UnitKind k = ((TowerBlock.Tray) level.getBlockState(at(1, up, 1)).getBlock()).makes;
+                if (is == null) is = k; else mixed |= is != k;
+            }
             boolean fresh = false, bare = true;
             for (int[] c : ring) { BlockState s = level.getBlockState(at(c[0], up, c[1])); bare &= !(s.getBlock() instanceof TowerBlock.Hatch) && TowerBlock.Shell.look(s) != TowerBlock.Shell.Look.PORT; }
             for (int[] c : ring) {
@@ -204,6 +204,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
             for (int x = 0; x < n; x++) for (int z = 0; z < n; z++) { BlockState s = level.getBlockState(at(x, up, z)); put(at(x, up, z), s, Units.HEAD.get().cut(s, n, x, z)); }
             ports.add(new UnitPort(UnitPort.Role.OUT, false, n / 2, up, n / 2, UnitPort.Face.TOP, 0));
         }
+        if (is != null && is != kind) { become(is); return; }
         loosen(up + (head ? 1 : 0), Math.max(had, up) + 2);
         chosen.keySet().removeIf(p -> !(TowerBlock.Shell.look(level.getBlockState(p)) == TowerBlock.Shell.Look.PORT));
         roles();
@@ -214,52 +215,29 @@ public class TowerBlockEntity extends UnitBlockEntity {
         if (head && !hadHead || trays.cardinality() > hadTrays) level.playSound(null, at(n / 2, up, n / 2), SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1.5F, 0.7F);
     }
 
-    /** An open door lets everything out within seconds, and stops the tower until somebody shuts it and starts it again. */
     @Override
-    void leak() {
-        FluidStack was = spill;
-        spill = FluidStack.EMPTY;
-        if (open && door != null && level instanceof ServerLevel l) {
-            BlockState s = level.getBlockState(door);
-            Direction out = TowerBlock.Shell.out(s);
-            boolean gas = false, any = false;
-            for (FluidTank t : tanks()) {
-                if (t.isEmpty()) continue;
-                any = true;
-                if (t.getFluid().is(Job.GAS)) gas = true;
-                else if (spill.isEmpty() || t.getFluidAmount() > spill.getAmount()) spill = t.getFluid().copy();
-            }
-            if (any && out != null) {
-                if (trip.isEmpty()) { trip = "door"; l.playSound(null, door, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 3, 0.6F); }
-                for (FluidTank t : tanks()) t.drain(Math.max(250, t.getCapacity() / 8), IFluidHandler.FluidAction.EXECUTE);
-                BlockPos q = door.relative(out);
-                for (drop = 0; drop < 24 && l.getBlockState(q.below(drop)).getCollisionShape(l, q.below(drop)).isEmpty(); drop++);
-                if (!spill.isEmpty()) l.playSound(null, door, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.5F, 0.6F);
-                if (gas) {
-                    l.playSound(null, door, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1, 0.5F);
-                    l.sendParticles(ParticleTypes.CLOUD, q.getX() + 0.5, q.getY() + 1, q.getZ() + 0.5, 12, 0.3, 0.6, 0.3, 0.05);
-                }
-            }
-        }
-        if (was.isEmpty() != spill.isEmpty()) sendData();
+    @Nullable
+    Lip lip() {
+        if (door == null || level == null) return null;
+        BlockState s = level.getBlockState(door);
+        Direction out = TowerBlock.Shell.out(s);
+        if (out == null) return null;
+        boolean ns = out.getAxis() == Direction.Axis.Z;
+        double m = size() / 2.0, wall = Round.flat(size()), along = size() == 4 ? m + (s.getValue(ns ? Round.X : Round.Z) < 2 ? -0.375 : 0.375) : m; // a door in a 4 wide tower is not in the middle of its block
+        return new Lip(door, out, new net.minecraft.world.phys.Vec3(worldPosition.getX() + (ns ? along : m + out.getStepX() * wall), door.getY(), worldPosition.getZ() + (ns ? m + out.getStepZ() * wall : along)));
     }
-    /** Client: it spreads while something pours out, and dries up after. */
-    private void spread() {
-        if (spill.isEmpty()) { puddle = Math.max(0, puddle - 0.008F); return; }
-        puddleOf = spill;
-        puddle = Math.min(1, puddle + 0.015F);
-        if (door == null) return;
-        Direction out = TowerBlock.Shell.out(level.getBlockState(door));
-        if (out == null) return;
-        var data = new com.simibubi.create.content.fluids.particle.FluidParticleData(com.simibubi.create.AllParticleTypes.FLUID_PARTICLE.get(), spill);
-        for (int i = 0; i < 2; i++) {
-            double a = level.random.nextDouble() - 0.5, d = 0.7 + level.random.nextDouble() * 0.4;
-            level.addParticle(data, door.getX() + 0.5 + out.getStepX() * d + out.getStepZ() * a, door.getY() + 0.15 - (i == 0 ? 0 : drop - 1.1), door.getZ() + 0.5 + out.getStepZ() * d + out.getStepX() * a, out.getStepX() * 0.06 + a * 0.05, i * 0.12, out.getStepZ() * 0.06 + a * 0.05);
-        }
+
+    /** With other things inside it is another machine: the corner is exchanged, what it was filled with is gone. */
+    private void become(UnitKind k) {
+        CompoundTag t = saveCustomOnly(level.registryAccess());
+        for (String s : new String[]{"Tanks", "Trip", "Made", "Chosen"}) t.remove(s);
+        busy = true;
+        UnitIndex.of(level).drop(this);
+        level.setBlock(worldPosition, Units.of(k).block().get().defaultBlockState().setValue(Round.SIZE, Round.Size.of(size())), Block.UPDATE_ALL);
+        if (!(level.getBlockEntity(worldPosition) instanceof TowerBlockEntity now)) return;
+        now.loadCustomOnly(t, level.registryAccess());
+        now.scan();
     }
-    @Nullable public BlockPos door() { return door; }
-    public int drop() { return drop; }
-    public boolean pours() { return !spill.isEmpty(); }
 
     /** A ring snaps shut. */
     private void closed(ServerLevel l, int y) {
@@ -277,12 +255,11 @@ public class TowerBlockEntity extends UnitBlockEntity {
         if (level.isClientSide) return true;
         int y = clicked.getY() - worldPosition.getY();
         BlockState at = level.getBlockState(clicked);
-        MutableComponent no = hatch ? hatch(clicked, at, stack, player) : shell ? ring(y, stack, player) : b instanceof TowerBlock.Tray ? tray(y, at, stack, player) : head(y, stack, player);
+        MutableComponent no = hatch ? hatch(clicked, at, stack, player) : shell ? ring(y, stack, player) : b instanceof TowerBlock.Tray inner ? tray(inner, y, at, stack, player) : head(y, stack, player);
         if (no != null) player.displayClientMessage(no.withStyle(ChatFormatting.YELLOW), true);
         else scan();
         return true;
     }
-    private static MutableComponent say(String key, Object... with) { return Component.translatable("tfmgpetro.tower." + key, with); }
 
     /** The ring that is next, or what is missing of it. Only near the top: a tower is built from inside or from a scaffold, not from the ground. */
     @Nullable
@@ -309,7 +286,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
 
     /** At the height of the wall that was clicked; clicked on another tray, three blocks above it. */
     @Nullable
-    private MutableComponent tray(int y, BlockState clicked, ItemStack stack, Player player) {
+    private MutableComponent tray(TowerBlock.Tray what, int y, BlockState clicked, ItemStack stack, Player player) {
         int n = size(), to = clicked.getBlock() instanceof TowerBlock.Tray ? y + 3 : y;
         if (to < 1) to = 2;
         if (to > rings) return say("no_wall");
@@ -319,12 +296,12 @@ public class TowerBlockEntity extends UnitBlockEntity {
         List<BlockPos> put = new ArrayList<>();
         for (int x = 1; x < n - 1; x++) for (int z = 1; z < n - 1; z++) {
             BlockState s = level.getBlockState(at(x, to, z));
-            if (s.is(Units.TRAY.get())) { have++; continue; }
+            if (s.is(what)) { have++; continue; }
             if (!s.canBeReplaced()) return say("in_the_way", at(x, to, z).toShortString());
             put.add(at(x, to, z));
         }
         if (stack.getCount() < cost - have && !player.isCreative()) return say("more_trays", cost - have);
-        for (BlockPos p : put) level.setBlock(p, Units.TRAY.get().defaultBlockState(), Block.UPDATE_ALL);
+        for (BlockPos p : put) level.setBlock(p, what.defaultBlockState(), Block.UPDATE_ALL);
         // Whoever stands there is lifted onto it.
         for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(at(0, to, 0)).expandTowards(n - 1, 0, n - 1))) if (e.getY() < worldPosition.getY() + to + 0.2 && e.getY() > worldPosition.getY() + to - 1) e.teleportTo(e.getX(), worldPosition.getY() + to + 0.2, e.getZ());
         stack.consume(cost - have, player);
@@ -368,9 +345,10 @@ public class TowerBlockEntity extends UnitBlockEntity {
 
     /** What leaves at a height: the more trays are below, the lighter. Right under the head the coolant comes back. */
     private int by(int y) {
-        if (y > rings) return Math.max(1, kinds());
-        if (y == rings && rings > 1) return -1;
-        return 1 + share(y, Math.max(1, kinds()));
+        int n = Math.max(1, kinds());
+        if (y == rings && rings > 1 && (kind == UnitKind.COLUMN || kind == UnitKind.QUENCH)) return -1;
+        int rank = y > rings ? n : 1 + share(y, n);
+        return kind == UnitKind.COLUMN ? rank : n + 1 - rank; // the others count what they are for first: the gas, which leaves at the top
     }
     /** Which of so many products there is at a height: the heaviest below all trays, the lightest above them. */
     private int share(int y, int of) { int all = Math.max(1, trays.cardinality()); return (trays.get(0, y + 1).cardinality() * (of - 1) * 2 + all) / (2 * all); }
@@ -404,6 +382,8 @@ public class TowerBlockEntity extends UnitBlockEntity {
     }
 
     /** Every flange takes whatever the tower can use, and gives what it stands for. */
+    /** A big pipe in front of a flange brings what the tower can use, or takes what the flange gives. */
+    IFluidHandler big(UnitPort p) { return new Flange(this, at(p)); }
     record Flange(TowerBlockEntity t, BlockPos p) implements IFluidHandler {
         @Override public int getTanks() { return 1; }
         @Override public FluidStack getFluidInTank(int i) { return t.from(p).getFluid(); }
@@ -435,10 +415,10 @@ public class TowerBlockEntity extends UnitBlockEntity {
     public void tick() {
         if (look && !level.isClientSide && !isRemoved()) { scan(); if (isRemoved()) return; }
         super.tick();
-        if (level.isClientSide) { bubble(); spread(); }
+        if (level.isClientSide) bubble();
     }
     @Override void doors(List<UnitPort> all) {}
-    @Override int tall() { return trays.cardinality() * 3; }
+    @Override int tall() { return kind == UnitKind.COLUMN ? trays.cardinality() * 3 : Integer.MAX_VALUE; }
     @Override public float calculateStressApplied() { return lastStressApplied = 0; }
 
     /** What it still lacks before it can work. */
@@ -449,7 +429,8 @@ public class TowerBlockEntity extends UnitBlockEntity {
         if (gap != null) return say("gap", gap.toShortString());
         if (!head) return say("no_head");
         if (open) return say("open");
-        if (trays.cardinality() < 4) return say("few", 4, trays.cardinality());
+        if (mixed) return say("mixed");
+        if (trays.cardinality() < kind.layers()) return kind == UnitKind.COLUMN ? say("few", 4, trays.cardinality()) : say("few_in", kind.layers(), Units.of(kind).item().get().getDescription(), trays.cardinality());
         return null;
     }
 
@@ -468,12 +449,14 @@ public class TowerBlockEntity extends UnitBlockEntity {
     public static double wide(int n) { return n == 3 ? 0.5 : n == 4 ? 1 : 2; }
     @Override
     double flow(Job j) {
-        feel();
-        double warm = j.cold() ? 1 : heatNow <= 0 ? 0.5 : heatNow < 1 ? 0.75 : heatNow < 2 ? 1 : 1.5;
-        if (warm < 1) hint(say("heat", size()));
         made.clear();
         for (FluidStack f : j.out()) made.add(f.copyWithAmount(1));
         if (shownKinds != made.size()) { shownKinds = made.size(); roles(); }
+        if (kind == UnitKind.QUENCH) return wide(size()) / 2; // the full rate of a wide one
+        if (kind != UnitKind.COLUMN) return wide(size());
+        feel();
+        double warm = j.cold() ? 1 : heatNow <= 0 ? 0.5 : heatNow < 1 ? 0.75 : heatNow < 2 ? 1 : 1.5;
+        if (warm < 1) hint(say("heat", size()));
         return wide(size()) * warm;
     }
     private int shownKinds = -1;
@@ -488,6 +471,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
     }
     /** Which product stands on a tray, for the renderer. */
     public FluidStack on(int y) {
+        if (kind != UnitKind.COLUMN) return kind == UnitKind.QUENCH ? cool.getFluid() : charge.getFluid();
         if (made.isEmpty() || !(runs() || !feed.isEmpty())) return FluidStack.EMPTY;
         return made.get(Math.min(made.size() - 1, share(y, made.size())));
     }
@@ -496,7 +480,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         super.addToGoggleTooltip(t, sneaking);
         List<Component> mine = new ArrayList<>();
-        mine.add(line(say("built", size(), size(), rings, trays()).withStyle(ChatFormatting.GRAY)));
+        mine.add(line(say(kind == UnitKind.COLUMN ? "built" : "built_in", size(), size(), rings, trays(), Units.of(kind).item().get().getDescription()).withStyle(ChatFormatting.GRAY)));
         if (lookedAt != null && TowerBlock.Shell.look(level.getBlockState(lookedAt)) == TowerBlock.Shell.Look.PORT || lookedAt != null && TowerBlock.Head.middle(level.getBlockState(lookedAt)) && level.getBlockState(lookedAt).is(Units.HEAD.get())) mine.add(line(what(lookedAt)));
         if (loose) mine.add(line(say("loose").withStyle(ChatFormatting.YELLOW)));
         t.addAll(Math.min(1, t.size()), mine);
@@ -522,8 +506,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
         if (!client) return;
         t.putInt("Windows", windows);
         t.putBoolean("Loose", loose);
-        if (door != null) { t.putLong("Door", door.subtract(worldPosition).asLong()); t.putInt("Drop", drop); }
-        if (!spill.isEmpty()) t.put("Spill", spill.save(r));
+        if (door != null) t.putLong("Door", door.subtract(worldPosition).asLong());
         if (gap != null) t.putLong("Gap", gap.subtract(worldPosition).asLong());
     }
     @Override
@@ -543,8 +526,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
         windows = t.getInt("Windows");
         loose = t.getBoolean("Loose");
         door = t.contains("Door") ? BlockPos.of(t.getLong("Door")).offset(worldPosition) : null;
-        drop = t.getInt("Drop");
-        spill = t.contains("Spill") ? FluidStack.parseOptional(r, t.getCompound("Spill")) : FluidStack.EMPTY;
+
         gap = t.contains("Gap") ? BlockPos.of(t.getLong("Gap")).offset(worldPosition) : null;
         if (had != height() && level != null) { UnitIndex.of(level).put(this); invalidateRenderBoundingBox(); }
     }
@@ -552,16 +534,18 @@ public class TowerBlockEntity extends UnitBlockEntity {
     // ---- tests and pictures
 
     /** A whole tower at once: size, rings, trays every so many blocks, and a flange for everything. The core is the north west corner. */
-    static TowerBlockEntity raise(ServerLevel l, BlockPos o, int n, int rings, int every, boolean ports) {
+    static TowerBlockEntity raise(ServerLevel l, BlockPos o, int n, int rings, int every, boolean ports) { return raise(l, o, n, rings, every, ports, Units.TRAY.get()); }
+    static TowerBlockEntity raise(ServerLevel l, BlockPos o, int n, int rings, int every, boolean ports, TowerBlock.Tray inside) {
         for (int x = 0; x < n; x++) for (int z = 0; z < n; z++) l.setBlock(o.offset(x, 0, z), Units.BASE.get().defaultBlockState(), 3);
         found(l, o);
         TowerBlockEntity t = (TowerBlockEntity) l.getBlockEntity(o);
         for (int y = 1; y <= rings; y++) {
             for (int[] c : Round.ring(n)) l.setBlock(o.offset(c[0], y, c[1]), Units.SHELL.get().defaultBlockState(), 3);
-            if (every > 0 && y >= 2 && (y - 2) % every == 0 && y < rings) for (int x = 1; x < n - 1; x++) for (int z = 1; z < n - 1; z++) l.setBlock(o.offset(x, y, z), Units.TRAY.get().defaultBlockState(), 3);
+            if (every > 0 && y >= 2 && (y - 2) % every == 0 && y < rings) for (int x = 1; x < n - 1; x++) for (int z = 1; z < n - 1; z++) l.setBlock(o.offset(x, y, z), inside.defaultBlockState(), 3);
         }
         for (int x = 0; x < n; x++) for (int z = 0; z < n; z++) l.setBlock(o.offset(x, rings + 1, z), Units.HEAD.get().defaultBlockState(), 3);
         t.scan();
+        t = (TowerBlockEntity) l.getBlockEntity(o);
         if (ports) t.flanges(1);
         return t;
     }
@@ -586,6 +570,6 @@ public class TowerBlockEntity extends UnitBlockEntity {
         this.made.clear();
         this.made.addAll(made);
         windows = 1;
-        super.show(0, false, works, 0, 1);
+        super.show(0, 0, works, 0, 1);
     }
 }

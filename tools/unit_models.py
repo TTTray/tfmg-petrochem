@@ -103,6 +103,13 @@ def add(out, P):
     for a in (-1, 1):
         for b in (-1, 1): p.box((a * 7 - 1, 4, b * 7 - 1), (a * 7 + 1, 15, b * 7 + 1), "yellow", "worn")
 
+    # what a door stands out on where the wall is no part of a tower, and what one sees behind it; it looks north like the doors
+    for nm, h in (("neck", 16), ("neck2", 32)):
+        p = out["unit_door_" + nm] = Part(); p.box((-7.4, .8, -2.4), (7.4, h - .8, 9), "steel", "worn"); p.box((-6.6, 1.4, -2.7), (6.6, h - 1.4, -2.4), "dark", "flat")
+        p = out["unit_door_tubes" + nm[4:]] = Part()
+        for i in range(3):
+            for j in range(3 if h == 16 else 6): p.box((-5 + i * 4, 3 + j * 4.2, -2.95), (-3 + i * 4, 5 + j * 4.2, -2.7), "copper", "flat")
+
     # ---- cabin furnace: sections of three blocks along x, three deep, eleven high, burners under the floor
     W, H = 20, 16
     p = out["unit_furnace_mid"] = Part()

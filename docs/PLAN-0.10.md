@@ -59,3 +59,8 @@ a started ring did not fill it. The clip of the building system: steps_film.py, 
 
 0.8.32 (Dec 26, owner: door looks messed up, add a lock, opening spills and shuts down, base must not look like industrial iron): door out of tools/unit_models.py (frame, leaf, bar; blockstate door=shut|bolted|open, link). Wrench = bar, from inside a
 hand opens it. TowerBlockEntity.leak empties every tank in 8 s and trips the tower ("door"), whatever [units] trips says. Doors only in flat sides (Round.door). Loose base: unit_twloose_base.
+
+0.8.33 (Dec 26, owner: "do the same for the rest ... add this to every structure"):
+Design: quench/amine/glycol = the hand-built tower, what stands inside decides (spray_ring, packing, drying_packing; TowerBlockEntity.become swaps the core). The other 12 = Site.java: foundation, rings of tower_shell per layer (UnitBlockEntity.build/snap),
+tower_hatch as door (Site.way), pieces through the open door (Site.pieces: tube_bundle or packing), wrench bolt, leak/spill/trip for all. Section items are gone. Layer slices unit_*_l<y> from plant_models.cut_layers.
+Tests: SiteSelfTest builds all 12 with clicks. The self-test world has to be deleted before a run (utest.sh, test8.sh do), a crashed run leaves machines in it. Fixed: towers could only be linked to the DCS by their corner block.

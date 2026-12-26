@@ -122,6 +122,7 @@ final class WireFieldTest {
         }
         for (Direction d : Direction.Plane.HORIZONTAL) {
             l.setBlock(at, Units.of(UnitKind.ELECTROLYZER).block().get().defaultBlockState().setValue(UnitBlock.FACING, d), 3);
+            ((dev.trey.tfmgpetro.unit.UnitBlockEntity) l.getBlockEntity(at)).finish();
             tell(check, l, p, at, at, "electrolyzer", d);
             l.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
             clear(l);

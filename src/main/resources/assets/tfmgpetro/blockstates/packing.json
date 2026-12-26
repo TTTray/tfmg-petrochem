@@ -1,0 +1,152 @@
+{
+ "multipart": [
+  {
+   "when": {
+    "size": "loose"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/packing"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/packing_notch"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/packing_notch"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/packing"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/packing"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/packing"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/packing"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/packing_notch"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/packing"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/packing"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/packing"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/packing"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/packing"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/packing"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "3"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/packing"
+   }
+  }
+ ]
+}

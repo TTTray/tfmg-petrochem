@@ -26,8 +26,8 @@ import java.util.function.Consumer;
 
 /** Registration of the big units and the water mains. */
 public final class Units {
-    /** @param section null where nothing can be added */
-    public record Set(DeferredBlock<UnitBlock> block, DeferredItem<BlockItem> item, DeferredItem<Item> section) {}
+    /** @param item what one places first; for the towers what goes inside and makes them what they are */
+    public record Set(DeferredBlock<UnitBlock> block, DeferredItem<BlockItem> item) {}
 
     private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, TfmgPetro.MODID);
     private static final Map<UnitKind, Set> KINDS = new EnumMap<>(UnitKind.class);
@@ -35,15 +35,21 @@ public final class Units {
     public static final DeferredBlock<TowerBlock.Base> BASE = PetroRegistry.BLOCKS.registerBlock("tower_base", TowerBlock.Base::new, steel());
     public static final DeferredBlock<TowerBlock.Shell> SHELL = PetroRegistry.BLOCKS.registerBlock("tower_shell", TowerBlock.Shell::new, steel());
     public static final DeferredBlock<TowerBlock.Hatch> HATCH = PetroRegistry.BLOCKS.registerBlock("tower_hatch", TowerBlock.Hatch::new, steel());
-    public static final DeferredBlock<TowerBlock.Tray> TRAY = PetroRegistry.BLOCKS.registerBlock("tower_tray", TowerBlock.Tray::new, steel().sound(SoundType.COPPER));
+    public static final DeferredBlock<TowerBlock.Tray> TRAY = PetroRegistry.BLOCKS.registerBlock("tower_tray", p -> new TowerBlock.Tray(UnitKind.COLUMN, p), steel().sound(SoundType.COPPER));
+    public static final DeferredBlock<TowerBlock.Tray> SPRAY = PetroRegistry.BLOCKS.registerBlock("spray_ring", p -> new TowerBlock.Tray(UnitKind.QUENCH, p), steel().sound(SoundType.COPPER));
+    public static final DeferredBlock<TowerBlock.Tray> PACKING = PetroRegistry.BLOCKS.registerBlock("packing", p -> new TowerBlock.Tray(UnitKind.AMINE, p), steel().sound(SoundType.COPPER_GRATE));
+    public static final DeferredBlock<TowerBlock.Tray> DRYING = PetroRegistry.BLOCKS.registerBlock("drying_packing", p -> new TowerBlock.Tray(UnitKind.GLYCOL, p), steel().sound(SoundType.COPPER_GRATE));
+    /** Goes into furnaces, chillers and whatever else passes heat from one stream to the other. */
+    public static final DeferredItem<Item> TUBES = PetroRegistry.ITEMS.registerSimpleItem("tube_bundle", new Item.Properties());
     public static final DeferredBlock<TowerBlock.Head> HEAD = PetroRegistry.BLOCKS.registerBlock("tower_head", TowerBlock.Head::new, steel());
     private static final DeferredItem<BlockItem> BASE_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(BASE);
     private static final List<DeferredItem<BlockItem>> TOWER = List.of(PetroRegistry.ITEMS.registerSimpleBlockItem(SHELL), PetroRegistry.ITEMS.registerSimpleBlockItem(HATCH), PetroRegistry.ITEMS.registerSimpleBlockItem(TRAY), PetroRegistry.ITEMS.registerSimpleBlockItem(HEAD));
+    private static final DeferredItem<BlockItem> SPRAY_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(SPRAY), PACKING_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(PACKING), DRYING_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(DRYING);
 
     static {
         for (UnitKind k : UnitKind.values()) {
-            DeferredBlock<UnitBlock> b = PetroRegistry.BLOCKS.registerBlock(k.id, p -> k == UnitKind.COLUMN ? new TowerBlock.Core(p) : new UnitBlock(k, p), steel().noLootTable());
-            KINDS.put(k, new Set(b, k == UnitKind.COLUMN ? BASE_ITEM : PetroRegistry.ITEMS.registerSimpleBlockItem(b), k.section == null ? null : PetroRegistry.ITEMS.registerSimpleItem(k.section, new Item.Properties().stacksTo(16))));
+            DeferredBlock<UnitBlock> b = PetroRegistry.BLOCKS.registerBlock(k.id, p -> k.walls() ? new TowerBlock.Core(k, p) : new UnitBlock(k, p), steel().noLootTable());
+            KINDS.put(k, new Set(b, switch (k) { case COLUMN -> BASE_ITEM; case QUENCH -> SPRAY_ITEM; case AMINE -> PACKING_ITEM; case GLYCOL -> DRYING_ITEM; default -> PetroRegistry.ITEMS.registerSimpleBlockItem(b); }));
         }
     }
     public static final DeferredBlock<UnitPartBlock> PART = PetroRegistry.BLOCKS.registerBlock("unit_part", UnitPartBlock::new, steel().noLootTable().dynamicShape());
@@ -71,7 +77,8 @@ public final class Units {
 
     public static List<Item> items() {
         List<Item> l = new ArrayList<>();
-        for (Set s : KINDS.values()) { if (s.item == BASE_ITEM) { l.add(BASE_ITEM.get()); for (var i : TOWER) l.add(i.get()); continue; } l.add(s.item.get()); if (s.section != null) l.add(s.section.get()); }
+        for (Set s : KINDS.values()) { if (s.item == BASE_ITEM) { l.add(BASE_ITEM.get()); for (var i : TOWER) l.add(i.get()); continue; } l.add(s.item.get()); }
+        l.add(TUBES.get());
         l.add(MAIN_ITEM.get());
         l.add(STEEL_MAIN_ITEM.get());
         return l;
@@ -83,7 +90,7 @@ public final class Units {
             e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> TowerBlockEntity.flange(l, p, s, side), SHELL.get(), HEAD.get());
             Block[] all = java.util.stream.Stream.concat(KINDS.values().stream().map(s -> (Block) s.block.get()), java.util.stream.Stream.of(PART.get())).toArray(Block[]::new);
             e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && u.port(p, side) instanceof UnitPort x ? new UnitBlockEntity.Access(u, x) : null, all);
-            e.registerBlock(Capabilities.ItemHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && of(u.kind).section != null ? new UnitBlockEntity.Hatch(u) : null, all);
+            e.registerBlock(Capabilities.ItemHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && !(u instanceof TowerBlockEntity) && u.sections() < u.kind.most ? new UnitBlockEntity.Hatch(u) : null, all);
             e.registerBlock(Capabilities.EnergyStorage.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && u.kind == UnitKind.ELECTROLYZER ? new UnitBlockEntity.Socket(u) : null, of(UnitKind.ELECTROLYZER).block.get(), PART.get());
             e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> MainBlock.is(s) ? new Mains.Tap(l, p.immutable()) : null, MAIN.get(), STEEL_MAIN.get(), MAIN_REST.get());
         });

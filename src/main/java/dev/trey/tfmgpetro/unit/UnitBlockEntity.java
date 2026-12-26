@@ -38,6 +38,10 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     static final int ROOM = 16_000, CHARGE = 4_000, OUTS = 6;
     public final UnitKind kind;
     private int sections, store;
+    /** Finished layers of the section that is being built, pieces put inside, and the door: 0 none, 1 shut, 2 bolted, 3 open. */
+    private int layers, insides, door;
+    /** A loose shell was put down next to it. */
+    boolean look = true;
     /** How far it still is from its place, up or down; and whether a new section is sliding in. */
     public float shift, before;
     public boolean sliding;
@@ -61,7 +65,6 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     public UnitBlockEntity(BlockPos p, BlockState s) {
         super(Units.ENTITY.get(), p, s);
         kind = ((UnitBlock) s.getBlock()).kind;
-        sections = start(kind);
         for (int i = 0; i < OUTS; i++) out[i] = new FluidTank(ROOM);
         if (kind == UnitKind.LNGTANK) feed.setCapacity(Math.max(1, sections) * Config.lngTankRoom());
         if (Gear.of(kind) instanceof Gear g && g.fill() > 0) charge.setCapacity(g.fill());
@@ -70,10 +73,13 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
 
     // ---- where it stands
 
-    static int start(UnitKind k) { return k.tower ? 0 : 1; }
     public int sections() { return sections; }
     public Direction facing() { return getBlockState().getValue(UnitBlock.FACING); }
-    public int height() { return kind.tower ? sections * kind.high : kind.high; }
+    public int layers() { return layers; }
+    public int insides() { return insides; }
+    public int door() { return door; }
+    int wanted() { return Site.pieces(kind) * Math.max(1, sections); }
+    public int height() { return kind.tower ? sections * kind.high + layers : sections > 0 ? kind.high : layers; }
     public boolean runs() { return runs; }
     public float heat() { return heat; }
 
@@ -98,12 +104,14 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     boolean has(BlockPos p) {
         if (p.equals(worldPosition)) return true;
         int[] i = inside(p);
-        return i[0] >= 0 && i[0] < (kind.tower ? kind.wide : kind.wide * sections) && i[1] >= 0 && i[1] < height() && i[2] >= 0 && i[2] < kind.deep;
+        if (i[0] < 0 || i[1] < 0 || i[2] < 0 || i[2] >= kind.deep || i[0] >= (kind.tower ? kind.wide : kind.wide * (sections + 1)) || !kind.tower && i[1] >= kind.high) return false;
+        int section = kind.tower ? i[1] / kind.high : i[0] / kind.wide, layer = kind.tower ? i[1] % kind.high : i[1];
+        return section < sections || section == sections && layer < layers;
     }
 
     AABB box() {
         Direction right = facing().getCounterClockWise(), behind = facing().getOpposite();
-        BlockPos a = worldPosition.relative(right, kind.left()), b = a.relative(right, (kind.tower ? 1 : Math.max(1, sections)) * kind.wide - 1).relative(behind, kind.deep - 1).above(Math.max(1, height()) - 1);
+        BlockPos a = worldPosition.relative(right, kind.left()), b = a.relative(right, (kind.tower ? 1 : Math.max(1, sections + (layers > 0 ? 1 : 0))) * kind.wide - 1).relative(behind, kind.deep - 1).above(Math.max(1, height()) - 1);
         return AABB.encapsulatingFullBlocks(a, b);
     }
 
@@ -123,7 +131,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
 
     // ---- building it
 
-    void placed() { fillIn(0, sections); }
+    void placed() { changed(); }
 
     private void fillIn(int from, int to) {
         doorsFor = -1;
@@ -150,73 +158,270 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         return true;
     }
 
-    /** A section by hand. */
+    /** The blocks of one layer; only those at the edge, where the shells go, or all. */
+    private List<BlockPos> layer(int section, int y, boolean edge) {
+        List<BlockPos> l = new ArrayList<>();
+        Direction right = facing().getCounterClockWise(), behind = facing().getOpposite();
+        for (int b = 0; b < kind.deep; b++) for (int r = 0; r < kind.wide; r++) {
+            if (edge && !Site.edge(kind, r, b)) continue;
+            BlockPos p = worldPosition.relative(right, kind.left() + r + (kind.tower ? 0 : section * kind.wide)).relative(behind, b).above(y + (kind.tower ? section * kind.high : 0));
+            if (!p.equals(worldPosition)) l.add(p);
+        }
+        return l;
+    }
+    private static boolean loose(BlockState s) { return s.is(Units.SHELL.get()) && TowerBlock.size(s) == 0; }
+    static MutableComponent say(String key, Object... with) { return Component.translatable("tfmgpetro.tower." + key, with); }
+
+    /** The unit that waits for a shell at this place. */
+    @Nullable
+    static UnitBlockEntity waiting(net.minecraft.world.level.Level level, BlockPos p) {
+        for (UnitBlockEntity u : UnitIndex.of(level).all) if (!(u instanceof TowerBlockEntity) && !u.isRemoved() && u.sections < u.kind.most && u.next().contains(p.getCenter())) return u;
+        return null;
+    }
+    /** The room of the next layer. */
+    public AABB next() {
+        List<BlockPos> l = layer(sections, layers, false);
+        AABB b = new AABB(l.getFirst());
+        for (BlockPos p : l) b = b.minmax(new AABB(p));
+        return b;
+    }
+
+    /** Puts up the next layer, as far as the shells go. @return what is wrong, null if nothing */
+    @Nullable
+    MutableComponent build(ItemStack stack, @Nullable Player player) {
+        if (sections >= kind.most) return say("whole");
+        List<BlockPos> ring = layer(sections, layers, true);
+        for (BlockPos p : layer(sections, layers, false)) {
+            BlockState s = level.getBlockState(p);
+            if (loose(s) && ring.contains(p)) continue;
+            if (!level.isInWorldBounds(p) || !level.isLoaded(p) || !s.canBeReplaced() || !level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(p).deflate(0.01)).isEmpty()) return say("in_the_way", p.toShortString());
+        }
+        int left = 0;
+        for (BlockPos p : ring) {
+            if (loose(level.getBlockState(p))) continue;
+            if (stack.isEmpty()) { left++; continue; }
+            level.setBlock(p, Units.SHELL.get().defaultBlockState(), Block.UPDATE_ALL);
+            if (player == null) stack.shrink(1); else stack.consume(1, player);
+        }
+        if (left == 0) { snap(); return null; }
+        level.playSound(null, ring.getFirst(), SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1, 0.9F);
+        return say("left", left);
+    }
+    private boolean ringed() { for (BlockPos p : layer(sections, layers, true)) if (!loose(level.getBlockState(p))) return false; return true; }
+
+    /** A full ring turns into a slice of the machine. */
+    private void snap() {
+        List<BlockPos> all = layer(sections, layers, false);
+        if (++layers >= kind.high) { layers = 0; sections++; room(); }
+        UnitIndex.of(level).put(this);
+        busy = true;
+        for (BlockPos p : all) level.setBlock(p, Units.PART.get().defaultBlockState(), Block.UPDATE_ALL);
+        busy = false;
+        doorsFor = -1;
+        BlockPos c = all.get(all.size() / 2);
+        level.playSound(null, c, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.2F, 0.6F);
+        if (sections > 0 && layers == 0) level.playSound(null, c, SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1.5F, 0.7F);
+        if (level instanceof net.minecraft.server.level.ServerLevel l) for (BlockPos p : all) l.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 2, 0.4, 0.3, 0.4, 0.1);
+        changed();
+    }
+    private void room() {
+        if (kind != UnitKind.LNGTANK) return;
+        feed.setCapacity(Math.max(1, sections) * Config.lngTankRoom());
+        if (feed.getFluidAmount() > feed.getCapacity()) feed.getFluid().setAmount(feed.getCapacity());
+    }
+
+    /** Shells, the door and what goes inside, by hand. */
     boolean take(ItemStack stack, Player player) {
         if (stack.is(net.minecraft.world.item.Items.WATER_BUCKET) && fire.burning()) {
             if (!level.isClientSide) fire.putOut();
             return true;
         }
         if (stack.is(net.minecraft.world.item.Items.FLINT_AND_STEEL) || stack.is(net.minecraft.world.item.Items.FIRE_CHARGE)) return !level.isClientSide && fire.light();
-        if (Units.of(kind).section() == null || !stack.is(Units.of(kind).section().get())) return false;
+        if (this instanceof TowerBlockEntity) return false;
+        boolean shell = stack.is(Units.SHELL.get().asItem()), hatch = stack.is(Units.HATCH.get().asItem()), piece = Site.pieces(kind) > 0 && stack.is(Site.piece(kind));
+        if (!shell && !hatch && !piece || !player.mayBuild()) return false;
         if (level.isClientSide) return true;
-        int n = Math.min(stack.getCount(), kind.most - sections - store);
-        if (player.isShiftKeyDown()) n = Math.min(n, 1);
-        if (n > 0) {
-            store += n;
-            stack.consume(n, player);
-            level.playSound(null, worldPosition, SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1, 0.8F);
-            changed();
+        MutableComponent no;
+        if (shell) no = build(stack, player);
+        else if (hatch) {
+            no = sections == 0 ? say("door_later") : door > 0 ? say("has_door") : null;
+            if (no == null) { door = 1; stack.consume(1, player); level.playSound(null, doorCells().getFirst(), SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1, 0.9F); changed(); }
+        } else {
+            int n = Math.min(stack.getCount(), wanted() - insides);
+            no = sections == 0 || door == 0 ? say("door_later") : n <= 0 ? say("inside_full") : door != 3 && insides < Site.pieces(kind) ? say("open_first") /* what a longer unit needs goes in from its new end, nobody has to drain it */ : null;
+            if (no == null) {
+                insides += n;
+                stack.consume(n, player);
+                level.playSound(null, doorCells().getFirst(), SoundEvents.COPPER_PLACE, SoundSource.BLOCKS, 1, 0.8F);
+                changed();
+                player.displayClientMessage(say("inside", insides, wanted()).withStyle(ChatFormatting.GREEN), true);
+            }
         }
-        player.displayClientMessage(status(), true);
+        if (no != null) player.displayClientMessage(no.withStyle(ChatFormatting.YELLOW), true);
         return true;
     }
 
-    void giveBack(Player player) {
-        int n = 0;
-        if (store > 0) { n = store; store = 0; }
-        else if (sections > start(kind)) {
-            takeOut(sections - 1, sections);
-            sections--;
-            n = 1;
-            if (kind == UnitKind.LNGTANK) { feed.setCapacity(Math.max(1, sections) * Config.lngTankRoom()); if (feed.getFluidAmount() > feed.getCapacity()) feed.getFluid().setAmount(feed.getCapacity()); }
+    // ---- the door
+
+    List<BlockPos> doorCells() {
+        Site.Way w = Site.way(kind);
+        if (w == null || sections == 0) return List.of();
+        List<BlockPos> l = new ArrayList<>();
+        for (int i = 0; i < w.tall(); i++) l.add(at(new UnitPort(UnitPort.Role.OUT, false, w.r(), w.u() + i, w.face() == UnitPort.Face.BEHIND ? kind.deep - 1 : 0, w.face(), 0)));
+        return l;
+    }
+    boolean isDoor(BlockPos p) { return door > 0 && doorCells().contains(p); }
+
+    /** A hand on the door. A bar only comes off with a wrench. */
+    void knock(BlockPos p, Player player) {
+        if (door == 2) {
+            player.displayClientMessage(say("is_bolted").withStyle(ChatFormatting.YELLOW), true);
+            level.playSound(null, p, SoundEvents.CHAIN_HIT, SoundSource.BLOCKS, 1, 0.7F);
+            return;
         }
-        if (n > 0) player.getInventory().placeItemBackInInventory(new ItemStack(Units.of(kind).section().get(), n));
+        door = door == 3 ? 1 : 3;
+        level.playSound(null, p, door == 3 ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1, 0.8F);
+        leak();
+        changed();
+    }
+    void bolt(BlockPos p, @Nullable Player player) {
+        boolean on = door != 2;
+        if (door == 3) level.playSound(null, p, SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1, 0.8F);
+        door = on ? 2 : 1;
+        level.playSound(null, p, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 1, on ? 0.6F : 0.9F);
+        if (player != null) player.displayClientMessage(say(on ? "bolted" : "unbolted").withStyle(on ? ChatFormatting.GREEN : ChatFormatting.YELLOW), true);
+        leak();
+        changed();
+    }
+
+    /** An open door: its lowest block, which way it opens, and the middle of its sill. */
+    public record Lip(BlockPos at, Direction out, Vec3 edge) {}
+    @Nullable
+    Lip lip() {
+        if (door != 3 || doorCells().isEmpty()) return null;
+        BlockPos p = doorCells().getFirst();
+        Direction out = side(Site.way(kind).face());
+        return new Lip(p, out, Vec3.atBottomCenterOf(p).add(out.getStepX() * 0.5, 0, out.getStepZ() * 0.5));
+    }
+    private FluidStack spill = FluidStack.EMPTY;
+    private int drop;
+    /** Client: how far the puddle has spread, 0 to 1, of what, and where from. */
+    public float puddle;
+    public FluidStack puddleOf = FluidStack.EMPTY;
+    @Nullable public Lip puddleAt;
+    public int drop() { return drop; }
+    public boolean pours() { return !spill.isEmpty(); }
+
+    /** An open door lets everything out within seconds, and stops the unit until somebody shuts it and starts it again. */
+    void leak() {
+        FluidStack was = spill;
+        spill = FluidStack.EMPTY;
+        if (lip() instanceof Lip e && level instanceof net.minecraft.server.level.ServerLevel l) {
+            boolean gas = false, any = false;
+            for (FluidTank t : tanks()) {
+                if (t.isEmpty()) continue;
+                any = true;
+                if (t.getFluid().is(Job.GAS)) gas = true;
+                else if (spill.isEmpty() || t.getFluidAmount() > spill.getAmount()) spill = t.getFluid().copy();
+            }
+            if (any) {
+                if (trip.isEmpty()) { trip = "door"; l.playSound(null, e.at, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 3, 0.6F); }
+                for (FluidTank t : tanks()) t.drain(Math.max(250, (t.getCapacity() + 7) / 8), IFluidHandler.FluidAction.EXECUTE);
+                BlockPos q = e.at.relative(e.out);
+                for (drop = 0; drop < 24 && l.getBlockState(q.below(drop)).getCollisionShape(l, q.below(drop)).isEmpty(); drop++);
+                if (!spill.isEmpty()) l.playSound(null, e.at, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.5F, 0.6F);
+                if (gas) {
+                    l.playSound(null, e.at, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1, 0.5F);
+                    l.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, q.getX() + 0.5, q.getY() + 1, q.getZ() + 0.5, 12, 0.3, 0.6, 0.3, 0.05);
+                }
+            }
+        }
+        if (was.isEmpty() != spill.isEmpty()) sendData();
+    }
+    /** Client: it spreads while something pours out, and dries up after. */
+    private void spread() {
+        if (spill.isEmpty()) { puddle = Math.max(0, puddle - 0.008F); return; }
+        Lip e = lip();
+        if (e == null) return;
+        puddleOf = spill;
+        puddleAt = e;
+        puddle = Math.min(1, puddle + 0.015F);
+        var data = new com.simibubi.create.content.fluids.particle.FluidParticleData(com.simibubi.create.AllParticleTypes.FLUID_PARTICLE.get(), spill);
+        for (int i = 0; i < 2; i++) {
+            double a = level.random.nextDouble() - 0.5, d = 0.2 + level.random.nextDouble() * 0.4;
+            level.addParticle(data, e.edge.x + e.out.getStepX() * d + e.out.getStepZ() * a, e.edge.y + 0.15 - (i == 0 ? 0 : drop - 1.1), e.edge.z + e.out.getStepZ() * d + e.out.getStepX() * a, e.out.getStepX() * 0.06 + a * 0.05, i * 0.12, e.out.getStepZ() * 0.06 + a * 0.05);
+        }
+    }
+
+    // ---- taking it down
+
+    /** What it was built from, without the foundation. */
+    private List<ItemStack> parts() {
+        List<ItemStack> l = new ArrayList<>();
+        int shells = store + (sections * kind.high + layers) * Site.ring(kind) - (sections + layers > 0 ? 1 : 0); // the foundation stands in for one
+        for (; shells > 0; shells -= 64) l.add(Units.SHELL.toStack(Math.min(64, shells)));
+        if (door > 0) l.add(Units.HATCH.toStack());
+        for (int n = insides; n > 0; n -= 64) l.add(new ItemStack(Site.piece(kind), Math.min(64, n)));
+        return l;
+    }
+
+    /** One layer less, from the end; when nothing is left the foundation itself. */
+    void giveBack(Player player) {
+        java.util.function.Consumer<ItemStack> give = s -> player.getInventory().placeItemBackInInventory(s);
+        if (store > 0) { give.accept(Units.SHELL.toStack(Math.min(64, store))); store -= Math.min(64, store); changed(); return; }
+        if (sections + layers == 0) {
+            busy = true;
+            if (!player.isCreative()) give.accept(Units.of(kind).item().get().getDefaultInstance());
+            level.destroyBlock(worldPosition, false);
+            return;
+        }
+        BlockPos first = doorCells().isEmpty() ? null : doorCells().getFirst();
+        if (layers == 0) { sections--; layers = kind.high; }
+        layers--;
+        List<BlockPos> gone = layer(sections, layers, false);
+        busy = true;
+        for (BlockPos p : gone) if (level.getBlockState(p).is(Units.PART.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        busy = false;
+        int shells = Site.ring(kind) - (sections + layers == 0 ? 1 : 0);
+        give.accept(Units.SHELL.toStack(shells));
+        if (door > 0 && (first == null || sections == 0)) { door = 0; give.accept(Units.HATCH.toStack()); }
+        int most = sections == 0 ? 0 : wanted();
+        if (insides > most) { give.accept(new ItemStack(Site.piece(kind), insides - most)); insides = most; }
+        room();
+        doorsFor = -1;
         changed();
     }
 
     /** Somebody broke a piece of it: everything comes down as what it was made from. */
     void fallApart() {
         if (busy || level.isClientSide) return;
-        takeOut(0, sections);
         busy = true;
         UnitIndex.of(level).drop(this);
+        for (int s = 0; s <= sections; s++) for (int y = 0; y < (s < sections ? kind.high : layers); y++) for (BlockPos p : layer(s, y, false)) if (level.getBlockState(p).is(Units.PART.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         Block.popResource(level, worldPosition, Units.of(kind).item().get().getDefaultInstance());
-        int n = sections - start(kind) + store;
-        if (n > 0) Block.popResource(level, worldPosition, new ItemStack(Units.of(kind).section().get(), n));
-        sections = store = 0;
+        for (ItemStack s : parts()) Block.popResource(level, worldPosition, s);
+        sections = layers = store = insides = door = 0;
         if (level.getBlockState(worldPosition).is(getBlockState().getBlock())) level.setBlock(worldPosition, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }
 
     private float step() { return Math.abs(getSpeed()) / 64 * 0.06F; }
 
-    /** The jacks: the next section goes in once the last one has settled. */
+    /** Shells that belts and hoppers brought go up a layer at a time. */
     private void lift() {
-        if (store == 0 || shift != 0 || getSpeed() == 0 || sections >= kind.most) return;
-        if (!room(sections, sections + 1)) return;
-        store--;
-        sections++;
-        shift = -kind.high;
-        sliding = true;
-        level.playSound(null, worldPosition, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 1.5F, 0.5F);
-        fillIn(sections - 1, sections);
+        if (sections >= kind.most || this instanceof TowerBlockEntity) return;
+        int need = 0;
+        for (BlockPos p : layer(sections, layers, true)) if (!loose(level.getBlockState(p))) need++;
+        if (store < need) return;
+        ItemStack s = Units.SHELL.toStack(need);
+        if (build(s, null) == null) { store -= need; setChanged(); }
     }
 
     /** A unit like this one on a ship that hovers over an empty foundation is lowered onto it, however tall it is. */
     private void fromShip() {
-        if (sections != start(kind) || store > 0 || getSpeed() == 0 || shift != 0) return;
+        if (this instanceof TowerBlockEntity || sections + layers + store > 0 || getSpeed() == 0 || shift != 0) return;
         Vec3 here = worldPosition.getCenter();
         for (UnitBlockEntity u : UnitIndex.of(level).all) {
-            if (u == this || u.kind != kind || u.sections <= sections || u.shift != 0) continue;
+            if (u == this || u.kind != kind || u.sections <= sections || u.layers > 0 || u.shift != 0) continue;
             Vec3 there = Ports.where(level, u.worldPosition);
             if (there == null || Math.hypot(there.x - here.x, there.z - here.z) > Config.unitReach() || there.y < here.y - 2 || there.y > here.y + 40) continue;
             int n = u.sections;
@@ -232,10 +437,13 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             back.setFluid(u.back.getFluid().copy());
             level.setBlock(u.worldPosition, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             sections = n;
+            insides = u.insides;
+            door = u.door;
+            room();
             shift = (float) (there.y - here.y);
             sliding = false;
             level.playSound(null, worldPosition, SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 1, 0.5F);
-            fillIn(start(kind), n);
+            fillIn(0, n);
             return;
         }
     }
@@ -257,9 +465,11 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (level.isClientSide) {
             Units.puff.accept(this);
             fire.show(level);
+            spread();
             return;
         }
-        if (shift == 0 && store > 0) lift();
+        if (look && !(this instanceof TowerBlockEntity)) { look = false; if (sections < kind.most && ringed()) build(ItemStack.EMPTY, null); }
+        if (shift == 0 && store > 0 && level.getGameTime() % 10 == 0) lift();
         if ((level.getGameTime() + worldPosition.hashCode()) % 20 == 0) second();
     }
 
@@ -312,9 +522,6 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (kind == UnitKind.EXPANDER && was != runs) updateGeneratedRotation();
         if (was != runs || Near.anybody(level, worldPosition)) sendData();
     }
-
-    /** What runs out of an open door. */
-    void leak() {}
 
     /** Only with the setting: whatever has stood still comes up to its full rate slowly. */
     private void warm() {
@@ -432,7 +639,14 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     /** How hard a split it can do, in blocks of the old columns: three for every tray. */
     int tall() { return Integer.MAX_VALUE; }
     /** What it still lacks before it can work, null if nothing. */
-    @Nullable Component lacks() { return null; }
+    @Nullable
+    Component lacks() {
+        if (sections == 0) return say("site", layers, kind.high);
+        if (door == 0) return say("no_door");
+        if (door == 3) return say("open");
+        if (insides < wanted()) return say("no_insides", wanted() - insides, new ItemStack(Site.piece(kind)).getHoverName());
+        return null;
+    }
     /** Its rate against that of an ordinary one. */
     double flow(Job j) { return 1; }
     void hint(Component c) { if (why.getString().isEmpty()) why = c; }
@@ -445,7 +659,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     /** @return whether it did something */
     private boolean work() {
         if (lacks() instanceof Component c) { why = c; return false; }
-        if (kind != UnitKind.COLUMN && sections < kind.least) return stop("short", sections, kind.least);
+        if (!(this instanceof TowerBlockEntity) && sections < kind.least) return stop("short", sections, kind.least);
         if (kind == UnitKind.LNGTANK) return keep();
         Gear gear = Gear.of(kind);
         if (kind == UnitKind.FURNACE) burn();
@@ -474,7 +688,6 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
                     water = 1;
                     if (j.cold()) returns = Job.of("tfmg:cooling_fluid", 1);
                 } else why = Component.translatable(j.cold() ? "tfmgpetro.unit.wants_cold" : "tfmgpetro.unit.wants_water");
-                most *= flow(j);
             }
             case QUENCH -> {
                 most = Config.unitQuenchRate() * 20;
@@ -507,6 +720,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
                 water = 2;
             }
         }
+        most *= flow(j);
         most *= limit / 100.0 * (Config.unitStartup() > 0 ? 0.1 + 0.9 * ready : 1);
         if (limit == 0) return stop("held");
         double n = Math.min(most, feed.getFluidAmount());
@@ -631,6 +845,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     private int portsFor = -1;
 
     public List<UnitPort> ports() {
+        if (sections == 0) return List.of();
         int k = level != null && level.isClientSide ? shownProducts : products(), key = sections * 16 + k;
         if (key != portsFor) {
             ports = UnitPort.of(kind, sections, k);
@@ -704,28 +919,25 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         }
     }
 
-    /** Belts and hoppers bring sections. */
+    /** Belts and hoppers bring shells. */
     record Hatch(UnitBlockEntity u) implements IItemHandler {
         @Override public int getSlots() { return 1; }
-        @Override public ItemStack getStackInSlot(int i) { return u.store == 0 || Units.of(u.kind).section() == null ? ItemStack.EMPTY : new ItemStack(Units.of(u.kind).section().get(), u.store); }
+        @Override public ItemStack getStackInSlot(int i) { return Units.SHELL.toStack(u.store); }
         @Override public ItemStack insertItem(int i, ItemStack s, boolean simulate) {
             if (!isItemValid(i, s)) return s;
-            int n = Math.min(s.getCount(), u.kind.most - u.sections - u.store);
+            int n = Math.min(s.getCount(), Math.min(64, ((u.kind.most - u.sections) * u.kind.high - u.layers) * Site.ring(u.kind)) - u.store);
             if (n <= 0) return s;
-            if (!simulate) { u.store += n; u.changed(); }
+            if (!simulate) { u.store += n; u.setChanged(); }
             return s.copyWithCount(s.getCount() - n);
         }
         @Override public ItemStack extractItem(int i, int n, boolean simulate) { return ItemStack.EMPTY; }
         @Override public int getSlotLimit(int i) { return 64; }
-        @Override public boolean isItemValid(int i, ItemStack s) { return Units.of(u.kind).section() != null && s.is(Units.of(u.kind).section().get()); }
+        @Override public boolean isItemValid(int i, ItemStack s) { return s.is(Units.SHELL.get().asItem()); }
     }
 
     // ---- what it says
 
     public MutableComponent status() {
-        if (store > 0 && getSpeed() == 0) return Component.translatable("tfmgpetro.unit.jacks").withStyle(ChatFormatting.YELLOW);
-        if (store > 0 && shift == 0 && !level.isClientSide && !room(sections, sections + 1)) return Component.translatable("tfmgpetro.unit.no_room").withStyle(ChatFormatting.RED);
-        if (store > 0 || shift != 0) return Component.translatable("tfmgpetro.unit.lifting", sections, sections + store).withStyle(ChatFormatting.AQUA);
         if (runs) return Component.translatable("tfmgpetro.unit.runs", rate).withStyle(ChatFormatting.GREEN);
         return (why.getString().isEmpty() ? Component.translatable("tfmgpetro.unit.no_feed") : why.copy()).withStyle(ChatFormatting.YELLOW);
     }
@@ -737,7 +949,9 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     @Override
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
-        if (kind.section != null) t.add(Component.literal("     ").append(Component.translatable(kind.tower ? "tfmgpetro.unit.tall" : "tfmgpetro.unit.long", sections, kind.most, kind.tower ? height() : sections * kind.wide).withStyle(ChatFormatting.GRAY)));
+        if (kind.most > 1) t.add(Component.literal("     ").append(Component.translatable(kind.tower ? "tfmgpetro.unit.tall" : "tfmgpetro.unit.long", sections, kind.most, kind.tower ? sections * kind.high : sections * kind.wide).withStyle(ChatFormatting.GRAY)));
+        if (layers > 0 && sections > 0) t.add(Component.literal("     ").append(say("next", layers, kind.high).withStyle(ChatFormatting.GRAY)));
+        if (door == 1) t.add(Component.literal("     ").append(say("loose").withStyle(ChatFormatting.YELLOW)));
         t.add(Component.literal("     ").append(status()));
         if (runs && !why.getString().isEmpty()) t.add(Component.literal("     ").append(why.copy().withStyle(ChatFormatting.YELLOW)));
         if (kind == UnitKind.LNGTANK) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.level", percent("feed")).withStyle(ChatFormatting.GRAY)));
@@ -763,6 +977,9 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         super.write(t, r, client);
         t.putInt("Sections", sections);
         t.putInt("Store", store);
+        t.putInt("Layers", layers);
+        t.putInt("Insides", insides);
+        t.putInt("Hatch", door);
         t.putFloat("Shift", shift);
         t.putBoolean("Sliding", sliding);
         t.putFloat("Heat", heat);
@@ -779,6 +996,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         t.put("Tanks", l);
         if (client) {
             t.putInt("Rate", rate);
+            t.putInt("Drop", drop);
+            if (!spill.isEmpty()) t.put("Spill", spill.save(r));
             t.putInt("Products", products());
             t.putInt("Small", smallPipes);
             t.putString("Why", Component.Serializer.toJson(why, r));
@@ -790,12 +1009,15 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     @Override
     protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) {
         super.read(t, r, client);
-        int had = sections;
+        int had = sections * 100 + layers;
         sections = Math.clamp(t.getInt("Sections"), 0, kind.most);
         store = t.getInt("Store");
+        layers = Math.clamp(t.getInt("Layers"), 0, kind.high - 1);
+        insides = t.getInt("Insides");
+        door = t.getInt("Hatch");
         if (kind == UnitKind.LNGTANK) feed.setCapacity(Math.max(1, sections) * Config.lngTankRoom());
         // The client moves it by itself; only a new lift comes from the server.
-        if (!client || had != sections || t.getFloat("Shift") == 0) before = shift = t.getFloat("Shift");
+        if (!client || had != sections * 100 + layers || t.getFloat("Shift") == 0) before = shift = t.getFloat("Shift");
         sliding = t.getBoolean("Sliding");
         heat = t.getFloat("Heat");
         runs = t.getBoolean("Runs");
@@ -812,16 +1034,18 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         for (int i = 0; i < l.size() && i < mine.size(); i++) mine.get(i).readFromNBT(r, l.getCompound(i));
         if (client) {
             rate = t.getInt("Rate");
+            drop = t.getInt("Drop");
+            spill = t.contains("Spill") ? FluidStack.parseOptional(r, t.getCompound("Spill")) : FluidStack.EMPTY;
             shownProducts = Math.max(1, t.getInt("Products"));
             smallPipes = t.getInt("Small");
             var c = Component.Serializer.fromJson(t.getString("Why"), r);
             why = c == null ? Component.empty() : c;
-            if (had != sections && level != null) { UnitIndex.of(level).put(this); invalidateRenderBoundingBox(); }
+            if (had != sections * 100 + layers && level != null) { UnitIndex.of(level).put(this); invalidateRenderBoundingBox(); }
         }
     }
 
     /** For the renderer: changes when a flange comes or goes. */
-    public int portsKey() { return (sections * 16 + shownProducts) * 31 + smallPipes; }
+    public int portsKey() { return (((sections * 16 + shownProducts) * 31 + smallPipes) * 12 + layers) * 8 + door * 2 + (insides > 0 ? 1 : 0); }
     /** Whether a small pipe ends at this block of a big flange, counted by big flange and by cells(). */
     public boolean smallPipe(int flange, int cell) { return (smallPipes >> flange * 4 + cell & 1) != 0; }
     private int smallPipes;
@@ -846,27 +1070,48 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     boolean anySmall() { return smallPipes != 0; }
     static boolean testing;
 
-    /** Ponder only: so many sections, the last one just going in, and what is in it. */
-    public void show(int n, boolean fresh, boolean works, float warmth, int products) {
+    /** Ponder only: so many sections, layers of the next one, and what is in it. */
+    public void show(int n, int layers, boolean works, float warmth, int products) {
         sections = n;
+        this.layers = layers;
+        door = n > 0 ? 2 : 0;
+        insides = n > 0 ? wanted() : 0;
         shownProducts = products;
-        before = shift = fresh ? -kind.high : 0;
-        sliding = fresh;
+        before = shift = 0;
+        sliding = false;
         runs = works;
         heat = warmth;
         smallPipes = 0;
         UnitIndex.of(level).put(this);
         invalidateRenderBoundingBox();
     }
+    /** Ponder and pictures. */
+    public void door(int now) { door = now; }
+    public void inside(int now) { insides = now; }
     public void small(int mask) { smallPipes = mask; }
 
     void seconds(int n) { for (int i = 0; i < n; i++) second(); }
     String look() { return status().getString() + " " + feed.getFluidAmount() + " in, " + java.util.Arrays.stream(out).map(FluidTank::getFluidAmount).toList() + " out, " + back.getFluidAmount() + " back"; }
 
-    /** Tests only. */
+    /** Pictures: so many sections and layers, the door and whether everything is inside. */
+    void raise(int n, int more, int door) {
+        if (n > 0) grow(n);
+        this.door = n > 0 ? door : 0;
+        for (int i = 0; i < more; i++) build(Units.SHELL.toStack(64), null);
+        changed();
+    }
+
+    /** Tests and pictures: all of it at once, with everything inside and the door bolted. */
+    public void finish() { grow(1); }
+    void feedLayer() { lift(); }
+    void stopForTest() { trip = ""; }
     void grow(int n) {
         int from = sections;
         sections = n;
+        layers = 0;
+        door = 2;
+        insides = wanted();
+        room();
         fillIn(from, n);
     }
 }

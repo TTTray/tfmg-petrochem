@@ -233,6 +233,19 @@ def states():
                 if (Path(__file__).resolve().parent.parent / f"art/plant/{tw}lamp_{a}{b}.obj").exists(): head.append({"when": when(n, a, b), "apply": old(f"{tw}lamp_{a}{b}")})
         head.append({"when": when(n, n // 2, n // 2), "apply": ap("head_port")})
     w = lambda name, l: (ROOT / f"blockstates/{name}.json").write_text(json.dumps({"multipart": l}, indent=1) + "\n")
+    inner = lambda m: [{"when": {"size": "loose"}, "apply": ap(m)}, *({"when": when(n, x, z), "apply": ap(m + ("_notch" if (x, z) == (1, (n - 1) // 2) else ""))} for n in (3, 4, 5) for x in range(1, n - 1) for z in range(1, n - 1))]
+    for name, m in (("spray_ring", "spray"), ("packing", "packing"), ("drying_packing", "drying")): (ROOT / f"blockstates/{name}.json").write_text(json.dumps({"multipart": inner(m)}, indent=1) + "\n")
+    def boxes(name, tex, els):
+        (OBJ / f"{name}.json").write_text(json.dumps({"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": {"particle": tex["a"], **tex},
+            "elements": [{"from": a, "to": b, "faces": {d: {"texture": "#" + t} for d in ("north", "south", "east", "west", "up", "down")}} for a, b, t in els]}, indent=1) + "\n")
+    for notch in ("", "_notch"):
+        e = 4 if notch else 0
+        boxes("spray" + notch, {"a": "minecraft:block/copper_block", "b": TEX["cap"], "g": TEX["frame"]}, [([e, 1, 2], [16, 3, 4], "a"), ([e, 1, 12], [16, 3, 14], "a"), ([max(e, 2), 1, 0], [max(e, 2) + 2, 3, 16], "a"), ([12, 1, 0], [14, 3, 16], "a")]
+              + [([x, -2, z], [x + 2, 1, z + 2], "b") for x in (max(e, 2), 12) for z in (2, 12)] + [([e, 0, 7], [16, 3, 9], "g"), ([7, 0, 0], [9, 3, 16], "g")])
+        for m, grate in (("packing", "minecraft:block/iron_bars"), ("drying", "minecraft:block/oxidized_copper_grate")):
+            boxes(m + notch, {"a": TEX["frame"], "b": grate if m == "drying" else "minecraft:block/copper_grate"}, [([e, 0, 0], [16, 2, 16], "a"), ([e, 2, .1], [16, 8, 15.9], "b"), ([e, 8, 0], [16, 9, 16], "a")])
+    boxes("tubes", {"a": "minecraft:block/copper_block", "s": TEX["side"]}, [([1, y, z], [15, y + 2.4, z + 2.4], "a") for y in (4, 7, 10) for z in (3, 6.8, 10.6)] + [([x, 2.6, 1.6], [x + 1.4, 13.6, 14.4], "s") for x in (2, 7.3, 12.6)])
+    for b in ("quench_tower", "amine_tower", "glycol_tower"): w(b, [{"when": {"size": size[n]}, "apply": m} for n in (3, 4, 5) for m in (old(f"unit_tw{n}_base_0"), ap(f"base_top_{n}_0"))])
     w("tower_shell", shell); w("tower_hatch", hatch); w("tower_base", base); w("tower_tray", tray); w("tower_head", head)
     w("distillation_column", [{"when": {"size": size[n]}, "apply": m} for n in (3, 4, 5) for m in (old(f"unit_tw{n}_base_0"), ap(f"base_top_{n}_0"))])
     cube = lambda side, top: {"parent": "minecraft:block/cube_column", "textures": {"side": side, "end": top}}

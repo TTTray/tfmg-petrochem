@@ -12,7 +12,7 @@
 
 ![3, 4 and 5 blocks wide, the tall one splits propylene](img/units.webp)
 
-Distillation towers built by hand, up to 78 rings high, a quench tower, a cabin furnace, a row of cooling cells and a chiller. The vat and TFMG's towers keep working; these do the same jobs on a large scale.
+Everything here is built by hand, block by block: towers up to 78 rings high, a cabin furnace, a row of cooling cells and a chiller. The vat and TFMG's towers keep working; these do the same jobs on a large scale.
 
 ### Building a tower
 
@@ -42,8 +42,26 @@ A distillation tower is made of real blocks, inside and out:
 
 ### The others
 
-**Building.** Place the foundation, then click it with its sections or bring them by belt or hopper. Give the front of the foundation **rotation**: jacks lift a tower and the next section
-slides in below, rows grow to the right. Sneak + wrench takes the last section off. Breaking any piece takes the whole unit down and gives everything back.
+**Quench, amine and glycol towers** are built exactly like a distillation tower, from the same base, shell, hatch and head. What you put inside in place of trays decides what it becomes:
+
+| Inside | It becomes | Layers | Full rate |
+|---|---|---|---|
+| Tower Tray | Distillation Tower | 4 or more | 40 mB per tick at 4 x 4, twice that at 5 x 5, half at 3 x 3 |
+| Spray Ring | Quench Tower | 6 | 120 mB per tick at 5 x 5, half at 4 x 4, a quarter at 3 x 3 |
+| Packing | Amine Tower | 5 | 120 mB per tick at 4 x 4, twice that at 5 x 5, half at 3 x 3 |
+| Drying Packing | Glycol Tower | 4 | 120 mB per tick at 4 x 4, twice that at 5 x 5, half at 3 x 3 |
+
+A big pipe laid against the wall of a tower gets its flanges by itself.
+
+**Everything else** has a foundation of its own:
+
+1. **Foundation**: put it down where the front should be. There has to be room for the whole unit behind it and to its sides.
+2. **Tower Shell**: click it with a stack. Every click puts up one layer, and a full layer turns into a slice of the machine. An outline shows where the next one goes. Hoppers and belts can bring shells too, and single ones can be placed by hand.
+3. **Tower Hatch**: click the finished unit with it. The door goes where it belongs.
+4. **What goes inside**: open the door and click it with Tube Bundles (furnace, chillers, exchanger, cold box, vaporizer) or Packing (cooling tower, separator, water treatment). Goggles tell how many. The LNG tank, turboexpander and electrolyzer need nothing.
+5. **Bolt it** with a wrench. The same rules as for a tower's door: opened with something in it, everything pours out within eight seconds and the unit stops.
+
+Furnace, cooling tower, chiller train and LNG tank grow: go on clicking with shells for the next section. What stands goes on working until the new section is closed; then click the unit with what the new section needs inside. The door can stay bolted for that. Sneak + wrench takes the last layer off. Breaking any piece takes the whole unit down and gives everything back.
 
 **By ship.** A unit can be built on a Sable ship and flown in, whole, with what is in it. Hover within 4 blocks over an empty foundation of the same kind that has rotation: it is lowered onto it.
 
@@ -51,7 +69,7 @@ slides in below, rows grow to the right. Sneak + wrench takes the last section o
 |---|---|---|---|
 | **Distillation Tower** | 3 x 3 to 5 x 5, built by hand | the feed of any distillation recipe, 20 to 80 mB per tick | the products at their height, heaviest lowest |
 | **Cabin Furnace** | 3 deep, 3 to 15 long | ethane, propane, LPG, butane, naphtha or diesel, 10 mB per tick for each section; a quarter as much water; firebox fuel, 5 mB per tick for each section | hot charge gas |
-| **Quench Tower** | 5 x 5, 8 sections | hot charge gas, twice as much water, once 2,000 mB of pyrolysis fuel oil | charge gas, a little fuel oil, warm water |
+| **Quench Tower** | like a distillation tower, best 5 x 5 | hot charge gas, twice as much water, once 2,000 mB of pyrolysis fuel oil | charge gas, a little fuel oil, warm water |
 | **Heat Exchanger** (optional) | 5 x 3 x 3 | hot charge gas, 120 mB per tick; a quarter as much water | tempered charge gas; half as much steam |
 | **Cooling Tower** | cells of 4 x 5, up to 10 | warm water, rotation | water, 2 % less |
 | **Chiller Skid** | 4 x 2 | TFMG's cooling fluid, water, rotation, once 4,000 mB of refrigerant | 40 mB of chilled coolant per tick, 24 with propane or ethane; warm water |
@@ -69,7 +87,7 @@ slides in below, rows grow to the right. Sneak + wrench takes the last section o
 - **From the control room.** Sneak + click any block of a unit with empty hands to link it. Readings: `flow`, `on`, `limit`, `heat`, `ready`, `feed`, `cooling`, `fuel`, `full` (its fullest outlet), `speed`, `trip`. It can be stopped, and turned down with
   `limit`, in percent. The emergency stop stops units too.
 - **Slow start and trips, off unless you want them.** With `startupSeconds` a unit that has stood still comes up from a tenth to its full rate over that time, by itself. With `trips` a unit that runs out of cooling water shuts itself down after ten
-  seconds, sends its gas to a flare within 96 blocks and raises an alarm. A click with an empty hand, or *Start* in the control room, starts it again. Nothing ever breaks or leaks.
+  seconds, sends its gas to a flare within 96 blocks and raises an alarm. A click with an empty hand, or *Start* in the control room, starts it again. Nothing ever breaks, and nothing leaks unless somebody opens a door.
 - **Starting without propylene.** Fill the chiller with propane or ethane from the associated gas. Propylene or ethylene later give full power.
 - **Big Copper Pipe, Big Steel Pipe.** Create's and TFMG's fluid pipe at double size, 2 x 2 blocks. Click a large flange and the pipe starts right on it; click a piece to go on. Bends and ends get flanges, a pipe on the
   ground gets saddles. All joined pieces are one tank of 64 buckets each. One dye colours the whole line, a wet sponge takes it off. Keep units an even number of blocks apart, then lines from both meet exactly; one block aside
@@ -81,6 +99,16 @@ Config: `[units]`.
 ## Pictures
 
 ![The Ponder scene, hold W on any piece of a tower](img/tower_ponder.webp)
+
+![Quench, amine, glycol and distillation tower: only what is inside differs](img/unit_towers.webp)
+
+![Spray rings in a quench tower](img/unit_inside.webp)
+
+![A cooling tower going up: foundation, layers, first cell, second cell](img/unit_build.webp)
+
+![Building a chiller train, from the Ponder scene](img/unit_build_ponder.webp)
+
+![Doors opened at work: an LNG tank and a heat exchanger pour out](img/unit_spill.webp)
 
 ![A tower at work on a flying ship](img/unit_ship.webp)
 
@@ -95,8 +123,6 @@ Config: `[units]`.
 ![Chiller train of three sections](img/unit_train.webp)
 
 ![Ordinary pipes and pumps branch off the main lines to the columns](img/unit_branch.webp)
-
-![Quench tower with water in and warm water out](img/unit_quench.webp)
 
 ![Dyed big pipe, and an ordinary pipe on a steel one](img/unit_pipes.webp)
 

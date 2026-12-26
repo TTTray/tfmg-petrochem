@@ -27,16 +27,16 @@ import static dev.trey.tfmgpetro.client.PartScenes.*;
 final class UnitScenes {
     static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(id("tower_base"), id("tower_shell"), id("tower_hatch"), id("tower_tray"), id("tower_head")).addStoryBoard("unit_column", UnitScenes::column);
-        helper.forComponents(id("cabin_furnace"), id("furnace_section"), id("quench_tower"), id("quench_section"), id("heat_exchanger")).addStoryBoard("unit_cracking", UnitScenes::cracking).addStoryBoard("unit_column", UnitScenes::column);
-        helper.forComponents(id("cooling_tower"), id("cooling_cell"), id("chiller"), id("chiller_train"), id("chiller_section")).addStoryBoard("unit_cooling", UnitScenes::cooling);
+        helper.forComponents(id("cabin_furnace"), id("spray_ring"), id("tube_bundle"), id("heat_exchanger")).addStoryBoard("unit_cooling", UnitScenes::building).addStoryBoard("unit_cracking", UnitScenes::cracking).addStoryBoard("unit_column", UnitScenes::column);
+        helper.forComponents(id("cooling_tower"), id("chiller"), id("chiller_train")).addStoryBoard("unit_cooling", UnitScenes::building).addStoryBoard("unit_cooling", UnitScenes::cooling);
         helper.forComponents(id("water_main"), id("steel_main")).addStoryBoard("unit_cooling", UnitScenes::cooling).addStoryBoard("unit_cracking", UnitScenes::cracking);
         helper.forComponents(id("metering_valve")).addStoryBoard("trade_meter", UnitScenes::meter);
         helper.forComponents(id("fire_monitor"), id("fire_extinguisher")).addStoryBoard("firefighting", UnitScenes::firefighting);
         helper.forComponents(id("road"), id("road_slab"), id("pipe_rack"), id("catwalk_stairs"), id("caged_ladder"), id("safety_sign"), id("bulkhead_light")).addStoryBoard("dressing", UnitScenes::dressing);
     }
 
-    private static void unit(CreateSceneBuilder s, BlockPos at, int n, boolean fresh, boolean works, float heat, int products) {
-        s.world().modifyBlockEntity(at, UnitBlockEntity.class, u -> u.show(n, fresh, works, heat, products));
+    private static void unit(CreateSceneBuilder s, BlockPos at, int n, int layers, boolean works, float heat, int products) {
+        s.world().modifyBlockEntity(at, UnitBlockEntity.class, u -> u.show(n, layers, works, heat, products));
     }
 
     private static void cut(CreateSceneBuilder s, Selection what, dev.trey.tfmgpetro.unit.Round.Size size, boolean dust) {
@@ -79,20 +79,44 @@ final class UnitScenes {
         say(s, "Click a flange with an empty hand to choose what it gives. A wrench turns pieces of the wall into windows", u.vector().centerOf(3, 8, 5));
         s.markAsFinished();
     }
+    private static void building(SceneBuilder b, SceneBuildingUtil u) {
+        b.title("unit_building", "Building the big units");
+        CreateSceneBuilder s = open(b, 19, 0.45F, -1);
+        BlockPos at = u.grid().at(12, 1, 4);
+        ItemStack shell = new ItemStack(Units.SHELL.get());
+        unit(s, at, 0, 0, false, 0, 1);
+        show(s, u.select().fromTo(8, 1, 4, 12, 5, 8), Direction.DOWN);
+        say(s, "Every big unit starts with its foundation. This one is for a Chiller Train", u.vector().topOf(at));
+        click(s, u.vector().topOf(at), shell);
+        for (int i = 1; i <= 3; i++) { unit(s, at, 0, i, false, 0, 1); s.idle(12); }
+        say(s, "Click it with Tower Shell. Every click puts up a layer, and a full layer turns into a slice of the machine. An outline shows where the next one goes", u.vector().topOf(10, 3, 5));
+        for (int i = 4; i <= 4; i++) { unit(s, at, 0, i, false, 0, 1); s.idle(8); }
+        unit(s, at, 1, 0, false, 0, 1);
+        s.world().modifyBlockEntity(at, UnitBlockEntity.class, x -> { x.door(3); x.inside(0); });
+        s.idle(15);
+        say(s, "Click it with a Tower Hatch for its door. Open the door and put in what belongs inside: Tube Bundles here and in furnaces, Packing in cooling towers", u.vector().topOf(9, 4, 6));
+        s.world().modifyBlockEntity(at, UnitBlockEntity.class, x -> { x.door(2); x.inside(2); });
+        say(s, "Shut it and bolt it with a wrench. If somebody opens the door of a unit at work, all of it pours out and the unit stops", u.vector().topOf(9, 4, 6));
+        unit(s, at, 1, 3, false, 0, 1);
+        say(s, "Go on with shells for another section, if it takes more than one. Sneak and wrench takes the last layer off", u.vector().topOf(5, 3, 5));
+        unit(s, at, 2, 0, false, 0, 1);
+        s.idle(20);
+        s.markAsFinished();
+    }
+
     private static void cracking(SceneBuilder b, SceneBuildingUtil u) {
         b.title("unit_cracking", "Cracking with the big units");
-        CreateSceneBuilder s = open(b, 21, 0.36F, 9);
-        BlockPos furnace = u.grid().at(19, 1, 6), hx = u.grid().at(10, 1, 6), quench = u.grid().at(3, 1, 5);
-        unit(s, furnace, 2, false, false, 0, 2);
+        CreateSceneBuilder s = open(b, 21, 0.28F, 3);
+        BlockPos furnace = u.grid().at(19, 1, 6), hx = u.grid().at(10, 1, 6);
+        unit(s, furnace, 2, 0, false, 0, 2);
         show(s, u.select().fromTo(14, 1, 6, 19, 11, 8), Direction.DOWN);
         say(s, "The Cabin Furnace cracks ethane, propane, LPG, butane, naphtha or diesel. Feed and water go in on its left", u.vector().centerOf(19, 9, 7));
-        unit(s, furnace, 2, false, true, 1, 2);
-        say(s, "It burns a lot of firebox fuel, piped in at the back, and needs a minute to get hot. Furnace Sections make it longer and faster", u.vector().centerOf(17, 5, 6));
-        unit(s, quench, 8, false, true, 0, 2);
-        show(s, u.select().fromTo(1, 1, 5, 5, 24, 9), Direction.DOWN);
-        say(s, "The hot gas has to go through a Quench Tower, which cools it with a lot of water", u.vector().centerOf(3, 6, 5));
-        say(s, "Put 2,000 mB of Pyrolysis Fuel Oil into it once as quench oil, or a fifth of the gas is lost", u.vector().centerOf(2, 2, 5));
-        unit(s, hx, 1, false, true, 0, 2);
+        unit(s, furnace, 2, 0, true, 1, 2);
+        say(s, "It burns a lot of firebox fuel, piped in at the back, and needs a minute to get hot. More sections make it longer and faster", u.vector().centerOf(17, 5, 6));
+        show(s, u.select().fromTo(1, 1, 5, 5, 15, 9), Direction.DOWN);
+        say(s, "The hot gas has to go through a Quench Tower, a tower with Spray Rings inside, which cools it with a lot of water", u.vector().centerOf(3, 13, 5));
+        say(s, "Put 2,000 mB of Pyrolysis Fuel Oil into it once as quench oil, or a fifth of the gas is lost", u.vector().centerOf(3, 13, 5));
+        unit(s, hx, 1, 0, true, 0, 2);
         show(s, u.select().fromTo(8, 1, 6, 12, 3, 8), Direction.DOWN);
         show(s, u.select().fromTo(13, 1, 7, 13, 5, 7).add(u.select().fromTo(6, 1, 7, 7, 5, 7)), Direction.DOWN);
         say(s, "If you like, put a Heat Exchanger between the two. It boils water with the heat of the gas", u.vector().topOf(10, 3, 7));
@@ -104,11 +128,11 @@ final class UnitScenes {
         b.title("unit_cooling", "Cooling water, chillers and big pipes");
         CreateSceneBuilder s = open(b, 19, 0.45F, 4);
         BlockPos cool = u.grid().at(16, 1, 12), train = u.grid().at(12, 1, 4);
-        unit(s, cool, 2, false, false, 0, 1);
+        unit(s, cool, 2, 0, false, 0, 1);
         show(s, u.select().fromTo(9, 1, 12, 16, 7, 16), Direction.DOWN);
         s.world().modifyBlockEntity(cool, UnitBlockEntity.class, x -> x.setSpeed(96));
-        say(s, "A Cooling Tower turns Warm Water back into cold water. It needs rotation at the front and grows by Cooling Cells", u.vector().topOf(13, 7, 14));
-        unit(s, train, 1, false, true, 0, 1);
+        say(s, "A Cooling Tower turns Warm Water back into cold water. It needs rotation at the front and grows by whole cells", u.vector().topOf(13, 7, 14));
+        unit(s, train, 1, 0, true, 0, 1);
         show(s, u.select().fromTo(8, 1, 4, 12, 5, 8), Direction.DOWN);
         say(s, "A Chiller makes Chilled Coolant out of Cooling Fluid for the ethylene columns. The small one is a skid, the large one a row of up to three", u.vector().topOf(10, 5, 6));
         say(s, "Fill in the refrigerant once, from the top: propane to start with, propylene later", u.vector().topOf(10, 5, 6));

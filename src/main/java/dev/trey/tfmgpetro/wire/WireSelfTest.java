@@ -325,6 +325,7 @@ public final class WireSelfTest {
         BlockPos u = O.offset(6, 0, 4);
         l.setBlock(u, Units.of(UnitKind.ELECTROLYZER).block().get().defaultBlockState().setValue(UnitBlock.FACING, Direction.SOUTH), 3);
         UnitBlockEntity el = (UnitBlockEntity) l.getBlockEntity(u);
+        el.finish();
         ALL.add(el);
         s = source(l, O, 480);
         pair(l, s, el);

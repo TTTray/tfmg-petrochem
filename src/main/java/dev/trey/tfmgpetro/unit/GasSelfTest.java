@@ -14,14 +14,7 @@ import java.util.function.BiConsumer;
 
 /** The gas plant from raw gas to liquid and back, every machine on real blocks and through its flanges. */
 public final class GasSelfTest {
-    private static UnitBlockEntity put(ServerLevel l, UnitKind k, BlockPos p, int sections) {
-        if (k == UnitKind.COLUMN) { TowerBlockEntity t = TowerBlockEntity.raise(l, p, 4, sections * 2 + 2, 2, false); t.flanges(4); return t; }
-        for (int x = -16; x <= 16; x += 16) for (int z = -16; z <= 16; z += 16) l.getChunk(p.offset(x, 0, z));
-        l.setBlock(p, Units.of(k).block().get().defaultBlockState().setValue(UnitBlock.FACING, Direction.SOUTH), 3);
-        UnitBlockEntity u = (UnitBlockEntity) l.getBlockEntity(p);
-        if (sections > u.sections()) u.grow(sections);
-        return u;
-    }
+    private static UnitBlockEntity put(ServerLevel l, UnitKind k, BlockPos p, int sections) { return UnitSelfTest.put(l, k, p, Direction.NORTH, sections); }
 
     private static int fill(UnitBlockEntity u, String fluid, int n) {
         int sum = 0;
@@ -122,7 +115,7 @@ public final class GasSelfTest {
         again.loadWithComponents(tag, l.registryAccess());
         check.accept("lng: a full tank is saved whole: " + again.feed.getFluidAmount(), again.feed.getFluidAmount() == tank.feed.getFluidAmount() && again.feed.getFluidAmount() > 6_000_000);
         for (BlockPos p : new BlockPos[]{o, o.offset(12, 0, 0), o.offset(22, 0, 0), o.offset(30, 0, 0), o.offset(0, 0, 20), o.offset(12, 0, 20), o.offset(26, 0, 20), o.offset(38, 0, 0), o.offset(20, 0, -12)}) l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
-        TowerSelfTest.wipe(l, o.offset(0, 0, 20));
+        for (BlockPos p : new BlockPos[]{o.offset(0, 0, 20), o.offset(12, 0, 0), o.offset(22, 0, 0)}) TowerSelfTest.wipe(l, p);
         int bits = 0;
         for (BlockPos p : BlockPos.betweenClosed(o.offset(-6, 0, -20), o.offset(46, 50, 30))) if (!l.getBlockState(p).isAir()) bits++;
         l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(o).inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);
