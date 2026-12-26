@@ -1,7 +1,7 @@
 """The round parts of a tower built by hand: shell, window, port, hatch, tray, base and head for 3 x 3, 4 x 4 and 5 x 5.
 Every block of a ring is a slice of one true circle. Only a quarter of each ring is made, blockstates turn it. Textures of TFMG and Create by name.
 Angles go from east over south, like x and z. tower/Round.java makes the shapes to bump into from the same numbers."""
-import json, math
+import json, re, math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "src/main/resources/assets/tfmgpetro"
@@ -183,6 +183,10 @@ def flat_place(n, x):
     return n == 3 and x == 1 or n == 4 and x > 0 or n == 5 and x == 2
 
 
+# what one only sees from inside a tower: client/TowerModel.java leaves it out of a closed one. A loose tray lies about by itself.
+INSIDE = r"tower/(inner|ladder|rim|lid|tray|spray|packing|drying)"
+
+
 def states():
     """Blockstates out of parts: cells of the north side made, the others turned."""
     size = {3: "three", 4: "four", 5: "five"}
@@ -234,11 +238,11 @@ def states():
         head.append({"when": when(n, n // 2, n // 2), "apply": ap("head_port")})
     def w(name, l):
         """Few states: the game's own multipart. Blocks with thousands of them get one model for all, client/TowerModel.java, or they would take hundreds of megabytes."""
-        if len(l) < 50: (ROOT / f"blockstates/{name}.json").write_text(json.dumps({"multipart": l}, indent=1) + "\n"); return
+        if len(l) < 50 and name not in ("tower_tray", "spray_ring", "packing", "drying_packing"): (ROOT / f"blockstates/{name}.json").write_text(json.dumps({"multipart": l}, indent=1) + "\n"); return
         (ROOT / f"blockstates/{name}.json").write_text(json.dumps({"variants": {"": {"model": f"{NS}:block/tower/all_{name}"}}}, indent=1) + "\n")
-        (OBJ / f"all_{name}.json").write_text(json.dumps({"parent": "minecraft:block/block", "loader": f"{NS}:parts", "textures": {"particle": "tfmg:block/steel_block"}, "parts": [{"when": q["when"], **q["apply"]} for q in l]}) + "\n")
+        (OBJ / f"all_{name}.json").write_text(json.dumps({"parent": "minecraft:block/block", "loader": f"{NS}:parts", "textures": {"particle": "tfmg:block/steel_block"}, "parts": [{"when": q["when"], **q["apply"], **({"inside": True} if q["when"].get("size") != "loose" and re.search(INSIDE, q["apply"]["model"]) else {})} for q in l]}) + "\n")
     inner = lambda m: [{"when": {"size": "loose"}, "apply": ap(m)}, *({"when": when(n, x, z), "apply": ap(m + ("_notch" if (x, z) == (1, (n - 1) // 2) else ""))} for n in (3, 4, 5) for x in range(1, n - 1) for z in range(1, n - 1))]
-    for name, m in (("spray_ring", "spray"), ("packing", "packing"), ("drying_packing", "drying")): (ROOT / f"blockstates/{name}.json").write_text(json.dumps({"multipart": inner(m)}, indent=1) + "\n")
+    for name, m in (("spray_ring", "spray"), ("packing", "packing"), ("drying_packing", "drying")): w(name, inner(m))
     def boxes(name, tex, els):
         (OBJ / f"{name}.json").write_text(json.dumps({"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": {"particle": tex["a"], **tex},
             "elements": [{"from": a, "to": b, "faces": {d: {"texture": "#" + t} for d in ("north", "south", "east", "west", "up", "down")}} for a, b, t in els]}, indent=1) + "\n")

@@ -812,6 +812,8 @@ def pack(size):
     return sheet, at
 
 
+PLAIN = ["furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "train_mid", "train_left", "train_right", "chiller", "exchanger", "separator", "expander", "coldbox", "vaporizer",
+         "treatment", "electrolyzer", "lngtank_base", "lngtank_top", "lngtank_mid", "lngtank_plat", "nozzle_small", "nozzle_big", "nozzle_blind", "tw3_leaf-none_1", "tw3_leaf-up_1", "tw3_leaf-down_1"]  # machines from afar, without bolts and small edges
 FAR = ["loading_arm_steel", "loading_arm_plain", "loading_arm_paint", "loading_arm_boom", "loading_arm_reach", "loading_arm_drop", "pump_impeller", "large_pump_impeller"]
 
 
@@ -1015,6 +1017,7 @@ if __name__ == "__main__":
         all_[n + "_far"] = Part(); all_[n + "_far"].f = [f for f in all_[n].f if size_of((f[0], [V(p) for p in f[1]], f[2])) > 5]
     cut_towers(all_)
     cut_kits(all_)
+    for n in PLAIN: all_[f"unit_{n}_far"] = Part(); all_[f"unit_{n}_far"].f = [f for f in all_["unit_" + n].f if size_of((f[0], [V(p) for p in f[1]], f[2])) > 12]
     sheet, at = pack(size)
     Image.fromarray(sheet.round().clip(0, 255).astype(np.uint8), "RGBA").save(OUT / "plant.png", optimize=True)
     for n, p in all_.items(): write(n, p, at, size, 0 if n.startswith(("pump", "large", "unit")) or "motor" in n else 8)

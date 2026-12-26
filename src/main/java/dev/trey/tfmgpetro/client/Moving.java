@@ -43,8 +43,8 @@ final class Moving {
 
     static PartialModel part(String name) { return PartialModel.of(ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "block/" + name)); }
 
-    static <T extends BlockEntity> void register(BlockEntityType<T> type, Machine<T> machine, java.util.function.Function<T, List<PartialModel>> parts) {
-        SimpleBlockEntityVisualizer.builder(type).factory((c, at, partial) -> new Visual<>(c, at, partial, machine, parts.apply(at))).skipVanillaRender(x -> !(x instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity)).apply();
+    static <T extends BlockEntity> void register(BlockEntityType<T> type, Machine<T> machine, java.util.function.Function<T, List<PartialModel>> parts, java.util.function.Function<T, List<PartialModel>> far) {
+        SimpleBlockEntityVisualizer.builder(type).factory((c, at, partial) -> new Visual<>(c, at, partial, machine, parts.apply(at), far.apply(at))).skipVanillaRender(x -> !(x instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity)).apply();
     }
 
     /** Without Flywheel the processor moves every corner of every face, so from further off it gets a model without bolts and edges. */
@@ -52,7 +52,7 @@ final class Moving {
 
     static <T extends BlockEntity> void draw(T at, float partial, PoseStack pose, MultiBufferSource buffers, Machine<T> machine, List<PartialModel> parts, List<PartialModel> far) {
         Minecraft mc = Minecraft.getInstance();
-        List<PartialModel> now = at.getLevel() == mc.level && at.getBlockPos().getCenter().distanceToSqr(mc.gameRenderer.getMainCamera().getPosition()) > CLOSE * CLOSE ? far : parts;
+        List<PartialModel> now = dev.trey.tfmgpetro.ClientConfig.lowDetail() || dev.trey.tfmgpetro.ClientConfig.simplerFrom() > 0 && at.getLevel() == mc.level && at.getBlockPos().getCenter().distanceToSqr(mc.gameRenderer.getMainCamera().getPosition()) > CLOSE * CLOSE ? far : parts;
         int light = machine.light(at);
         var to = buffers.getBuffer(RenderType.cutout());
         var renderer = mc.getBlockRenderer().getModelRenderer();
@@ -65,18 +65,32 @@ final class Moving {
         private final TransformedInstance[] parts;
         private final boolean[] there;
         /** Parts are made when they are first shown and given back when they go: a machine has places for many more than it ever shows, and hidden ones cost as much as seen ones. */
-        private final List<PartialModel> models;
+        private final List<PartialModel> near, far;
+        private List<PartialModel> models;
         private int light;
 
-        Visual(VisualizationContext c, T at, float partial, Machine<T> machine, List<PartialModel> models) {
+        Visual(VisualizationContext c, T at, float partial, Machine<T> machine, List<PartialModel> models, List<PartialModel> far) {
             super(c, at, partial);
             this.machine = machine;
             parts = new TransformedInstance[models.size()];
             there = new boolean[parts.length];
-            this.models = models;
+            near = models;
+            this.far = far;
+            this.models = simple() ? far : near;
             light = machine.light(at);
             place(partial);
             updateLight(partial);
+        }
+
+        /** Far enough away that nobody can make out a bolt, or the player wants none. */
+        private boolean simple() {
+            if (dev.trey.tfmgpetro.ClientConfig.lowDetail()) return true;
+            int from = dev.trey.tfmgpetro.ClientConfig.simplerFrom();
+            if (from == 0 || near == far) return false;
+            var at = dev.trey.tfmgpetro.arm.Ports.where(level, pos); // on a ship it is somewhere else
+            if (at == null) at = pos.getCenter();
+            if (models == far) from -= 4; // not to and fro at the border
+            return at.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) > (double) from * from;
         }
 
         private void place(float partial) {
@@ -111,6 +125,12 @@ final class Moving {
             long now = level.getGameTime() / 20;
             if (now != lit) {
                 lit = now;
+                List<PartialModel> want = simple() ? far : near;
+                if (want != models) {
+                    models = want;
+                    for (int i = 0; i < parts.length; i++) if (parts[i] != null) { parts[i].delete(); parts[i] = null; }
+                    place(c.partialTick());
+                }
                 updateLight(c.partialTick());
             }
         }

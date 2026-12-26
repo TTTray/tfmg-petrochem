@@ -48,10 +48,10 @@ public final class PetroClient {
         net.neoforged.fml.ModList.get().getModContainerById(TfmgPetro.MODID).orElseThrow().registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
                 (mod, parent) -> new net.createmod.catnip.config.ui.BaseConfigScreen(parent, TfmgPetro.MODID));
         event.enqueueWork(() -> {
-            Moving.register(dev.trey.tfmgpetro.arm.Arms.ENTITY.get(), ArmRenderer.IT, at -> ArmRenderer.PARTS);
-            Moving.register(dev.trey.tfmgpetro.unit.Units.ENTITY.get(), UnitRenderer.IT, u -> UnitRenderer.PARTS.get(u.kind));
+            Moving.register(dev.trey.tfmgpetro.arm.Arms.ENTITY.get(), ArmRenderer.IT, at -> ArmRenderer.PARTS, at -> ArmRenderer.FAR);
+            Moving.register(dev.trey.tfmgpetro.unit.Units.ENTITY.get(), UnitRenderer.IT, u -> UnitRenderer.PARTS.get(u.kind), u -> UnitRenderer.FAR.get(u.kind));
             dev.trey.tfmgpetro.unit.Units.puff = UnitRenderer::puff;
-            Moving.register(BigPumps.CORE_ENTITY.get(), BigPumpRenderer.IT, at -> BigPumpRenderer.PARTS.get(at.kind));
+            Moving.register(BigPumps.CORE_ENTITY.get(), BigPumpRenderer.IT, at -> BigPumpRenderer.PARTS.get(at.kind), at -> BigPumpRenderer.FAR.get(at.kind));
         });
         event.enqueueWork(() -> net.createmod.ponder.foundation.PonderIndex.addPlugin(new PonderScenes()));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e) -> {
@@ -109,6 +109,13 @@ public final class PetroClient {
         event.registerBlockEntityRenderer(Pipelines.SORTER_ENTITY.get(), c -> new SorterRenderer());
         event.registerBlockEntityRenderer(Pipelines.WINDOW_ENTITY.get(), c -> new PipelineWindowRenderer());
         event.registerBlockEntityRenderer(LargeTanks.GAUGE_ENTITY.get(), c -> new TankGaugeRenderer());
+    }
+
+    /** Walls are built into the chunks, so those are made anew when somebody changes how much of them to draw. */
+    @SubscribeEvent
+    static void detail(net.neoforged.fml.event.config.ModConfigEvent.Reloading event) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (event.getConfig().getSpec() == dev.trey.tfmgpetro.ClientConfig.SPEC && mc.level != null) mc.execute(() -> mc.levelRenderer.allChanged());
     }
 
     @SubscribeEvent

@@ -132,8 +132,19 @@ final class TowerRenderer {
         return l;
     }
 
+    /** Whether its inside has to be drawn. It is built into the chunk, so the chunk is made anew when that changes. */
+    private static void close(TowerBlockEntity t, Minecraft mc) {
+        if (t.getLevel() != mc.level) return;
+        var room = t.room();
+        boolean now = t.tight() && !room.inflate(0.3).contains(dev.trey.tfmgpetro.arm.Ports.local(t.getLevel(), t.getBlockPos(), mc.gameRenderer.getMainCamera().getPosition()));
+        if (now == t.closed) return;
+        t.closed = now;
+        if (dev.trey.tfmgpetro.ClientConfig.hideInsides()) mc.levelRenderer.setBlocksDirty((int) room.minX, (int) room.minY, (int) room.minZ, (int) room.maxX, (int) room.maxY, (int) room.maxZ);
+    }
+
     static void gap(TowerBlockEntity t) {
         Minecraft mc = Minecraft.getInstance();
+        close(t, mc);
         if (t.gap() == null || t.getLevel() != mc.level || mc.player == null || !GogglesItem.isWearingGoggles(mc.player) || t.gap().distSqr(mc.player.blockPosition()) > 24 * 24) return;
         Outliner.getInstance().showAABB(t, new AABB(t.gap()).deflate(0.02)).colored(0xE8B23A).lineWidth(1 / 16F);
     }

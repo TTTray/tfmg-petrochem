@@ -272,8 +272,17 @@ Furnace, cooling tower, chiller train and LNG tank grow: go on with the same par
   they still join, but do not look as neat.
 - **CROWNS.** Cooling towers can take the hot water of that mod's reactors and turbines and give plain cold water back. Off by default: set `crownsHotWater` under `[units]` to `true`. Its machines are never touched, only the water, so it costs nothing.
 
-**Lag.** A unit works once a second and its other blocks do nothing at all. Measured: 36 units with 200 pieces of big pipe take 0.06 ms of a server tick, 12 tall towers 0.02 ms. On the client only the parts that are really there are
-drawn, and the many shapes of the tower blocks are worked out when they are first seen, which saves some 1.5 GB of memory against the ordinary way.
+**Lag.** A unit works once a second and its other blocks do nothing at all. Measured: 36 units with 200 pieces of big pipe take 0.06 ms of a server tick, 12 tall towers 0.02 ms. The many shapes of the tower blocks are worked out when they are
+first seen, which saves some 1.5 GB of memory against the ordinary way.
+
+What your own computer draws is up to you, in the config screen of the mod under *My graphics* (or `[detail]` in `config/tfmgpetro-client.toml`):
+
+| Setting | Default | What it does | 12 towers without a graphics card |
+|---|---|---|---|
+| none of them | | everything is drawn | 22 ms a frame |
+| `hideClosedInsides` | on | leaves out the inside of a tower with no window, while the door is shut and you are outside | 18 ms |
+| `simplerFromBlocks` | 64 | machines lose their bolts and small edges from that far away, 0 for never | towers are not affected |
+| `lowDetail` | off | no bolts and small edges anywhere, also close by | 4 ms |
 
 Config: `[units]`.
 

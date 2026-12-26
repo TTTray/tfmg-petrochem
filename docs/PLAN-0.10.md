@@ -75,3 +75,5 @@ tfmgpetro_kits.json, read by Site.java. UnitBlockEntity.install/refit/complete. 
 0.8.37 (Dec 26): lag check of all since 0.8.29. FOUND: multipart blockstates of tower shell (2400 states x 391 rules) and hatch (9600 x 378) took 1.5 GB of heap from 0.8.30 to 0.8.36 (3098 MB in use at the title world, 1628 now, 1604 in 0.8.29). client/TowerModel.java is one
 model for all states. NEVER give a block with hundreds of states a long multipart. Moving.Visual makes instances only for parts that are shown. Puddle squares are cached. Tools: lagmem.sh (memory), lagsoftone.sh (no graphics card), scenes 32-36 in lagsrc/LagTest.java.
 Hoppers bring hatch and insides too.
+
+0.8.38 (Dec 26, owner: "make those config settings"): ClientConfig [detail] hideClosedInsides (on), simplerFromBlocks (64), lowDetail (off). No graphics card, 12 towers +22.3 -> 18.3 -> 4.3 ms, 28 machines +15.8 -> 13.3 -> 3.7 ms. LAG_DETAIL=hide,far,low for lagsoftone.sh.

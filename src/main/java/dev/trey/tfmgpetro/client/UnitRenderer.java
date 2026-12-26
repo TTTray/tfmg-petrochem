@@ -22,6 +22,12 @@ import java.util.Map;
 final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving.Machine<UnitBlockEntity> {
     static final UnitRenderer IT = new UnitRenderer();
     static final Map<UnitKind, List<PartialModel>> PARTS = new EnumMap<>(UnitKind.class);
+    /** Those tools/plant_models.py makes a plain one of, see PLAIN there. */
+    private static final java.util.Set<String> SIMPLE = java.util.Set.of("furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "train_mid", "train_left", "train_right", "chiller", "exchanger", "separator",
+            "expander", "coldbox", "vaporizer", "treatment", "electrolyzer", "lngtank_base", "lngtank_top", "lngtank_mid", "lngtank_plat", "nozzle_small", "nozzle_big", "nozzle_blind", "tw3_leaf-none_1", "tw3_leaf-up_1", "tw3_leaf-down_1");
+    /** The same without bolts and small edges. */
+    static final Map<UnitKind, List<PartialModel>> FAR = new EnumMap<>(UnitKind.class);
+    private static final Map<PartialModel, PartialModel> PLAIN = new java.util.HashMap<>();
     private static final int WHITE = 0xFFFFFF;
     /** Most flanges of a size on one unit. Each has a ring behind it that shows by its colour what it is for. */
     private static final int SMALL = 11, BIG = 5;
@@ -32,7 +38,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
 
     static {
         for (UnitKind k : UnitKind.values()) {
-            if (k.walls()) { PARTS.put(k, List.of()); continue; } // stands there as blocks
+            if (k.walls()) { PARTS.put(k, List.of()); FAR.put(k, List.of()); continue; } // stands there as blocks
             List<PartialModel> l = new ArrayList<>();
             String n = k == UnitKind.TRAIN ? "train" : k.name().toLowerCase(java.util.Locale.ROOT);
             if (k.tower) { // foundation, head, then two looks for every place a section can be
@@ -57,6 +63,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
             for (String s : new String[]{"big", "big_ring"}) for (int i = 0; i < BIG; i++) l.add(part("nozzle_" + s));
             for (int i = 0; i < BIG; i++) l.add(part("nozzle_blind"));
             PARTS.put(k, List.copyOf(l));
+            FAR.put(k, l.stream().map(x -> PLAIN.getOrDefault(x, x)).toList());
         }
     }
 
@@ -86,12 +93,16 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         pose.popPose();
     }
 
-    private static PartialModel part(String n) { return Moving.part("unit_" + n); }
+    private static PartialModel part(String n) {
+        PartialModel m = Moving.part("unit_" + n);
+        if (SIMPLE.contains(n)) PLAIN.put(m, Moving.part("unit_" + n + "_far"));
+        return m;
+    }
 
     @Override public void render(UnitBlockEntity u, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         TowerRenderer.spill(u, pose, buffers);
         if (u instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity t) TowerRenderer.draw(t, pose, buffers);
-        else if (!dev.engine_room.flywheel.api.visualization.VisualizationManager.supportsVisualization(u.getLevel())) Moving.draw(u, partial, pose, buffers, this, PARTS.get(u.kind), PARTS.get(u.kind));
+        else if (!dev.engine_room.flywheel.api.visualization.VisualizationManager.supportsVisualization(u.getLevel())) Moving.draw(u, partial, pose, buffers, this, PARTS.get(u.kind), FAR.get(u.kind));
     }
     @Override public int getViewDistance() { return 256; }
     @Override public boolean shouldRenderOffScreen(UnitBlockEntity u) { return true; }

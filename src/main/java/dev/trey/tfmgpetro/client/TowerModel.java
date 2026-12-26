@@ -38,7 +38,12 @@ import java.util.function.Function;
  * the walls and doors of a tower; this keeps it once, and looks up the parts of a state when one is drawn for the first time. Written by tools/tower_models.py.
  */
 final class TowerModel implements IUnbakedGeometry<TowerModel> {
-    private record Rule(Map<String, Set<String>> when, ResourceLocation model, int turn) {
+    /** Set where a block belongs to a tower nobody can look into. */
+    private static final net.neoforged.neoforge.client.model.data.ModelProperty<Boolean> CLOSED = new net.neoforged.neoforge.client.model.data.ModelProperty<>();
+    /** Faces up to this size, in pixels, are bolts and edges. */
+    private static final double SMALL = 12;
+
+    private record Rule(Map<String, Set<String>> when, ResourceLocation model, int turn, boolean inside) {
         boolean fits(BlockState s) {
             for (var e : when.entrySet()) {
                 Property<?> p = s.getBlock().getStateDefinition().getProperty(e.getKey());
@@ -56,7 +61,7 @@ final class TowerModel implements IUnbakedGeometry<TowerModel> {
                 JsonObject q = x.getAsJsonObject();
                 Map<String, Set<String>> when = new LinkedHashMap<>();
                 for (var e : q.getAsJsonObject("when").entrySet()) when.put(e.getKey(), Set.of(e.getValue().getAsString().split("\\|")));
-                l.add(new Rule(when, ResourceLocation.parse(q.get("model").getAsString()), q.has("y") ? q.get("y").getAsInt() : 0));
+                l.add(new Rule(when, ResourceLocation.parse(q.get("model").getAsString()), q.has("y") ? q.get("y").getAsInt() : 0, q.has("inside")));
             }
             return new TowerModel(List.copyOf(l));
         }
@@ -79,14 +84,14 @@ final class TowerModel implements IUnbakedGeometry<TowerModel> {
         private final BakedModel[] parts;
         private final TextureAtlasSprite dust;
         /** Only states somebody has seen. */
-        private final Map<BlockState, BakedModel[]> seen = new ConcurrentHashMap<>();
+        private final Map<BlockState, BakedModel[]> seen = new ConcurrentHashMap<>(), outside = new ConcurrentHashMap<>();
 
         Baked(List<Rule> rules, BakedModel[] parts, TextureAtlasSprite dust) { this.rules = rules; this.parts = parts; this.dust = dust; }
 
-        private BakedModel[] of(BlockState s) {
-            return seen.computeIfAbsent(s, x -> {
+        private BakedModel[] of(BlockState s, boolean closed) {
+            return (closed ? outside : seen).computeIfAbsent(s, x -> {
                 List<BakedModel> l = new ArrayList<>();
-                for (int i = 0; i < parts.length; i++) if (parts[i] != null && rules.get(i).fits(x)) l.add(parts[i]);
+                for (int i = 0; i < parts.length; i++) if (parts[i] != null && !(closed && rules.get(i).inside) && rules.get(i).fits(x)) l.add(parts[i]);
                 return l.toArray(BakedModel[]::new);
             });
         }
@@ -95,15 +100,36 @@ final class TowerModel implements IUnbakedGeometry<TowerModel> {
         public List<BakedQuad> getQuads(@Nullable BlockState s, @Nullable Direction side, RandomSource r, ModelData data, @Nullable RenderType type) {
             if (s == null) return List.of();
             List<BakedQuad> l = new ArrayList<>();
-            for (BakedModel m : of(s)) if (type == null || m.getRenderTypes(s, r, data).contains(type)) l.addAll(m.getQuads(s, side, r, data, type));
+            boolean low = dev.trey.tfmgpetro.ClientConfig.lowDetail();
+            for (BakedModel m : of(s, data.has(CLOSED))) if (type == null || m.getRenderTypes(s, r, data).contains(type)) {
+                List<BakedQuad> q = m.getQuads(s, side, r, data, type);
+                if (!low) l.addAll(q); else for (BakedQuad x : q) if (size(x) > SMALL) l.add(x);
+            }
             return l;
         }
         @Override
         public ChunkRenderTypeSet getRenderTypes(BlockState s, RandomSource r, ModelData data) {
-            BakedModel[] m = of(s);
+            BakedModel[] m = of(s, false);
             ChunkRenderTypeSet[] l = new ChunkRenderTypeSet[m.length];
             for (int i = 0; i < l.length; i++) l[i] = m[i].getRenderTypes(s, r, data);
             return l.length == 0 ? ChunkRenderTypeSet.none() : ChunkRenderTypeSet.union(l);
+        }
+        @Override
+        public ModelData getModelData(net.minecraft.world.level.BlockAndTintGetter level, net.minecraft.core.BlockPos p, BlockState s, ModelData data) {
+            return dev.trey.tfmgpetro.ClientConfig.hideInsides() && dev.trey.tfmgpetro.unit.TowerBlockEntity.closedAt(net.minecraft.client.Minecraft.getInstance().level, p) ? data.derive().with(CLOSED, true).build() : data;
+        }
+        /** In square pixels of a block. */
+        private static double size(BakedQuad q) {
+            int[] v = q.getVertices();
+            int n = v.length / 4;
+            float[][] p = new float[4][3];
+            for (int i = 0; i < 4; i++) for (int a = 0; a < 3; a++) p[i][a] = Float.intBitsToFloat(v[i * n + a]) * 16;
+            double x = 0, y = 0, z = 0;
+            for (int i = 1; i < 3; i++) {
+                double ax = p[i][0] - p[0][0], ay = p[i][1] - p[0][1], az = p[i][2] - p[0][2], bx = p[i + 1][0] - p[0][0], by = p[i + 1][1] - p[0][1], bz = p[i + 1][2] - p[0][2];
+                x += ay * bz - az * by; y += az * bx - ax * bz; z += ax * by - ay * bx;
+            }
+            return Math.sqrt(x * x + y * y + z * z) / 2;
         }
         @Override public boolean useAmbientOcclusion() { return false; }
         @Override public boolean isGui3d() { return true; }
