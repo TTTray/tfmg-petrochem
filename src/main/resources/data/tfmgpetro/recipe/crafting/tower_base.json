@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "SPS"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "S": {
+      "item": "tfmg:steel_ingot"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:tower_base",
+    "count": 9
+  }
+}

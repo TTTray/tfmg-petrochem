@@ -28,6 +28,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
 
     static {
         for (UnitKind k : UnitKind.values()) {
+            if (k == UnitKind.COLUMN) { PARTS.put(k, List.of()); continue; } // stands there as blocks
             List<PartialModel> l = new ArrayList<>();
             String n = switch (k) { case COLUMN -> "column"; case QUENCH -> "quench"; case FURNACE -> "furnace"; case COOLING -> "cooling"; case TRAIN -> "train"; case EXCHANGER -> "exchanger"; case CHILLER -> "chiller"; default -> k.name().toLowerCase(java.util.Locale.ROOT); };
             if (k.tower) { // foundation, head, then two looks for every place a section can be
@@ -52,7 +53,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
 
     private static PartialModel part(String n) { return Moving.part("unit_" + n); }
 
-    @Override public void render(UnitBlockEntity u, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) { Moving.draw(u, partial, pose, buffers, this, PARTS.get(u.kind), PARTS.get(u.kind)); }
+    @Override public void render(UnitBlockEntity u, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) { if (u instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity t) TowerRenderer.draw(t, pose, buffers); else Moving.draw(u, partial, pose, buffers, this, PARTS.get(u.kind), PARTS.get(u.kind)); }
     @Override public int getViewDistance() { return 256; }
     @Override public boolean shouldRenderOffScreen(UnitBlockEntity u) { return true; }
     @Override public net.minecraft.world.phys.AABB getRenderBoundingBox(UnitBlockEntity u) { return u.getRenderBoundingBox(); }
@@ -65,6 +66,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
 
     @Override
     public void place(UnitBlockEntity u, float partial, PoseStack pose, Moving.Out to) {
+        if (u.kind == UnitKind.COLUMN) return;
         UnitKind k = u.kind;
         int n = u.sections();
         float shift = net.minecraft.util.Mth.lerp(partial, u.before, u.shift), slide = u.sliding ? Math.abs(shift) / k.high * 4 : 0;
@@ -180,6 +182,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
 
     /** Steam over the fans, thin smoke over the stack. */
     static void puff(UnitBlockEntity u) {
+        if (u instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity t) { TowerRenderer.gap(t); return; }
         if (!u.runs() && !(u.kind == UnitKind.FURNACE && u.heat() > 0.1F)) return;
         Minecraft mc = Minecraft.getInstance();
         var level = u.getLevel();

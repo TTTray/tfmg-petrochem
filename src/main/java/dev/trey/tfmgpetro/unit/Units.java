@@ -31,10 +31,19 @@ public final class Units {
 
     private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, TfmgPetro.MODID);
     private static final Map<UnitKind, Set> KINDS = new EnumMap<>(UnitKind.class);
+    /** What a tower is built from. The corner of its base turns into the block of {@link UnitKind#COLUMN}. */
+    public static final DeferredBlock<TowerBlock.Base> BASE = PetroRegistry.BLOCKS.registerBlock("tower_base", TowerBlock.Base::new, steel());
+    public static final DeferredBlock<TowerBlock.Shell> SHELL = PetroRegistry.BLOCKS.registerBlock("tower_shell", TowerBlock.Shell::new, steel());
+    public static final DeferredBlock<TowerBlock.Hatch> HATCH = PetroRegistry.BLOCKS.registerBlock("tower_hatch", TowerBlock.Hatch::new, steel());
+    public static final DeferredBlock<TowerBlock.Tray> TRAY = PetroRegistry.BLOCKS.registerBlock("tower_tray", TowerBlock.Tray::new, steel().sound(SoundType.COPPER));
+    public static final DeferredBlock<TowerBlock.Head> HEAD = PetroRegistry.BLOCKS.registerBlock("tower_head", TowerBlock.Head::new, steel());
+    private static final DeferredItem<BlockItem> BASE_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(BASE);
+    private static final List<DeferredItem<BlockItem>> TOWER = List.of(PetroRegistry.ITEMS.registerSimpleBlockItem(SHELL), PetroRegistry.ITEMS.registerSimpleBlockItem(HATCH), PetroRegistry.ITEMS.registerSimpleBlockItem(TRAY), PetroRegistry.ITEMS.registerSimpleBlockItem(HEAD));
+
     static {
         for (UnitKind k : UnitKind.values()) {
-            DeferredBlock<UnitBlock> b = PetroRegistry.BLOCKS.registerBlock(k.id, p -> new UnitBlock(k, p), steel().noLootTable());
-            KINDS.put(k, new Set(b, PetroRegistry.ITEMS.registerSimpleBlockItem(b), k.section == null ? null : PetroRegistry.ITEMS.registerSimpleItem(k.section, new Item.Properties().stacksTo(16))));
+            DeferredBlock<UnitBlock> b = PetroRegistry.BLOCKS.registerBlock(k.id, p -> k == UnitKind.COLUMN ? new TowerBlock.Core(p) : new UnitBlock(k, p), steel().noLootTable());
+            KINDS.put(k, new Set(b, k == UnitKind.COLUMN ? BASE_ITEM : PetroRegistry.ITEMS.registerSimpleBlockItem(b), k.section == null ? null : PetroRegistry.ITEMS.registerSimpleItem(k.section, new Item.Properties().stacksTo(16))));
         }
     }
     public static final DeferredBlock<UnitPartBlock> PART = PetroRegistry.BLOCKS.registerBlock("unit_part", UnitPartBlock::new, steel().noLootTable().dynamicShape());
@@ -46,21 +55,23 @@ public final class Units {
     public static final DeferredItem<MainItem> MAIN_ITEM = PetroRegistry.ITEMS.register("water_main", () -> new MainItem(MAIN.get(), new Item.Properties()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<UnitBlockEntity>> ENTITY = ENTITIES.register("unit",
-            () -> BlockEntityType.Builder.of(dev.trey.tfmgpetro.power.Wires.<BlockEntityType.BlockEntitySupplier<UnitBlockEntity>>or(() -> dev.trey.tfmgpetro.wire.Wiring::unit, () -> UnitBlockEntity::new), KINDS.values().stream().map(s -> s.block.get()).toArray(Block[]::new)).build(null));
+            () -> BlockEntityType.Builder.of(dev.trey.tfmgpetro.power.Wires.<BlockEntityType.BlockEntitySupplier<UnitBlockEntity>>or(() -> dev.trey.tfmgpetro.wire.Wiring::unit, () -> Units::make), KINDS.values().stream().map(s -> s.block.get()).toArray(Block[]::new)).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MainBlockEntity>> MAIN_ENTITY = ENTITIES.register("water_main", () -> BlockEntityType.Builder.of(MainBlockEntity::new, MAIN.get(), STEEL_MAIN.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DoorBlockEntity>> DOOR_ENTITY = ENTITIES.register("door", () -> BlockEntityType.Builder.of(DoorBlockEntity::new, PART.get(), MAIN_REST.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DoorBlockEntity>> DOOR_ENTITY = ENTITIES.register("door", () -> BlockEntityType.Builder.of(DoorBlockEntity::new, PART.get(), MAIN_REST.get(), SHELL.get(), HEAD.get()).build(null));
 
     /** Steam and smoke, set by the client. */
     public static Consumer<UnitBlockEntity> puff = u -> {};
 
     private static BlockBehaviour.Properties steel() { return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(4, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false); }
 
+    public static UnitBlockEntity make(net.minecraft.core.BlockPos p, net.minecraft.world.level.block.state.BlockState s) { return s.getBlock() instanceof TowerBlock.Core ? new TowerBlockEntity(p, s) : new UnitBlockEntity(p, s); }
+
     public static Set of(UnitKind k) { return KINDS.get(k); }
 
     public static List<Item> items() {
         List<Item> l = new ArrayList<>();
-        for (Set s : KINDS.values()) { l.add(s.item.get()); if (s.section != null) l.add(s.section.get()); }
+        for (Set s : KINDS.values()) { if (s.item == BASE_ITEM) { l.add(BASE_ITEM.get()); for (var i : TOWER) l.add(i.get()); continue; } l.add(s.item.get()); if (s.section != null) l.add(s.section.get()); }
         l.add(MAIN_ITEM.get());
         l.add(STEEL_MAIN_ITEM.get());
         return l;
@@ -69,6 +80,7 @@ public final class Units {
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
         modBus.addListener((RegisterCapabilitiesEvent e) -> {
+            e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> TowerBlockEntity.flange(l, p, s, side), SHELL.get(), HEAD.get());
             Block[] all = java.util.stream.Stream.concat(KINDS.values().stream().map(s -> (Block) s.block.get()), java.util.stream.Stream.of(PART.get())).toArray(Block[]::new);
             e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && u.port(p, side) instanceof UnitPort x ? new UnitBlockEntity.Access(u, x) : null, all);
             e.registerBlock(Capabilities.ItemHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && of(u.kind).section != null ? new UnitBlockEntity.Hatch(u) : null, all);

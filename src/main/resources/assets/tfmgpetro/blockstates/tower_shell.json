@@ -1,0 +1,1983 @@
+{
+ "multipart": [
+  {
+   "when": {
+    "size": "loose"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/loose_shell"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "0",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_3_0"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_3_0"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_3_0"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "0",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_3_0"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "0",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_3_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_3_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_3_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "0",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_3_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "2",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_3_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "2",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_3_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "2",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_3_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "2",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_3_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "2",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_3_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "2",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_3_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "2",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_3_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "2",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_3_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "0",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_3_1"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_3_1"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_3_1"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "0",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_3_1"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "0",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_3_1"
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "1",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_3_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_3_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_3_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "1",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_3_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "2",
+    "z": "1",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_3_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "2",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_3_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "2",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_3_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "2",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_3_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "2",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_3_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "1",
+    "z": "2",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_3_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "1",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_3_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_3_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_3_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "1",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_3_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "three",
+    "x": "0",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/ladder_3",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "0",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_4_0"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_4_0"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_4_0"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "0",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_4_0"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "0",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_4_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_4_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_4_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "0",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_4_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "3",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_4_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "3",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_4_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "3",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_4_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "3",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_4_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "3",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_4_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "3",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_4_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "3",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_4_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "3",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_4_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "0",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_4_1"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_4_1"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_4_1"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "0",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_4_1"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "0",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_4_1"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "1",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_4_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_4_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_4_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "1",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_4_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "1",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_4_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "3",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_4_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "3",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_4_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "3",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_4_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "3",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_4_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "3",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_4_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "2",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_4_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "2",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_4_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "2",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_4_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "2",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_4_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "2",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_4_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "0",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_4_2"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_4_2"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_4_2"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "0",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_4_2"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "2",
+    "z": "0",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_4_2"
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "2",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_4_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "2",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_4_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "2",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_4_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "2",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_4_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "3",
+    "z": "2",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_4_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "3",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_4_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "3",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_4_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "3",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_4_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "3",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_4_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "1",
+    "z": "3",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_4_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "1",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_4_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_4_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_4_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "1",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_4_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "four",
+    "x": "0",
+    "z": "1"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/ladder_4",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "0",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_5_0"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_0"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_0"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "0",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_0"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "0",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_5_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "0",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_0",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "4",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_5_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "4",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "4",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "4",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_0",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "4",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_5_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "4",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "4",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "4",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_0",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "0",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_5_1"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_1"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_1"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "0",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_5_1"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "0",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_1"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "1",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_5_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "1",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_5_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "1",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_1",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "4",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_5_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "4",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "4",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "4",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_5_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "4",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_1",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "3",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_5_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "3",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "3",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "3",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_5_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "3",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_1",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "0",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_5_2"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_2"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_2"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "0",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_5_2"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "0",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_2"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "2",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_5_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "2",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "2",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "2",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_5_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "2",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_2",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "4",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_5_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "4",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "4",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "4",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_5_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "2",
+    "z": "4",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_2",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "2",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_5_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "2",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "2",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "2",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_5_2",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "2"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/ladder_5",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "0",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_5_3"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_3"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "0",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_3"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "0",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_5_3"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "3",
+    "z": "0",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_3"
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "3",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_5_3",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "3",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_3",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "3",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_3",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "3",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_5_3",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "4",
+    "z": "3",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_3",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "4",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_5_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "4",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "4",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "4",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_5_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "1",
+    "z": "4",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_3",
+    "y": 180
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "1",
+    "look": "wall|port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/wall_5_3",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/window_5_3",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "1",
+    "look": "window"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/glass_5_3",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "1",
+    "look": "port"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/port_5_3",
+    "y": 270
+   }
+  },
+  {
+   "when": {
+    "size": "five",
+    "x": "0",
+    "z": "1",
+    "tray": "true"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/rim_5_3",
+    "y": 270
+   }
+  }
+ ]
+}

@@ -165,7 +165,7 @@ public final class Wiring {
 
     // ---- the electrolyzer; the other units only turn
 
-    public static dev.trey.tfmgpetro.unit.UnitBlockEntity unit(BlockPos p, BlockState s) { return s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock b && b.kind == dev.trey.tfmgpetro.unit.UnitKind.ELECTROLYZER ? new Unit(p, s) : new dev.trey.tfmgpetro.unit.UnitBlockEntity(p, s); }
+    public static dev.trey.tfmgpetro.unit.UnitBlockEntity unit(BlockPos p, BlockState s) { return s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock b && b.kind == dev.trey.tfmgpetro.unit.UnitKind.ELECTROLYZER ? new Unit(p, s) : dev.trey.tfmgpetro.unit.Units.make(p, s); }
 
     private static final class Unit extends dev.trey.tfmgpetro.unit.UnitBlockEntity implements OnWire {
         private Plug plug;

@@ -10,7 +10,7 @@ All of these are single machines like the big units: place one, pipe to its flan
 | **Amine Tower** | sour gas, 120 mB per tick; a little steam; once 4,000 mB of amine solution | sweet gas, hydrogen sulfide, carbon dioxide |
 | **Glycol Tower** | sweet gas, 120 mB per tick; a little steam; once 4,000 mB of ethylene glycol | **natural gas**, a little water |
 | **Turboexpander** | natural gas, 120 mB per tick | cold gas, and 8,192 SU at its front |
-| **Distillation Column** | cold gas, with chilled coolant | methane, ethane, propane, butane |
+| **Distillation Tower** | cold gas, with chilled coolant | methane, ethane, propane, butane |
 | **Cold Box** | methane, 100 mB per tick; as much chilled coolant; once 8,000 mB of mixed refrigerant; 49,152 SU at 256 RPM | **LNG**, a tenth of the volume; the coolant back |
 | **LNG Tank** | LNG, 4,000 buckets for every section, up to 8 | LNG; at the back a little methane that boils off |
 | **LNG Vaporizer** | LNG, 20 mB per tick; five times as much water | ten times as much methane; the water back |

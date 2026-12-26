@@ -1,7 +1,28 @@
 {
-  "variants": {
-    "": {
-      "model": "tfmg:block/steel_block"
-    }
+ "multipart": [
+  {
+   "when": {
+    "size": "three"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_3_0"
+   }
+  },
+  {
+   "when": {
+    "size": "four"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_4_0"
+   }
+  },
+  {
+   "when": {
+    "size": "five"
+   },
+   "apply": {
+    "model": "tfmgpetro:block/tower/base_5_0"
+   }
   }
+ ]
 }

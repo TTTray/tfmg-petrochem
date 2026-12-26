@@ -30,6 +30,7 @@ import java.util.function.BiConsumer;
 /** Fires on units, what fights them, and the hot water of CROWNS where that mod is there. */
 public final class FireSelfTest {
     private static UnitBlockEntity unit(ServerLevel l, UnitKind k, BlockPos p, int sections) {
+        if (k == UnitKind.COLUMN) { TowerBlockEntity t = TowerBlockEntity.raise(l, p, 4, sections * 2 + 2, 2, false); t.flanges(4); return t; }
         l.setBlock(p, Units.of(k).block().get().defaultBlockState().setValue(UnitBlock.FACING, Direction.NORTH), 3);
         UnitBlockEntity u = (UnitBlockEntity) l.getBlockEntity(p);
         if (sections > u.sections()) u.grow(sections);
@@ -96,7 +97,7 @@ public final class FireSelfTest {
         c.fire.putOut();
         c.fire.light();
         for (int i = 0; i < fuse; i++) c.fire.second(l);
-        check.accept("fire: gasoline in a column goes off after " + fuse + " s, but not under water, and the column still stands", fuse > 0 && held && c.fire.fuse == 0 && l.getBlockEntity(o) == c && c.sections() == 4 && l.getBlockState(o.above(3)).is(Units.PART.get()));
+        check.accept("fire: gasoline in a column goes off after " + fuse + " s, but not under water, and the column still stands", fuse > 0 && held && c.fire.fuse == 0 && l.getBlockEntity(o) == c && ((TowerBlockEntity) c).complete() && ((TowerBlockEntity) c).trays() == 4);
         c.fire.putOut();
 
         // it goes over to a neighbour

@@ -26,14 +26,7 @@ public record UnitPort(Role role, boolean big, int r, int u, int b, Face face, i
         List<UnitPort> l = new ArrayList<>();
         int high = sections * k.high, n = Math.max(1, outs);
         switch (k) {
-            case COLUMN -> {
-                if (sections == 0) break;
-                if (high > 4) l.add(small(Role.FEED, 0, 4, 1, Face.LEFT, 0));
-                l.add(small(Role.COOL, 0, 2 % high, 2, Face.BEHIND, 0));
-                l.add(small(Role.BACK, 2, 2 % high, 2, Face.BEHIND, 0));
-                for (int i = 0; i < n; i++) l.add(small(Role.OUT, 2, n == 1 ? high - 2 : 1 + i * (high - 3) / (n - 1), 1, Face.RIGHT, i));
-                l.add(small(Role.OUT, 1, 3 % high, 2, Face.BEHIND, n - 1)); // the line from the top comes down here
-            }
+            case COLUMN -> {} // has them where pipes are put
             case QUENCH -> {
                 if (sections < 3) break;
                 l.add(big(Role.FEED, 0, 4, 1, Face.LEFT, 0));

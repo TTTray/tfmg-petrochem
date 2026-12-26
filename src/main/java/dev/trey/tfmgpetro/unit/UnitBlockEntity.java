@@ -272,7 +272,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     private int doorsFor = -1;
 
     /** Gives the blocks of its flanges what Create's pipes look for, and tells the pipes when flanges have moved. */
-    private void doors(List<UnitPort> all) {
+    void doors(List<UnitPort> all) {
         if (portsFor == doorsFor) return;
         doorsFor = portsFor;
         Set<BlockPos> now = new java.util.HashSet<>();
@@ -421,9 +421,17 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     private Job job() {
         FluidStack f = feed.getFluid();
         if (f.isEmpty()) return null;
-        for (Job j : Job.all(level, kind)) if (j.feed().test(f) && (kind != UnitKind.COLUMN || j.blocks() <= height())) return j;
+        for (Job j : Job.all(level, kind)) if (j.feed().test(f) && j.blocks() <= tall()) return j;
         return null;
     }
+
+    /** How hard a split it can do, in blocks of the old columns: three for every tray. */
+    int tall() { return Integer.MAX_VALUE; }
+    /** What it still lacks before it can work, null if nothing. */
+    @Nullable Component lacks() { return null; }
+    /** Its rate against that of an ordinary one. */
+    double flow(Job j) { return 1; }
+    void hint(Component c) { if (why.getString().isEmpty()) why = c; }
 
     private boolean stop(String key, Object... with) {
         why = Component.translatable("tfmgpetro.unit." + key, with);
@@ -432,7 +440,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
 
     /** @return whether it did something */
     private boolean work() {
-        if (sections < kind.least) return stop("short", sections, kind.least);
+        if (lacks() instanceof Component c) { why = c; return false; }
+        if (kind != UnitKind.COLUMN && sections < kind.least) return stop("short", sections, kind.least);
         if (kind == UnitKind.LNGTANK) return keep();
         Gear gear = Gear.of(kind);
         if (kind == UnitKind.FURNACE) burn();
@@ -440,7 +449,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         Job j = job();
         if (j == null) {
             int needed = Job.all(level, kind).stream().filter(x -> x.feed().test(feed.getFluid())).mapToInt(Job::blocks).min().orElse(0);
-            return needed > 0 ? stop("too_low", needed, height()) : stop("no_feed");
+            return needed > 0 ? stop("few_trays", (needed + 2) / 3, tall() / 3) : stop("no_feed");
         }
         double most, water = 0;
         double part = 1;
@@ -461,6 +470,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
                     water = 1;
                     if (j.cold()) returns = Job.of("tfmg:cooling_fluid", 1);
                 } else why = Component.translatable(j.cold() ? "tfmgpetro.unit.wants_cold" : "tfmgpetro.unit.wants_water");
+                most *= flow(j);
             }
             case QUENCH -> {
                 most = Config.unitQuenchRate() * 20;
@@ -723,7 +733,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     @Override
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
-        if (kind.most > 1) t.add(Component.literal("     ").append(Component.translatable(kind.tower ? "tfmgpetro.unit.tall" : "tfmgpetro.unit.long", sections, kind.most, kind.tower ? height() : sections * kind.wide).withStyle(ChatFormatting.GRAY)));
+        if (kind.section != null) t.add(Component.literal("     ").append(Component.translatable(kind.tower ? "tfmgpetro.unit.tall" : "tfmgpetro.unit.long", sections, kind.most, kind.tower ? height() : sections * kind.wide).withStyle(ChatFormatting.GRAY)));
         t.add(Component.literal("     ").append(status()));
         if (runs && !why.getString().isEmpty()) t.add(Component.literal("     ").append(why.copy().withStyle(ChatFormatting.YELLOW)));
         if (kind == UnitKind.LNGTANK) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.level", percent("feed")).withStyle(ChatFormatting.GRAY)));

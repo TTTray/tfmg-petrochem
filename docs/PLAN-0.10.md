@@ -47,3 +47,8 @@ collision and occlusion stay as they were). A real generator (clutch, 4 rotors, 
 DCS: motor reading `cut`, such a motor does not count as low power. Real client: wires hung by mouse, POWER page with breakers, wires on a Sable ship. Power Grid's own motors give back exactly what a watt costs (100%), so no loop without FE.
 
 0.8.29 (Dec 26, owner: "can we jei map for power conversion"): `power/Worth` = every way between SU, watts and FE with the settings of all mods as they are, `jei/PowerMapCategory` and `jei/PowerCategory` draw it. The map showed that 0.18 FE a watt gives 102% from New Age's generator over an inverter to Power Grid's motor; 0.184 is right both ways.
+
+0.8.30 (Dec 26, owner: towers "not very create mod-esque", build a shell, crawl in and put shelves where you want; no merging glue): the distillation tower is real blocks. `unit/TowerBlock` (Base, Shell, Hatch, Tray, Head, Core),
+`TowerBlockEntity` (extends UnitBlockEntity of kind COLUMN, so splitting, control room, fire and JEI stay; scans only when a block changes), `Round` (geometry; same numbers in `tools/tower_models.py`), `client/TowerRenderer` (liquid on trays, outline of
+a gap), `TowerSelfTest`. The corner of the base turns into `distillation_column`, which has no item. Trays decide the job (old blocks / 3), width the rate, burners the heat. Tinted glass hides what is behind it, so windows are clear.
+Seen in the game: built with mouse clicks, climbed, on a flying Sable ship. NEXT, once they like it: same shell for amine, glycol (packing) and quench (sprays), then furnace and cooling cell. Those are still foundations with sections.

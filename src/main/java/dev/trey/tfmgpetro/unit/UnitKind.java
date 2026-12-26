@@ -2,7 +2,7 @@ package dev.trey.tfmgpetro.unit;
 
 /** The big units. All are a foundation that sections are added to: under the lifted tower, or at the end of the row. */
 public enum UnitKind {
-    COLUMN("distillation_column", "column_section", 3, 3, 3, true, 4, 24),
+    COLUMN("distillation_column", null, 3, 3, 3, true, 0, 0),
     QUENCH("quench_tower", "quench_section", 5, 5, 3, true, 8, 8),
     FURNACE("cabin_furnace", "furnace_section", 3, 3, 11, false, 1, 5),
     COOLING("cooling_tower", "cooling_cell", 4, 5, 7, false, 1, 10),

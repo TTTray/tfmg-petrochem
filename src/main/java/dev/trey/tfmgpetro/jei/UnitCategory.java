@@ -91,7 +91,8 @@ final class UnitCategory implements IRecipeCategory<Job> {
         y = 4 + all * 19;
         for (Extra e : returns(j)) put(b, RecipeIngredientRole.OUTPUT, 100, y, List.of(e.what));
         b.addSlot(RecipeIngredientRole.CATALYST, 65, 24).addItemStack(Units.of(kind).item().toStack());
-        if (Units.of(kind).section() != null) b.addSlot(RecipeIngredientRole.CATALYST, 65, 43).addItemStack(Units.of(kind).section().toStack(Math.max(1, kind.tower ? kind == UnitKind.COLUMN ? j.blocks() / kind.high : kind.least : 1)));
+        if (Units.of(kind).section() != null) b.addSlot(RecipeIngredientRole.CATALYST, 65, 43).addItemStack(Units.of(kind).section().toStack(Math.max(1, kind.tower ? kind.least : 1)));
+        if (kind == UnitKind.COLUMN) b.addSlot(RecipeIngredientRole.CATALYST, 65, 43).addItemStack(Units.TRAY.toStack());
     }
 
     @Override
@@ -113,7 +114,7 @@ final class UnitCategory implements IRecipeCategory<Job> {
             g.drawString(font, e.note, 121, y + 10, 0xFF808080, false);
         }
         String foot = switch (kind) {
-            case COLUMN -> j.blocks() + " blocks tall, " + Config.unitColumnRate() + " mB per tick";
+            case COLUMN -> (j.blocks() + 2) / 3 + " trays, " + Config.unitColumnRate() + " mB/t at 4 x 4" + (j.cold() ? "" : ", heated");
             case FURNACE -> Config.unitFurnaceRate() + " mB per tick for each section";
             case QUENCH -> "8 sections, " + Config.unitQuenchRate() + " mB per tick";
             case COOLING -> Config.unitCoolingRate() + " mB per tick for each cell";

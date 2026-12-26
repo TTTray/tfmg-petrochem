@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "T",
+    "H"
+  ],
+  "key": {
+    "T": {
+      "item": "tfmgpetro:tower_shell"
+    },
+    "H": {
+      "item": "minecraft:iron_trapdoor"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:tower_hatch",
+    "count": 1
+  }
+}

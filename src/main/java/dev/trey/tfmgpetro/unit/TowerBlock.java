@@ -1,0 +1,246 @@
+package dev.trey.tfmgpetro.unit;
+
+import com.simibubi.create.api.equipment.goggles.IProxyHoveringInformation;
+import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import com.simibubi.create.content.fluids.pipes.FluidPipeBlock;
+import com.simibubi.create.content.fluids.pump.PumpBlock;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import javax.annotation.Nullable;
+
+/** What a tower is built from by hand. Every block knows its slice of the circle once the ring it is in is whole; it does nothing by itself, the corner of the base thinks for all. */
+public abstract class TowerBlock extends Block implements IWrenchable, IProxyHoveringInformation, EntityBlock {
+    TowerBlock(Properties p) {
+        super(p);
+        registerDefaultState(defaultBlockState().setValue(Round.SIZE, Round.Size.LOOSE).setValue(Round.X, 0).setValue(Round.Z, 0));
+    }
+
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(Round.SIZE, Round.X, Round.Z); }
+
+    static int size(BlockState s) { return s.hasProperty(Round.SIZE) ? s.getValue(Round.SIZE).n : 0; }
+    /** As a slice of a tower, or as a loose block again with 0. */
+    BlockState cut(BlockState s, int n, int x, int z) { return s.setValue(Round.SIZE, Round.Size.of(n)).setValue(Round.X, n == 0 ? 0 : x).setValue(Round.Z, n == 0 ? 0 : z); }
+    abstract VoxelShape round(BlockState s, int n, int x, int z);
+
+    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return size(s) == 0 ? loose() : round(s, size(s), s.getValue(Round.X), s.getValue(Round.Z)); }
+    VoxelShape loose() { return Shapes.block(); }
+    @Override protected VoxelShape getOcclusionShape(BlockState s, BlockGetter l, BlockPos p) { return Shapes.empty(); }
+    @Override protected boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos p) { return true; }
+    @Override protected float getShadeBrightness(BlockState s, BlockGetter l, BlockPos p) { return 1; }
+    @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return null; }
+
+    @Override
+    protected void onPlace(BlockState s, Level level, BlockPos p, BlockState old, boolean moving) {
+        super.onPlace(s, level, p, old, moving);
+        if (!level.isClientSide && !old.is(this)) changed(level, p);
+    }
+    @Override
+    protected void onRemove(BlockState s, Level level, BlockPos p, BlockState now, boolean moving) {
+        super.onRemove(s, level, p, now, moving);
+        if (!level.isClientSide && !now.is(this)) changed(level, p);
+    }
+    void changed(Level level, BlockPos p) { TowerBlockEntity t = TowerBlockEntity.around(level, p); if (t != null) t.look = true; }
+
+    @Override public BlockPos getInformationSource(Level level, BlockPos p, BlockState s) {
+        TowerBlockEntity t = TowerBlockEntity.around(level, p);
+        if (t != null) t.lookedAt = p;
+        return t == null ? p : t.getBlockPos();
+    }
+
+    /** Shell, tray, head and hatch on any part of a tower go where they belong. Sneak to place them like any other block. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos p, Player player, InteractionHand hand, BlockHitResult hit) {
+        TowerBlockEntity t = TowerBlockEntity.around(level, p);
+        if (t == null) return super.useItemOn(stack, s, level, p, player, hand, hit);
+        if (t.take(stack, player)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        if (player.isShiftKeyDown() || !player.mayBuild() || size(s) == 0) return super.useItemOn(stack, s, level, p, player, hand, hit);
+        if (stack.getItem() instanceof BlockItem b && t.build(b.getBlock(), stack, player, p)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return super.useItemOn(stack, s, level, p, player, hand, hit);
+    }
+    @Override
+    protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
+        TowerBlockEntity t = TowerBlockEntity.around(level, p);
+        if (t == null || size(s) == 0) return InteractionResult.PASS;
+        if (!level.isClientSide) t.ask(player);
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+    @Override protected void onProjectileHit(Level level, BlockState s, BlockHitResult hit, net.minecraft.world.entity.projectile.Projectile shot) { if (!level.isClientSide && shot.isOnFire()) UnitFire.ignite(level, hit.getBlockPos()); }
+    @Override public InteractionResult onWrenched(BlockState s, UseOnContext c) { return InteractionResult.PASS; }
+
+    /** The floor. Nine, sixteen or twenty-five of them in a square close to a round foundation, and one of them becomes the brain. */
+    public static final class Base extends TowerBlock {
+        Base(Properties p) { super(p); }
+        @Override VoxelShape round(BlockState s, int n, int x, int z) { return Round.base(n, x, z); }
+        @Override void changed(Level level, BlockPos p) {
+            super.changed(level, p);
+            if (level.getBlockState(p).is(this)) level.scheduleTick(p, this, 2);
+        }
+        @Override protected void tick(BlockState s, ServerLevel level, BlockPos p, RandomSource r) { TowerBlockEntity.found(level, p); }
+    }
+
+    /** The wall. */
+    public static class Shell extends TowerBlock {
+        public enum Look implements StringRepresentable { WALL, WINDOW, PORT; @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); } }
+        public static final EnumProperty<Look> LOOK = EnumProperty.create("look", Look.class);
+        /** Whether there is a tray at this height, which reaches into this block. */
+        public static final BooleanProperty TRAY = BooleanProperty.create("tray");
+
+        Shell(Properties p) {
+            super(p);
+            registerDefaultState(defaultBlockState().setValue(TRAY, false));
+            if (getClass() == Shell.class) registerDefaultState(defaultBlockState().setValue(LOOK, Look.WALL));
+        }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+            super.createBlockStateDefinition(b);
+            b.add(TRAY);
+            if (getClass() == Shell.class) b.add(LOOK);
+        }
+        static Look look(BlockState s) { return s.hasProperty(LOOK) ? s.getValue(LOOK) : Look.WALL; }
+        @Override BlockState cut(BlockState s, int n, int x, int z) {
+            s = super.cut(s, n, x, z);
+            if (n == 0) s = s.setValue(TRAY, false);
+            return look(s) == Look.PORT && (n == 0 || Round.out(n, x, z) == null) ? s.setValue(LOOK, Look.WALL) : s;
+        }
+        @Override VoxelShape round(BlockState s, int n, int x, int z) { return Round.wall(n, x, z, s.getValue(TRAY)); }
+        @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return look(s) == Look.PORT ? new DoorBlockEntity(p, s) : null; }
+        @Override public boolean isLadder(BlockState s, LevelReader level, BlockPos p, LivingEntity e) { return size(s) > 0 && Round.ladder(size(s), s.getValue(Round.X), s.getValue(Round.Z)); }
+        @Nullable static Direction out(BlockState s) { return size(s) == 0 ? null : Round.out(size(s), s.getValue(Round.X), s.getValue(Round.Z)); }
+
+        /** A pipe put right on the wall gets a flange to hold on to. */
+        @Override
+        protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos p, Player player, InteractionHand hand, BlockHitResult hit) {
+            if (stack.getItem() instanceof BlockItem b && pipe(b.getBlock()) && look(s) != Look.PORT && s.hasProperty(LOOK) && hit.getDirection() == out(s) && player.mayBuild()) {
+                if (!level.isClientSide) look(level, p, s, Look.PORT);
+                else level.setBlock(p, s.setValue(LOOK, Look.PORT), UPDATE_IMMEDIATE);
+                return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION; // on to the pipe
+            }
+            return super.useItemOn(stack, s, level, p, player, hand, hit);
+        }
+        static boolean pipe(Block b) { return b instanceof FluidPipeBlock || b instanceof PumpBlock || b instanceof com.simibubi.create.content.fluids.pipes.AxisPipeBlock || b instanceof com.simibubi.create.content.fluids.pipes.SmartFluidPipeBlock || b instanceof com.simibubi.create.content.fluids.pipes.valve.FluidValveBlock; }
+        static void look(Level level, BlockPos p, BlockState s, Look to) {
+            if (look(s) == Look.PORT) level.removeBlockEntity(p);
+            level.setBlock(p, s.setValue(LOOK, to), UPDATE_ALL);
+            level.invalidateCapabilities(p);
+            if (TowerBlockEntity.around(level, p) instanceof TowerBlockEntity t) t.look = true;
+        }
+
+        /** What this flange gives: by its height, or something chosen. */
+        @Override
+        protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
+            if (look(s) != Look.PORT || !(TowerBlockEntity.around(level, p) instanceof TowerBlockEntity t) || !player.mayBuild()) return super.useWithoutItem(s, level, p, player, hit);
+            if (!level.isClientSide) player.displayClientMessage(t.turn(p), true);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        /** Wall, window and back; a flange that is not wanted any more. */
+        @Override
+        public InteractionResult onWrenched(BlockState s, UseOnContext c) {
+            if (size(s) == 0 || !s.hasProperty(LOOK)) return InteractionResult.PASS;
+            if (!c.getLevel().isClientSide) {
+                look(c.getLevel(), c.getClickedPos(), s, look(s) == Look.WALL ? Look.WINDOW : Look.WALL);
+                IWrenchable.playRotateSound(c.getLevel(), c.getClickedPos());
+            }
+            return InteractionResult.sidedSuccess(c.getLevel().isClientSide);
+        }
+    }
+
+    /** A piece of wall that swings open. Two above each other make a door one can walk through. */
+    public static final class Hatch extends Shell {
+        public static final BooleanProperty OPEN = net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN;
+        Hatch(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(OPEN, false)); }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { super.createBlockStateDefinition(b); b.add(OPEN); }
+        @Override BlockState cut(BlockState s, int n, int x, int z) { return n == 0 ? super.cut(s, n, x, z).setValue(OPEN, false) : super.cut(s, n, x, z); }
+        @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(OPEN) ? Round.rim(size(s), s.getValue(Round.X), s.getValue(Round.Z), s.getValue(TRAY)) : getShape(s, l, p, c); }
+        @Override
+        protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
+            if (size(s) == 0) return InteractionResult.PASS;
+            if (!level.isClientSide) {
+                boolean open = !s.getValue(OPEN);
+                BlockPos low = p;
+                while (level.getBlockState(low.below()).is(this)) low = low.below();
+                for (BlockPos q = low; level.getBlockState(q).is(this); q = q.above()) level.setBlock(q, level.getBlockState(q).setValue(OPEN, open), UPDATE_ALL);
+                level.playSound(null, p, open ? net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN : net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE, net.minecraft.sounds.SoundSource.BLOCKS, 1, 0.8F);
+                if (TowerBlockEntity.around(level, p) instanceof TowerBlockEntity t) t.look = true;
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+    }
+
+    /** A shelf with holes. It fills the whole tower at its height but for the hole one climbs through. */
+    public static final class Tray extends TowerBlock {
+        private static final VoxelShape PLATE = Shapes.or(box(0, 0, 0, 16, 3, 16), box(2.4, 3, 2.4, 13.6, 5, 13.6)), FLOOR = box(0, 0, 0, 16, 3, 16), NOTCH = box(4, 0, 0, 16, 3, 16);
+        private static boolean notch(BlockState s) { return size(s) > 0 && Round.notch(size(s), s.getValue(Round.X), s.getValue(Round.Z)); }
+        Tray(Properties p) { super(p); }
+        @Override VoxelShape loose() { return PLATE; }
+        @Override VoxelShape round(BlockState s, int n, int x, int z) { return notch(s) ? NOTCH : PLATE; }
+        @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return notch(s) ? NOTCH : FLOOR; }
+    }
+
+    /** The dome. One goes over the whole top. */
+    public static final class Head extends TowerBlock {
+        Head(Properties p) { super(p); }
+        @Override VoxelShape round(BlockState s, int n, int x, int z) { return Round.head(n, x, z); }
+        static boolean middle(BlockState s) { return size(s) > 0 && s.getValue(Round.X) == size(s) / 2 && s.getValue(Round.Z) == size(s) / 2; }
+        @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return middle(s) ? new DoorBlockEntity(p, s) : null; }
+        /** All of it comes off at once. */
+        @Override
+        protected void onRemove(BlockState s, Level level, BlockPos p, BlockState now, boolean moving) {
+            if (!level.isClientSide && !moving && !now.is(this) && size(s) > 0) {
+                BlockPos o = p.offset(-s.getValue(Round.X), 0, -s.getValue(Round.Z));
+                for (int x = 0; x < size(s); x++) for (int z = 0; z < size(s); z++) {
+                    BlockPos q = o.offset(x, 0, z);
+                    BlockState t = level.getBlockState(q);
+                    if (!q.equals(p) && t.is(this) && size(t) == size(s)) { level.setBlock(q, defaultBlockState(), UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE); level.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), UPDATE_ALL); }
+                }
+            }
+            super.onRemove(s, level, p, now, moving);
+        }
+    }
+
+    /** The corner of a finished foundation: looks like the others and holds everything the tower knows. */
+    public static final class Core extends UnitBlock {
+        Core(Properties p) { super(UnitKind.COLUMN, p); registerDefaultState(defaultBlockState().setValue(Round.SIZE, Round.Size.THREE).setValue(FACING, Direction.SOUTH)); }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { super.createBlockStateDefinition(b); b.add(Round.SIZE); }
+        @Override protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState s) { return net.minecraft.world.level.block.RenderShape.MODEL; }
+        @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return Round.base(Math.max(3, size(s)), 0, 0); }
+        @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return getShape(s, l, p, c); }
+        @Override protected VoxelShape getOcclusionShape(BlockState s, BlockGetter l, BlockPos p) { return Shapes.empty(); }
+        @Override public boolean hasShaftTowards(LevelReader level, BlockPos p, BlockState s, Direction face) { return false; }
+        @Override protected java.util.List<ItemStack> getDrops(BlockState s, net.minecraft.world.level.storage.loot.LootParams.Builder b) { return java.util.List.of(Units.BASE.toStack()); }
+        @Override public ItemStack getCloneItemStack(BlockState s, net.minecraft.world.phys.HitResult h, LevelReader level, BlockPos p, Player player) { return Units.BASE.toStack(); }
+        @Override public InteractionResult onSneakWrenched(BlockState s, UseOnContext c) {
+            if (!c.getLevel().isClientSide) { c.getLevel().destroyBlock(c.getClickedPos(), false); if (c.getPlayer() != null && !c.getPlayer().isCreative()) c.getPlayer().getInventory().placeItemBackInInventory(Units.BASE.toStack()); IWrenchable.playRemoveSound(c.getLevel(), c.getClickedPos()); }
+            return InteractionResult.sidedSuccess(c.getLevel().isClientSide);
+        }
+        @Override
+        protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos p, Player player, InteractionHand hand, BlockHitResult hit) {
+            if (!player.isShiftKeyDown() && player.mayBuild() && stack.getItem() instanceof BlockItem b && level.getBlockEntity(p) instanceof TowerBlockEntity t && t.build(b.getBlock(), stack, player, p)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return super.useItemOn(stack, s, level, p, player, hand, hit);
+        }
+    }
+}

@@ -1,0 +1,3 @@
+newmtl tray
+Kd 1 1 1
+map_Kd create:block/fluid_tank_inner

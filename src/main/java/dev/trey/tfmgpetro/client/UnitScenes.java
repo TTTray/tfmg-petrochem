@@ -26,7 +26,7 @@ import static dev.trey.tfmgpetro.client.PartScenes.*;
 /** Hold W on the big units, on what sells and on the dressing. Captions are read by tools/gen_data.py like those of the others. */
 final class UnitScenes {
     static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
-        helper.forComponents(id("distillation_column"), id("column_section")).addStoryBoard("unit_column", UnitScenes::column);
+        helper.forComponents(id("tower_base"), id("tower_shell"), id("tower_hatch"), id("tower_tray"), id("tower_head")).addStoryBoard("unit_column", UnitScenes::column);
         helper.forComponents(id("cabin_furnace"), id("furnace_section"), id("quench_tower"), id("quench_section"), id("heat_exchanger")).addStoryBoard("unit_cracking", UnitScenes::cracking).addStoryBoard("unit_column", UnitScenes::column);
         helper.forComponents(id("cooling_tower"), id("cooling_cell"), id("chiller"), id("chiller_train"), id("chiller_section")).addStoryBoard("unit_cooling", UnitScenes::cooling);
         helper.forComponents(id("water_main"), id("steel_main")).addStoryBoard("unit_cooling", UnitScenes::cooling).addStoryBoard("unit_cracking", UnitScenes::cracking);
@@ -39,31 +39,46 @@ final class UnitScenes {
         s.world().modifyBlockEntity(at, UnitBlockEntity.class, u -> u.show(n, fresh, works, heat, products));
     }
 
+    private static void cut(CreateSceneBuilder s, Selection what, dev.trey.tfmgpetro.unit.Round.Size size, boolean dust) {
+        s.world().modifyBlocks(what, b -> b.hasProperty(dev.trey.tfmgpetro.unit.Round.SIZE) && !(b.getBlock() instanceof dev.trey.tfmgpetro.unit.TowerBlock.Core) ? b.setValue(dev.trey.tfmgpetro.unit.Round.SIZE, size) : b, dust);
+    }
     private static void column(SceneBuilder b, SceneBuildingUtil u) {
-        b.title("unit_column", "Raising a Distillation Column");
-        CreateSceneBuilder s = open(b, 9, 0.62F, 4);
-        BlockPos at = u.grid().at(4, 1, 3);
-        Selection all = u.select().fromTo(3, 1, 3, 5, 12, 5);
-        unit(s, at, 0, false, false, 0, 1);
-        show(s, all, Direction.DOWN);
-        say(s, "The Distillation Column is a foundation of 3 by 3 blocks. It runs every distillation recipe", u.vector().topOf(4, 1, 4));
-        show(s, u.select().fromTo(4, 1, 0, 4, 1, 2), Direction.SOUTH);
-        s.world().setKineticSpeed(u.select().fromTo(4, 1, 0, 4, 1, 3), 128);
-        click(s, u.vector().topOf(4, 1, 3), new ItemStack(Units.of(UnitKind.COLUMN).section().get()));
-        for (int i = 1; i <= 4; i++) {
-            unit(s, at, i, true, false, 0, 1);
-            s.idle(30);
+        b.title("unit_column", "Building a Distillation Tower");
+        CreateSceneBuilder s = open(b, 10, 0.56F, 5);
+        var loose = dev.trey.tfmgpetro.unit.Round.Size.LOOSE;
+        var four = dev.trey.tfmgpetro.unit.Round.Size.FOUR;
+        BlockPos at = u.grid().at(3, 2, 3);
+        Selection base = u.select().fromTo(3, 2, 3, 6, 2, 6);
+        // seen from the north west: that side stays open until the trays are in
+        java.util.function.IntFunction<Selection> behind = y -> u.select().fromTo(6, y, 3, 6, y, 6).add(u.select().fromTo(4, y, 6, 5, y, 6)), front = y -> u.select().fromTo(3, y, 3, 3, y, 6).add(u.select().fromTo(4, y, 3, 5, y, 3));
+        show(s, u.select().fromTo(4, 1, 4, 5, 1, 5), Direction.DOWN);
+        cut(s, u.select().fromTo(3, 2, 3, 6, 14, 6), loose, false);
+        show(s, base, Direction.DOWN);
+        cut(s, base, four, true);
+        say(s, "Lay Tower Base in a square of 3 by 3, 4 by 4 or 5 by 5. It closes to a round foundation. Blaze burners under it give the heat", u.vector().topOf(4, 2, 3));
+        for (int y = 3; y <= 5; y++) {
+            show(s, behind.apply(y).add(front.apply(y)), Direction.DOWN);
+            cut(s, u.select().fromTo(3, y, 3, 6, y, 6), four, true);
+            s.idle(8);
         }
-        say(s, "Click it with Column Sections, or bring them by belt. With rotation at the front its jacks lift the tower and the next section slides in below", u.vector().centerOf(4, 4, 3));
-        unit(s, at, 4, false, true, 0, 3);
-        say(s, "Pipe the feed in on the left. The products leave on the right at their own height, the heaviest at the bottom", u.vector().centerOf(3, 6, 4));
-        say(s, "Close boiling points need a tall tower: 60 blocks for ethylene and 72 for propylene. Goggles tell how tall", u.vector().centerOf(4, 11, 3));
-        say(s, "Cooling water at the back makes it two and a half times as fast. The cold ones want Chilled Coolant", u.vector().centerOf(4, 3, 5));
-        sneakClick(s, u.vector().centerOf(4, 5, 3));
-        say(s, "Sneak and click with a wrench to take a section off. Sneak and click with empty hands to link it to a control system", u.vector().centerOf(4, 5, 3));
+        click(s, u.vector().topOf(4, 5, 3), new ItemStack(Units.SHELL.get()));
+        say(s, "Put Tower Shell around the edge. A full ring snaps round. Click the top of the wall with a stack for the whole next ring", u.vector().topOf(4, 5, 3));
+        for (int y = 3; y <= 5; y++) s.world().hideSection(front.apply(y), Direction.UP);
+        for (int y = 6; y <= 13; y++) { cut(s, u.select().fromTo(3, y, 3, 6, y, 6), four, false); s.world().showSection(behind.apply(y), Direction.DOWN); s.idle(3); }
+        s.idle(15);
+        for (int y : new int[]{5, 7, 9, 11}) { cut(s, u.select().fromTo(4, y, 4, 5, y, 5), four, false); s.world().showSection(u.select().fromTo(4, y, 4, 5, y, 5), Direction.DOWN); s.idle(10); }
+        say(s, "Go in through two Tower Hatches and put in Tower Trays where you want them: click the wall at that height. Rungs lead up inside", u.vector().topOf(4, 7, 4));
+        say(s, "The more trays, the harder the feed it can split: 20 for ethylene, 24 for propylene. Goggles tell how many are missing", u.vector().topOf(4, 11, 4));
+        for (int y = 3; y <= 13; y++) { s.world().showSection(front.apply(y), Direction.SOUTH); s.idle(2); }
+        cut(s, u.select().fromTo(3, 14, 3, 6, 14, 6), four, false);
+        show(s, u.select().fromTo(3, 14, 3, 6, 14, 6), Direction.DOWN);
+        say(s, "One Tower Head closes the top", u.vector().topOf(4, 14, 4));
+        show(s, u.select().fromTo(1, 4, 5, 2, 12, 5).add(u.select().fromTo(7, 6, 5, 8, 6, 5)), Direction.EAST);
+        say(s, "Put pipes on the wall wherever you like. Each gives what is made at its height, heavy at the bottom and light at the top. Feed and water go in anywhere", u.vector().centerOf(2, 8, 5));
+        s.overlay().showControls(u.vector().centerOf(3, 8, 5), net.createmod.catnip.math.Pointing.DOWN, 40).rightClick();
+        say(s, "Click a flange with an empty hand to choose what it gives. A wrench turns pieces of the wall into windows", u.vector().centerOf(3, 8, 5));
         s.markAsFinished();
     }
-
     private static void cracking(SceneBuilder b, SceneBuildingUtil u) {
         b.title("unit_cracking", "Cracking with the big units");
         CreateSceneBuilder s = open(b, 21, 0.36F, 9);

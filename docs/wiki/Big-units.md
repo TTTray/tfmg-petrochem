@@ -1,8 +1,42 @@
 # Big units
 
-![Furnace, cooling row, quench tower and columns up to 72 blocks](img/units.webp)
+![A tower from the base to the pipes](img/tower_steps.webp)
 
-Columns up to 72 blocks high, a quench tower, a cabin furnace, a row of cooling cells and a chiller. The vat and TFMG's towers keep working; these do the same jobs on a large scale.
+![Two hatches make a door](img/tower_door.webp)
+
+![Inside: trays, rungs and windows](img/tower_inside.webp)
+
+![Every pipe takes what is made at its height](img/tower_pipes.webp)
+
+![3, 4 and 5 blocks wide, the tall one splits propylene](img/units.webp)
+
+Distillation towers built by hand, up to 78 rings high, a quench tower, a cabin furnace, a row of cooling cells and a chiller. The vat and TFMG's towers keep working; these do the same jobs on a large scale.
+
+### Building a tower
+
+A distillation tower is made of real blocks, inside and out:
+
+1. **Tower Base**: lay a square of 3 x 3, 4 x 4 or 5 x 5. It closes to a round foundation.
+2. **Tower Shell** around the edge. A full ring snaps round. Click the top of the wall with a stack for the whole next ring; sneak to place single blocks. Goggles outline a missing one.
+3. **Tower Hatch**: click a piece of the wall to put it in there. Two above each other are a door. Rungs lead up inside.
+4. **Tower Tray**: click the wall at the height you want it, from inside or outside, or click a tray for the next one three blocks above. Takes 1, 4 or 9 for a tower of 3, 4 or 5 blocks.
+   They need a block of air between them.
+5. **Tower Head**: click the top with it. One closes the whole tower.
+6. **Pipes** go on the wall wherever you like. Each gives what is made at its height, heavy low and light high; the top ring gives the coolant back, the head the lightest product. Click a flange with an
+   empty hand to choose something else. Feed and cooling go in through any of them. The wrench makes windows, and takes a flange off.
+
+| | 3 x 3 | 4 x 4 | 5 x 5 |
+|---|---|---|---|
+| Shells for a ring | 8 | 12 | 16 |
+| Feed per tick | 20 mB | 40 mB | 80 mB |
+| Burners for full heat | 3 | 4 | 5 |
+
+- **Trays** decide what it can split: 4 for crude oil, 14 for charge gas, 20 for ethylene and ethane, 24 for propylene and propane. Goggles and JEI tell. How far apart they are does not matter.
+- **Heat**: without burners a tower for warm jobs does half, with smouldering ones three quarters, superheated ones half as much again. The cold ones need none.
+- A hole in the wall, an open hatch or a missing head stops it. Nothing in it is lost, unless you break the base.
+- It is only blocks, so it can be built on a ship, flown in whole or taken along.
+
+### The others
 
 **Building.** Place the foundation, then click it with its sections or bring them by belt or hopper. Give the front of the foundation **rotation**: jacks lift a tower and the next section
 slides in below, rows grow to the right. Sneak + wrench takes the last section off. Breaking any piece takes the whole unit down and gives everything back.
@@ -11,7 +45,7 @@ slides in below, rows grow to the right. Sneak + wrench takes the last section o
 
 | Unit | Size | Takes | Gives |
 |---|---|---|---|
-| **Distillation Column** | 3 x 3, 4 to 24 sections of 3 | the feed of any distillation recipe, 40 mB per tick | the products at their height, heaviest lowest |
+| **Distillation Tower** | 3 x 3 to 5 x 5, built by hand | the feed of any distillation recipe, 20 to 80 mB per tick | the products at their height, heaviest lowest |
 | **Cabin Furnace** | 3 deep, 3 to 15 long | ethane, propane, LPG, butane, naphtha or diesel, 10 mB per tick for each section; a quarter as much water; firebox fuel, 5 mB per tick for each section | hot charge gas |
 | **Quench Tower** | 5 x 5, 8 sections | hot charge gas, twice as much water, once 2,000 mB of pyrolysis fuel oil | charge gas, a little fuel oil, warm water |
 | **Heat Exchanger** (optional) | 5 x 3 x 3 | hot charge gas, 120 mB per tick; a quarter as much water | tempered charge gas; half as much steam |
@@ -19,8 +53,7 @@ slides in below, rows grow to the right. Sneak + wrench takes the last section o
 | **Chiller Skid** | 4 x 2 | TFMG's cooling fluid, water, rotation, once 4,000 mB of refrigerant | 40 mB of chilled coolant per tick, 24 with propane or ethane; warm water |
 | **Chiller Train** | 5 deep, 5 high, 1 to 3 sections of 5 | the same, 8,000 mB of refrigerant for each section | 100 mB per tick for each section, 60 with propane or ethane; warm water |
 
-- **Height.** Hard separations need a tall column: 60 blocks for ethylene and ethane, 72 for propylene and propane, 42 for charge gas. A column that is too low says how much is missing.
-- **Cooling.** A cooled column works two and a half times as fast. Ordinary ones take water, those for charge gas, ethylene and propylene take chilled coolant.
+- **Cooling.** A cooled tower works two and a half times as fast. Ordinary ones take water, those for charge gas, ethylene and propylene take chilled coolant.
 - **Flanges.** Pipes go only on the flanges you see. The ring behind one tells what it is for: yellow takes feed, fuel or a first filling, blue takes cooling, green gives a product, red gives the coolant back.
   Goggles name the flange you look at. Small flanges are for ordinary pipes, large ones for big pipes; an ordinary pipe works there too and gets a small nozzle on a cover plate.
 - **Power for chilling**, at 256 RPM: the skid 16,384 SU (a medium motor), each section of a train 30,720 SU (one section a medium motor, three a large one). Each cooling cell takes 2,048 SU.
@@ -43,9 +76,9 @@ Config: `[units]`.
 
 ## Pictures
 
-![Jacks lift a column, the next section slides in](img/unit_lift.webp)
+![The Ponder scene, hold W on any piece of a tower](img/tower_ponder.webp)
 
-![A column on a ship over its foundation](img/unit_ship.webp)
+![A tower at work on a flying ship](img/unit_ship.webp)
 
 ![The optional heat exchanger](img/unit_exchanger.webp)
 

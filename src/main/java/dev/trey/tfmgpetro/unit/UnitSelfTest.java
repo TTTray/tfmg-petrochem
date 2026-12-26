@@ -18,6 +18,11 @@ import java.util.function.BiConsumer;
 /** The units on real blocks: from hot gas to ethylene, and the water round and round. */
 public final class UnitSelfTest {
     private static UnitBlockEntity put(ServerLevel l, UnitKind k, BlockPos p, Direction front, int sections) {
+        if (k == UnitKind.COLUMN) { // so many trays
+            TowerBlockEntity t = TowerBlockEntity.raise(l, p, 4, sections * 2 + 2, 2, false);
+            t.flanges(3);
+            return t;
+        }
         BlockState s = Units.of(k).block().get().defaultBlockState().setValue(UnitBlock.FACING, front);
         l.setBlock(p, s, 3);
         UnitBlockEntity u = (UnitBlockEntity) l.getBlockEntity(p);
@@ -58,28 +63,8 @@ public final class UnitSelfTest {
         BlockPos o = new BlockPos(900, 80, 400);
         for (int x = o.getX() - 48; x <= o.getX() + 48; x += 16) for (int z = o.getZ() - 48; z <= o.getZ() + 48; z += 16) l.getChunk(new BlockPos(x, 80, z));
 
-        // the ethylene splitter: too low first, then right
-        UnitBlockEntity c2 = put(l, UnitKind.COLUMN, o, Direction.SOUTH, 10);
-        fill(c2, "c2_cut", 8000);
-        fill(c2, "chilled_coolant", 8000);
-        c2.seconds(1);
-        String low = c2.look();
-        boolean waits = c2.feed.getFluidAmount() == 8000;
-        c2.grow(20);
-        c2.seconds(1);
-        int first = 8000 - c2.feed.getFluidAmount();
-        c2.seconds(12);
-        FluidStack top = out(c2, UnitPort.Role.OUT, 1), foot = out(c2, UnitPort.Role.OUT, 0), ret = out(c2, UnitPort.Role.BACK, 0);
-        boolean only = l.getCapability(Capabilities.FluidHandler.BLOCK, o.above(20), Direction.SOUTH) == null && at(l, o.offset(1, 58, -1), Direction.EAST).is(Job.fluid("tfmg:ethylene")) && at(l, o.offset(1, 1, -1), Direction.EAST).is(Job.fluid("ethane"));
-        check.accept("units: only flanges take and give, each what belongs there: ethylene high on the right, ethane low", only);
-        TfmgPetro.LOG.info("[tfmgpetro selftest] units: column low '{}', then '{}', top {}, foot {}, back {}", low, c2.look(), top, foot, ret);
-        check.accept("units: the ethylene splitter wants 60 blocks, then splits 800 mB a second, ethylene at the top, ethane below, coolant back", waits && first == 800 && c2.feed.isEmpty() && top.is(Job.fluid("tfmg:ethylene")) && top.getAmount() == 6000
-                && foot.is(Job.fluid("ethane")) && foot.getAmount() == 2000 && ret.is(Job.fluid("tfmg:cooling_fluid")) && ret.getAmount() == 8000);
-        int stands = parts(l, o.offset(-1, 0, -2), o.offset(1, 71, 0));
-        l.destroyBlock(o.offset(1, 30, -1), false);
-        int left = parts(l, o.offset(-1, 0, -2), o.offset(1, 71, 0));
-        int items = l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(o).inflate(4)).stream().mapToInt(e -> e.getItem().getCount()).sum();
-        check.accept("units: breaking one piece takes all of it down and gives everything back: " + stands + " to " + left + " blocks, " + items + " items", stands == 539 && left == 0 && items == 21 && l.getBlockState(o).isAir());
+        TowerSelfTest.run(l, check);
+        UnitBlockEntity.testing = true;
 
         // cracking: naphtha to hot gas, quenched
         BlockPos f = o.offset(0, 0, 20);
@@ -175,7 +160,7 @@ public final class UnitSelfTest {
         check.accept("units: Create's pipes join every flange and every side of a big pipe " + loose + holds, loose.isEmpty() && holds);
         // pipes on neighbouring flanges must not run into each other
         StringBuilder bad = new StringBuilder();
-        for (UnitKind k : UnitKind.values()) for (int n = k.tower ? k.least : 1; n <= k.most; n++) {
+        for (UnitKind k : UnitKind.values()) if (k != UnitKind.COLUMN) for (int n = k.tower ? k.least : 1; n <= k.most; n++) {
             var big = UnitPort.of(k, n, 6).stream().filter(UnitPort::big).toList();
             for (UnitPort x : big) for (UnitPort y : big) if (x != y) {
                 int[] a1 = before(k, n, x), b1 = before(k, n, y);
@@ -186,7 +171,7 @@ public final class UnitSelfTest {
         check.accept("units: big pipes on neighbouring flanges stay apart " + bad, bad.isEmpty());
         // what makes a loop with another unit lies on one grid of 2 x 2, or the second line would arrive one block aside
         boolean grid = true;
-        for (UnitKind k : UnitKind.values()) if (k != UnitKind.FURNACE) for (int n = k.tower ? k.least : 1; n <= k.most; n++) {
+        for (UnitKind k : UnitKind.values()) if (k != UnitKind.FURNACE && k != UnitKind.COLUMN) for (int n = k.tower ? k.least : 1; n <= k.most; n++) {
             int[] zero = null;
             for (UnitPort p : UnitPort.of(k, n, 2)) if (p.big() && (k == UnitKind.COOLING || p.role() == UnitPort.Role.COOL || p.role() == UnitPort.Role.BACK)) {
                 int[] at = before(k, n, p);
@@ -343,6 +328,17 @@ public final class UnitSelfTest {
                     TfmgPetro.LOG.info("[shots] pumps port {} {} at {}", u.kind.id, a[6], u.mainAt(t).toShortString());
                     break;
                 }
+            }
+            case "tower" -> { // size x y z rings every, a window ring every so many (0 none), flanges, "head" or not, fluid
+                int n = Integer.parseInt(a[2]), rings = Integer.parseInt(a[6]), panes = Integer.parseInt(a[8]);
+                TowerBlockEntity t = TowerBlockEntity.raise(l, p, n, rings, Integer.parseInt(a[7]), false);
+                if (panes > 0) for (int y = 2; y < rings; y += panes) for (int h = 0; h < 2; h++) for (int[] c : Round.ring(n)) { BlockPos q = p.offset(c[0], y + h, c[1]); if (y + h < rings) TowerBlock.Shell.look(l, q, l.getBlockState(q), TowerBlock.Shell.Look.WINDOW); }
+                if (!a[9].equals("0")) t.flanges(Integer.parseInt(a[9]));
+                if (a[10].equals("open")) { for (int x = 0; x < n; x++) for (int z = 0; z < n; z++) l.setBlock(p.offset(x, rings + 1, z), Blocks.AIR.defaultBlockState(), 2); }
+                if (a.length > 11) { t.feed.setFluid(Job.of(a[11], 16000)); t.cool.setFluid(Job.of(a.length > 12 ? a[12] : "minecraft:water", 16000)); }
+                t.scan();
+                t.seconds(1);
+                TfmgPetro.LOG.info("[shots] pumps tower {} rings {} trays: {}", t.rings(), t.trays(), t.look());
             }
             case "fill" -> { if (l.getBlockEntity(p) instanceof UnitBlockEntity u) TfmgPetro.LOG.info("[shots] pumps fill {}: {}", a[6], fill(u, a[6], Integer.parseInt(a[7]))); else TfmgPetro.LOG.info("[shots] pumps fill {}: {}", a[6], fill(l, p, a.length > 8 ? Direction.byName(a[8]) : null, a[6], Integer.parseInt(a[7]))); }
             case "add" -> { if (l.getCapability(Capabilities.ItemHandler.BLOCK, p, null) instanceof net.neoforged.neoforge.items.IItemHandler h && l.getBlockEntity(p) instanceof UnitBlockEntity u) h.insertItem(0, new net.minecraft.world.item.ItemStack(Units.of(u.kind).section().get(), Integer.parseInt(a[2])), false); }

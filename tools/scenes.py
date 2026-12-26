@@ -46,3 +46,21 @@ save("gas_plant", (21, 14), {(18, 1, 9): P + "gas_separator[facing=north]", (11,
 save("lng", (19, 12), {(14, 1, 10): P + "cold_box[facing=north]", (5, 1, 9): P + "lng_tank[facing=north]", (11, 1, 3): P + "lng_vaporizer[facing=north]"})
 save("wires", (13, 6), {(11, 1, 3): "powergrid:creative_voltage_source[facing=north]", (8, 1, 3): P + "feeder_breaker[facing=north,on=true,tripped=false]", (5, 1, 3): P + "small_motor[color=0,facing=north]", (5, 1, 2): "create:cogwheel[axis=z,waterlogged=false]",
                         (2, 1, 3): P + "battery_cabinet[charge=3,color=0,facing=north]", (6, 1, 8): P + "electrolyzer[facing=north]"})
+
+t = {}  # a tower of 4 x 4 as it is when finished; the scene lays it down block by block
+SZ = "size=four,x=%d,z=%d"
+for x in range(4):
+    for z in range(4):
+        ring = x in (0, 3) or z in (0, 3); at = lambda y: (x + 3, y, z + 3)
+        if not ring: t[at(1)] = "create:blaze_burner[blaze=kindled,facing=north,waterlogged=false]"
+        t[at(2)] = P + ("distillation_column[facing=south,size=four]" if x + z == 0 else f"tower_base[{SZ % (x, z)}]")
+        for y in range(3, 14):
+            tray = y in (5, 7, 9, 11)
+            if ring:
+                port = x == 0 and z == 2 and y in (4, 8, 12) or x == 3 and z == 2 and y == 6
+                t[at(y)] = P + (f"tower_hatch[open=false,{SZ % (x, z)},tray={str(tray).lower()}]" if x == 1 and z == 0 and y < 5 else f"tower_shell[look={'port' if port else 'wall'},{SZ % (x, z)},tray={str(tray).lower()}]")
+            elif tray: t[at(y)] = P + f"tower_tray[{SZ % (x, z)}]"
+        t[at(14)] = P + f"tower_head[{SZ % (x, z)}]"
+for y in (4, 8, 12): t.update({(x, y, 5): "create:fluid_pipe[east=true,west=true,north=false,south=false,up=false,down=false,waterlogged=false]" for x in (1, 2)})
+t.update({(x, 6, 5): "create:fluid_pipe[east=true,west=true,north=false,south=false,up=false,down=false,waterlogged=false]" for x in (7, 8)})
+save("unit_column", (10, 16), t)

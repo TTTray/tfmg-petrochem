@@ -178,25 +178,52 @@ Cost: 3 copper, 3 steel, 1.1 iron
 
 ## Big units
 
-### Distillation Column
+### Tower Base (makes 9)
 
 | | | |
 |---|---|---|
-| Heavy Plate | Shaft | Heavy Plate |
-| Steel Ingot | Steel Mechanism \* | Steel Ingot |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+| Steel Ingot | Heavy Plate | Steel Ingot |
+
+Cost: 0.67 steel
+
+### Tower Shell (makes 32)
+
+| | | |
+|---|---|---|
+| Heavy Plate | Heavy Plate | Heavy Plate |
+| Heavy Plate |   | Heavy Plate |
 | Heavy Plate | Heavy Plate | Heavy Plate |
 
-Cost: 10 steel, 2 nickel, 2 lead, 2 wood, 0.11 iron
+Cost: 0.25 steel
 
-### Column Section (makes 2)
+### Tower Hatch
 
 | | | |
 |---|---|---|
-| Heavy Plate |   | Heavy Plate |
-| Heavy Plate | Steel Ingot | Heavy Plate |
-| Heavy Plate |   | Heavy Plate |
+| Tower Shell |   |   |
+| Iron Trapdoor |   |   |
 
-Cost: 3.5 steel
+Cost: 4 iron, 0.25 steel
+
+### Tower Tray (makes 4)
+
+| | | |
+|---|---|---|
+| Brass Nugget | Copper Sheet | Brass Nugget |
+| Copper Sheet | Copper Sheet | Copper Sheet |
+
+Cost: 1 copper
+
+### Tower Head
+
+| | | |
+|---|---|---|
+|   | Fluid Pipe |   |
+| Heavy Plate | Steel Mechanism \* | Heavy Plate |
+| Steel Ingot | Steel Ingot | Steel Ingot |
+
+Cost: 8 steel, 2 nickel, 2 lead, 2 wood, 1 copper
 
 ### Quench Tower
 

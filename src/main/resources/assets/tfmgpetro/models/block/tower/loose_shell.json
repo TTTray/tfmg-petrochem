@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "tfmg:block/steel_fluid_tank",
+    "end": "tfmg:block/steel_fluid_tank_top"
+  }
+}
