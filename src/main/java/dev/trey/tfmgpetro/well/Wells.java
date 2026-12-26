@@ -51,6 +51,10 @@ public final class Wells {
     /** The end of a well in the bedrock. Where there is oil and TFMG is here, its own deposit goes there instead. */
     public static final DeferredBlock<Block> TAPPED = PetroRegistry.BLOCKS.registerBlock("tapped_reservoir", Block::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(-1, 3_600_000).noLootTable());
 
+    public static final DeferredBlock<FracBlock> PUMP = PetroRegistry.BLOCKS.registerBlock("frac_pump", p -> new FracBlock(p, false), steel()), MIXER = PetroRegistry.BLOCKS.registerBlock("frac_mixer", p -> new FracBlock(p, true), steel());
+    public static final DeferredBlock<HoseBlock> HOSE = PetroRegistry.BLOCKS.registerBlock("hose_reel", HoseBlock::new, steel());
+    public static final DeferredItem<BlockItem> PUMP_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(PUMP), MIXER_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(MIXER), HOSE_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(HOSE);
+
     public static final DeferredItem<BlockItem> RIG_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(RIG), CASING_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(CASING);
     public static final DeferredItem<Item> PIPE = PetroRegistry.ITEMS.registerSimpleItem("drill_pipe"), BIT = PetroRegistry.ITEMS.registerSimpleItem("drill_bit", new Item.Properties().durability(600));
     public static final DeferredItem<ScannerItem> SCANNER = PetroRegistry.ITEMS.registerItem("seismic_scanner", ScannerItem::new, new Item.Properties().stacksTo(1));
@@ -58,7 +62,10 @@ public final class Wells {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RigBlockEntity>> RIG_ENTITY = ENTITIES.register("drilling_rig", () -> BlockEntityType.Builder.of(RigBlockEntity::new, RIG.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WellheadBlockEntity>> HEAD_ENTITY = ENTITIES.register("wellhead", () -> BlockEntityType.Builder.of(WellheadBlockEntity::new, WELLHEAD.get()).build(null));
 
-    public static List<Item> items() { return List.of(SCANNER.get(), RIG_ITEM.get(), BIT.get(), PIPE.get(), CASING_ITEM.get()); }
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FracBlockEntity>> FRAC_ENTITY = ENTITIES.register("frac", () -> BlockEntityType.Builder.of(FracBlockEntity::new, PUMP.get(), MIXER.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HoseBlockEntity>> HOSE_ENTITY = ENTITIES.register("hose_reel", () -> BlockEntityType.Builder.of(HoseBlockEntity::new, HOSE.get()).build(null));
+
+    public static List<Item> items() { return List.of(SCANNER.get(), RIG_ITEM.get(), BIT.get(), PIPE.get(), CASING_ITEM.get(), PUMP_ITEM.get(), MIXER_ITEM.get(), HOSE_ITEM.get()); }
 
     /** Air if TFMG has no such block. */
     static Block deposit() { return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("tfmg", "oil_deposit")); }
@@ -69,11 +76,15 @@ public final class Wells {
         bus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
             BlockStressValues.IMPACTS.register(RIG.get(), Config::drillStress);
             BlockStressValues.IMPACTS.register(WELLHEAD.get(), () -> 16);
+            BlockStressValues.IMPACTS.register(PUMP.get(), Config::fracPumpStress);
+            BlockStressValues.IMPACTS.register(MIXER.get(), () -> 8);
         }));
         bus.addListener((RegisterPayloadHandlersEvent e) -> ScannerItem.register(e.registrar("1").optional()));
         bus.addListener((RegisterCapabilitiesEvent e) -> {
             e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, RIG_ENTITY.get(), (r, side) -> r.mud);
             e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, RIG_ENTITY.get(), (r, side) -> r.hatch);
+            e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, FRAC_ENTITY.get(), (f, side) -> f.pipes);
+            e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, FRAC_ENTITY.get(), (f, side) -> f.mixer ? f.hatch : null);
             e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, HEAD_ENTITY.get(), WellheadBlockEntity::pipes);
         });
     }

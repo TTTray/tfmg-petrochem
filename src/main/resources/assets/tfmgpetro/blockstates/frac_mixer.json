@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "tfmgpetro:block/frac_mixer"
+    },
+    "facing=west": {
+      "model": "tfmgpetro:block/frac_mixer",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "tfmgpetro:block/frac_mixer",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "tfmgpetro:block/frac_mixer",
+      "y": 270
+    }
+  }
+}

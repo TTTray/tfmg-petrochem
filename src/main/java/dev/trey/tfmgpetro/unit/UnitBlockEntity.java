@@ -54,10 +54,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     final FluidTank feed = new FluidTank(ROOM), cool = new FluidTank(ROOM), fuel = new FluidTank(ROOM), charge = new FluidTank(CHARGE), back = new FluidTank(ROOM);
     final FluidTank[] out = new FluidTank[OUTS];
     private final double[] owed = new double[OUTS];
-    private double owedBack, usedUp;
-    /** Sand in the hopper of a blender, and how much fits in. */
-    int sand;
-    static final int SAND = 512;
+    private double owedBack;
     /** Client: which of its blocks the goggles are on. */
     @Nullable BlockPos lookedAt;
 
@@ -160,15 +157,6 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             return true;
         }
         if (stack.is(net.minecraft.world.item.Items.FLINT_AND_STEEL) || stack.is(net.minecraft.world.item.Items.FIRE_CHARGE)) return !level.isClientSide && fire.light();
-        if (kind == UnitKind.BLENDER && stack.is(net.minecraft.tags.ItemTags.SAND)) {
-            if (!level.isClientSide) {
-                int n = Math.min(stack.getCount(), SAND - sand);
-                sand += n;
-                stack.consume(n, player);
-                changed();
-            }
-            return true;
-        }
         if (Units.of(kind).section() == null || !stack.is(Units.of(kind).section().get())) return false;
         if (level.isClientSide) return true;
         int n = Math.min(stack.getCount(), kind.most - sections - store);
@@ -192,7 +180,6 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             n = 1;
             if (kind == UnitKind.LNGTANK) { feed.setCapacity(Math.max(1, sections) * Config.lngTankRoom()); if (feed.getFluidAmount() > feed.getCapacity()) feed.getFluid().setAmount(feed.getCapacity()); }
         }
-        if (kind == UnitKind.BLENDER && sand > 0) { int k = Math.min(64, sand); sand -= k; player.getInventory().placeItemBackInInventory(new ItemStack(net.minecraft.world.item.Items.SAND, k)); }
         if (n > 0) player.getInventory().placeItemBackInInventory(new ItemStack(Units.of(kind).section().get(), n));
         changed();
     }
@@ -435,11 +422,9 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         float turn = testing ? 1 : Math.min(1, Math.abs(getSpeed()) / 256);
         if (gear != null) {
             if (gear.stress() > 0 && turn == 0) return stop("no_rotation");
-            if (gear.fills() != null && charge.getFluidAmount() < (gear.used() > 0 ? 100 : gear.fill())) return stop("wants_filling", gear.fill(), Job.of(gear.fills(), 1).getHoverName());
-            if (kind == UnitKind.BLENDER && sand < 1) return stop("no_sand");
+            if (gear.fills() != null && charge.getFluidAmount() < gear.fill()) return stop("wants_filling", gear.fill(), Job.of(gear.fills(), 1).getHoverName());
             if (gear.helper() != null && (cool.isEmpty() || !cool.getFluid().is(Job.fluid(gear.helper())) && !(kind == UnitKind.VAPORIZER && cool.getFluid().is(Job.fluid("warm_water"))))) return stop("wants_helper", Job.of(gear.helper(), 1).getHoverName());
             most = gear.rate() * 20 * (gear.stress() > 0 ? turn : 1);
-            if (kind == UnitKind.BLENDER) most = Math.min(most, Math.min(sand * 1000, charge.getFluidAmount() * 1000 / gear.used()));
             water = gear.helper() == null ? 0 : gear.ratio();
             returns = gear.back() == null ? FluidStack.EMPTY : Job.of(gear.back(), 1);
         } else switch (kind) {
@@ -505,13 +490,6 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             return stop("no_feed");
         }
         feed.drain(take, IFluidHandler.FluidAction.EXECUTE);
-        if (kind == UnitKind.BLENDER) { // a block of sand and a little glycol for every bucket
-            usedUp += take / 1000.0;
-            int whole = (int) usedUp;
-            usedUp -= whole;
-            sand = Math.max(0, sand - whole);
-            charge.drain(whole * gear.used(), IFluidHandler.FluidAction.EXECUTE);
-        }
         if (water > 0) {
             int w = (int) Math.ceil(take * water);
             int got = cool.drain(w, IFluidHandler.FluidAction.EXECUTE).getAmount();
@@ -684,14 +662,9 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     /** Belts and hoppers bring sections. */
     record Hatch(UnitBlockEntity u) implements IItemHandler {
         @Override public int getSlots() { return 1; }
-        @Override public ItemStack getStackInSlot(int i) { return u.kind == UnitKind.BLENDER ? new ItemStack(net.minecraft.world.item.Items.SAND, Math.min(64, u.sand)) : u.store == 0 || Units.of(u.kind).section() == null ? ItemStack.EMPTY : new ItemStack(Units.of(u.kind).section().get(), u.store); }
+        @Override public ItemStack getStackInSlot(int i) { return u.store == 0 || Units.of(u.kind).section() == null ? ItemStack.EMPTY : new ItemStack(Units.of(u.kind).section().get(), u.store); }
         @Override public ItemStack insertItem(int i, ItemStack s, boolean simulate) {
             if (!isItemValid(i, s)) return s;
-            if (u.kind == UnitKind.BLENDER) {
-                int k = Math.min(s.getCount(), SAND - u.sand);
-                if (!simulate && k > 0) { u.sand += k; u.setChanged(); }
-                return k <= 0 ? s : s.copyWithCount(s.getCount() - k);
-            }
             int n = Math.min(s.getCount(), u.kind.most - u.sections - u.store);
             if (n <= 0) return s;
             if (!simulate) { u.store += n; u.changed(); }
@@ -699,7 +672,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         }
         @Override public ItemStack extractItem(int i, int n, boolean simulate) { return ItemStack.EMPTY; }
         @Override public int getSlotLimit(int i) { return 64; }
-        @Override public boolean isItemValid(int i, ItemStack s) { return u.kind == UnitKind.BLENDER ? s.is(net.minecraft.tags.ItemTags.SAND) : Units.of(u.kind).section() != null && s.is(Units.of(u.kind).section().get()); }
+        @Override public boolean isItemValid(int i, ItemStack s) { return Units.of(u.kind).section() != null && s.is(Units.of(u.kind).section().get()); }
     }
 
     // ---- what it says
@@ -722,7 +695,6 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (kind.most > 1) t.add(Component.literal("     ").append(Component.translatable(kind.tower ? "tfmgpetro.unit.tall" : "tfmgpetro.unit.long", sections, kind.most, kind.tower ? height() : sections * kind.wide).withStyle(ChatFormatting.GRAY)));
         t.add(Component.literal("     ").append(status()));
         if (runs && !why.getString().isEmpty()) t.add(Component.literal("     ").append(why.copy().withStyle(ChatFormatting.YELLOW)));
-        if (kind == UnitKind.BLENDER) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.sand", sand, SAND).withStyle(ChatFormatting.GRAY)));
         if (kind == UnitKind.LNGTANK) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.level", percent("feed")).withStyle(ChatFormatting.GRAY)));
         if (kind == UnitKind.FURNACE) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.heat", Math.round(heat * 100)).withStyle(ChatFormatting.GOLD)));
         if (limit < 100) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.limit", limit).withStyle(ChatFormatting.GRAY)));
@@ -746,7 +718,6 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         super.write(t, r, client);
         t.putInt("Sections", sections);
         t.putInt("Store", store);
-        if (sand > 0) t.putInt("Sand", sand);
         t.putFloat("Shift", shift);
         t.putBoolean("Sliding", sliding);
         t.putFloat("Heat", heat);
@@ -776,7 +747,6 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         int had = sections;
         sections = Math.clamp(t.getInt("Sections"), 0, kind.most);
         store = t.getInt("Store");
-        sand = t.getInt("Sand");
         if (kind == UnitKind.LNGTANK) feed.setCapacity(Math.max(1, sections) * Config.lngTankRoom());
         // The client moves it by itself; only a new lift comes from the server.
         if (!client || had != sections || t.getFloat("Shift") == 0) before = shift = t.getFloat("Shift");

@@ -114,15 +114,6 @@ public record UnitPort(Role role, boolean big, int r, int u, int b, Face face, i
                 l.add(small(Role.COOL, 1, 0, 1, Face.BEHIND, 0));
                 l.add(small(Role.BACK, 3, 0, 1, Face.BEHIND, 0));
             }
-            case BLENDER -> {
-                l.add(small(Role.FEED, 0, 0, 1, Face.LEFT, 0));
-                l.add(small(Role.OUT, 3, 0, 1, Face.RIGHT, 0));
-                l.add(small(Role.CHARGE, 3, 1, 1, Face.BEHIND, 0));
-            }
-            case FRACPUMP -> {
-                l.add(small(Role.FEED, 0, 0, 1, Face.LEFT, 0));
-                l.add(small(Role.OUT, 4, 0, 1, Face.RIGHT, 0));
-            }
             default -> {
                 l.add(small(Role.FEED, 0, 1, 1, Face.LEFT, 0));
                 l.add(small(Role.OUT, 3, 1, 1, Face.RIGHT, 0));

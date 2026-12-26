@@ -124,6 +124,11 @@ public class WellheadBlockEntity extends KineticBlockEntity {
         level.playSound(null, worldPosition, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 2, 0.4F);
     }
 
+    /** Whether there is rock to crack: new shale, a frack that is not done, or a well that has weakened. */
+    boolean wants() { return field != null && field.tight() && open() && (!cracked || pumped > 0 || pressure < 0.9); }
+    /** From the hose of a skid. */
+    void inject(int mb) { frac.fill(Job.of("frac_fluid", mb), IFluidHandler.FluidAction.EXECUTE); }
+
     int signal() { return gasFlow + oilFlow > 0 ? 15 : 0; }
 
     // ---- control room
@@ -144,17 +149,17 @@ public class WellheadBlockEntity extends KineticBlockEntity {
     IFluidHandler pipes(@Nullable Direction side) {
         if (side == null || side.getAxis() == Direction.Axis.Y) return null;
         Direction f = front();
-        return side == f ? new Way(gas, false) : side == f.getOpposite() ? new Way(oil, false) : side == f.getClockWise() ? new Way(dirty, false) : new Way(frac, true);
+        return side == f ? new Way(gas) : side == f.getOpposite() ? new Way(oil) : new Way(dirty);
     }
 
-    private record Way(FluidTank t, boolean in) implements IFluidHandler {
+    private record Way(FluidTank t) implements IFluidHandler {
         @Override public int getTanks() { return 1; }
         @Override public FluidStack getFluidInTank(int i) { return t.getFluid(); }
         @Override public int getTankCapacity(int i) { return t.getCapacity(); }
-        @Override public boolean isFluidValid(int i, FluidStack s) { return in && s.is(Job.of("pressurized_frac_fluid", 1).getFluid()); }
-        @Override public int fill(FluidStack s, FluidAction a) { return isFluidValid(0, s) ? t.fill(s, a) : 0; }
-        @Override public FluidStack drain(FluidStack s, FluidAction a) { return in ? FluidStack.EMPTY : t.drain(s, a); }
-        @Override public FluidStack drain(int n, FluidAction a) { return in ? FluidStack.EMPTY : t.drain(n, a); }
+        @Override public boolean isFluidValid(int i, FluidStack s) { return false; }
+        @Override public int fill(FluidStack s, FluidAction a) { return 0; }
+        @Override public FluidStack drain(FluidStack s, FluidAction a) { return t.drain(s, a); }
+        @Override public FluidStack drain(int n, FluidAction a) { return t.drain(n, a); }
     }
 
     // ---- what it says

@@ -54,25 +54,35 @@ Cost: 0.75 steel
 
 Cost: 0.19 steel
 
-### Frac Blender
+### Frac Pump Head (makes 2)
 
 | | | |
 |---|---|---|
-| Hopper |   | Steel Fluid Tank |
-| Steel Ingot | Steel Mechanism \* | Steel Fluid Tank |
-| Heavy Plate | Shaft | Heavy Plate |
+| Heavy Plate | Fluid Pipe | Heavy Plate |
+| Shaft | Mechanical Pump | Shaft |
+| Steel Ingot | Steel Ingot | Steel Ingot |
 
-Cost: 18 wood, 8 steel, 5.1 iron, 2 nickel, 2 lead
+Cost: 2.5 steel, 1 copper, 0.5 wood, 0.11 iron
 
-### Frac Pump
+### Frac Mixer
 
 | | | |
 |---|---|---|
-| Heavy Plate | Steel Mechanism \* | Heavy Plate |
-| Steel Ingot | Utility Pump | Steel Ingot |
-| Heavy Plate | Shaft | Heavy Plate |
+| Heavy Plate | Hopper | Heavy Plate |
+| Shaft | Whisk | Shaft |
+| Steel Ingot | Steel Ingot | Steel Ingot |
 
-Cost: 12 steel, 3 wood, 2 nickel, 2 lead, 1 copper, 0.22 iron
+Cost: 8 wood, 7.2 iron, 5 steel
+
+### Hose Reel
+
+| | | |
+|---|---|---|
+| Heavy Plate | Dried Kelp Block | Heavy Plate |
+| Dried Kelp Block | Fluid Pipe | Dried Kelp Block |
+| Steel Ingot | Steel Ingot | Steel Ingot |
+
+Cost: 27 kelp, 5 steel, 1 copper
 
 ### Water Treatment Skid
 

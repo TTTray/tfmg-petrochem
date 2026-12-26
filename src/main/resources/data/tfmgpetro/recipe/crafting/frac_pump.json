@@ -2,9 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "PMP",
-    "SUS",
-    "PCP"
+    "PFP",
+    "CUC",
+    "SSS"
   ],
   "key": {
     "P": {
@@ -13,18 +13,18 @@
     "S": {
       "item": "tfmg:steel_ingot"
     },
-    "M": {
-      "item": "tfmg:steel_mechanism"
-    },
-    "U": {
-      "item": "tfmgpetro:utility_pump"
+    "F": {
+      "item": "create:fluid_pipe"
     },
     "C": {
       "item": "create:shaft"
+    },
+    "U": {
+      "item": "create:mechanical_pump"
     }
   },
   "result": {
     "id": "tfmgpetro:frac_pump",
-    "count": 1
+    "count": 2
   }
 }

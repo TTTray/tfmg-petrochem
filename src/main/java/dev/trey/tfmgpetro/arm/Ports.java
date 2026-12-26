@@ -77,6 +77,12 @@ public final class Ports {
         return ship == null ? null : (Vec3) call(out, call(pose, ship), p.getCenter());
     }
 
+    /** A place in the world as seen from a block, in the numbers that block lives in. The same place if it is on no ship. */
+    public static Vec3 local(Level level, BlockPos from, Vec3 at) {
+        Object ship = ship(level, from);
+        return ship != null && call(in, call(pose, ship), at) instanceof Vec3 v ? v : at;
+    }
+
     /** Where a port on a ship is now; null when it is gone. */
     @Nullable
     static Spot spot(Level level, BlockPos p) {

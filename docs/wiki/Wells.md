@@ -13,12 +13,15 @@ What is in the ground is worked out from the seed of the world. **Nothing is gen
 4. **Flow.** Raw gas leaves the wellhead at the front, crude oil at the back. A new well flows by itself, up to 160 mB of gas and 60 mB of oil per tick. In a few hours of flowing it weakens to a third and **stays there, it never runs dry**. A shaft from above pumps it and brings about half of its full flow more.
    You can also take the wellhead off and set a **pumpjack of TFMG** on the casing: it finds the oil at the bottom like in one of TFMG's own deposits. Redstone shuts a well. Wells closer than 24 blocks share what is there.
 
-**Fracking.** A well in shale gives nothing until the rock is cracked:
-- A **Frac Blender** mixes water, a block of sand and 5 mB of ethylene glycol a bucket into frac fluid.
-- **Frac Pumps** put it under pressure, 50 mB per tick each for 24,576 SU at 256 RPM. The rock cracks from 150 mB per tick on, so it takes three or more side by side. With less most of it leaks away.
-- Pipe it into the **right side** of the wellhead, seen from its front. A frack takes 400 buckets, a little over two minutes with three pumps.
-- Then the gas flows. It weakens like any other well, and another frack brings it back to full.
-- Two fifths of the water come back as **Produced Water** on the left side. A **Water Treatment Skid** cleans it for the next frack.
+**Fracking.** A well in shale gives nothing until the rock is cracked. For that you **build a skid** and haul it from well to well, on a Sable ship or truck, or just on the ground. Three blocks do the work, everything round them is up to you:
+- **Frac Pump Heads:** line them up on one shaft. Each moves 50 mB per tick at 256 RPM for 8,192 SU. The rock cracks from 150 mB per tick on, so it takes three or more; with less most of it leaks away.
+- **Frac Mixer:** put it in the same row. It takes water and ethylene glycol from tanks, and sand from vaults and barrels that touch it: a block of sand and 5 mB of glycol a bucket. One mixer feeds four pump heads.
+  You can also mix Frac Fluid at home and put a tank of it against a pump head.
+- **Hose Reel:** put it against the row. Stand still within 12 blocks of a wellhead, and the hose hooks up by itself and the job starts. Move off and it lets go. Click it to stop, redstone stops it too. An **empty tank against the reel** takes the dirty water back.
+
+A frack takes 400 buckets, a little over two minutes with three pump heads. The **well remembers how far it is**, so a small skid can go home and come again. Two fifths of the water come back as **Produced Water**; without a tank on the skid it waits in the
+wellhead and comes out at its sides. A **Water Treatment Skid** cleans it for the next frack. The gas weakens like in any other well, and another frack brings it back to full. The rig and the pumps can be on the same ship.
+Create's own trains and contraptions stop the machines on them, so it has to be a Sable vehicle or stand on the ground.
 
 Nothing leaks, explodes or shakes. Everything is in the config under `[wells]`: speeds, flows, how fast wells weaken (0 = never), and the size of the fields.
 
@@ -26,4 +29,4 @@ Nothing leaks, explodes or shakes. Everything is in the config under `[wells]`: 
 
 ![The map of the Seismic Scanner: orange is oil, blue is gas, striped is shale](img/well_scan.webp)
 
-![Blender and frac pumps, from the Ponder scene](img/well_frac.webp)
+![A frac skid on a ship, hooked up to a well. Everything but the pump heads, mixer and reel is ordinary Create](img/well_frac.webp)

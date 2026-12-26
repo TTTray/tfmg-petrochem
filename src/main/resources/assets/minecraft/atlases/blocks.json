@@ -234,14 +234,6 @@
     },
     {
       "type": "minecraft:single",
-      "resource": "tfmgpetro:fluid/pressurized_frac_fluid_still"
-    },
-    {
-      "type": "minecraft:single",
-      "resource": "tfmgpetro:fluid/pressurized_frac_fluid_flow"
-    },
-    {
-      "type": "minecraft:single",
       "resource": "tfmgpetro:fluid/amine_solution_still"
     },
     {

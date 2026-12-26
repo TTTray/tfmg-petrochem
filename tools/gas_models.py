@@ -1,5 +1,5 @@
-"""Shapes of the oil field and the gas plant: separator, amine and glycol towers, turboexpander, cold box, LNG tank, vaporizer, blender, frac pump, water treatment, and the
-drilling rig, wellhead and casing. Units as in unit_models.py (y up from the ground, front to +z); the last ones are blocks, measured from their middle. Called by plant_models.py."""
+"""Shapes of the oil field and the gas plant: separator, amine and glycol towers, turboexpander, cold box, LNG tank, vaporizer, water treatment, and the
+drilling rig, wellhead, casing and the parts of a frac skid. Units as in unit_models.py (y up from the ground, front to +z); the last ones are blocks, measured from their middle. Called by plant_models.py."""
 import math
 
 
@@ -110,27 +110,6 @@ def add(out, P):
     for x in (-26, 26): beam(p, (x - 2, 4, -9), (x + 2, 43, -5), PIPE, 1, 4); beam(p, (x - 2, 4, 5), (x + 2, 43, 9), PIPE, 1, 4); tube(p, [(x, 11 if x < 0 else 40, 6), (x, 24, 0)], 2.4, "copper")
     p.box((-20, 42, -8), (20, 45, 8), "blue", "coat"); board(p, 0, 14, 13, 9, 10)
 
-    # ---- blender, 4 x 2 x 3: sand goes up a screw into a tub of water
-    p = out["unit_blender"] = Part(); skid(p, 30, 15)
-    sq = lambda w, d, x=0, z=0: [(x - w, z - d), (x + w, z - d), (x + w, z + d), (x - w, z + d)]
-    loft(p, sq(4, 4, -18), 10, sq(11, 12, -18), 30, "y", "yellow", ends=False, inside="dark"); loft(p, sq(11, 12, -18), 30, sq(11, 12, -18), 36, "y", "yellow", ends=False, inside="dark"); P.face(p, sq(10.6, 11.6, -18), "y", 31, "sand" if "sand" in P.RAMP else "wood", 1)
-    for x in (-27, -9):
-        for z in (-10, 10): p.box((x - 1, 4, z - 1), (x + 1, 32, z + 1), "iron", "worn")
-    ring(p, "y", 4, 26, 10, 12, "rim", (14, 0), n=12); P.face(p, ng(12, 10, (14, 0)), "y", 20, "blue", 1); cyl(p, "y", 20, 40, 1.4, (14, 0), "iron", 8); p.box((8, 38, -5), (20, 46, 5), "brass", "frame")
-    for s in (0,):  # the screw
-        loft(p, ng(8, 3.4, (0, 9)), -18, ng(8, 3.4, (0, 34)), 10, "x", "copper")
-    p.box((-4, 26, -4), (4, 27, 4), "iron", "flat") if False else None
-    beam(p, (24, 4, -2), (28, 40, 2), PIPE, 1, 4); beam(p, (18, 38, -2), (28, 42, 2), PIPE, 0, 4); board(p, -2, 5, 13, 8, 10); p.box((2, 4, 6), (12, 13, 14), "iron", "frame"); cyl(p, "z", 13, 16, 3, (8, 8), "iron", 8)
-
-    # ---- frac pump, 5 x 2 x 3: a trailer with an engine and a three-cylinder pump
-    p = out["unit_fracpump"] = Part(); p.box((-38, 9, -11), (38, 13, 11), "iron", "frame")
-    for x in (-26, -14, 26):
-        for z in (-1, 1): cyl(p, "z", *sorted((z * 8, z * 13.5)), 7, (x, 7), "dark", 12); cyl(p, "z", *sorted((z * 13.5, z * 14.2)), 3.4, (x, 7), "iron", 8)
-    p.box((-37, 13, -10), (-8, 34, 10), "red", "coat"); [p.box((-34 + i * 5, 17, 10), (-31 + i * 5, 30, 10.6), "dark", "flat") for i in range(5)]; p.box((-36, 34, -8), (-10, 37, 8), "iron", "frame"); cyl(p, "y", 37, 45, 2, (-30, -4), "iron", 8); cyl(p, "y", 37, 45, 2, (-24, -4), "iron", 8)
-    ring(p, "x", -8, -3, 0.1, 10, "yellow", (0, 24), n=12); cyl(p, "x", -3, 4, 3, (0, 22), "iron", 8); p.box((4, 13, -9), (18, 32, 9), "yellow", "frame")
-    for z in (-6, 0, 6): cyl(p, "x", 18, 26, 2.6, (z, 22), "brass", 8); p.box((26, 14, z - 2.6), (34, 30, z + 2.6), "rim", "bolt"); cyl(p, "y", 30, 34, 1.8, (30, z), "brass", 6)
-    cyl(p, "z", -11, 11, 3, (30, 35), "rim", 8); tube(p, [(30, 35, 8), (37, 35, 6), (37, 10, 0)], 2.4, "copper"); tube(p, [(-38, 8, 0), (-10, 8, 0), (28, 8, 0), (28, 14, 0)], 2.4, "copper"); board(p, 11, 32, 6, 9, 10); p.box((-6, 4, 6), (6, 12, 14), "iron", "frame"); cyl(p, "z", 13, 16, 3, (0, 8), "iron", 8)
-
     # ---- water treatment, 4 x 2 x 3: two filters and a settling tank
     p = out["unit_treatment"] = Part(); skid(p, 30, 15)
     for x in (4, 20): upright(p, x, 0, 7.4, 4, 34, (14, 28)); tube(p, [(x, 42, 0), (x, 45, 0), (x + 8 if x < 10 else 28, 45, 0)], 2, "copper")
@@ -153,3 +132,18 @@ def add(out, P):
     wheel(p, (0, 0, 5), 0.1) if False else None
     for s in (-1, 1): cyl(p, "y", 4.6, 5.6, 2.6, (s * 5, 0), "red", 8); cyl(p, "y", 2, 4.6, .7, (0, s * 5), "brass", 6); cyl(p, "y", 4.6, 5.6, 2.6, (0, s * 5), "red", 8)
     cyl(p, "y", 6.4, 8, 2, mat="iron")
+
+    # ---- parts of a frac skid, a block each, a shaft along x through the first two
+    p = out["frac_pump"] = Part(); p.box((-8, -8, -8), (8, -6, 8), "iron", "frame"); p.box((-7, -6, -7), (7, 3, 1), "yellow", "coat"); p.box((-8, -4, -4), (-6.6, 4, 4), "iron", "bolt"); p.box((6.6, -4, -4), (8, 4, 4), "iron", "bolt")
+    p.box((-7.4, 3, -7.4), (7.4, 4.4, 1.4), "iron", "frame"); p.box((-7, -6, 4), (7, 4, 8), "rim", "bolt"); cyl(p, "x", -8, 8, 1.7, (6, 5.6), "rim", 8); cyl(p, "x", -8, 8, 1.7, (6, -6.2), "rim", 8)
+    for x in (-4.6, 0, 4.6): cyl(p, "z", 1, 4, 1.7, (x, -1), "brass", 8); cyl(p, "y", 4, 6, 1.1, (x, 6), "brass", 6); P.hexa(p, "z", 8, 8.7, x, -1, 1.6)
+    p.box((-3, 4.4, -6), (3, 5.2, -1), "red", "flat"); cyl(p, "y", 5, 6.4, 1, (0, -3.4), "iron", 6)
+    p = out["frac_mixer"] = Part(); p.box((-8, -8, -8), (8, -6, 8), "iron", "frame"); q = lambda w: [(-w, -w), (w, -w), (w, w), (-w, w)]
+    loft(p, q(5), -6, q(8), 5, "y", "yellow", ends=False, inside="dark"); loft(p, q(8), 5, q(8), 8, "y", "yellow", ends=False, inside="dark"); P.face(p, q(7.4), "y", 4.6, "andesite", 1)
+    p.box((-8, -3, -3), (-5, 3, 3), "iron", "bolt"); p.box((5, -3, -3), (8, 3, 3), "iron", "bolt"); p.box((-1, 6.4, -8), (1, 8, 8), "iron", "flat"); cyl(p, "y", 2, 8, 1, (0, 0), "iron", 6)
+    for a in (0, 90): p.box((-5, 5, -.7), (5, 6, .7), "brass", "flat", rot=(1, a, (0, 0, 0)))
+    p.box((-3.4, -5, 6), (3.4, 0, 7.6), "brass", "frame"); p.box((-2.6, -4.2, 7.6), (2.6, -.8, 7.9), "lcd", "flat")
+    p = out["hose_reel"] = Part(); p.box((-8, -8, -8), (8, -6, 8), "iron", "frame")
+    for x in (-1, 1): ring(p, "x", *sorted((x * 5.4, x * 6.6)), .1, 7.2, "red", (0, 1), n=12); beam(p, (x * 7.3 - .8, -6, -1.6), (x * 7.3 + .8, 3, 1.6), PIPE, 1, 4); cyl(p, "x", *sorted((x * 6.6, x * 8)), 1.6, (0, 1), "brass", 8)
+    for i in range(5): ring(p, "x", -5.4 + i * 2.2, -3.6 + i * 2.2, .1, 5.6 if i % 2 else 5.2, "dark", (0, 1), n=12)
+    cyl(p, "z", 5, 8, 2.4, (0, -1), "dark", 8); fl(p, "z", 7, 8.2, 3.4, (0, -1), 8, 6); p.box((-7, -6, -8), (7, -2, -6.6), "rim", "bolt")

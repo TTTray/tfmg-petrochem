@@ -20,7 +20,7 @@ import static dev.trey.tfmgpetro.client.PartScenes.*;
 final class WellScenes {
     static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(id("drilling_rig"), id("drill_bit"), id("drill_pipe"), id("well_casing"), id("seismic_scanner")).addStoryBoard("drilling", WellScenes::drilling).addStoryBoard("fracking", WellScenes::fracking);
-        helper.forComponents(id("frac_pump"), id("frac_blender"), id("water_treatment")).addStoryBoard("fracking", WellScenes::fracking).addStoryBoard("drilling", WellScenes::drilling);
+        helper.forComponents(id("frac_pump"), id("frac_mixer"), id("hose_reel"), id("water_treatment")).addStoryBoard("fracking", WellScenes::fracking).addStoryBoard("drilling", WellScenes::drilling);
         helper.forComponents(id("gas_separator"), id("amine_tower"), id("glycol_tower"), id("turboexpander")).addStoryBoard("gas_plant", WellScenes::gas).addStoryBoard("lng", WellScenes::lng);
         helper.forComponents(id("cold_box"), id("lng_tank"), id("lng_tank_section"), id("lng_vaporizer")).addStoryBoard("lng", WellScenes::lng).addStoryBoard("gas_plant", WellScenes::gas);
     }
@@ -60,23 +60,36 @@ final class WellScenes {
     }
 
     private static void fracking(SceneBuilder b, SceneBuildingUtil u) {
-        b.title("fracking", "Fracking a well in shale");
-        CreateSceneBuilder s = open(b, 17, 0.44F, -1.5F);
-        BlockPos blender = u.grid().at(3, 1, 13);
-        BlockPos[] pumps = {u.grid().at(11, 1, 14), u.grid().at(11, 1, 11), u.grid().at(11, 1, 8)};
-        show(s, u.select().position(4, 1, 3), Direction.DOWN);
-        say(s, "Shale is wide and has gas nearly everywhere, but a well in it gives nothing until the rock is cracked", u.vector().topOf(4, 1, 3));
-        unit(s, blender, 1, true);
-        show(s, u.select().fromTo(0, 1, 13, 6, 4, 16), Direction.DOWN);
-        say(s, "A Frac Blender mixes water, sand and a little Ethylene Glycol. A block of sand and 5 mB of glycol for every bucket", u.vector().centerOf(3, 2, 14));
-        for (BlockPos p : pumps) {
-            unit(s, p, 1, true);
-            show(s, u.select().fromTo(p.offset(-2, 0, 0), p.offset(2, 2, 1)), Direction.DOWN);
-        }
-        say(s, "Frac Pumps put it under pressure. Each moves 50 mB per tick, and the rock only cracks from 150 on: three or more, side by side", u.vector().centerOf(11, 2, 11));
-        warn(s, "With less most of it leaks away. They need a lot of power, 24,576 SU each, but only for a few minutes", u.vector().centerOf(11, 2, 11));
-        say(s, "Pipe it into the right side of the Wellhead, seen from its front. A frack takes 400 buckets", u.vector().centerOf(4, 1, 3));
-        say(s, "Then the gas flows. Two fifths of the water come back dirty on the left, a Water Treatment Skid cleans it for the next frack", u.vector().topOf(4, 1, 3));
+        b.title("fracking", "Building a frac skid");
+        CreateSceneBuilder s = open(b, 15, 0.44F, 1);
+        BlockPos reel = u.grid().at(4, 4, 8);
+        s.world().showSection(u.select().fromTo(0, 1, 0, 14, 1, 14), Direction.UP);
+        s.idle(10);
+        show(s, u.select().position(3, 2, 3), Direction.DOWN);
+        say(s, "Shale is wide and has gas nearly everywhere, but a well in it gives nothing until the rock is cracked", u.vector().topOf(3, 2, 3));
+        var deck = s.world().showIndependentSection(u.select().fromTo(4, 3, 6, 12, 3, 11), Direction.DOWN);
+        s.world().moveSection(deck, new Vec3(2, 0, 2), 0);
+        s.idle(15);
+        say(s, "Build a skid for that, on a ship, a truck or on the ground. How it looks is up to you", u.vector().topOf(10, 3, 11));
+        s.world().showSectionAndMerge(u.select().fromTo(5, 4, 8, 8, 4, 8), Direction.DOWN, deck);
+        s.idle(15);
+        say(s, "Line up Frac Pump Heads on one shaft. Each moves 50 mB per tick, and rock cracks from 150 on: three or more", u.vector().topOf(8, 4, 10));
+        s.world().showSectionAndMerge(u.select().fromTo(9, 4, 7, 9, 6, 9), Direction.DOWN, deck);
+        s.idle(15);
+        say(s, "Put a Frac Mixer in the row. It takes water, sand and a little Ethylene Glycol out of tanks and barrels that touch it", u.vector().centerOf(11, 5, 10));
+        s.world().showSectionAndMerge(u.select().fromTo(4, 4, 8, 4, 5, 9), Direction.DOWN, deck);
+        s.world().showSectionAndMerge(u.select().fromTo(10, 4, 8, 11, 4, 8), Direction.DOWN, deck);
+        s.world().setKineticSpeed(u.select().fromTo(5, 4, 8, 11, 4, 8), 128);
+        s.idle(15);
+        say(s, "A Hose Reel at the end runs it all. An empty tank against the reel is for the water that comes back", u.vector().centerOf(6, 4, 10));
+        s.world().moveSection(deck, new Vec3(-2, 0, -2), 40);
+        s.idle(50);
+        s.world().modifyBlockEntity(reel, dev.trey.tfmgpetro.well.HoseBlockEntity.class, h -> h.shown = new Vec3(-0.5, -1.2, -4.5));
+        s.idle(10);
+        say(s, "Fill it at home, haul it to the well and stand still within 12 blocks. The hose hooks up by itself", u.vector().centerOf(3, 2, 3));
+        say(s, "A frack takes 400 buckets. The well remembers how far it is, so a small skid can come more than once", u.vector().topOf(3, 2, 3));
+        say(s, "Two fifths of the water come back dirty. Take it home, a Water Treatment Skid cleans it for the next frack", u.vector().centerOf(4, 5, 9));
+        s.world().modifyBlockEntity(reel, dev.trey.tfmgpetro.well.HoseBlockEntity.class, h -> h.shown = null);
         s.markAsFinished();
     }
 

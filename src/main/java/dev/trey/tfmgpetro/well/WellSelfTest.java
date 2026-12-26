@@ -14,6 +14,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 
 import java.util.HashMap;
@@ -166,20 +167,64 @@ public final class WellSelfTest {
         WellheadBlockEntity sw = well(l, s);
         sw.second();
         boolean nothing = sw.gasFlow() == 0 && sw.status().getString().length() > 5;
-        var in = l.getCapability(Capabilities.FluidHandler.BLOCK, s.above(), Direction.NORTH.getCounterClockWise());
-        boolean only = in.fill(Job.of("frac_fluid", 1000), FluidAction.EXECUTE) == 0;
-        for (int i = 0; i < 10; i++) { in.fill(Job.of("pressurized_frac_fluid", 1000), FluidAction.EXECUTE); sw.second(); }
+// a skid beside it: reel, pump heads and a mixer in a row, tanks and a barrel against them
+        BlockPos k = s.offset(4, 1, 0);
+        l.setBlock(k, Wells.HOSE.get().defaultBlockState(), 3);
+        HoseBlockEntity reel = (HoseBlockEntity) l.getBlockEntity(k);
+        for (int i = 0; i < 4; i++) reel.second(); // stands still, hooks up, looks round
+        String alone2 = reel.why();
+        Block tank = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:fluid_tank"));
+        FracBlockEntity[] row = new FracBlockEntity[4];
+        for (int i = 0; i < 4; i++) {
+            l.setBlock(k.east(i + 1), (i < 3 ? Wells.PUMP : Wells.MIXER).get().defaultBlockState(), 3);
+            row[i] = (FracBlockEntity) l.getBlockEntity(k.east(i + 1));
+        }
+        reel.second();
+        String stands = reel.why();
+        for (FracBlockEntity f : row) f.setSpeed(256);
+        reel.second();
+        String bare2 = reel.why();
+        BlockPos m = k.east(4);
+        l.setBlock(m.above(), tank.defaultBlockState(), 3);
+        l.setBlock(m.north(), tank.defaultBlockState(), 3);
+        l.setBlock(m.south(), Blocks.BARREL.defaultBlockState(), 3);
+        l.setBlock(k.above(), tank.defaultBlockState(), 3);
+        var water = l.getCapability(Capabilities.FluidHandler.BLOCK, m.above(), Direction.DOWN);
+        var glycol = l.getCapability(Capabilities.FluidHandler.BLOCK, m.north(), Direction.SOUTH);
+        var barrel = l.getCapability(Capabilities.ItemHandler.BLOCK, m.south(), Direction.NORTH);
+        var dirt = l.getCapability(Capabilities.FluidHandler.BLOCK, k.above(), Direction.DOWN);
+        glycol.fill(Job.of("ethylene_glycol", 8000), FluidAction.EXECUTE);
+        for (int i = 0; i < 10; i++) barrel.insertItem(i, new ItemStack(Items.SAND, 64), false);
+        check.accept("skid: a reel finds the well and says what is missing: " + alone2 + " / " + stands + " / " + bare2, alone2.equals("no_pumps") && stands.equals("no_rotation") && bare2.equals("no_fluid") && s.above().equals(reel.well()));
+        // one pump head stands still: too slow
+        row[2].setSpeed(0);
+        for (int i = 0; i < 10; i++) { water.fill(Job.of("minecraft:water", 8000), FluidAction.EXECUTE); reel.second(); sw.second(); }
+        String slowly = reel.why();
         double slow = sw.pumped;
-        int seconds = 0;
-        while (!sw.cracked && seconds < 1000) { in.fill(Job.of("pressurized_frac_fluid", Config.fracRate() * 20), FluidAction.EXECUTE); sw.second(); seconds++; }
+        row[2].setSpeed(256);
+        int seconds = 0, sandBefore = 0, sandAfter = 0;
+        for (int i = 0; i < 27; i++) sandBefore += barrel.getStackInSlot(i).getCount();
+        while (!sw.cracked && seconds < 1000) { water.fill(Job.of("minecraft:water", 8000), FluidAction.EXECUTE); reel.second(); sw.second(); dirt.drain(100_000, FluidAction.EXECUTE); seconds++; }
+        for (int i = 0; i < 27; i++) sandAfter += barrel.getStackInSlot(i).getCount();
+        reel.second();
+        reel.second();
+        FluidStack back2 = dirt.getFluidInTank(0).copy();
         sw.second();
-        var left = l.getCapability(Capabilities.FluidHandler.BLOCK, s.above(), Direction.NORTH.getClockWise());
-        check.accept("shale: gives nothing until it is fracked, too slowly most leaks away, then it flows and gives dirty water back: " + (int) slow + " of 10000, then " + seconds + " s, " + sw.gasFlow() + " mB, " + left.getFluidInTank(0), nothing && only && Math.abs(slow - 2000) < 1 && sw.cracked && seconds > 100 && seconds < 160 && sw.gasFlow() > 90 && left.getFluidInTank(0).is(Job.of("produced_water", 1).getFluid()) && left.getFluidInTank(0).getAmount() > 150_000);
+        check.accept("skid: two pump heads are too slow and most leaks away, three crack the rock with a block of sand a bucket and get dirty water back: " + slowly + " " + (int) slow + " of 20000, then " + seconds + " s, sand " + sandBefore + " to " + sandAfter + ", " + sw.gasFlow() + " mB of gas, back " + back2 + ", " + reel.why(),
+                nothing && slowly.equals("slow") && Math.abs(slow - 4000) < 1 && sw.cracked && seconds > 120 && seconds < 150 && Math.abs(sandBefore - sandAfter - 396) < 70 && sw.gasFlow() > 90 && back2.is(Job.of("produced_water", 1).getFluid()) && (reel.why().equals("fresh") || reel.why().equals("takes_back")));
         var gasS = l.getCapability(Capabilities.FluidHandler.BLOCK, s.above(), Direction.NORTH);
         for (int i = 0; i < 40_000; i++) { gasS.drain(100_000, FluidAction.EXECUTE); sw.second(); }
         double tired = sw.pressure;
-        while (sw.pressure < 0.9 && seconds < 2000) { in.fill(Job.of("pressurized_frac_fluid", Config.fracRate() * 20), FluidAction.EXECUTE); sw.second(); seconds++; }
-        check.accept("shale: never runs dry, and a second frack brings it back: " + tired + " to " + sw.pressure, Math.abs(tired - Config.declineTo()) < 0.01 && sw.pressure > 0.99);
+        // mixed at home this time, in a tank against a pump head
+        for (int i = 0; i < 4; i++) l.setBlock(i == 0 ? m : i == 1 ? m.above() : i == 2 ? m.north() : m.south(), Blocks.AIR.defaultBlockState(), 3);
+        l.setBlock(k.east(2).above(), tank.defaultBlockState(), 3);
+        var ready = l.getCapability(Capabilities.FluidHandler.BLOCK, k.east(2).above(), Direction.DOWN);
+        while (sw.pressure < 0.95 && seconds < 2000) { ready.fill(Job.of("frac_fluid", 8000), FluidAction.EXECUTE); reel.second(); sw.second(); dirt.drain(100_000, FluidAction.EXECUTE); seconds++; }
+        check.accept("shale: never runs dry, and a second frack with fluid from a tank brings it back: " + tired + " to " + sw.pressure, Math.abs(tired - Config.declineTo()) < 0.01 && sw.pressure > 0.99);
+        long h0 = System.nanoTime();
+        for (int i = 0; i < 20_000; i++) reel.second();
+        TfmgPetro.LOG.info("[tfmgpetro selftest] a hooked up reel with three pump heads costs {} ns once a second", (System.nanoTime() - h0) / 20_000);
+        for (BlockPos p : BlockPos.betweenClosed(k.offset(0, 0, -1), k.offset(4, 1, 1))) l.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
         var saved = sw.saveWithoutMetadata(l.registryAccess());
         WellheadBlockEntity again = new WellheadBlockEntity(s.above(), l.getBlockState(s.above()));
         again.loadWithComponents(saved, l.registryAccess());
@@ -217,6 +262,12 @@ public final class WellSelfTest {
         if (a[1].equals("well")) {
             BlockPos p = new BlockPos(Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]));
             TfmgPetro.LOG.info("[shots] at {}: {} {}", p, l.getBlockState(p), l.getBlockEntity(p) instanceof WellheadBlockEntity w ? w.field + " " + w.status().getString() : "");
+        }
+        for (HoseBlockEntity h : HoseBlockEntity.ALL) if (!h.isRemoved() && h.getLevel() == l) TfmgPetro.LOG.info("[shots] reel at {} says {} well {}: {}", h.getBlockPos(), h.why(), h.well(), h.status().getString());
+        if (a[1].equals("shale")) { BlockPos p = new BlockPos(Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4])); if (l.getBlockEntity(p) instanceof WellheadBlockEntity w) w.field = new Field(0, 90, true); }
+        if (a[1].equals("stock")) for (HoseBlockEntity h : HoseBlockEntity.ALL) if (h.getLevel() == l && !h.isRemoved()) for (BlockPos p : BlockPos.betweenClosed(h.getBlockPos().offset(-8, -2, -8), h.getBlockPos().offset(8, 6, 8))) {
+            var f = l.getCapability(Capabilities.FluidHandler.BLOCK, p, null);
+            if (l.getBlockEntity(p) instanceof com.simibubi.create.content.fluids.tank.FluidTankBlockEntity && f != null && f.getFluidInTank(0).isEmpty() && p.distManhattan(h.getBlockPos()) > 1) f.fill(Job.of("frac_fluid", 1_000_000), FluidAction.EXECUTE);
         }
         if (a[1].equals("scan")) { var p = l.getServer().getPlayerList().getPlayers().getFirst(); net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, ScannerItem.scan(l, new BlockPos(3000, 60, 1200))); }
     }

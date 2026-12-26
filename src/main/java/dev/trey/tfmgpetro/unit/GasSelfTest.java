@@ -5,8 +5,6 @@ import dev.trey.tfmgpetro.TfmgPetro;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -112,20 +110,6 @@ public final class GasSelfTest {
         FluidStack gas = out(vap, UnitPort.Role.OUT, 0), water = out(vap, UnitPort.Role.BACK, 0);
         check.accept("lng: a vaporizer makes the gas again and cold water out of warm: " + gas + ", " + water, is(gas, "methane", 6000) && is(water, "minecraft:water", 3000));
 
-        UnitBlockEntity bl = put(l, UnitKind.BLENDER, o.offset(0, 0, -12), 1);
-        fill(bl, "minecraft:water", 10_000);
-        fill(bl, "ethylene_glycol", 200);
-        bl.seconds(1);
-        boolean dryer = bl.feed.getFluidAmount() == 10_000;
-        var hatch = l.getCapability(Capabilities.ItemHandler.BLOCK, o.offset(0, 0, -12), Direction.UP);
-        boolean onlySand = hatch.insertItem(0, new ItemStack(Items.DIRT, 5), false).getCount() == 5 && hatch.insertItem(0, new ItemStack(Items.SAND, 8), false).isEmpty();
-        bl.seconds(6);
-        FluidStack frac = out(bl, UnitPort.Role.OUT, 0);
-        UnitBlockEntity fp = put(l, UnitKind.FRACPUMP, o.offset(10, 0, -12), 1);
-        fill(fp, "frac_fluid", 8000);
-        fp.seconds(4);
-        FluidStack hard = out(fp, UnitPort.Role.OUT, 0);
-        check.accept("frack: a blender takes a block of sand for a bucket, a pump puts it under pressure, 50 mB per tick: " + frac + " " + bl.sand + " sand left, " + hard, dryer && onlySand && frac.is(Job.fluid("frac_fluid")) && frac.getAmount() == 8000 && bl.sand == 0 && is(hard, "pressurized_frac_fluid", 4000));
         UnitBlockEntity wt = put(l, UnitKind.TREATMENT, o.offset(20, 0, -12), 1);
         fill(wt, "produced_water", 4000);
         wt.seconds(2);
@@ -136,7 +120,7 @@ public final class GasSelfTest {
         UnitBlockEntity again = new UnitBlockEntity(tank.getBlockPos(), tank.getBlockState());
         again.loadWithComponents(tag, l.registryAccess());
         check.accept("lng: a full tank is saved whole: " + again.feed.getFluidAmount(), again.feed.getFluidAmount() == tank.feed.getFluidAmount() && again.feed.getFluidAmount() > 6_000_000);
-        for (BlockPos p : new BlockPos[]{o, o.offset(12, 0, 0), o.offset(22, 0, 0), o.offset(30, 0, 0), o.offset(0, 0, 20), o.offset(12, 0, 20), o.offset(26, 0, 20), o.offset(38, 0, 0), o.offset(0, 0, -12), o.offset(10, 0, -12), o.offset(20, 0, -12)}) l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+        for (BlockPos p : new BlockPos[]{o, o.offset(12, 0, 0), o.offset(22, 0, 0), o.offset(30, 0, 0), o.offset(0, 0, 20), o.offset(12, 0, 20), o.offset(26, 0, 20), o.offset(38, 0, 0), o.offset(20, 0, -12)}) l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
         int bits = 0;
         for (BlockPos p : BlockPos.betweenClosed(o.offset(-6, 0, -20), o.offset(46, 50, 30))) if (!l.getBlockState(p).isAir()) bits++;
         l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(o).inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);

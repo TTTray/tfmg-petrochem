@@ -57,7 +57,6 @@ FLUIDS = [
     ("produced_water",          "Produced Water",            0x6E7A5A, False, 320, 1060, 1100),
     ("drilling_mud",            "Drilling Mud",              0x6B5640, False, 300, 1300, 3000),
     ("frac_fluid",              "Frac Fluid",                0xB8A878, False, 300, 1100, 2000),
-    ("pressurized_frac_fluid",  "Pressurized Frac Fluid",    0xD88850, False, 310, 1150, 1500),
     ("amine_solution",          "Amine Solution",            0xC8D870, False, 310, 1010, 1300),
     ("mixed_refrigerant",       "Mixed Refrigerant",         0xB0E0F8, False, 170, 550, 600),
     ("lng",                     "Liquefied Natural Gas",     0xD0F0FF, False, 111, 450, 500),
@@ -656,8 +655,9 @@ _shaped("drill_bit", ["SSS", "DTD", " D "], {"T": iin("create:mechanical_drill")
 _shaped("drill_pipe", ["S", "S", "S"], {}, 4)
 _shaped("well_casing", ["S S", "S S", "S S"], {}, 32)
 _T, _F, _SH = iin("tfmg:steel_fluid_tank"), iin("create:fluid_pipe"), iin("create:shaft")
-_shaped("frac_pump", ["PMP", "SUS", "PCP"], {"U": iin("utility_pump"), "C": _SH})
-_shaped("frac_blender", ["H T", "SMT", "PCP"], {"H": iin("minecraft:hopper"), "T": _T, "C": _SH})
+_shaped("frac_pump", ["PFP", "CUC", "SSS"], {"F": _F, "C": _SH, "U": iin("create:mechanical_pump")}, 2)
+_shaped("frac_mixer", ["PHP", "CWC", "SSS"], {"H": iin("minecraft:hopper"), "C": _SH, "W": iin("create:whisk")})
+_shaped("hose_reel", ["PKP", "KFK", "SSS"], {"K": iin("minecraft:dried_kelp_block"), "F": _F})
 _shaped("water_treatment", ["TGT", "TMT", "PCP"], {"T": _T, "G": iin("minecraft:charcoal"), "C": _SH})
 _shaped("gas_separator", ["FGF", "TTT", "S S"], {"F": _F, "T": _T, "G": iin("minecraft:glass_pane")})
 _shaped("amine_tower", ["TFT", "TMT", "PPP"], {"F": _F, "T": _T})
@@ -740,7 +740,7 @@ ADVANCEMENTS = [
     ("raw_gas", "rig", "raw_gas_bucket", "Struck Gas", "Get raw gas out of the ground", "raw_gas_bucket"),
     ("natural_gas", "raw_gas", "natural_gas_bucket", "Pipeline Quality", "Clean and dry raw gas", "natural_gas_bucket"),
     ("lng", "natural_gas", "lng_bucket", "Minus One Hundred and Sixty-Two", "Turn methane into liquid", "lng_bucket"),
-    ("frack", "rig", "frac_pump", "Under Pressure, Too", "Build a frac pump", "frac_pump"),
+    ("frack", "rig", "frac_pump", "Under Pressure, Too", "Build a pump head for a frac skid", "frac_pump"),
     ("steam", "gas", "steam_bucket", "Under Pressure", "Boil water into steam. It cracks, reforms and runs turbines", "steam_bucket"),
     ("cracking", "steam", "heavy_charge_gas_bucket", "Cracked It", "Crack a feed with steam in a fireproof vat into charge gas",
      ["light_charge_gas_bucket", "heavy_charge_gas_bucket"]),

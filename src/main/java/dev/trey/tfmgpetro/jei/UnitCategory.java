@@ -45,7 +45,7 @@ final class UnitCategory implements IRecipeCategory<Job> {
         boolean tempered = j.like().getFirst().getHoverName().getString().startsWith("Tempered");
         if (dev.trey.tfmgpetro.unit.Gear.of(kind) instanceof dev.trey.tfmgpetro.unit.Gear g) {
             if (g.helper() != null) l.add(new Extra(Job.of(g.helper(), Math.max(1, (int) (n * g.ratio()))), g.back() == null ? "heats" : kind == UnitKind.VAPORIZER ? "warms" : "cools"));
-            if (g.fills() != null) l.add(new Extra(Job.of(g.fills(), g.used() > 0 ? n * g.used() / 1000 : g.fill()), g.used() > 0 ? "and sand" : "once"));
+            if (g.fills() != null) l.add(new Extra(Job.of(g.fills(), g.fill()), "once"));
         }
         switch (kind) {
             case COLUMN -> l.add(new Extra(Job.of(j.cold() ? "chilled_coolant" : "minecraft:water", n), "cools"));

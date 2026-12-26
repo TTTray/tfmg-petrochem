@@ -37,7 +37,6 @@ public final class PetroContent {
             new FluidDef("produced_water", "Produced Water", 0x6E7A5A, false, 320, 1060, 1100),
             new FluidDef("drilling_mud", "Drilling Mud", 0x6B5640, false, 300, 1300, 3000),
             new FluidDef("frac_fluid", "Frac Fluid", 0xB8A878, false, 300, 1100, 2000),
-            new FluidDef("pressurized_frac_fluid", "Pressurized Frac Fluid", 0xD88850, false, 310, 1150, 1500),
             new FluidDef("amine_solution", "Amine Solution", 0xC8D870, false, 310, 1010, 1300),
             new FluidDef("mixed_refrigerant", "Mixed Refrigerant", 0xB0E0F8, false, 170, 550, 600),
             new FluidDef("lng", "Liquefied Natural Gas", 0xD0F0FF, false, 111, 450, 500),

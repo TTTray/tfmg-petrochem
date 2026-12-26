@@ -32,3 +32,5 @@ VERSIONS (owner, Dec 25): they have only ever played 0.7.6, so everything since 
 A drilled well ends in TFMG's own `oil_deposit` where there is oil and the casing is in its tag `industrial_pipe`, so its pumpjack works on it. Seen in the game: a rig on a real Sable ship drills, taps and flies off.
 Not checked: drilling from a ship at sea, a whole gas plant piped up by hand, two players, full modpack client.
 PART 3, NOT STARTED, owner wants to wait: free of TFMG. 58 recipes run in its vat and towers, 74 of our 214 Java files and some 420 models name it. Fluids: use TFMG's when it is here, our own when not, so there are never two kinds of diesel.
+
+0.8.25 (owner: fracking "should be something you build like you build a skid and haul it"): the ready-made frac pump and blender units are gone. Now blocks for a skid: `well/FracBlock` (pump head, mixer), `well/HoseBlock` (reel; runs everything that hangs together with it once a second). Seen in the game on a real Sable ship.

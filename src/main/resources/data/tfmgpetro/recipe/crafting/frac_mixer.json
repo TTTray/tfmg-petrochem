@@ -2,9 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "H T",
-    "SMT",
-    "PCP"
+    "PHP",
+    "CWC",
+    "SSS"
   ],
   "key": {
     "P": {
@@ -13,21 +13,18 @@
     "S": {
       "item": "tfmg:steel_ingot"
     },
-    "M": {
-      "item": "tfmg:steel_mechanism"
-    },
     "H": {
       "item": "minecraft:hopper"
     },
-    "T": {
-      "item": "tfmg:steel_fluid_tank"
-    },
     "C": {
       "item": "create:shaft"
+    },
+    "W": {
+      "item": "create:whisk"
     }
   },
   "result": {
-    "id": "tfmgpetro:frac_blender",
+    "id": "tfmgpetro:frac_mixer",
     "count": 1
   }
 }

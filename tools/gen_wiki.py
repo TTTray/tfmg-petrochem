@@ -49,7 +49,7 @@ def name(item):
 
 
 GROUPS = [
-    ("Oil and gas wells", ["seismic_scanner", "drilling_rig", "drill_bit", "drill_pipe", "well_casing", "frac_blender", "frac_pump", "water_treatment"]),
+    ("Oil and gas wells", ["seismic_scanner", "drilling_rig", "drill_bit", "drill_pipe", "well_casing", "frac_pump", "frac_mixer", "hose_reel", "water_treatment"]),
     ("Gas plant and LNG", ["gas_separator", "amine_tower", "glycol_tower", "turboexpander", "cold_box", "lng_tank", "lng_tank_section", "lng_vaporizer"]),
     ("Big units", ["distillation_column", "column_section", "quench_tower", "quench_section", "cabin_furnace", "furnace_section", "cooling_tower", "cooling_cell", "chiller", "chiller_train", "chiller_section", "heat_exchanger", "water_main", "steel_main"]),
     ("Tanks", ["large_steel_tank", "tank_level_gauge", "dyeable_steel_ladder", "steel_catwalk"]),
@@ -180,7 +180,7 @@ def pages():
         ("Refinery", "Refining", "Refining", ref + "\n\n## How many vats?\n\n" + section("How many vats?")),
         ("Refinery", "Big-units", "Big units", "# Big units\n\n" + pic("units", "Furnace, cooling row, quench tower and columns up to 72 blocks") + "\n" + section("Big units") + "\n\n## Pictures\n\n" + pic("unit_lift", "Jacks lift a column, the next section slides in")
          + "\n" + pic("unit_ship", "A column on a ship over its foundation") + "\n" + pic("unit_exchanger", "The optional heat exchanger") + "\n" + pic("unit_nozzle", "Small pipes on big flanges get small nozzles") + "\n" + pic("unit_jei", "What a quench tower does, in JEI") + "\n" + pic("unit_furnace", "Cabin furnace with its gas line") + "\n" + pic("unit_train", "Chiller train of three sections") + "\n" + pic("unit_branch", "Ordinary pipes and pumps branch off the main lines to the columns") + "\n" + pic("unit_quench", "Quench tower with water in and warm water out") + "\n" + pic("unit_pipes", "Dyed big pipe, and an ordinary pipe on a steel one") + "\n" + pic("unit_cooling", "Cooling row on a water main")),
-        ("Oil and gas", "Wells", "Wells and fracking", "# Oil and gas wells\n\n" + pic("well_rig", "A rig on a ship drills through the bedrock from above") + "\n" + section("Oil and gas wells") + "\n\n## Pictures\n\n" + pic("well_scan", "The map of the Seismic Scanner: orange is oil, blue is gas, striped is shale") + "\n" + pic("well_frac", "Blender and frac pumps, from the Ponder scene")),
+        ("Oil and gas", "Wells", "Wells and fracking", "# Oil and gas wells\n\n" + pic("well_rig", "A rig on a ship drills through the bedrock from above") + "\n" + section("Oil and gas wells") + "\n\n## Pictures\n\n" + pic("well_scan", "The map of the Seismic Scanner: orange is oil, blue is gas, striped is shale") + "\n" + pic("well_frac", "A frac skid on a ship, hooked up to a well. Everything but the pump heads, mixer and reel is ordinary Create")),
         ("Oil and gas", "Gas-plant", "Gas plant and LNG", "# Gas plant and LNG\n\n" + pic("gas_plant", "Separator, amine tower, glycol tower, turboexpander, cold box, LNG tank and vaporizer") + "\n" + section("Gas plant and LNG") + "\n\n## Pictures\n\n" + pic("gas_lng", "Cold box and LNG tank, from the Ponder scene")),
         ("Refinery", "Fuels", "Fuels", "# Fuels\n\n" + fuels),
         ("Refinery", "Tanks", "Tanks", "# Large steel tanks\n\n" + pic("tank", "A dyed tank with a level gauge") + "\n" + section("Large steel tank") + "\n\n## TFMG's own steel tanks\n\n" + section("TFMG's own steel tanks")),

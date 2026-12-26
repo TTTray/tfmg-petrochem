@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
-      "model": "tfmg:block/steel_block"
+    "facing=south": {
+      "model": "tfmgpetro:block/frac_pump"
+    },
+    "facing=west": {
+      "model": "tfmgpetro:block/frac_pump",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "tfmgpetro:block/frac_pump",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "tfmgpetro:block/frac_pump",
+      "y": 270
     }
   }
 }

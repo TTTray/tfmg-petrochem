@@ -29,6 +29,14 @@ final class Wellbook extends SavedData {
 
     void remove(BlockPos p) { if (all.remove(p.asLong())) { version++; setDirty(); } }
 
+    /** The nearest one, null if none is close enough. */
+    @javax.annotation.Nullable
+    BlockPos nearest(net.minecraft.world.phys.Vec3 at, double reach) {
+        BlockPos best = null;
+        for (long q : all) { BlockPos p = BlockPos.of(q); double d = p.getCenter().distanceTo(at); if (d < reach) { reach = d; best = p; } }
+        return best;
+    }
+
     /** Other wells within so many blocks, however deep. */
     int around(BlockPos p, int reach) {
         int n = 0;

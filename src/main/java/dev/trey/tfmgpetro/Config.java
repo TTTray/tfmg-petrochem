@@ -210,10 +210,11 @@ public final class Config {
     static { B.comment("Drilling, wells and fracking. What is in the ground is worked out from the seed of the world; nothing is generated.").push("wells"); }
     private static final ModConfigSpec.DoubleValue DRILL_SPEED = B.comment("Blocks a drilling rig drills per second through stone at 256 RPM with mud. Without mud a quarter.").defineInRange("drillSpeed", 2.0, 0.01, 100), DRILL_STRESS = B.comment("Stress a drilling rig needs, in SU per RPM.").defineInRange("drillSuPerRpm", 48.0, 0, 65536),
             DECLINE = B.comment("Hours of flowing in which a well loses most of its first pressure. It then goes on with what is left for good. 0 = wells never weaken.").defineInRange("declineHours", 3.0, 0, 10_000),
-            FLOOR = B.comment("What part of its first flow is left then.").defineInRange("declineTo", 0.3, 0, 1), FRAC_STRESS = B.comment("Stress a frac pump needs, in SU per RPM.").defineInRange("fracPumpSuPerRpm", 96.0, 0, 65536);
+            FLOOR = B.comment("What part of its first flow is left then.").defineInRange("declineTo", 0.3, 0, 1), FRAC_STRESS = B.comment("Stress a pump head needs, in SU per RPM.").defineInRange("fracPumpSuPerRpm", 32.0, 0, 65536);
     private static final ModConfigSpec.IntValue WELL_OIL = B.comment("mB of crude per tick from the richest oil.").defineInRange("oilRate", 60, 0, 100_000), WELL_GAS = B.comment("mB of raw gas per tick from the richest gas.").defineInRange("gasRate", 160, 0, 100_000),
             WELL_NEAR = B.comment("Wells closer than this to each other share what is there.").defineInRange("spacing", 24, 0, 1000), FRAC_VOLUME = B.comment("Buckets of pressurized fluid one frack takes.").defineInRange("fracBuckets", 400, 1, 1_000_000),
-            FRAC_LEAST = B.comment("mB per tick it takes to crack the rock. With less most of it only leaks away.").defineInRange("fracRate", 150, 1, 100_000), FRAC_PUMP = B.comment("mB a frac pump moves per tick at 256 RPM.").defineInRange("fracPumpRate", 50, 1, 100_000),
+            FRAC_LEAST = B.comment("mB per tick it takes to crack the rock. With less most of it only leaks away.").defineInRange("fracRate", 150, 1, 100_000), FRAC_PUMP = B.comment("mB a pump head moves per tick at 256 RPM.").defineInRange("fracPumpRate", 50, 1, 100_000),
+            FRAC_MIXER = B.comment("mB a frac mixer mixes per tick at 256 RPM.").defineInRange("fracMixerRate", 200, 1, 100_000), HOSE = B.comment("How far the hose of a reel reaches to a wellhead, in blocks.").defineInRange("hoseReach", 12, 2, 32),
             AREA = B.comment("Size of oil and gas fields, in blocks. Changing it moves all of them.").defineInRange("fieldSize", 220, 32, 10_000), WELL_MUD = B.comment("mB of drilling mud for every block.").defineInRange("mudPerBlock", 50, 0, 10_000);
     static { B.pop(); }
     public static double drillSpeed() { return DRILL_SPEED.get(); }
@@ -227,6 +228,8 @@ public final class Config {
     public static int fracBuckets() { return FRAC_VOLUME.get(); }
     public static int fracRate() { return FRAC_LEAST.get(); }
     public static int fracPumpRate() { return FRAC_PUMP.get(); }
+    public static int fracMixerRate() { return FRAC_MIXER.get(); }
+    public static int hoseReach() { return HOSE.get(); }
     public static int fieldSize() { return AREA.get(); }
     public static int mudPerBlock() { return WELL_MUD.get(); }
 
