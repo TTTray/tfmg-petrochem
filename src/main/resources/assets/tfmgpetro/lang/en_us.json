@@ -462,6 +462,8 @@
   "tfmgpetro.interface.skid": "Pump heads: %s, good for %s mB per tick, %s needed",
   "tfmgpetro.interface.slow": "Too slow, most of it leaks away: %s of %s mB per tick",
   "tfmgpetro.interface.takes_back": "Takes the dirty water back",
+  "tfmgpetro.jei.power": "Power of a Machine",
+  "tfmgpetro.jei.power_map": "Power Map",
   "tfmgpetro.large_tank.empty": "Empty",
   "tfmgpetro.large_tank.lock_empty": "Put some fluid in first, then lock it",
   "tfmgpetro.large_tank.locked": "Only takes %s",

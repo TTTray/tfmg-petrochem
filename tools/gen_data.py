@@ -904,7 +904,7 @@ def write_wire_assets(lang):
     simple_drop("feeder_breaker"); p = DATA / f"{NS}/loot_table/blocks/feeder_breaker.json"; write_json(p, {"neoforge:conditions": here, **json.loads(p.read_text())})
     lang.update({f"block.{NS}.feeder_breaker": "Feeder Breaker",
         **{f"tooltip.{NS}.feeder_breaker.{i}": t for i, t in enumerate(["Switch, meter and fuse for a pair of Power Grid wires: in at the left, out at the right", "Click it to switch. Set the amps it trips at below the screen. A redstone signal holds it open", "Link it to the control system to read and switch it from there"], 1)},
-        f"{NS}.wire.volts": "Volts it gives", f"{NS}.wire.none": "Wires: none, or no voltage", f"{NS}.wire.takes": "Wires: %s V, takes %s W, %s A", f"{NS}.wire.gives": "Wires: %s V, gives %s W, %s A",
+        f"{NS}.wire.volts": "Volts it gives", f"{NS}.jei.power_map": "Power Map", f"{NS}.jei.power": "Power of a Machine", f"{NS}.wire.none": "Wires: none, or no voltage", f"{NS}.wire.takes": "Wires: %s V, takes %s W, %s A", f"{NS}.wire.gives": "Wires: %s V, gives %s W, %s A",
         f"{NS}.feeder.limit": "Amps it trips at", f"{NS}.feeder.on": "Closed", f"{NS}.feeder.off": "Open", f"{NS}.feeder.held": "Held open by a signal", f"{NS}.feeder.tripped": "Tripped: more than %s A. Click to close it again", f"{NS}.feeder.now": "%s V, %s A, %s W", f"{NS}.feeder.used": "%s kWh so far"})
 
 

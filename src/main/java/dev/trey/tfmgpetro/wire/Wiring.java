@@ -41,6 +41,12 @@ public final class Wiring {
     public static BatteryBlockEntity battery(BlockPos p, BlockState s) { return new Battery(p, s); }
     public static PylonBlockEntity pylon(BlockPos p, BlockState s) { return new Pylon(p, s); }
 
+    /** For whoever asks what power is worth. */
+    public static double wattPerSu() { return Rates.wattPerSu(); }
+    public static double fePerWatt() { return Rates.stored(); }
+    /** FE one watt stands for in a machine of ours. */
+    public static double feWorth() { return Rates.machine(); }
+
     static MotorKind.Spot under(MotorKind k) { return Motor.under(k); }
 
     /** Volts between the terminals, 0 without. */

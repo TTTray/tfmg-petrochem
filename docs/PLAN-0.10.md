@@ -45,3 +45,5 @@ WATTS ENERGY SWITCH. Electrolyzer is a UnitKind with its own FE buffer. Power Gr
 0.8.28 (Dec 26, owner: "do this" to what was not tested): `wire/WireFieldTest` stands a player in front of every machine and clicks; before, terminals stuck out of the block shape and could hardly be clicked (`Studs.on` adds them to the shape,
 collision and occlusion stay as they were). A real generator (clutch, 4 rotors, 2 windings, commutator) gives at best 88% of its SU as watts; `Plug.dare` keeps an overloaded one at 75% volts (it stuck at 33 V before).
 DCS: motor reading `cut`, such a motor does not count as low power. Real client: wires hung by mouse, POWER page with breakers, wires on a Sable ship. Power Grid's own motors give back exactly what a watt costs (100%), so no loop without FE.
+
+0.8.29 (Dec 26, owner: "can we jei map for power conversion"): `power/Worth` = every way between SU, watts and FE with the settings of all mods as they are, `jei/PowerMapCategory` and `jei/PowerCategory` draw it. The map showed that 0.18 FE a watt gives 102% from New Age's generator over an inverter to Power Grid's motor; 0.184 is right both ways.

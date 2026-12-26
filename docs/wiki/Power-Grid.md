@@ -1,5 +1,9 @@
 # Power Grid
 
+![The Power Map in JEI](img/power_map.webp)
+
+![The numbers of every machine](img/power_machines.webp)
+
 ![Feeder breaker, battery, motors, electrolyzer and a light post on the wires of Power Grid](img/wires.webp)
 
 ![Wires go on the red and blue terminals](img/wires_motor.webp)
@@ -34,8 +38,13 @@ With **Create: Power Grid** installed, everything electric here also runs on its
 - **Electrolyzer**: splits water into hydrogen and half as much oxygen, 10 mB per tick for 400 FE per tick or 2,200 W. It does what a vat with two electrodes does, without TFMG's electricity.
 - Motors and batteries can be crafted from Power Grid's copper coils and batteries instead of TFMG's, and Power Line Cable from copper wire instead of aluminum.
 
+**In JEI:** the *Power Map* shows what rotation, watts and FE are worth in each other, with every machine that changes one into another, also those of Crafts & Additions,
+Massive Turbines and New Age. At the bottom stands how much rotation comes back; red means power for nothing. *Power of a Machine* has the numbers of each. Press U on a motor.
+All of it is read from the settings of the server you play on.
+
 **For server owners:** Power Grid turns 1 W into 10 FE by default, while a watt costs its generators only 6.3 SU. Through a connector, any FE cable and any FE motor, of this mod or
-another, that gives back about **49 times** the rotation put in. `forgeEnergyPerWatt = 0.164` in `powergrid-server.toml` makes it about 80 %. The server log says so at every start
+another, that gives back about **49 times** the rotation put in. `forgeEnergyPerWatt = 0.184` in `powergrid-server.toml` makes it about 90 %,
+and is also right the other way, from FE to watts; a lower number makes power out of nothing there. The server log says so at every start
 while it is higher. On wires our motors never gain anything, whatever that number is. Storing and sending over pylons and batteries uses the same number both ways.
 
 Config: `[powerGrid]` (`leastVolts`, `volts`, `motorEfficiency`, `[powerGrid.electrolyzer]`).

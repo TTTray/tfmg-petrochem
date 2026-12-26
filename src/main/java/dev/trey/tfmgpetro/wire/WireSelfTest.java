@@ -139,6 +139,15 @@ public final class WireSelfTest {
         double ours = MotorKind.LARGE.stress() * 256 / (MotorKind.LARGE.use(256) / worth), theirs = 94.24778 / org.patryk3211.powergrid.collections.ModdedConfigs.server().kinetics.torqueForStress.getF();
         check.accept(String.format("motor on wires: %.2f SU for a watt, Power Grid's own motor %.2f. By way of FE one gets %.1f times the rotation back", ours, theirs, Rates.gain()), near(ours, theirs * Config.wireEfficiency(), 0.01));
 
+        // the pages in JEI tell the same
+        var book = dev.trey.tfmgpetro.power.Worth.machines();
+        String told = book.stream().filter(b -> b.item().is(Motors.of(MotorKind.LARGE).item().get())).findFirst().orElseThrow().in().toString();
+        boolean sane = dev.trey.tfmgpetro.power.Worth.ways().stream().allMatch(w -> Double.isFinite(w.rate()) && w.rate() > 0);
+        var fe2 = dev.trey.tfmgpetro.power.Worth.Kind.FE;
+        var wt = dev.trey.tfmgpetro.power.Worth.Kind.WATT;
+        check.accept("power pages: " + book.size() + " machines, the large motor takes " + told + ", over wires " + Math.round(dev.trey.tfmgpetro.power.Worth.back(wt) * 100) + "% come back, over wires and FE " + Math.round(dev.trey.tfmgpetro.power.Worth.back(wt, fe2) * 100) + "%",
+                sane && book.size() >= 12 && told.contains(dev.trey.tfmgpetro.power.Worth.show(MotorKind.LARGE.use(256) / Rates.machine()) + " W") && near(dev.trey.tfmgpetro.power.Worth.back(wt), 1, 0.01) && dev.trey.tfmgpetro.power.Worth.back(wt, fe2) >= Rates.gain() * 0.99);
+
         // the bigger ones: a click on the block under the terminals finds those of the motor, in every direction
         clear(l);
         BlockPos big = O.offset(8, 1, 4);
