@@ -86,33 +86,31 @@ Cost: 9 copper, 4 steel, 2 wood, 1 iron
 
 ### Water Treatment Skid
 
-In Mechanical Crafters, 5 x 5:
+In 16 Mechanical Crafters:
 
 | | | | | |
 |---|---|---|---|---|
-| Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
-| Heavy Plate | Charcoal | Heavy Plate | Charcoal | Heavy Plate |
-| Steel Ingot | Fluid Pipe | Fluid Pipe | Fluid Pipe | Steel Ingot |
-| Heavy Plate | Charcoal | Heavy Plate | Charcoal | Heavy Plate |
+| Heavy Plate |   | Heavy Plate |   | Heavy Plate |
+| Heavy Plate |   | Heavy Plate |   | Heavy Plate |
+| Heavy Plate | Fluid Pipe | Heavy Plate | Fluid Pipe | Heavy Plate |
 | Steel Truss | Steel Truss | Shaft | Steel Truss | Steel Truss |
 
-Cost: 9.8 steel, 4 charcoal, 3 copper, 0.11 iron
+Cost: 9.8 steel, 2 copper, 0.11 iron
 
 ## Gas plant and LNG
 
 ### Gas Separator
 
-In Mechanical Crafters, 5 x 5:
+In 13 Mechanical Crafters:
 
 | | | | | |
 |---|---|---|---|---|
-| Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
-| Steel Truss | Heavy Plate | Fluid Pipe | Heavy Plate | Steel Truss |
-| Steel Ingot | Glass Pane | Glass Pane | Glass Pane | Steel Ingot |
-| Steel Truss | Heavy Plate | Fluid Pipe | Heavy Plate | Steel Truss |
-| Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
+|   |   |   | Fluid Pipe |   |
+| Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |
+| Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |
+|   | Steel Truss |   | Steel Truss |   |
 
-Cost: 8.7 steel, 2 copper, 1.1 glass
+Cost: 10 steel, 1 copper
 
 ### Packing (makes 12)
 
@@ -124,71 +122,70 @@ Cost: 8.7 steel, 2 copper, 1.1 glass
 
 Cost: 0.67 iron
 
-### Drying Packing (makes 8)
+### Drying Packing (makes 5)
 
 | | | |
 |---|---|---|
-| Packing | Packing | Packing |
-| Packing | Clay Ball | Packing |
-| Packing | Packing | Packing |
+| Packing | Iron Sheet | Packing |
+| Iron Sheet | Packing | Iron Sheet |
+| Packing | Iron Sheet | Packing |
 
-Cost: 0.67 iron, 0.12 clay
+Cost: 1.5 iron
 
 ### Turboexpander
 
-In Mechanical Crafters, 5 x 5:
+In 17 Mechanical Crafters:
 
 | | | | | |
 |---|---|---|---|---|
+| Heavy Plate | Fluid Pipe | Fluid Pipe | Fluid Pipe | Heavy Plate |
+| Heavy Plate | Shaft | Shaft | Shaft | Heavy Plate |
+| Heavy Plate |   |   |   | Heavy Plate |
 | Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
-| Steel Truss | Heavy Plate | Fluid Pipe | Heavy Plate | Steel Truss |
-| Propeller | Shaft | Shaft | Shaft | Propeller |
-| Steel Truss | Heavy Plate | Fluid Pipe | Heavy Plate | Steel Truss |
-| Steel Truss | Steel Truss | Shaft | Steel Truss | Steel Truss |
 
-Cost: 10 iron, 6.5 steel, 2 copper
+Cost: 7 steel, 3 copper, 0.33 iron
 
 ### Cold Box
 
-In Mechanical Crafters, 5 x 5:
+In 24 Mechanical Crafters:
 
-| | | | | |
-|---|---|---|---|---|
-| Steel Truss | Wool | Wool | Wool | Steel Truss |
-| Wool | Heavy Plate | Fluid Pipe | Heavy Plate | Wool |
-| Wool | Fluid Pipe | Heavy Plate | Fluid Pipe | Wool |
-| Wool | Heavy Plate | Fluid Pipe | Heavy Plate | Wool |
-| Steel Truss | Wool | Shaft | Wool | Steel Truss |
+| | | | |
+|---|---|---|---|
+| Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |
+| Heavy Plate | Fluid Pipe | Fluid Pipe | Heavy Plate |
+| Heavy Plate | Fluid Pipe | Fluid Pipe | Heavy Plate |
+| Heavy Plate | Fluid Pipe | Fluid Pipe | Heavy Plate |
+| Heavy Plate | Fluid Pipe | Fluid Pipe | Heavy Plate |
+| Steel Truss | Shaft | Heavy Plate | Steel Truss |
 
-Cost: 11 wool, 5.8 steel, 4 copper, 0.11 iron
+Cost: 13 steel, 8 copper, 0.11 iron
 
 ### LNG Tank
 
-In Mechanical Crafters, 5 x 5:
+In 21 Mechanical Crafters:
 
-| | | | | |
-|---|---|---|---|---|
-| Steel Truss | Wool | Wool | Wool | Steel Truss |
-| Wool | Heavy Plate | Heavy Plate | Heavy Plate | Wool |
-| Wool | Heavy Plate | Fluid Pipe | Heavy Plate | Wool |
-| Wool | Heavy Plate | Heavy Plate | Heavy Plate | Wool |
-| Steel Truss | Wool | Wool | Wool | Steel Truss |
+| | | | | | | |
+|---|---|---|---|---|---|---|
+|   |   | Heavy Plate | Heavy Plate | Heavy Plate |   |   |
+|   | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |   |
+| Heavy Plate | Heavy Plate |   |   |   | Heavy Plate | Heavy Plate |
+| Heavy Plate |   |   |   |   |   | Heavy Plate |
+| Steel Truss | Steel Truss | Steel Truss | Fluid Pipe | Steel Truss | Steel Truss | Steel Truss |
 
-Cost: 12 wool, 8.8 steel, 1 copper
+Cost: 15 steel, 1 copper
 
 ### LNG Vaporizer
 
-In Mechanical Crafters, 5 x 5:
+In 20 Mechanical Crafters:
 
 | | | | | |
 |---|---|---|---|---|
-| Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
-| Steel Truss | Iron Bars | Iron Bars | Iron Bars | Steel Truss |
-| Fluid Pipe | Iron Bars | Iron Bars | Iron Bars | Fluid Pipe |
-| Steel Truss | Iron Bars | Iron Bars | Iron Bars | Steel Truss |
-| Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
+| Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |
+| Steel Truss | Fluid Pipe | Fluid Pipe | Fluid Pipe | Steel Truss |
+| Steel Truss | Fluid Pipe | Fluid Pipe | Fluid Pipe | Steel Truss |
+| Steel Truss | Heavy Plate | Heavy Plate | Heavy Plate | Steel Truss |
 
-Cost: 3.4 iron, 2.7 steel, 2 copper
+Cost: 9.2 steel, 6 copper
 
 ## Big units
 
@@ -309,73 +306,69 @@ Cost: 3.5 copper, 1 steel
 
 ### Cabin Furnace
 
-In Mechanical Crafters, 5 x 5:
+In 13 Mechanical Crafters:
 
-| | | | | |
-|---|---|---|---|---|
-| Steel Truss | Fireproof Bricks | Steel Truss | Fireproof Bricks | Steel Truss |
-| Fireproof Bricks | Fluid Pipe | Fluid Pipe | Fluid Pipe | Fireproof Bricks |
-| Steel Truss | Heavy Plate | Heavy Plate | Heavy Plate | Steel Truss |
-| Fireproof Bricks | Fluid Pipe | Fluid Pipe | Fluid Pipe | Fireproof Bricks |
-| Steel Truss | Fireproof Bricks | Steel Truss | Fireproof Bricks | Steel Truss |
+| | | |
+|---|---|---|
+|   | Heavy Plate |   |
+|   | Heavy Plate |   |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+| Heavy Plate | Fluid Pipe | Heavy Plate |
+| Heavy Plate | Fluid Pipe | Heavy Plate |
+| Steel Truss |   | Steel Truss |
 
-Cost: 32 brick, 6 copper, 4.6 steel
+Cost: 9.4 steel, 2 copper
 
 ### Cooling Tower
 
-In Mechanical Crafters, 5 x 5:
+In 23 Mechanical Crafters:
 
 | | | | | |
 |---|---|---|---|---|
-| Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
-| Heavy Plate | Fluid Pipe | Fluid Pipe | Fluid Pipe | Heavy Plate |
-| Heavy Plate | Fluid Pipe | Heavy Plate | Fluid Pipe | Heavy Plate |
-| Heavy Plate | Fluid Pipe | Fluid Pipe | Fluid Pipe | Heavy Plate |
-| Steel Truss | Steel Truss | Shaft | Steel Truss | Steel Truss |
+|   | Steel Ingot | Shaft | Steel Ingot |   |
+| Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |
+| Steel Truss | Fluid Pipe | Fluid Pipe | Fluid Pipe | Steel Truss |
+| Steel Truss | Fluid Pipe | Fluid Pipe | Fluid Pipe | Steel Truss |
+| Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |
 
-Cost: 8.8 steel, 8 copper, 0.11 iron
+Cost: 13 steel, 6 copper, 0.11 iron
 
 ### Chiller Skid
 
-In Mechanical Crafters, 5 x 5:
+In 15 Mechanical Crafters:
 
 | | | | | |
 |---|---|---|---|---|
+| Fluid Pipe | Heavy Plate | Heavy Plate | Heavy Plate | Fluid Pipe |
+| Heavy Plate | Heavy Plate | Shaft | Heavy Plate | Heavy Plate |
 | Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
-| Steel Truss | Heavy Plate | Heavy Plate | Heavy Plate | Steel Truss |
-| Steel Ingot | Snowball | Snowball | Snowball | Steel Ingot |
-| Steel Truss | Heavy Plate | Heavy Plate | Heavy Plate | Steel Truss |
-| Steel Truss | Steel Truss | Shaft | Steel Truss | Steel Truss |
 
-Cost: 11 steel, 0.75 snow, 0.11 iron
+Cost: 8 steel, 2 copper, 0.11 iron
 
 ### Chiller Train
 
-In Mechanical Crafters, 5 x 5:
+In 24 Mechanical Crafters:
 
-| | | | | |
-|---|---|---|---|---|
-| Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
-| Heavy Plate | Snow Block | Heavy Plate | Snow Block | Heavy Plate |
-| Heavy Plate | Snow Block | Heavy Plate | Snow Block | Heavy Plate |
-| Heavy Plate | Snow Block | Heavy Plate | Snow Block | Heavy Plate |
-| Steel Truss | Steel Truss | Shaft | Steel Truss | Steel Truss |
+| | | | | | | |
+|---|---|---|---|---|---|---|
+|   |   | Fluid Pipe | Heavy Plate | Fluid Pipe |   |   |
+| Fluid Pipe | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Fluid Pipe |
+| Shaft | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |
+| Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
 
-Cost: 11 steel, 6 snow, 0.11 iron
+Cost: 13 steel, 4 copper, 0.11 iron
 
 ### Heat Exchanger
 
-In Mechanical Crafters, 5 x 5:
+In 14 Mechanical Crafters:
 
-| | | | | |
-|---|---|---|---|---|
-| Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
-| Fluid Pipe | Heavy Plate | Heavy Plate | Heavy Plate | Fluid Pipe |
-| Fluid Pipe | Fluid Pipe | Fluid Pipe | Fluid Pipe | Fluid Pipe |
-| Fluid Pipe | Heavy Plate | Heavy Plate | Heavy Plate | Fluid Pipe |
-| Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
+| | | | | | | |
+|---|---|---|---|---|---|---|
+|   | Fluid Pipe | Heavy Plate | Heavy Plate | Heavy Plate | Fluid Pipe |   |
+| Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |
+|   | Steel Truss |   |   |   | Steel Truss |   |
 
-Cost: 9 copper, 7.9 steel
+Cost: 10 steel, 2 copper
 
 ### Big Copper Pipe (makes 8)
 
@@ -925,14 +918,12 @@ Cost: 8 redstone, 5 steel, 1 wood, 1 iron, 1 quartz, 0.5 copper
 
 ### Electrolyzer
 
-In Mechanical Crafters, 5 x 5:
+In 18 Mechanical Crafters:
 
-| | | | | |
-|---|---|---|---|---|
-| Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
-| Heavy Plate | Copper Sheet | Heavy Plate | Copper Sheet | Heavy Plate |
-| Heavy Plate | Copper Sheet | Heavy Plate | Copper Sheet | Heavy Plate |
-| Steel Ingot | Fluid Pipe | Copper Sheet | Fluid Pipe | Steel Ingot |
-| Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
+| | | | | | |
+|---|---|---|---|---|---|
+| Heavy Plate | Steel Ingot | Heavy Plate | Steel Ingot | Heavy Plate | Fluid Pipe |
+| Heavy Plate | Steel Ingot | Heavy Plate | Steel Ingot | Heavy Plate | Fluid Pipe |
+| Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
 
-Cost: 9.9 steel, 7 copper
+Cost: 11 steel, 2 copper

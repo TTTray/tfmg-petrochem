@@ -8,7 +8,7 @@ import content as C  # noqa: E402
 
 # TFMG 1.3.3a and Create 6: what the parts cost. Zinc, lead and nickel are counted as "other metal".
 PARTS = {
-    "minecraft:iron_trapdoor": {"iron": 4}, "create:iron_sheet": {"iron": 1}, "minecraft:clay_ball": {"clay": 1}, "minecraft:snowball": {"snow": F(1, 4)}, "minecraft:snow_block": {"snow": 1}, "minecraft:flint_and_steel": {"iron": 1, "flint": 1}, "create:copper_sheet": {"copper": 1}, "create:brass_nugget": {"brass": F(1, 9)},
+    "minecraft:iron_trapdoor": {"iron": 4}, "create:iron_sheet": {"iron": 1}, "minecraft:flint_and_steel": {"iron": 1, "flint": 1}, "create:copper_sheet": {"copper": 1}, "create:brass_nugget": {"brass": F(1, 9)},
     "create:whisk": {"iron": 2}, "create:portable_fluid_interface": {"copper": 7, "iron": 1, "wood": 1}, "create:copper_casing": {"copper": 1, "wood": 1},
     "create:mechanical_drill": {"iron": F(4, 3), "wood": 1}, "minecraft:diamond": {"diamond": 1}, "minecraft:wool": {"wool": 1}, "minecraft:iron_bars": {"iron": F(3, 8)}, "minecraft:charcoal": {"charcoal": 1},
     "tfmg:glass_insulator_segment": {"glass": 1, "steel": F(1, 9), "copper": F(1, 9)}, "tfmg:steel_truss": {"steel": F(7, 36)}, "tfmg:aluminum_wire": {"aluminum": F(1, 2)},

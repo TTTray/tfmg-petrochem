@@ -1,6 +1,6 @@
 {
   "type": "create:mechanical_crafting",
-  "accept_mirrored": false,
+  "accept_mirrored": true,
   "category": "misc",
   "key": {
     "T": {
@@ -8,6 +8,9 @@
     },
     "P": {
       "item": "tfmg:heavy_plate"
+    },
+    "S": {
+      "item": "tfmg:steel_ingot"
     },
     "C": {
       "item": "create:shaft"
@@ -17,11 +20,11 @@
     }
   },
   "pattern": [
-    "TTTTT",
-    "PFFFP",
-    "PFPFP",
-    "PFFFP",
-    "TTCTT"
+    " SCS ",
+    "PPPPP",
+    "TFFFT",
+    "TFFFT",
+    "PPPPP"
   ],
   "result": {
     "id": "tfmgpetro:cooling_tower",

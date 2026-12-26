@@ -1,6 +1,6 @@
 {
   "type": "create:mechanical_crafting",
-  "accept_mirrored": false,
+  "accept_mirrored": true,
   "category": "misc",
   "key": {
     "T": {
@@ -14,17 +14,13 @@
     },
     "F": {
       "item": "create:fluid_pipe"
-    },
-    "R": {
-      "item": "create:propeller"
     }
   },
   "pattern": [
-    "TTTTT",
-    "TPFPT",
-    "RCCCR",
-    "TPFPT",
-    "TTCTT"
+    "PFFFP",
+    "PCCCP",
+    "P   P",
+    "TTTTT"
   ],
   "result": {
     "id": "tfmgpetro:turboexpander",

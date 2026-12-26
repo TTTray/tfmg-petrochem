@@ -660,21 +660,32 @@ _shaped("drum", ["PPP", "T T", "PPP"], {"T": iin("tfmg:steel_ingot")}, 2)
 _shaped("industrial_fan", [" S ", "SRS", " C "], {"R": iin("create:propeller"), "C": _SH})
 _shaped("burner", ["F", "B", "T"], {"F": iin("minecraft:flint_and_steel"), "B": iin("tfmg:fireproof_bricks"), "T": iin("create:fluid_pipe")}, 3)
 _shaped("control_panel", ["GRG", "PEP"], {"G": iin("minecraft:glass_pane"), "R": iin("minecraft:redstone"), "E": iin("create:electron_tube")}, 2)
-# Five by five, for Mechanical Crafters: a frame of trusses with the machine in it as seen from above, the shaft at the front where it needs one.
-_KEY = {"T": iin("tfmg:steel_truss"), "P": _PL, "S": _S, "C": _SH, "F": iin("create:fluid_pipe"), "N": iin("minecraft:snowball"), "B": iin("minecraft:snow_block"), "G": iin("minecraft:glass_pane"), "K": iin("minecraft:charcoal"),
-        "R": iin("create:propeller"), "W": iin("#minecraft:wool"), "U": iin("create:copper_sheet"), "I": iin("minecraft:iron_bars"), "H": iin("tfmg:fireproof_bricks")}
-for _name, _pattern in {
-        "chiller": ["TTTTT", "TPPPT", "SNNNS", "TPPPT", "TTCTT"], "chiller_train": ["TTTTT", "PBPBP", "PBPBP", "PBPBP", "TTCTT"], "heat_exchanger": ["TTTTT", "FPPPF", "FFFFF", "FPPPF", "TTTTT"],
-        "gas_separator": ["TTTTT", "TPFPT", "SGGGS", "TPFPT", "TTTTT"], "water_treatment": ["TTTTT", "PKPKP", "SFFFS", "PKPKP", "TTCTT"], "turboexpander": ["TTTTT", "TPFPT", "RCCCR", "TPFPT", "TTCTT"],
-        "electrolyzer": ["TTTTT", "PUPUP", "PUPUP", "SFUFS", "TTTTT"], "lng_vaporizer": ["TTTTT", "TIIIT", "FIIIF", "TIIIT", "TTTTT"], "cabin_furnace": ["THTHT", "HFFFH", "TPPPT", "HFFFH", "THTHT"],
-        "cooling_tower": ["TTTTT", "PFFFP", "PFPFP", "PFFFP", "TTCTT"], "cold_box": ["TWWWT", "WPFPW", "WFPFW", "WPFPW", "TWCWT"], "lng_tank": ["TWWWT", "WPPPW", "WPFPW", "WPPPW", "TWWWT"]}.items():
-    RECIPES["crafting/" + _name] = {"type": "create:mechanical_crafting", "accept_mirrored": False, "category": "misc", "key": {k: v for k, v in _KEY.items() if any(k in r for r in _pattern)}, "pattern": _pattern,
+# For Mechanical Crafters: every foundation in the outline of its machine, seen from the front. The shape alone tells them apart, so nothing is in there that the machine would not be built of.
+_KEY = {"T": iin("tfmg:steel_truss"), "P": _PL, "S": _S, "C": _SH, "F": iin("create:fluid_pipe")}
+FOUNDATIONS = {
+    "chiller": ["FPPPF", "PPCPP", "TTTTT"],                                            # two drums on a skid, the drive in front
+    "chiller_train": ["  FPF  ", "FPPPPPF", "CPPPPPP", "TTTTTTT"],                     # the long one, with its shaft at the end
+    "heat_exchanger": [" FPPPF ", "PPPPPPP", " T   T "],                               # lies on two saddles
+    "gas_separator": ["   F ", "PPPPP", "PPPPP", " T T "],                             # a drum on legs, the gas leaves at the top
+    "water_treatment": ["P P P", "P P P", "PFPFP", "TTCTT"],                           # three vessels in a row
+    "turboexpander": ["PFFFP", "PCCCP", "P   P", "TTTTT"],                             # two wheels on one shaft
+    "electrolyzer": ["PSPSPF", "PSPSPF", "TTTTTT"],                                    # a stack of plates, the gas pipes beside it
+    "lng_vaporizer": ["PPPPP", "TFFFT", "TFFFT", "TPPPT"],                             # tubes in a frame
+    "cabin_furnace": [" P ", " P ", "PPP", "PFP", "PFP", "T T"],                       # stack, box and legs
+    "cooling_tower": [" SCS ", "PPPPP", "TFFFT", "TFFFT", "PPPPP"],                    # the fan on top
+    "cold_box": ["PPPP", "PFFP", "PFFP", "PFFP", "PFFP", "TCPT"],                      # a tall box full of coils
+    "lng_tank": ["  PPP  ", " PPPPP ", "PP   PP", "P     P", "TTTFTTT"]}                # a dome over nothing
+for _name, _pattern in FOUNDATIONS.items():
+    _at = {(x, y) for y, r in enumerate(_pattern) for x, c in enumerate(r) if c != " "}; _seen, _todo = set(), [min(_at)]
+    while _todo: _q = _todo.pop(); _seen.add(_q); _todo += [n for n in ((_q[0] + 1, _q[1]), (_q[0] - 1, _q[1]), (_q[0], _q[1] + 1), (_q[0], _q[1] - 1)) if n in _at - _seen]
+    assert _seen == _at and len({len(r) for r in _pattern}) == 1, _name  # crafters pass things on to their neighbours, so all of them have to touch
+    RECIPES["crafting/" + _name] = {"type": "create:mechanical_crafting", "accept_mirrored": True, "category": "misc", "key": {k: v for k, v in _KEY.items() if any(k in r for r in _pattern)}, "pattern": _pattern,
                                     "result": {"id": P + _name, "count": 1}, "show_notification": False}
 # what goes inside and makes a tower what it is, or a machine complete
 _CU, _IR = iin("create:copper_sheet"), iin("create:iron_sheet")
 _shaped("spray_ring", ["CFC", " C "], {"C": _CU, "F": _F}, 4)
 _shaped("packing", ["III", "I I", "III"], {"I": _IR}, 12)
-_shaped("drying_packing", ["AAA", "ALA", "AAA"], {"A": iin("packing"), "L": iin("minecraft:clay_ball")}, 8)
+_shaped("drying_packing", ["AIA", "IAI", "AIA"], {"A": iin("packing"), "I": _IR}, 5)  # the same, packed closer
 _shaped("tube_bundle", ["CCC", "PFP", "CCC"], {"C": _CU, "F": _F}, 2)
 mixing("drilling_mud", fluids_in=[(WATER, 1000)], items_in=["minecraft:clay_ball", "minecraft:clay_ball"], fluids_out=[("drilling_mud", 1000)])
 mixing("frac_fluid", fluids_in=[(WATER, 1000), ("ethylene_glycol", 10)], items_in=["#minecraft:sand"], fluids_out=[("frac_fluid", 1000)])

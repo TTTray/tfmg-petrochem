@@ -1,6 +1,6 @@
 {
   "type": "create:mechanical_crafting",
-  "accept_mirrored": false,
+  "accept_mirrored": true,
   "category": "misc",
   "key": {
     "T": {
@@ -14,11 +14,9 @@
     }
   },
   "pattern": [
-    "TTTTT",
-    "FPPPF",
-    "FFFFF",
-    "FPPPF",
-    "TTTTT"
+    " FPPPF ",
+    "PPPPPPP",
+    " T   T "
   ],
   "result": {
     "id": "tfmgpetro:heat_exchanger",

@@ -1,6 +1,6 @@
 {
   "type": "create:mechanical_crafting",
-  "accept_mirrored": false,
+  "accept_mirrored": true,
   "category": "misc",
   "key": {
     "T": {
@@ -12,16 +12,15 @@
     "C": {
       "item": "create:shaft"
     },
-    "B": {
-      "item": "minecraft:snow_block"
+    "F": {
+      "item": "create:fluid_pipe"
     }
   },
   "pattern": [
-    "TTTTT",
-    "PBPBP",
-    "PBPBP",
-    "PBPBP",
-    "TTCTT"
+    "  FPF  ",
+    "FPPPPPF",
+    "CPPPPPP",
+    "TTTTTTT"
   ],
   "result": {
     "id": "tfmgpetro:chiller_train",

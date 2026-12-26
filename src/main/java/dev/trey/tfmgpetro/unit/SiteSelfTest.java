@@ -57,20 +57,20 @@ final class SiteSelfTest {
         }
         check.accept("site: all " + kinds + " units go up layer by layer with clicks, want a door and what goes inside, are bolted, pour out and trip when opened, and give everything back " + bad, kinds == 12 && bad.isEmpty());
 
-        // the foundations come out of Create's Mechanical Crafters, five by five, and not out of a table
+        // the foundations come out of Create's Mechanical Crafters and not out of a table; each has a shape of its own
         StringBuilder grids = new StringBuilder();
         for (UnitKind k : UnitKind.values()) if (!k.walls()) {
             Item what = Units.of(k).item().get();
             int found = 0;
             for (var h : l.getRecipeManager().getRecipes()) {
                 if (!h.value().getResultItem(l.registryAccess()).is(what)) continue;
-                if (!(h.value() instanceof com.simibubi.create.content.kinetics.crafter.MechanicalCraftingRecipe r) || r.getWidth() != 5 || r.getHeight() != 5) { grids.append(k).append(" is not five by five  "); continue; }
+                if (!(h.value() instanceof com.simibubi.create.content.kinetics.crafter.MechanicalCraftingRecipe r)) { grids.append(k).append(" is made in a table  "); continue; }
                 if (!made(r).is(what)) grids.append(k).append(" does not come out  ");
                 found++;
             }
             if (found != 1) grids.append(k).append(" has ").append(found).append(" recipes  ");
         }
-        check.accept("site: all foundations are made in Mechanical Crafters, five by five " + grids, grids.isEmpty());
+        check.accept("site: all foundations are made in Mechanical Crafters, each in its own shape " + grids, grids.isEmpty());
 
         // single shells by hand, a second cell, and shells from a hopper
         l.setBlock(o, Units.of(UnitKind.COOLING).block().get().defaultBlockState().setValue(UnitBlock.FACING, Direction.NORTH), 3);
@@ -131,7 +131,8 @@ final class SiteSelfTest {
             var field = items.getClass().getDeclaredField("grid");
             field.setAccessible(true);
             @SuppressWarnings("unchecked") var grid = (java.util.Map<org.apache.commons.lang3.tuple.Pair<Integer, Integer>, ItemStack>) field.get(items);
-            for (int i = 0; i < 25; i++) grid.put(org.apache.commons.lang3.tuple.Pair.of(i % 5, 4 - i / 5), r.getIngredients().get(i).getItems()[0].copy());
+            int w = r.getWidth(), h = r.getHeight();
+            for (int i = 0; i < w * h; i++) if (!r.getIngredients().get(i).isEmpty()) grid.put(org.apache.commons.lang3.tuple.Pair.of(i % w, h - 1 - i / w), r.getIngredients().get(i).getItems()[0].copy());
             ItemStack out = com.simibubi.create.content.kinetics.crafter.RecipeGridHandler.tryToApplyRecipe(l, items);
             return out == null ? ItemStack.EMPTY : out;
         } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }

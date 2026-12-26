@@ -2,20 +2,20 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "AAA",
-    "ALA",
-    "AAA"
+    "AIA",
+    "IAI",
+    "AIA"
   ],
   "key": {
     "A": {
       "item": "tfmgpetro:packing"
     },
-    "L": {
-      "item": "minecraft:clay_ball"
+    "I": {
+      "item": "create:iron_sheet"
     }
   },
   "result": {
     "id": "tfmgpetro:drying_packing",
-    "count": 8
+    "count": 5
   }
 }

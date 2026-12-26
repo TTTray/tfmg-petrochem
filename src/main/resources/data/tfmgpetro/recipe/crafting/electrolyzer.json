@@ -1,6 +1,6 @@
 {
   "type": "create:mechanical_crafting",
-  "accept_mirrored": false,
+  "accept_mirrored": true,
   "category": "misc",
   "key": {
     "T": {
@@ -14,17 +14,12 @@
     },
     "F": {
       "item": "create:fluid_pipe"
-    },
-    "U": {
-      "item": "create:copper_sheet"
     }
   },
   "pattern": [
-    "TTTTT",
-    "PUPUP",
-    "PUPUP",
-    "SFUFS",
-    "TTTTT"
+    "PSPSPF",
+    "PSPSPF",
+    "TTTTTT"
   ],
   "result": {
     "id": "tfmgpetro:electrolyzer",

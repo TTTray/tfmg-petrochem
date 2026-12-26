@@ -1,6 +1,6 @@
 {
   "type": "create:mechanical_crafting",
-  "accept_mirrored": false,
+  "accept_mirrored": true,
   "category": "misc",
   "key": {
     "T": {
@@ -9,22 +9,17 @@
     "P": {
       "item": "tfmg:heavy_plate"
     },
-    "S": {
-      "item": "tfmg:steel_ingot"
-    },
     "C": {
       "item": "create:shaft"
     },
-    "N": {
-      "item": "minecraft:snowball"
+    "F": {
+      "item": "create:fluid_pipe"
     }
   },
   "pattern": [
-    "TTTTT",
-    "TPPPT",
-    "SNNNS",
-    "TPPPT",
-    "TTCTT"
+    "FPPPF",
+    "PPCPP",
+    "TTTTT"
   ],
   "result": {
     "id": "tfmgpetro:chiller",

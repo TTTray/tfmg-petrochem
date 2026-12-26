@@ -69,3 +69,5 @@ Tests: SiteSelfTest builds all 12 with clicks. The self-test world has to be del
 tfmgpetro_kits.json, read by Site.java. UnitBlockEntity.install/refit/complete. Only furnace, cooling, cold box and LNG tank have shell walls. Exempt, agreed: small and medium motors, pumps, single blocks and what is built block by block already. Left as candidates: large motor, loading arm.
 
 0.8.35 (Dec 26, owner: big crafting, 5x5, for the foundations, parts after): all 12 foundations are create:mechanical_crafting, 5 x 5, laid out like the machine (tools/content.py). The parts and Tower Base stay in the crafting table.
+
+0.8.36 (Dec 26, owner: does not have to be 5x5, different shapes; NO MARKER ITEMS, an item in a recipe only to tell it from another): foundations are outlines of their machines, any size, FOUNDATIONS in tools/content.py. Drying packing lost its clay ball.

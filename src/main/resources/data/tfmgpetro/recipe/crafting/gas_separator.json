@@ -1,6 +1,6 @@
 {
   "type": "create:mechanical_crafting",
-  "accept_mirrored": false,
+  "accept_mirrored": true,
   "category": "misc",
   "key": {
     "T": {
@@ -9,22 +9,15 @@
     "P": {
       "item": "tfmg:heavy_plate"
     },
-    "S": {
-      "item": "tfmg:steel_ingot"
-    },
     "F": {
       "item": "create:fluid_pipe"
-    },
-    "G": {
-      "item": "minecraft:glass_pane"
     }
   },
   "pattern": [
-    "TTTTT",
-    "TPFPT",
-    "SGGGS",
-    "TPFPT",
-    "TTTTT"
+    "   F ",
+    "PPPPP",
+    "PPPPP",
+    " T T "
   ],
   "result": {
     "id": "tfmgpetro:gas_separator",

@@ -1,6 +1,6 @@
 {
   "type": "create:mechanical_crafting",
-  "accept_mirrored": false,
+  "accept_mirrored": true,
   "category": "misc",
   "key": {
     "T": {
@@ -11,17 +11,14 @@
     },
     "F": {
       "item": "create:fluid_pipe"
-    },
-    "W": {
-      "tag": "minecraft:wool"
     }
   },
   "pattern": [
-    "TWWWT",
-    "WPPPW",
-    "WPFPW",
-    "WPPPW",
-    "TWWWT"
+    "  PPP  ",
+    " PPPPP ",
+    "PP   PP",
+    "P     P",
+    "TTTFTTT"
   ],
   "result": {
     "id": "tfmgpetro:lng_tank",

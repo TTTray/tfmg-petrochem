@@ -1,6 +1,6 @@
 {
   "type": "create:mechanical_crafting",
-  "accept_mirrored": false,
+  "accept_mirrored": true,
   "category": "misc",
   "key": {
     "T": {
@@ -11,17 +11,15 @@
     },
     "F": {
       "item": "create:fluid_pipe"
-    },
-    "H": {
-      "item": "tfmg:fireproof_bricks"
     }
   },
   "pattern": [
-    "THTHT",
-    "HFFFH",
-    "TPPPT",
-    "HFFFH",
-    "THTHT"
+    " P ",
+    " P ",
+    "PPP",
+    "PFP",
+    "PFP",
+    "T T"
   ],
   "result": {
     "id": "tfmgpetro:cabin_furnace",
