@@ -279,7 +279,7 @@ What your own computer draws is up to you, in the config screen of the mod under
 
 | Setting | Default | What it does | 12 towers | 28 machines |
 |---|---|---|---|---|
-| none of them | | everything is drawn | 13 ms | 12 ms |
+| none of them | | everything is drawn | 21 ms | 12 ms |
 | `hideClosedInsides` | on | leaves out the inside of a tower with no window, while the door is shut and you are outside | 12 ms | |
 | `simplerFromBlocks` | 64 | towers and machines lose their bolts and small edges from that far away, 0 for never | 5 to 6 ms, all of them far off | 10 ms, some of them far off |
 | `lowDetail` | off | no bolts and small edges anywhere, also close by | 5 ms | 6 ms |
