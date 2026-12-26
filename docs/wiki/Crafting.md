@@ -444,7 +444,7 @@ Cost: 17 steel, 5 wood, 4 nickel, 4 lead, 0.44 iron
 | | | |
 |---|---|---|
 | Heavy Plate | Heavy Plate | Heavy Plate |
-| Coils | Shaft | Coils |
+| Coil of TFMG or Power Grid | Shaft | Coil of TFMG or Power Grid |
 | Heavy Plate | Heavy Plate | Heavy Plate |
 
 Cost: 7.5 steel, 4 copper, 1 nickel, 0.11 iron
@@ -453,8 +453,8 @@ Cost: 7.5 steel, 4 copper, 1 nickel, 0.11 iron
 
 | | | |
 |---|---|---|
-| Heavy Plate | Coils | Heavy Plate |
-| Shaft | Small Electric Motor | Coils |
+| Heavy Plate | Coil of TFMG or Power Grid | Heavy Plate |
+| Shaft | Small Electric Motor | Coil of TFMG or Power Grid |
 | Heavy Plate | Heavy Plate | Heavy Plate |
 
 Cost: 14 steel, 8 copper, 2 nickel, 0.22 iron
@@ -463,8 +463,8 @@ Cost: 14 steel, 8 copper, 2 nickel, 0.22 iron
 
 | | | |
 |---|---|---|
-| Heavy Plate | Coils | Heavy Plate |
-| Coils | Medium Electric Motor | Steel Mechanism \* |
+| Heavy Plate | Coil of TFMG or Power Grid | Heavy Plate |
+| Coil of TFMG or Power Grid | Medium Electric Motor | Steel Mechanism \* |
 | Heavy Plate | Shaft | Heavy Plate |
 
 Cost: 22 steel, 12 copper, 5 nickel, 2 lead, 2 wood, 0.33 iron
@@ -799,7 +799,7 @@ Cost: 3.8 glass, 3 quartz, 3 steel, 2 wood, 2 glowstone, 1 redstone
 | | | |
 |---|---|---|
 | Heavy Plate | Copper Ingot | Heavy Plate |
-| Copper Ingot | Battery Cells | Copper Ingot |
+| Copper Ingot | Accumulator or Power Grid Battery | Copper Ingot |
 | Heavy Plate | Copper Ingot | Heavy Plate |
 
 Cost: 13 lead, 5 copper, 4 steel, 1 aluminum
@@ -828,9 +828,9 @@ Cost: 2.7 steel, 1 glass, 0.5 redstone, 0.11 copper
 
 | | | |
 |---|---|---|
-| Line Wires | Line Wires | Line Wires |
-| Line Wires | Steel Ingot | Line Wires |
-| Line Wires | Line Wires | Line Wires |
+| Aluminum or Copper Wire | Aluminum or Copper Wire | Aluminum or Copper Wire |
+| Aluminum or Copper Wire | Steel Ingot | Aluminum or Copper Wire |
+| Aluminum or Copper Wire | Aluminum or Copper Wire | Aluminum or Copper Wire |
 
 Cost: 0.25 aluminum
 

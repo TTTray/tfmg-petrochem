@@ -38,7 +38,7 @@ def pic(name, alt):
     return f"![{alt}](img/{name}.webp)\n"
 
 
-NAMES = {"tfmgpetro:line_wires": "Aluminum or Copper Wire", "tfmgpetro:coils": "Coil of TFMG or Power Grid", "tfmgpetro:battery_cells": "Accumulator or Power Grid Battery", "create:shaft": "Shaft", "tfmg:screw": "Screw"}
+NAMES = {"#tfmgpetro:line_wires": "Aluminum or Copper Wire", "#tfmgpetro:coils": "Coil of TFMG or Power Grid", "#tfmgpetro:battery_cells": "Accumulator or Power Grid Battery", "create:shaft": "Shaft", "tfmg:screw": "Screw"}
 
 
 def name(item):
