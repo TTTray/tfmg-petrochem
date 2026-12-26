@@ -33,13 +33,13 @@ public final class Power {
     public static final DeferredBlock<PylonBlock> PYLON = PetroRegistry.BLOCKS.registerBlock("power_pylon", PylonBlock::new, metal());
     private static final List<DeferredItem<BlockItem>> ITEMS = List.of(item(LIGHT_POST), item(SOLAR_POST), item(BATTERY), item(BREAKER), item(SIREN), item(PYLON));
     public static final DeferredItem<CableItem> CABLE = PetroRegistry.ITEMS.registerItem("power_cable", CableItem::new, new Item.Properties());
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PylonBlockEntity>> PYLON_ENTITY = ENTITIES.register("power_pylon", () -> BlockEntityType.Builder.of(PylonBlockEntity::new, PYLON.get()).build(null));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PostBlockEntity>> POST = ENTITIES.register("light_post", () -> BlockEntityType.Builder.of(PostBlockEntity::new, LIGHT_POST.get(), SOLAR_POST.get()).build(null));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BatteryBlockEntity>> BATTERY_ENTITY = ENTITIES.register("battery_cabinet", () -> BlockEntityType.Builder.of(BatteryBlockEntity::new, BATTERY.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PylonBlockEntity>> PYLON_ENTITY = ENTITIES.register("power_pylon", () -> BlockEntityType.Builder.of(Wires.<BlockEntityType.BlockEntitySupplier<PylonBlockEntity>>or(() -> dev.trey.tfmgpetro.wire.Wiring::pylon, () -> PylonBlockEntity::new), PYLON.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PostBlockEntity>> POST = ENTITIES.register("light_post", () -> BlockEntityType.Builder.of(Wires.<BlockEntityType.BlockEntitySupplier<PostBlockEntity>>or(() -> dev.trey.tfmgpetro.wire.Wiring::post, () -> PostBlockEntity::new), LIGHT_POST.get(), SOLAR_POST.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BatteryBlockEntity>> BATTERY_ENTITY = ENTITIES.register("battery_cabinet", () -> BlockEntityType.Builder.of(Wires.<BlockEntityType.BlockEntitySupplier<BatteryBlockEntity>>or(() -> dev.trey.tfmgpetro.wire.Wiring::battery, () -> BatteryBlockEntity::new), BATTERY.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BreakerBlockEntity>> BREAKER_ENTITY = ENTITIES.register("breaker_panel", () -> BlockEntityType.Builder.of(BreakerBlockEntity::new, BREAKER.get()).build(null));
 
     private static DeferredItem<BlockItem> item(DeferredBlock<? extends Block> b) { return PetroRegistry.ITEMS.registerSimpleBlockItem(b); }
-    public static Item[] items() { return java.util.stream.Stream.concat(ITEMS.stream().map(DeferredItem::get), java.util.stream.Stream.of(CABLE.get())).toArray(Item[]::new); }
+    public static Item[] items() { return java.util.stream.Stream.concat(ITEMS.stream().map(DeferredItem::get), Wires.ON ? java.util.stream.Stream.of(CABLE.get(), dev.trey.tfmgpetro.wire.WireContent.FEEDER_ITEM.get()) : java.util.stream.Stream.of(CABLE.get())).toArray(Item[]::new); }
     private static BlockBehaviour.Properties metal() { return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.NETHERITE_BLOCK).noOcclusion(); }
     private static BlockBehaviour.Properties lamp() { return metal().lightLevel(s -> s.getValue(PostBlock.LIT) && s.getValue(PostBlock.PART) == ((PostBlock) s.getBlock()).top() ? 15 : 0); }
 
@@ -54,9 +54,10 @@ public final class Power {
             e.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, BREAKER_ENTITY.get(), (b, side) -> side == null || side == b.getBlockState().getValue(BreakerBlock.FACING).getOpposite() ? new Fe.Access(b, true, false) : null);
         });
         NeoForge.EVENT_BUS.addListener(Posts::spawn);
+        if (Wires.ON) dev.trey.tfmgpetro.wire.WireContent.register(modBus);
     }
 
-    public static void init() {}
+    public static void init() { if (Wires.ON) dev.trey.tfmgpetro.wire.WireContent.init(); }
 
     private Power() {}
 }

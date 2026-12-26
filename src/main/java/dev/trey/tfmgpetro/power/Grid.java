@@ -84,7 +84,7 @@ public final class Grid extends SavedData {
     static int cables(BlockPos a, BlockPos b) { return Math.max(1, (int) Math.ceil(Math.sqrt(a.distSqr(b)) / 16)); }
 
     /** @return what is wrong, empty if they are joined now */
-    String join(ServerLevel level, BlockPos a, BlockPos b) {
+    public String join(ServerLevel level, BlockPos a, BlockPos b) {
         Node x = nodes.get(a.asLong()), y = nodes.get(b.asLong());
         if (x == null || y == null) return "gone";
         if (x == y) return "same";
@@ -212,7 +212,7 @@ public final class Grid extends SavedData {
 
     // ---- switching
 
-    void out(BlockPos p, boolean out) {
+    public void out(BlockPos p, boolean out) {
         Node n = node(p);
         if (n == null || n.out == out) return;
         n.out = out;

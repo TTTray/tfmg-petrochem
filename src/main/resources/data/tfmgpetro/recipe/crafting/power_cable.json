@@ -8,7 +8,7 @@
   ],
   "key": {
     "A": {
-      "item": "tfmg:aluminum_wire"
+      "tag": "tfmgpetro:line_wires"
     },
     "S": {
       "item": "tfmg:steel_ingot"

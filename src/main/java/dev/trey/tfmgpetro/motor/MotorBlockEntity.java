@@ -134,7 +134,11 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         }
     }
 
-    int receive(int most, boolean simulate) {
+    /** Self-test only. */
+    public void testEmpty() { energy = 0; }
+    public int room() { return Math.max(0, kind.buffer() - energy); }
+
+    public int receive(int most, boolean simulate) {
         int take = Math.clamp(most, 0, Math.max(0, kind.buffer() - energy));
         if (!simulate && take > 0) {
             energy += take;

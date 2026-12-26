@@ -265,6 +265,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
 
     /** Self-test only. */
     void testSecond() { second(); }
+    public void testWork() { second(); }
+    public FluidTank[] testTanks() { return new FluidTank[]{feed, out[0], out[1]}; }
     final UnitFire fire = new UnitFire(this);
     public boolean burns() { return fire.burning(); }
     private int doorsFor = -1;
@@ -385,6 +387,30 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         return true;
     }
 
+    // ---- power, only for the electrolyzer
+
+    private int power;
+    /** FE one mB of water takes. */
+    private static double perWater() { return (double) Config.electrolyzerPower() / Config.electrolyzerRate(); }
+    private static int powerMost() { return Math.max(1000, Config.electrolyzerPower() * 60); }
+    public int powerRoom() { return Math.max(0, powerMost() - power); }
+    /** FE per tick of the last second. */
+    public double powerUse() { return kind == UnitKind.ELECTROLYZER && runs ? rate * perWater() : 0; }
+    public int power(int most, boolean simulate) {
+        int n = Math.clamp(most, 0, powerRoom());
+        if (!simulate && n > 0) { power += n; setChanged(); }
+        return n;
+    }
+
+    record Socket(UnitBlockEntity u) implements net.neoforged.neoforge.energy.IEnergyStorage {
+        @Override public int receiveEnergy(int n, boolean simulate) { return u.isRemoved() ? 0 : u.power(n, simulate); }
+        @Override public int extractEnergy(int n, boolean simulate) { return 0; }
+        @Override public int getEnergyStored() { return u.power; }
+        @Override public int getMaxEnergyStored() { return powerMost(); }
+        @Override public boolean canExtract() { return false; }
+        @Override public boolean canReceive() { return true; }
+    }
+
     /** Clicked with an empty hand. */
     void ask(Player player) {
         if (!trip.isEmpty() && player.mayBuild()) { reset(); player.displayClientMessage(Component.translatable("tfmgpetro.unit.reset").withStyle(ChatFormatting.GREEN), true); }
@@ -484,12 +510,17 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             if (!out[i].isEmpty() && !FluidStack.isSameFluidSameComponents(out[i].getFluid(), o)) return stop("full", out[i].getFluid().getHoverName());
             n = Math.min(n, (out[i].getSpace() - owed[i]) * j.amount() / (o.getAmount() * part));
         }
+        if (kind == UnitKind.ELECTROLYZER) {
+            if (power < perWater()) return stop("no_power");
+            n = Math.min(n, power / perWater());
+        }
         int take = (int) n;
         if (take <= 0) {
             for (int i = 0; i < j.out().size() && i < OUTS; i++) if (out[i].getSpace() < 20) return stop("full", out[i].getFluid().getHoverName());
             return stop("no_feed");
         }
         feed.drain(take, IFluidHandler.FluidAction.EXECUTE);
+        if (kind == UnitKind.ELECTROLYZER) power = Math.max(0, power - (int) Math.ceil(take * perWater()));
         if (water > 0) {
             int w = (int) Math.ceil(take * water);
             int got = cool.drain(w, IFluidHandler.FluidAction.EXECUTE).getAmount();
@@ -576,7 +607,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
 
     /** How many products there are ports for: as many as the feed makes, or as there still are. */
     private int products() {
-        int used = kind == UnitKind.SEPARATOR || kind == UnitKind.AMINE ? 3 : kind == UnitKind.GLYCOL || kind == UnitKind.LNGTANK ? 2 : kind == UnitKind.COLUMN ? 2 : kind == UnitKind.QUENCH || kind == UnitKind.FURNACE || kind == UnitKind.EXCHANGER ? 2 : 1;
+        int used = kind == UnitKind.SEPARATOR || kind == UnitKind.AMINE ? 3 : kind == UnitKind.GLYCOL || kind == UnitKind.LNGTANK || kind == UnitKind.ELECTROLYZER ? 2 : kind == UnitKind.COLUMN ? 2 : kind == UnitKind.QUENCH || kind == UnitKind.FURNACE || kind == UnitKind.EXCHANGER ? 2 : 1;
         for (int i = 0; i < OUTS; i++) if (!out[i].isEmpty()) used = Math.max(used, i + 1);
         Job j = level == null ? null : job();
         return j == null ? used : Math.max(used == 2 && j.out().size() == 1 ? 1 : used, j.out().size());
@@ -722,6 +753,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         t.putBoolean("Sliding", sliding);
         t.putFloat("Heat", heat);
         t.putBoolean("Runs", runs);
+        if (kind == UnitKind.ELECTROLYZER) t.putInt("Power", power);
         if (fire.left > 0) { t.putInt("Fire", fire.left); t.putInt("Fuse", fire.fuse); }
         t.putBoolean("Held", stopped);
         t.putBoolean("Cooled", cooled);
@@ -753,6 +785,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         sliding = t.getBoolean("Sliding");
         heat = t.getFloat("Heat");
         runs = t.getBoolean("Runs");
+        power = t.getInt("Power");
         fire.left = t.getInt("Fire");
         fire.fuse = t.getInt("Fuse");
         stopped = t.getBoolean("Held");

@@ -296,6 +296,20 @@ public final class Config {
     public static double bigPumpStress() { return PUMP_STRESS.get(); }
     public static int bigPumpRange() { return PUMP_RANGE.get(); }
 
+    static { B.comment("The wires of Create: Power Grid. Motors, light posts, batteries, pylons and the electrolyzer have terminals for them when that mod is there.").push("powerGrid"); }
+    private static final ModConfigSpec.IntValue LEAST_VOLTS = B.comment("Volts from which our machines run at full power. Below they get less, above they need fewer amps.").defineInRange("leastVolts", 120, 1, 10_000),
+            VOLTS = B.comment("Volts a new battery cabinet or pylon gives. Each can be set at its front.").defineInRange("volts", 240, 10, 2000);
+    private static final ModConfigSpec.DoubleValue WIRE_PART = B.comment("How much rotation our motors make of what they take from wires, compared to Power Grid's own motors.").defineInRange("motorEfficiency", 0.9, 0.01, 100);
+    static { B.pop(); }
+    static { B.comment("Splits water with electricity, from wires or as FE.").push("electrolyzer"); }
+    private static final ModConfigSpec.IntValue EL_RATE = B.comment("mB of water per tick.").defineInRange("water", 10, 1, 1000), EL_POWER = B.comment("FE per tick at that rate.").defineInRange("power", 400, 1, 1_000_000);
+    static { B.pop(); }
+    public static int electrolyzerRate() { return EL_RATE.get(); }
+    public static int electrolyzerPower() { return EL_POWER.get(); }
+    public static int wireLeastVolts() { return LEAST_VOLTS.get(); }
+    public static int wireVolts() { return VOLTS.get(); }
+    public static double wireEfficiency() { return WIRE_PART.get(); }
+
     static { B.comment("Overland pipelines. The oil is only numbers, so length and unloaded chunks cost nothing.").push("pipeline"); }
     private static final ModConfigSpec.IntValue PIPES_PER_CLICK = B
             .comment("How many pipes one click adds to the end of a line. Hold the button to keep going, sneak to place one.").defineInRange("pipesPerClick", 3, 1, 32);

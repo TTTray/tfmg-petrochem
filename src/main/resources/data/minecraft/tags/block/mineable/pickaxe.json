@@ -43,6 +43,7 @@
     "tfmgpetro:lng_tank",
     "tfmgpetro:lng_vaporizer",
     "tfmgpetro:water_treatment",
+    "tfmgpetro:electrolyzer",
     "tfmgpetro:frac_pump",
     "tfmgpetro:frac_mixer",
     "tfmgpetro:frac_interface",
@@ -83,6 +84,10 @@
     "tfmgpetro:pipe_trestle",
     "tfmgpetro:pipe_bridge",
     "tfmgpetro:control_valve",
-    "tfmgpetro:manifold"
+    "tfmgpetro:manifold",
+    {
+      "id": "tfmgpetro:feeder_breaker",
+      "required": false
+    }
   ]
 }

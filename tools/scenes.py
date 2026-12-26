@@ -44,3 +44,5 @@ g.update(tank(8, 8, 3)); g[8, 7, 7] = "barrel[facing=up,open=false]"
 save("fracking", (15, 10), g)
 save("gas_plant", (21, 14), {(18, 1, 9): P + "gas_separator[facing=north]", (11, 1, 9): P + "amine_tower[facing=north]", (5, 1, 9): P + "glycol_tower[facing=north]", (3, 1, 3): P + "turboexpander[facing=north]"})
 save("lng", (19, 12), {(14, 1, 10): P + "cold_box[facing=north]", (5, 1, 9): P + "lng_tank[facing=north]", (11, 1, 3): P + "lng_vaporizer[facing=north]"})
+save("wires", (13, 6), {(11, 1, 3): "powergrid:creative_voltage_source[facing=north]", (8, 1, 3): P + "feeder_breaker[facing=north,on=true,tripped=false]", (5, 1, 3): P + "small_motor[color=0,facing=north]", (5, 1, 2): "create:cogwheel[axis=z,waterlogged=false]",
+                        (2, 1, 3): P + "battery_cabinet[charge=3,color=0,facing=north]", (6, 1, 8): P + "electrolyzer[facing=north]"})

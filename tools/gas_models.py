@@ -111,6 +111,16 @@ def add(out, P):
     p.box((-20, 42, -8), (20, 45, 8), "blue", "coat"); board(p, 0, 14, 13, 9, 10)
 
     # ---- water treatment, 4 x 2 x 3: two filters and a settling tank
+    p = out["unit_electrolyzer"] = Part(); skid(p, 30, 15) # 4 x 2 x 3: a stack of plates between two end plates, a drum for each gas, terminals at the front
+    for i in range(15): p.box((-25.4 + i * 2.5, 7, -9), (-23.6 + i * 2.5, 27, 7), "copper" if i % 2 else "rim", "flat")
+    for x in (-28.6, 12): p.box((x, 4, -11), (x + 3.2, 30, 9), "iron", "frame")
+    for y, z in ((10, -11), (24, -11), (10, 8.6), (24, 8.6)): cyl(p, "x", -29.6, 16.2, .9, (z, y), "iron", 6)
+    for z, c, y in ((-7.4, "blue", 33), (6, "red", 27)): upright(p, 23.4, z, 5.2, 4, y, (y - 5,)); p.box((18, 13, z - 1.6), (18.4, 17, z + 1.6), c, "flat")
+    tube(p, [(-8, 27, -4), (-8, 38, -4), (23.4, 38, -4), (23.4, 38, -7)], 1.8, "copper"); tube(p, [(2, 27, 3), (2, 33, 3), (23.4, 33, 3), (23.4, 33, 6)], 1.8, "copper")
+    p.box((1.6, 4, 9), (14.4, 13, 15.6), "brass", "frame")
+    for x, c in ((5, "red"), (11, "blue")): cyl(p, "z", 15.6, 17, 1.3, (x, 8), "white", 8); cyl(p, "z", 17, 18, .8, (x, 8), c, 8)
+    for x in (4, 12): tube(p, [(x, 12, 8), (x, 16, 8)], 1, "copper")
+
     p = out["unit_treatment"] = Part(); skid(p, 30, 15)
     for x in (4, 20): upright(p, x, 0, 7.4, 4, 34, (14, 28)); tube(p, [(x, 42, 0), (x, 45, 0), (x + 8 if x < 10 else 28, 45, 0)], 2, "copper")
     ring(p, "y", 4, 30, 10.5, 12.5, "rim", (-16, 0), n=12); P.face(p, ng(12, 10.6, (-16, 0)), "y", 25, "blue", 1); ring(p, "y", 28, 30.6, 12, 13.4, "yellow", (-16, 0), n=12); p.box((-28, 30, -2), (-4, 32, 2), "iron", "frame"); cyl(p, "y", 24, 40, 1.4, (-16, 0), "iron", 8); p.box((-20, 38, -4), (-12, 44, 4), "brass", "frame")

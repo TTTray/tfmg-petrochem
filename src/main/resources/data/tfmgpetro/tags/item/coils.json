@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "tfmg:electromagnetic_coil",
+    {
+      "id": "powergrid:copper_coil",
+      "required": false
+    }
+  ]
+}

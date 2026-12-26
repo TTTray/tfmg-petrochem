@@ -551,16 +551,16 @@ def motor(col,R,L,ay,big=0):
     # feet
     for s in(-1,1):
         for x in(-L*.68,-L*.26): z=sorted((s*R*.35,s*R*.98)); p.box((x-1.6*k,0,z[0]),(x+1.6*k,ay-R*.55,z[1]),"iron","flat"); p.box((x-1.9*k,0,z[0]),(x+1.9*k,1.1*k**.6,z[1]+0),"iron","flat")
-    # terminal box on top: FE socket, TFMG insulator, two Power Grid posts
+    # terminal box on top: FE socket, TFMG insulator, two terminals for wires
     w,h,dz=L*.36,R*.5,R*.72; x0=-L*.70; y0=ay+R*.7; p.box((x0,y0,-dz),(x0+w,y0+h,dz),"iron","bolt"); p.box((x0-.4,y0+h-.8,-dz-.4),(x0+w+.4,y0+h+.5,dz+.4),"steel","frame"); t=y0+h+.5
     s=.55*k**.75; xs=[x0+w*f for f in(.2,.5,.8)]
     p.box((xs[0]-1.1*s,t,-1.4*s),(xs[0]+1.1*s,t+1.3*s,1.4*s),"red","flat"); p.box((xs[0]-.5*s,t+1.3*s,-.8*s),(xs[0]+.5*s,t+1.36*s,.8*s),"dark","flat")
     if s<.8:  # too small for round ones
         p.box((xs[1]-.5,t,-.5),(xs[1]+.5,t+1,.5),"white","flat"); p.box((xs[1]-.25,t+1,-.25),(xs[1]+.25,t+1.4,.25),"copper","flat")
-        for z in(-.8,.8): p.box((xs[2]-.35,t,z-.35),(xs[2]+.35,t+.6,z+.35),"iron","flat"); p.box((xs[2]-.2,t+.6,z-.2),(xs[2]+.2,t+1.1,z+.2),"brass","flat")
     else:
         q=lambda r:ng(8,r*s,(xs[1],0)); loft(p,q(1.3),t,q(1.3),t+.8*s,"y","white"); loft(p,q(.8),t+.8*s,q(.8),t+1.4*s,"y","white"); loft(p,q(1.2),t+1.4*s,q(1.2),t+2.1*s,"y","white"); loft(p,q(.55),t+2.1*s,q(.55),t+3*s,"y","copper")
-        for z in(-1.5,1.5): q=ng(8,.75*s,(xs[2],z*s)); loft(p,q,t,q,t+1.1*s,"y","iron"); q=ng(8,.5*s,(xs[2],z*s)); loft(p,q,t+1.1*s,q,t+2.3*s,"y","brass")
+    # the terminals for wires, plus and minus; wire/Studs.java knows where they are
+    for z,m in((.38*R,"red"),(-.38*R,"blue")): r=.95*k**.45; p.box((xs[2]-r,t,z-r),(xs[2]+r,t+1.1,z+r),"white","flat"); p.box((xs[2]-r*.62,t+1.1,z-r*.62),(xs[2]+r*.62,t+2,z+r*.62),m,"flat")
     # little display on the box, facing +z
     m=min(w*.42,h*.8); xm,ym=x0+w/2,y0+h*.46
     for z in(-1,1):  # a dark screen on both sides; MotorRenderer writes on it
@@ -657,7 +657,7 @@ def parts():
         if k == 0:
             for x in (-1, 1):
                 for z in (-1, 1): p.box((x * 17 - 3, -8, z * 17 - 3), (x * 17 + 3, -5.5, z * 17 + 3), "andesite", "frame")
-            p.box((-6, -8, -5), (6, 5, 5), C, "coat"); p.box((-6.5, 5, -5.5), (6.5, 6.2, 5.5), "iron", "frame"); p.box((-3, -3, 5), (3, 2.4, 5.5), "iron", "bolt"); p.box((-1.2, -.6, 5.5), (1.2, 1.2, 5.8), "amber", "flat"); [cyl(p, "y", 6.2, 9.4, 1.2, (x, 0), "brass", 8) for x in (-3.4, 3.4)]
+            p.box((-6, -8, -5), (6, 5, 5), C, "coat"); p.box((-6.5, 5, -5.5), (6.5, 6.2, 5.5), "iron", "frame"); p.box((-3, -3, 5), (3, 2.4, 5.5), "iron", "bolt"); p.box((-1.2, -.6, 5.5), (1.2, 1.2, 5.8), "amber", "flat"); [(cyl(p, "y", 6.2, 8, 1.4, (x, 0), "white", 8), cyl(p, "y", 8, 9.4, .9, (x, 0), m, 8)) for x, m in ((-3.4, "red"), (3.4, "blue"))]
         whole.add(p, (0, 0, 0)); out[f"power_pylon{k}"] = Part().add(p, (0, -16 * k, 0))
     out["power_pylon_item"] = whole
     # Lattice under pipes: a tower, and a truss along z.
@@ -735,7 +735,7 @@ def parts():
         for z in (-8, 5.8): p.box((x, -8, z), (x + 1.4, 8, z + 1.4), "brass", "frame")
     for y in (-8, 6.6): p.box((-8, y, -7.8), (8, y + 1.4, 7), "brass", "frame")
     p.box((-5.8, -5.8, 6.6), (.6, 5.8, 7), "iron", "bolt"); [p.box((-5, -4.8 + i * 2.6, 7), (-.2, -3.2 + i * 2.6, 7.2), "dark", "flat") for i in range(4)]; p.box((1.8, -5, 6.6), (5.8, 5, 6.9), "dark", "flat")
-    for s, m in ((-1, "red"), (1, "white")): p.box((s * 3.4 - 1.2, 8, -1.2), (s * 3.4 + 1.2, 8.6, 1.2), m, "flat")
+    for s, m in ((-1, "red"), (1, "blue")): p.box((s * 3.4 - 1.2, 8, -1.2), (s * 3.4 + 1.2, 8.6, 1.2), m, "flat")
     for i in range(4): p = out[f"battery_bar{i + 1}"] = Part(); p.box((2.4, -4.4 + i * 2.3, 6.9), (5.2, -2.6 + i * 2.3, 7.3), "green" if i else "amber", "flat")
     p = out["breaker_panel"] = Part(); p.box((-8, -8, -8), (8, 8, 5), C, "coat"); p.box((-8, -8, 5), (8, 8, 6), "brass", "frame"); p.box((-6.6, -6.8, 6), (6.6, 6.8, 6.3), "dark", "flat")
     p.box((-3, -3, -8.05), (3, 3, -8), "red", "flat"); [p.box((-6, 4 - i * 3.4, 6.3), (.2, 6 - i * 3.4, 6.5), "iron", "flat") for i in range(4)]

@@ -19,7 +19,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import java.util.List;
 
 /** The foot of a pylon. What it knows is kept in the Grid; this is the plug, and what players see of the wires. */
-public class PylonBlockEntity extends BlockEntity implements IHaveGoggleInformation, Fe.Store {
+public class PylonBlockEntity extends com.simibubi.create.foundation.blockEntity.SmartBlockEntity implements IHaveGoggleInformation, Fe.Store {
     /** For the client: where the wires go, and whether the arms there go along x. */
     private long[] to = {};
     private byte[] alongX = {};
@@ -29,6 +29,8 @@ public class PylonBlockEntity extends BlockEntity implements IHaveGoggleInformat
     private int told;
 
     public PylonBlockEntity(BlockPos p, BlockState s) { super(Power.PYLON_ENTITY.get(), p, s); }
+
+    @Override public void addBehaviours(List<com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour> all) {}
 
     private Grid grid() { return Grid.of((ServerLevel) level); }
 
@@ -67,7 +69,10 @@ public class PylonBlockEntity extends BlockEntity implements IHaveGoggleInformat
         java.util.Arrays.fill(this.alongX, (byte) (alongX ? 1 : 0));
     }
 
-    void tick() {
+    @Override
+    public void tick() {
+        super.tick();
+        if (level.isClientSide) return;
         Grid.Node n = grid().node(worldPosition);
         if (n == null) return;
         long now = level.getGameTime();
@@ -94,7 +99,10 @@ public class PylonBlockEntity extends BlockEntity implements IHaveGoggleInformat
     @Override public int stored() { Grid.Node n = level instanceof ServerLevel ? grid().node(worldPosition) : null; return n == null ? 0 : (int) n.net.energy; }
     @Override public int put(int most, boolean simulate) { return level instanceof ServerLevel ? grid().put(level.getGameTime(), worldPosition, most, simulate) : 0; }
     @Override public int take(int most, boolean simulate) { return level instanceof ServerLevel ? grid().take(level.getGameTime(), worldPosition, most, simulate) : 0; }
-    boolean out() { return level instanceof ServerLevel ? grid().node(worldPosition) instanceof Grid.Node n && n.out : out; }
+    /** Somebody at this end wants more than there is. */
+    public void lacks() { grid().lacks(level.getGameTime(), worldPosition); }
+    public boolean on() { return grid().node(worldPosition) instanceof Grid.Node n && n.on; }
+    public boolean out() { return level instanceof ServerLevel ? grid().node(worldPosition) instanceof Grid.Node n && n.out : out; }
 
     Component status() {
         if (level instanceof ServerLevel) read();
@@ -113,18 +121,18 @@ public class PylonBlockEntity extends BlockEntity implements IHaveGoggleInformat
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider r) {
-        CompoundTag t = saveWithoutMetadata(r);
+    protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) {
+        super.write(t, r, client);
+        if (!client) return;
         t.putLongArray("To", to);
         t.putByteArray("X", alongX);
         t.putBoolean("Out", out);
         for (int i = 0; i < shown.length; i++) t.putDouble("S" + i, shown[i]);
-        return t;
     }
 
     @Override
-    protected void loadAdditional(CompoundTag t, HolderLookup.Provider r) {
-        super.loadAdditional(t, r);
+    protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) {
+        super.read(t, r, client);
         if (!t.contains("To")) return;
         to = t.getLongArray("To");
         alongX = t.getByteArray("X");
@@ -133,5 +141,4 @@ public class PylonBlockEntity extends BlockEntity implements IHaveGoggleInformat
         for (int i = 0; i < 6; i++) shown[i] = t.getDouble("S" + i);
     }
 
-    @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 }

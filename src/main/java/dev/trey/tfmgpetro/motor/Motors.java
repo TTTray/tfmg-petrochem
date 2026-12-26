@@ -49,9 +49,9 @@ public final class Motors {
     public static Item[] items() { return KINDS.values().stream().map(b -> b.item.get()).toArray(Item[]::new); }
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MotorBlockEntity>> ENTITY = ENTITIES.register("motor",
-            () -> BlockEntityType.Builder.of((p, s) -> new MotorBlockEntity(Motors.ENTITY.get(), p, s), cores()).build(null));
-    static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MotorPartBlock.Socket>> SOCKET = ENTITIES.register("motor_socket",
-            () -> BlockEntityType.Builder.of(MotorPartBlock.Socket::new, parts()).build(null));
+            () -> BlockEntityType.Builder.of(dev.trey.tfmgpetro.power.Wires.<BlockEntityType.BlockEntitySupplier<MotorBlockEntity>>or(() -> dev.trey.tfmgpetro.wire.Wiring::motor, () -> (p, s) -> new MotorBlockEntity(Motors.ENTITY.get(), p, s)), cores()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MotorPartBlock.Socket>> SOCKET = ENTITIES.register("motor_socket",
+            () -> BlockEntityType.Builder.of(dev.trey.tfmgpetro.power.Wires.<BlockEntityType.BlockEntitySupplier<MotorPartBlock.Socket>>or(() -> dev.trey.tfmgpetro.wire.Wiring::socket, () -> MotorPartBlock.Socket::new), parts()).build(null));
 
     private static BlockBehaviour.Properties steel() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(4, 8).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops().noOcclusion();

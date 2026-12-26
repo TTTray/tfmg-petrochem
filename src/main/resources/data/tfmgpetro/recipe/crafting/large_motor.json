@@ -11,7 +11,7 @@
       "item": "tfmg:heavy_plate"
     },
     "C": {
-      "item": "tfmg:electromagnetic_coil"
+      "tag": "tfmgpetro:coils"
     },
     "S": {
       "item": "create:shaft"

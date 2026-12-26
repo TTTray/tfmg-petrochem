@@ -108,6 +108,11 @@ public record UnitPort(Role role, boolean big, int r, int u, int b, Face face, i
                 l.add(small(Role.FEED, 0, 1, 1, Face.LEFT, 0));
                 l.add(small(Role.OUT, 3, 1, 1, Face.RIGHT, 0));
             }
+            case ELECTROLYZER -> {
+                l.add(small(Role.FEED, 0, 1, 1, Face.LEFT, 0));
+                l.add(small(Role.OUT, 3, 1, 1, Face.RIGHT, 0));
+                l.add(small(Role.OUT, 1, 1, 1, Face.BEHIND, 1));
+            }
             case VAPORIZER -> {
                 l.add(small(Role.FEED, 0, 1, 1, Face.LEFT, 0));
                 l.add(small(Role.OUT, 3, 1, 1, Face.RIGHT, 0));

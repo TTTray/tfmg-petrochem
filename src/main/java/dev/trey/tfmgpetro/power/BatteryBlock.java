@@ -36,11 +36,11 @@ public class BatteryBlock extends Block implements EntityBlock, IWrenchable {
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, CHARGE, Dyeable.COLOR); }
     @Override public BlockState getStateForPlacement(BlockPlaceContext c) { return defaultBlockState().setValue(FACING, c.getHorizontalDirection().getOpposite()); }
-    @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new BatteryBlockEntity(p, s); }
+    @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return Power.BATTERY_ENTITY.get().create(p, s); }
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState s, BlockEntityType<T> t) {
-        return level.isClientSide ? null : (l, p, st, be) -> { if (be instanceof BatteryBlockEntity b) b.tick(); };
+        return level.isClientSide && !Wires.ON ? null : (l, p, st, be) -> { if (be instanceof BatteryBlockEntity b) b.tick(); };
     }
 
     @Override protected boolean hasAnalogOutputSignal(BlockState s) { return true; }

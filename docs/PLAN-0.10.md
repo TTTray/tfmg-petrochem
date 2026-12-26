@@ -37,3 +37,7 @@ PART 3, NOT STARTED, owner wants to wait: free of TFMG. 58 recipes run in its va
 
 0.8.26 (owner: hose "looks disturbing", textures "need to be really create mod"): rig, wellhead, casing and skid parts are cuboids with Create's own textures by name (`tools/create_look.py`), never the plant sheet. The hose is gone, `InterfaceBlock` reaches out like a Portable Fluid Interface and uses Create's head (`AllPartialModels.PORTABLE_FLUID_INTERFACE_TOP`).
 Hoses the owner likes: Loconautics (Hose Winch, Connector, Nozzle). They work on any block that holds fluid; not used here because a frack needs more than one of them carries.
+
+0.8.27 (Dec 25): Create: Power Grid. Package `wire/` is the only place that touches its classes, `power/Wires.ON` guards it. Block entities implement IElectric themselves (`OnWire`), so blocks know nothing of it;
+`Plug` is the circuit of a machine (load of constant power, or a held voltage), `Rates` what a watt is worth, `Studs` where terminals are (art in plant_models.py and create_look.py has to match). `Links` = DCS kinds FEEDER VOLTS AMPS
+WATTS ENERGY SWITCH. Electrolyzer is a UnitKind with its own FE buffer. Power Grid's FE rate gives 48.9 times the rotation back (measured); 0.164 makes it 0.8. Build needs its jar and Architectury's in run/mods or libs.

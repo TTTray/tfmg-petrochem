@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.Set;
 
 /** Keeps its own share; what goes in or out is spread over all cabinets that touch. Gives back exactly what it got. */
-public class BatteryBlockEntity extends BlockEntity implements IHaveGoggleInformation, Fe.Store {
+public class BatteryBlockEntity extends com.simibubi.create.foundation.blockEntity.SmartBlockEntity implements IHaveGoggleInformation, Fe.Store {
     static final int MOST_JOINED = 64;
     private int energy;
     /** Moved this tick, over the whole bank; kept by the cabinet that was asked. */
@@ -35,6 +35,8 @@ public class BatteryBlockEntity extends BlockEntity implements IHaveGoggleInform
     private int bankSize = 1, bankIn, bankOut;
 
     public BatteryBlockEntity(BlockPos p, BlockState s) { super(Power.BATTERY_ENTITY.get(), p, s); }
+
+    @Override public void addBehaviours(List<com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour> all) {}
 
     private static int room() { return Config.batteryCapacity(); }
 
@@ -56,6 +58,7 @@ public class BatteryBlockEntity extends BlockEntity implements IHaveGoggleInform
     }
 
     long bankStored() { return bank().stream().mapToLong(b -> b.energy).sum(); }
+    public int bankSize() { return bank().size(); }
     public double stored100() { return bankStored() * 100.0 / ((double) room() * bank().size()); }
     public double storedAll() { return bankStored(); }
     public int in() { return bank().stream().mapToInt(b -> b.lastIn).sum(); }
@@ -114,7 +117,10 @@ public class BatteryBlockEntity extends BlockEntity implements IHaveGoggleInform
         setChanged();
     }
 
-    void tick() {
+    @Override
+    public void tick() {
+        super.tick();
+        if (level.isClientSide) return;
         for (Direction d : Direction.values()) {
             var e = Fe.user(level, worldPosition, d);
             if (e == null) continue;
@@ -153,14 +159,19 @@ public class BatteryBlockEntity extends BlockEntity implements IHaveGoggleInform
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider r) {
-        super.saveAdditional(tag, r);
+    protected void write(CompoundTag tag, HolderLookup.Provider r, boolean client) {
+        super.write(tag, r, client);
         tag.putInt("Energy", energy);
+        if (!client) return;
+        tag.putLong("Bank", bankStored());
+        tag.putInt("Size", bank().size());
+        tag.putInt("In", in());
+        tag.putInt("Out", out());
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider r) {
-        super.loadAdditional(tag, r);
+    protected void read(CompoundTag tag, HolderLookup.Provider r, boolean client) {
+        super.read(tag, r, client);
         energy = Math.max(0, tag.getInt("Energy"));
         if (!tag.contains("Bank")) return;
         bankStored = tag.getLong("Bank");
@@ -169,15 +180,4 @@ public class BatteryBlockEntity extends BlockEntity implements IHaveGoggleInform
         bankOut = tag.getInt("Out");
     }
 
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider r) {
-        CompoundTag t = saveWithoutMetadata(r);
-        t.putLong("Bank", bankStored());
-        t.putInt("Size", bank().size());
-        t.putInt("In", in());
-        t.putInt("Out", out());
-        return t;
-    }
-
-    @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 }

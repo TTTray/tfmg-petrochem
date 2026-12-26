@@ -44,7 +44,7 @@ public class UnitBlock extends KineticBlock implements EntityBlock {
     @Override protected float getShadeBrightness(BlockState s, BlockGetter l, BlockPos p) { return 1; }
     @Override public Direction.Axis getRotationAxis(BlockState s) { return s.getValue(FACING).getAxis(); }
     @Override public boolean hasShaftTowards(LevelReader level, BlockPos p, BlockState s, Direction face) { return face == s.getValue(FACING); }
-    @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new UnitBlockEntity(p, s); }
+    @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return Units.ENTITY.get().create(p, s); }
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState s, BlockEntityType<T> t) { return (l, p, st, be) -> { if (be instanceof UnitBlockEntity u) u.tick(); }; }
 
     /** Only where the whole of it has room. */

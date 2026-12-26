@@ -23,7 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Lights, mobs and the chunk, in that order when power runs short. Works once a second. */
-public class PostBlockEntity extends BlockEntity implements IHaveGoggleInformation, Fe.Store {
+public class PostBlockEntity extends com.simibubi.create.foundation.blockEntity.SmartBlockEntity implements IHaveGoggleInformation, Fe.Store {
     private final boolean solar;
     private boolean on = true, loads = true;
     private int energy, in, lastIn;
@@ -37,7 +37,11 @@ public class PostBlockEntity extends BlockEntity implements IHaveGoggleInformati
         solar = ((PostBlock) s.getBlock()).solar;
     }
 
+    @Override public void addBehaviours(List<com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour> all) {}
+
     public boolean on() { return on; }
+    /** FE per tick with everything on. */
+    public int uses() { return use(); }
     public boolean loads() { return loads; }
     public int stage() { return on ? stage : 0; }
     /** FE per tick, averaged over the last second. */
@@ -68,7 +72,10 @@ public class PostBlockEntity extends BlockEntity implements IHaveGoggleInformati
         if (level instanceof ServerLevel s) work(s);
     }
 
-    void tick() {
+    @Override
+    public void tick() {
+        super.tick();
+        if (level.isClientSide) return;
         if ((level.getGameTime() + worldPosition.hashCode()) % 20 == 0) second((ServerLevel) level);
     }
 
@@ -151,9 +158,9 @@ public class PostBlockEntity extends BlockEntity implements IHaveGoggleInformati
     }
 
     @Override
-    public void setRemoved() {
+    public void invalidate() {
         if (level instanceof ServerLevel s) Posts.of(s).guard(s, worldPosition, 0);
-        super.setRemoved();
+        super.invalidate();
     }
 
     public Component status() {
@@ -173,8 +180,8 @@ public class PostBlockEntity extends BlockEntity implements IHaveGoggleInformati
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider r) {
-        super.saveAdditional(tag, r);
+    protected void write(CompoundTag tag, HolderLookup.Provider r, boolean client) {
+        super.write(tag, r, client);
         tag.putBoolean("On", on);
         tag.putBoolean("Loads", loads);
         tag.putBoolean("Loading", loading);
@@ -186,8 +193,8 @@ public class PostBlockEntity extends BlockEntity implements IHaveGoggleInformati
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider r) {
-        super.loadAdditional(tag, r);
+    protected void read(CompoundTag tag, HolderLookup.Provider r, boolean client) {
+        super.read(tag, r, client);
         on = tag.getBoolean("On");
         loads = tag.getBoolean("Loads");
         loading = tag.getBoolean("Loading");
@@ -199,6 +206,4 @@ public class PostBlockEntity extends BlockEntity implements IHaveGoggleInformati
         for (long l : tag.getLongArray("Lights")) lights.add(worldPosition.offset(BlockPos.of(l)));
     }
 
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider r) { return saveWithoutMetadata(r); }
-    @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 }

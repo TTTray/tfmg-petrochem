@@ -35,8 +35,8 @@ public class MotorPartBlock extends Block implements EntityBlock, IWrenchable, I
     public static final IntegerProperty PART = IntegerProperty.create("part", 0, 26);
 
     /** Does nothing. Power Grid only plugs into blocks that have one. */
-    static final class Socket extends BlockEntity {
-        Socket(BlockPos p, BlockState s) { super(Motors.SOCKET.get(), p, s); }
+    public static class Socket extends BlockEntity {
+        public Socket(BlockPos p, BlockState s) { super(Motors.SOCKET.get(), p, s); }
     }
 
     public final MotorKind kind;
@@ -49,7 +49,7 @@ public class MotorPartBlock extends Block implements EntityBlock, IWrenchable, I
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, PART); }
     @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.INVISIBLE; }
-    @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new Socket(p, s); }
+    @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return Motors.SOCKET.get().create(p, s); }
     @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return kind.shape(kind.spot(s.getValue(PART))); }
     @Override protected VoxelShape getOcclusionShape(BlockState s, BlockGetter l, BlockPos p) { return Shapes.empty(); }
     @Override protected boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos p) { return true; }

@@ -29,8 +29,49 @@ RIM = ("pipes", [11, 11, 16, 16]); EDGE = ("pipes", [9.5, 11, 10.5, 16]); CASE =
 IRON = "industrial_iron_block"
 
 
+RED, BLUE, CLAY = "minecraft:block/red_concrete", "minecraft:block/blue_concrete", "minecraft:block/white_terracotta"
+
+
+def stud(x, y, z, colour):
+    """what a wire is hooked on: a clay insulator with a coloured nut. The same places as in wire/Studs.java"""
+    return [el((x - 1.3, y, z - 1.3), (x + 1.3, y + 1, z + 1.3), CLAY, ends=CLAY), el((x - .8, y + 1, z - .8), (x + .8, y + 2, z + .8), colour, ends=colour)]
+
+
+def turned(elements, quarter):
+    """clockwise from above, as blockstates turn them"""
+    out = []
+    side = ["south", "west", "north", "east"]
+    for e in elements:
+        a, b, f = e["from"], e["to"], dict(e["faces"])
+        for _ in range(quarter):
+            a, b = [16 - b[2], a[1], a[0]], [16 - a[2], b[1], b[0]]
+            f = {side[(side.index(k) + 1) % 4] if k in side else k: v for k, v in f.items()}
+        out.append({"from": [round(v, 3) for v in a], "to": [round(v, 3) for v in b], "faces": {k: dict(v) for k, v in f.items()}})
+    return out
+
+
+def studs():
+    """Terminals of machines whose own shape is not made here; the client adds them when Power Grid is there."""
+    pair = lambda a, b, y, z: stud(a, y, z, RED) + stud(b, y, z, BLUE)
+    all = {"light_post": pair(4.3, 11.7, 5, 8)}
+    return {f"studs/{k}_{q}": model(turned(e, q), "andesite_casing") for k, e in all.items() for q in range(4)}
+
+
+def feeder(state):
+    """Feeder breaker, front to the south: wires in at the left, out at the right, a screen and a handle."""
+    body = [el((0, 0, 0), (16, 11, 16), "andesite_casing", ends="andesite_casing", south="brass_casing"), el((0, 11, 0), (16, 13, 16), IRON, ends="industrial_iron_block_top"),
+            el((1, 4.4, 15.9), (11.8, 10.8, 16.2), "minecraft:block/black_concrete", ends="minecraft:block/black_concrete"), el((12.4, 4.4, 15.9), (15, 10.8, 16.2), IRON, ends=IRON)]
+    up = state == "on"
+    y = 8 if up else 5.4
+    body.append(el((12.8, y, 16.2), (14.4, y + 1.9, 17.6), RED if up else BLUE, ends=RED if up else BLUE))
+    lamp = {"on": "minecraft:block/lime_concrete", "off": "minecraft:block/gray_concrete", "tripped": "minecraft:block/orange_concrete"}[state]
+    body.append(el((7, 11.4, 15.9), (9, 12.6, 16.4), lamp, ends=lamp))
+    for x in (3.5, 12.5): body += stud(x, 13, 4, RED) + stud(x, 13, 10, BLUE)
+    return model(body, "andesite_casing")
+
+
 def models():
-    m = {}
+    m = {**studs(), **{f"feeder_breaker_{s}": feeder(s) for s in ("on", "off", "tripped")}}
     # The table of the rig: a casing like a press, with a hole right through for the drill string.
     m["drilling_rig"] = model([el((0, 0, 0), (16, 16, 16), "mechanical_press_side", east="gearbox", west="gearbox", up="machine_base_top", down="machine_base_top")], "andesite_casing")
     m["drilling_table"] = model([el((3, 16, 3), (13, 18, 13), IRON, ends="industrial_iron_block_top"), el((5, 18, 5), (11, 20, 11), "andesite_casing_very_short", ends=("axis_top", [6, 6, 10, 10]))], "industrial_iron_block")

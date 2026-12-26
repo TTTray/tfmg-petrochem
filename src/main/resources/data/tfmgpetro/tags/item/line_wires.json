@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "tfmg:aluminum_wire",
+    {
+      "id": "#c:wires/copper",
+      "required": false
+    },
+    {
+      "id": "powergrid:wire",
+      "required": false
+    },
+    {
+      "id": "createaddition:copper_wire",
+      "required": false
+    }
+  ]
+}

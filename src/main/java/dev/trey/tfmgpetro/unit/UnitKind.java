@@ -16,7 +16,8 @@ public enum UnitKind {
     COLDBOX("cold_box", null, 5, 5, 8, false, 1, 1),
     LNGTANK("lng_tank", "lng_tank_section", 7, 7, 3, true, 1, 8),
     VAPORIZER("lng_vaporizer", null, 4, 2, 3, false, 1, 1),
-    TREATMENT("water_treatment", null, 4, 2, 3, false, 1, 1);
+    TREATMENT("water_treatment", null, 4, 2, 3, false, 1, 1),
+    ELECTROLYZER("electrolyzer", null, 4, 2, 3, false, 1, 1);
 
     public final String id, section;
     /** Blocks of one section to the right, to the back and up. */
@@ -37,7 +38,7 @@ public enum UnitKind {
     }
 
     /** What its tag starts with in a control system. */
-    public String prefix() { return switch (this) { case COLUMN -> "C"; case QUENCH -> "QT"; case FURNACE -> "CF"; case COOLING -> "CT"; case CHILLER, TRAIN -> "CH"; case EXCHANGER -> "HX"; case SEPARATOR -> "SEP"; case AMINE -> "AM"; case GLYCOL -> "GD"; case EXPANDER -> "EX"; case COLDBOX -> "CB"; case LNGTANK -> "LT"; case VAPORIZER -> "LV"; case TREATMENT -> "WT"; }; }
+    public String prefix() { return switch (this) { case COLUMN -> "C"; case QUENCH -> "QT"; case FURNACE -> "CF"; case COOLING -> "CT"; case CHILLER, TRAIN -> "CH"; case EXCHANGER -> "HX"; case SEPARATOR -> "SEP"; case AMINE -> "AM"; case GLYCOL -> "GD"; case EXPANDER -> "EX"; case COLDBOX -> "CB"; case LNGTANK -> "LT"; case VAPORIZER -> "LV"; case TREATMENT -> "WT"; case ELECTROLYZER -> "EL"; }; }
 
     /** Leftmost block of the footprint, counted from the foundation block. Towers have that in the middle of the front, rows at the left end. */
     public int left() { return tower || section == null ? -(wide / 2) : 0; }

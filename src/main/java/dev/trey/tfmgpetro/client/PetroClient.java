@@ -100,6 +100,7 @@ public final class PetroClient {
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.unit.Units.ENTITY.get(), c -> UnitRenderer.IT);
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.trade.Trade.METER_ENTITY.get(), c -> new MeterRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.power.Power.PYLON_ENTITY.get(), c -> new PylonRenderer());
+        if (dev.trey.tfmgpetro.power.Wires.ON) WireClient.renderers(event);
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.RIG_ENTITY.get(), c -> new RigRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.INTERFACE_ENTITY.get(), c -> new InterfaceRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.FRAC_ENTITY.get(), c -> new FracRenderer());
@@ -114,6 +115,7 @@ public final class PetroClient {
     static void extraModels(ModelEvent.RegisterAdditional event) {
         MotorRenderer.SHAFTS.values().forEach(event::register);
         PipeModel.register(event);
+        if (dev.trey.tfmgpetro.power.Wires.ON) StudModel.register(event);
         event.register(InstrumentRenderer.NEEDLE);
         event.register(FireMonitorRenderer.GUN);
         for (ModelResourceLocation m : List.of(RigRenderer.TABLE, RigRenderer.STRING, RigRenderer.TIP, FracRenderer.PLUNGER, InterfaceRenderer.WIDE, InterfaceRenderer.THIN)) event.register(m);
@@ -122,6 +124,7 @@ public final class PetroClient {
     @SubscribeEvent
     static void wrapTankModel(ModelEvent.ModifyBakingResult event) {
         PipeModel.wrap(event);
+        if (dev.trey.tfmgpetro.power.Wires.ON) StudModel.wrap(event);
         for (var block : List.of(LargeTanks.TANK, LargeTanks.CONTROLLER)) {
             event.getModels().computeIfPresent(new ModelResourceLocation(block.getId(), ""),
                     (id, model) -> new LargeTankModel(model, event.getTextureGetter()));

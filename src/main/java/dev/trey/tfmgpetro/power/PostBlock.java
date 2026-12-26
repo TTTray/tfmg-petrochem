@@ -60,11 +60,11 @@ public class PostBlock extends Block implements EntityBlock, IWrenchable, IProxy
     @Override protected boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos p) { return true; }
     @Override public BlockPos getInformationSource(Level level, BlockPos p, BlockState s) { return foot(s, p); }
 
-    @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return s.getValue(PART) == 0 ? new PostBlockEntity(p, s) : null; }
+    @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return s.getValue(PART) == 0 ? Power.POST.get().create(p, s) : null; }
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState s, BlockEntityType<T> t) {
-        return level.isClientSide ? null : (l, p, st, be) -> { if (be instanceof PostBlockEntity x) x.tick(); };
+        return level.isClientSide && !Wires.ON ? null : (l, p, st, be) -> { if (be instanceof PostBlockEntity x) x.tick(); };
     }
 
     @Nullable

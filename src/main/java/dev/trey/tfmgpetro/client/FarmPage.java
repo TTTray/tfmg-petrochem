@@ -123,6 +123,16 @@ final class FarmPage {
         for (Live.Dev d : live.devices.values()) {
             if (at > y + 32 + 5 * 13) break;
             double full = d.kind() == Kind.BATTERY ? d.main() : d.kind() == Kind.PYLON ? d.get("level") : -1;
+            if (d.kind() == Kind.FEEDER) {
+                double part = d.get("limit") > 0 ? d.get("amps") * 100 / d.get("limit") : 0;
+                boolean shut = d.get("on") != 0;
+                g.drawString(font, d.tag(), x, at, d.old() ? Lcd.DIM : Lcd.TEXT, false);
+                g.fill(x + 50, at, x + 150, at + 8, Lcd.LINE);
+                g.fill(x + 50, at, x + 50 + (int) Math.clamp(part, 0, 100), at + 8, d.old() ? Lcd.DIM : part > 90 ? Lcd.RED : part > 70 ? Lcd.AMBER : Lcd.GREEN);
+                g.drawString(font, Lcd.cut(c, d.get("trip") != 0 ? "TRIPPED" : !shut ? "OPEN   " + Live.show(d.get("volts")) + " V" : Live.show(d.get("power")) + " W   " + Live.show(d.get("volts")) + " V   " + Live.show(d.get("amps")) + " A", w - 164), x + 156, at, d.get("trip") != 0 || !shut ? Lcd.RED : Lcd.DIM, false);
+                at += 13;
+                continue;
+            }
             if (full < 0) continue;
             String s = d.kind() == Kind.BATTERY ? Live.show(full) + "%   +" + Live.show(d.get("in")) + "  -" + Live.show(d.get("out")) : (d.get("short") != 0 ? "SHORT   " : "") + "+" + Live.show(d.get("in")) + "  -" + Live.show(d.get("out"));
             g.drawString(font, d.tag(), x, at, d.old() ? Lcd.DIM : Lcd.TEXT, false);

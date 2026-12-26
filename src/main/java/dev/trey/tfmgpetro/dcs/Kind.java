@@ -33,7 +33,7 @@ import java.util.Map;
 
 /** What can be linked to a control system, and what it can read and set there. The first reading is the main one, so is the first setting. */
 public enum Kind {
-    MOTOR("M", "RPM", 256, List.of("rpm", "speed", "on", "power", "load", "energy"), List.of("speed", "on")),
+    MOTOR("M", "RPM", 256, List.of("rpm", "speed", "on", "power", "load", "energy", "volts"), List.of("speed", "on")),
     PUMP("P", "mB/t", 3072, List.of("flow", "rpm", "on", "dry"), List.of("on")),
     LINE("PL", "mB/t", 3072, List.of("flow", "most", "on"), List.of("on")),
     TAP("TP", "mB/t", 3072, List.of("flow", "amount", "on"), List.of("amount", "on")),
@@ -43,7 +43,7 @@ public enum Kind {
     FLARE("FL", "mB/t", 1000, List.of("flow", "limit", "start"), List.of("limit", "start")),
     BOX("IO", "", 15, List.of("in", "out"), List.of("out")),
     LIGHT("LP", "%", 100, List.of("charge", "in", "on", "load"), List.of("on", "load")),
-    BATTERY("BT", "%", 100, List.of("charge", "stored", "in", "out"), List.of()),
+    BATTERY("BT", "%", 100, List.of("charge", "stored", "in", "out", "volts"), List.of()),
     BREAKER("CB", "FE/t", 16_000, List.of("power", "on", "on1", "on2", "on3", "on4", "load1", "load2", "load3", "load4"), List.of("on", "on1", "on2", "on3", "on4")),
     /** level: from which alarms on it sounds, 1 all, 2 high, 3 critical, 0 mute */
     SIREN("SN", "", 3, List.of("tone", "level"), List.of("level")),
@@ -57,12 +57,19 @@ public enum Kind {
     METER("MV", "mB/t", 1024, List.of("flow", "open", "sold", "on", "batch", "run"), List.of("on", "batch", "run")),
     DOCK("XD", "mB/t", 1024, List.of("flow", "orders", "left", "filled"), List.of()),
     /** One end of a power line: what goes in and out here, how full the line is, and what it carries altogether. short: more is wanted than comes in. */
-    PYLON("PY", "FE/t", 32_000, List.of("flow", "in", "out", "level", "short", "on"), List.of("on")),
+    PYLON("PY", "FE/t", 32_000, List.of("flow", "in", "out", "level", "short", "on", "volts"), List.of("on")),
     /** A water cannon. fire: 1 while something in its reach burns. */
     MONITOR("FM", "mB/t", 200, List.of("flow", "fire", "level", "on"), List.of("on")),
     /** flow: raw gas; oil: crude; pressure and fracked in percent. */
     WELL("WH", "mB/t", 160, List.of("flow", "oil", "pressure", "fracked", "on"), List.of("on")),
-    RIG("DR", "m", 128, List.of("depth", "drills", "on"), List.of("on"));
+    RIG("DR", "m", 128, List.of("depth", "drills", "on"), List.of("on")),
+    /** On the wires of Power Grid. energy in kWh; limit: amps it trips at, 0 never; on again takes back a trip. */
+    FEEDER("FB", "W", 20_000, List.of("power", "volts", "amps", "on", "trip", "limit", "energy"), List.of("on", "limit")),
+    VOLTS("VM", "V", 500, List.of("volts"), List.of()),
+    AMPS("AM", "A", 100, List.of("amps"), List.of()),
+    WATTS("WM", "W", 20_000, List.of("power"), List.of()),
+    ENERGY("EM", "kWh", 100, List.of("energy"), List.of()),
+    SWITCH("SW", "", 1, List.of("on"), List.of("on"));
 
     /** Tanks of other mods that may be linked. */
     static final TagKey<Block> TANKS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "linkable_tanks"));
@@ -93,7 +100,7 @@ public enum Kind {
         return write ? k.sets.isEmpty() ? tag + " can only be read" : tag + " has nothing called " + prop + " to set, only " + String.join(", ", k.sets) : tag + " has no reading " + prop + ", only " + String.join(", ", k.reads);
     }
 
-    double span(String prop) { if (this == UNIT && !prop.equals("flow")) return prop.equals("speed") ? 256 : prop.equals("on") || prop.equals("trip") || prop.equals("fire") ? 1 : 100;
+    double span(String prop) { if (prop.equals("volts")) return 500; if (this == FEEDER && !prop.equals("power")) return prop.equals("on") || prop.equals("trip") ? 1 : 100; if (this == ENERGY) return 100; if (this == UNIT && !prop.equals("flow")) return prop.equals("speed") ? 256 : prop.equals("on") || prop.equals("trip") || prop.equals("fire") ? 1 : 100;
         return switch (prop) { case "speed", "rpm" -> 256; case "load", "energy", "level", "start", "charge" -> 100; case "stored" -> 1e7; case "fire", "dry", "match", "joined", "run", "short" -> 1; case "batch" -> 1000; case "most" -> this == TANK ? 1_000_000 : span; case "amount" -> this == TANK ? 1_000_000 : span; case "on" -> 1; default -> span; }; }
 
     /** A device by the block it is read from. */
@@ -124,6 +131,7 @@ public enum Kind {
         if (b instanceof dev.trey.tfmgpetro.well.RigBlock) return new At(RIG, p.immutable());
         if (b instanceof SirenBlock) return new At(SIREN, p.immutable());
         if (b instanceof dev.trey.tfmgpetro.unit.UnitBlock || b instanceof dev.trey.tfmgpetro.unit.UnitPartBlock) return dev.trey.tfmgpetro.unit.UnitBlockEntity.of(level, p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u ? new At(UNIT, u.getBlockPos().immutable(), u.kind.prefix()) : null;
+        if (Wires.ON && dev.trey.tfmgpetro.wire.Links.kind(level, p) instanceof Kind k) return new At(k, p.immutable());
         BlockPos cap = FlareRemote.cap(level, p);
         if (cap != null) return new At(FLARE, cap);
         BlockPos tank = dev.trey.tfmgpetro.tank.TankRemote.tank(level, p);
@@ -159,7 +167,7 @@ public enum Kind {
         switch (this) {
             case MOTOR -> {
                 if (!(level.getBlockEntity(p) instanceof MotorBlockEntity m)) return false;
-                put(to, m.running() ? Math.abs(m.getSpeed()) : 0, m.target(), m.on() ? 1 : 0, m.use(), m.load() * 100, m.energy() * 100.0 / m.kind.buffer());
+                put(to, m.running() ? Math.abs(m.getSpeed()) : 0, m.target(), m.on() ? 1 : 0, m.use(), m.load() * 100, m.energy() * 100.0 / m.kind.buffer(), volts(m));
             }
             case PUMP -> {
                 if (!(level.getBlockEntity(p) instanceof BigPumpBlockEntity b)) return false;
@@ -199,7 +207,7 @@ public enum Kind {
             }
             case BATTERY -> {
                 if (!(level.getBlockEntity(p) instanceof BatteryBlockEntity b)) return false;
-                put(to, b.stored100(), b.storedAll(), b.in(), b.out());
+                put(to, b.stored100(), b.storedAll(), b.in(), b.out(), volts(b));
             }
             case BREAKER -> {
                 if (!(level.getBlockEntity(p) instanceof BreakerBlockEntity b)) return false;
@@ -243,6 +251,7 @@ public enum Kind {
                 double[] v = Grid.of(level).read(level, p);
                 if (v == null) return false;
                 put(to, v);
+                to.put("volts", level.isLoaded(p) ? volts(level.getBlockEntity(p)) : 0);
             }
             case UNIT -> {
                 if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u)) return false;
@@ -251,6 +260,11 @@ public enum Kind {
             case ARM -> {
                 if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.arm.ArmBlockEntity a)) return false;
                 put(to, a.flow(), a.on() ? 1 : 0, a.joined() ? 1 : 0);
+            }
+            case FEEDER, VOLTS, AMPS, WATTS, ENERGY, SWITCH -> {
+                double[] v = Wires.ON ? dev.trey.tfmgpetro.wire.Links.read(level, p, this) : null;
+                if (v == null) return false;
+                put(to, v);
             }
             case BOX -> {
                 if (!(level.getBlockState(p).getBlock() instanceof ControlBoxBlock)) return false;
@@ -267,6 +281,7 @@ public enum Kind {
         return "";
     }
 
+    private static double volts(@Nullable Object be) { return Wires.ON ? Math.round(dev.trey.tfmgpetro.wire.Wiring.volts(be)) : 0; }
     private static double open(BreakerBlockEntity b, int i) { return b.closed(i) && !b.shed(i) ? 1 : 0; }
 
     /** Turns, but nothing comes in. */
@@ -300,6 +315,7 @@ public enum Kind {
             case RIG -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.well.RigBlockEntity r) r.set(on); }
             case MONITOR -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.fire.FireMonitorBlockEntity m) m.set(on); }
             case UNIT -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u) if (prop.equals("on")) u.hold(!on); else u.limit(n); }
+            case FEEDER, SWITCH -> { if (Wires.ON) dev.trey.tfmgpetro.wire.Links.write(level, p, prop, v); }
             case SIREN -> SirenBlock.from(level, p, n);
             case BOX -> ControlBoxBlock.out(level, p, Math.clamp(n, 0, 15));
             default -> {}

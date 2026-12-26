@@ -619,7 +619,7 @@ RECIPES["crafting/large_pump"] = {
     "key": {"P": iin("tfmg:heavy_plate"), "M": iin("tfmg:steel_mechanism"), "B": iin("big_pump"), "S": iin("create:shaft")},
     "result": {"id": P + "large_pump", "count": 1}}
 for _name, _pattern, _middle in (("small_motor", ["PPP", "CSC", "PPP"], "small_motor"), ("medium_motor", ["PCP", "SMC", "PPP"], "small_motor"), ("large_motor", ["PCP", "CMK", "PSP"], "medium_motor")):
-    _key = {"P": iin("tfmg:heavy_plate"), "C": iin("tfmg:electromagnetic_coil"), "S": iin("create:shaft"), "M": iin(_middle), "K": iin("tfmg:steel_mechanism")}
+    _key = {"P": iin("tfmg:heavy_plate"), "C": iin("#tfmgpetro:coils"), "S": iin("create:shaft"), "M": iin(_middle), "K": iin("tfmg:steel_mechanism")}
     RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": _pattern,
                                     "key": {k: v for k, v in _key.items() if any(k in row for row in _pattern)}, "result": {"id": P + _name, "count": 1}}
 for _name, _pattern in (("flow_meter", ["PGP", "PRP", " S "]), ("pressure_gauge", [" G ", "PRP", " S "]), ("alarm_lamp", [" G ", " L ", " P "])):
@@ -658,6 +658,7 @@ _T, _F, _SH = iin("tfmg:steel_fluid_tank"), iin("create:fluid_pipe"), iin("creat
 _shaped("frac_pump", ["PFP", "CUC", "SSS"], {"F": _F, "C": _SH, "U": iin("create:mechanical_pump")}, 2)
 _shaped("frac_mixer", ["PHP", "CWC", "SSS"], {"H": iin("minecraft:hopper"), "C": _SH, "W": iin("create:whisk")})
 _shaped("frac_interface", [" F ", "PRP", "SCS"], {"F": _F, "R": iin("create:portable_fluid_interface"), "C": iin("create:copper_casing")})
+_shaped("electrolyzer", ["FGF", "TWT", "PEP"], {"F": _F, "G": iin("minecraft:glass_pane"), "T": _T, "W": iin("minecraft:copper_block"), "E": iin("create:electron_tube")})
 _shaped("water_treatment", ["TGT", "TMT", "PCP"], {"T": _T, "G": iin("minecraft:charcoal"), "C": _SH})
 _shaped("gas_separator", ["FGF", "TTT", "S S"], {"F": _F, "T": _T, "G": iin("minecraft:glass_pane")})
 _shaped("amine_tower", ["TFT", "TMT", "PPP"], {"F": _F, "T": _T})
@@ -682,12 +683,12 @@ for _c in DYES:
     for _x, _n in (("_slab", 2), ("_stairs", 1)): RECIPES["stonecutting/" + _b + _x] = {"type": "minecraft:stonecutting", "ingredient": iin(_b), "result": {"id": P + _b + _x, "count": _n}}
 RECIPES["crafting/pipe_label"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["P", "H"], "key": {"P": iin("minecraft:paper"), "H": iin("tfmg:heavy_plate")}, "result": {"id": P + "pipe_label", "count": 8}}
 for _name, _pattern in (("light_post", ["LSL", " S ", "PRP"]), ("solar_light_post", ["GDG", "LSL", "PRP"]), ("battery_cabinet", ["PCP", "CAC", "PCP"]), ("breaker_panel", ["PVP", "VEV", "PVP"]), ("siren", [" P ", "PNR", " P "])):
-    _key = {"P": iin("tfmg:heavy_plate"), "S": iin("tfmg:steel_ingot"), "R": iin("minecraft:redstone"), "L": iin("minecraft:glowstone"), "D": iin("minecraft:daylight_detector"), "A": iin("tfmg:accumulator"), "C": iin("minecraft:copper_ingot"),
+    _key = {"P": iin("tfmg:heavy_plate"), "S": iin("tfmg:steel_ingot"), "R": iin("minecraft:redstone"), "L": iin("minecraft:glowstone"), "D": iin("minecraft:daylight_detector"), "A": iin("#tfmgpetro:battery_cells"), "C": iin("minecraft:copper_ingot"),
             "V": iin("minecraft:lever"), "E": iin("create:electron_tube"), "N": iin("minecraft:note_block"), "G": iin("minecraft:glass_pane")}
     RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "redstone", "pattern": _pattern,
                                     "key": {k: v for k, v in _key.items() if any(k in row for row in _pattern)}, "result": {"id": P + _name, "count": 1}}
 RECIPES["crafting/power_pylon"] = {"type": "minecraft:crafting_shaped", "category": "redstone", "pattern": ["GSG", "STS", "PRP"], "key": {"G": iin("tfmg:glass_insulator_segment"), "S": iin("tfmg:steel_ingot"), "T": iin("tfmg:steel_truss"), "P": iin("tfmg:heavy_plate"), "R": iin("minecraft:redstone")}, "result": {"id": P + "power_pylon", "count": 2}}
-RECIPES["crafting/power_cable"] = {"type": "minecraft:crafting_shaped", "category": "redstone", "pattern": ["AAA", "ASA", "AAA"], "key": {"A": iin("tfmg:aluminum_wire"), "S": iin("tfmg:steel_ingot")}, "result": {"id": P + "power_cable", "count": 16}}
+RECIPES["crafting/power_cable"] = {"type": "minecraft:crafting_shaped", "category": "redstone", "pattern": ["AAA", "ASA", "AAA"], "key": {"A": iin("#tfmgpetro:line_wires"), "S": iin("tfmg:steel_ingot")}, "result": {"id": P + "power_cable", "count": 16}}
 for _name, _pattern, _count in (("control_computer", ["PGP", "RMR", "PEP"], 1), ("lcd_panel", ["PGP", "GRG", "PEP"], 6), ("control_desk", ["GLB", "PEP", "P P"], 1), ("control_box", [" R ", "PEP", " R "], 1)):
     _key = {"P": iin("tfmg:heavy_plate"), "G": iin("minecraft:glass_pane"), "R": iin("minecraft:redstone"), "M": iin("tfmg:steel_mechanism"), "E": iin("create:electron_tube"), "L": iin("lcd_panel"), "B": iin("minecraft:stone_button")}
     RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "redstone", "pattern": _pattern,
@@ -697,6 +698,8 @@ RECIPES["crafting/loading_arm"] = {
     "key": {"C": iin("create:cogwheel"), "B": iin("create:brass_casing"), "P": iin("tfmg:heavy_plate"), "L": iin("pipeline"), "V": iin("create:fluid_valve"), "M": iin("tfmg:steel_mechanism")}, "result": {"id": P + "loading_arm", "count": 1}}
 RECIPES["crafting/fire_monitor"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" PN", " V ", "SES"], "key": {"P": iin("create:fluid_pipe"), "N": iin("minecraft:hopper"), "V": iin("create:fluid_valve"), "S": iin("tfmg:steel_ingot"), "E": iin("create:electron_tube")}, "result": {"id": P + "fire_monitor", "count": 1}}
 RECIPES["crafting/fire_extinguisher"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" L", "SR", "S "], "key": {"L": iin("minecraft:lever"), "S": iin("tfmg:steel_ingot"), "R": iin("minecraft:red_dye")}, "result": {"id": P + "fire_extinguisher", "count": 1}}
+_shaped("feeder_breaker", ["WVW", "PEP", "SSS"], {"W": iin("powergrid:wire"), "V": iin("minecraft:lever"), "E": iin("create:electron_tube")}, 1, "redstone")
+RECIPES["crafting/feeder_breaker"] = {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "powergrid"}], **RECIPES["crafting/feeder_breaker"]}
 for _r in ("mixing/fire_foam", "crafting/fire_monitor", "crafting/fire_extinguisher"): RECIPES[_r] = {"neoforge:conditions": [{"type": "tfmgpetro:fires_on"}], **RECIPES[_r]}
 RECIPES["crafting/control_valve"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" M ", "PVP"], "key": {"P": iin("create:fluid_pipe"), "V": iin("create:fluid_valve"), "M": iin("create:electron_tube")}, "result": {"id": P + "control_valve", "count": 1}}
 RECIPES["crafting/manifold"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" P ", "PHP", " P "], "key": {"P": iin("create:fluid_pipe"), "H": iin("tfmg:heavy_plate")}, "result": {"id": P + "manifold", "count": 1}}

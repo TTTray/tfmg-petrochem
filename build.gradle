@@ -50,6 +50,8 @@ repositories {
 dependencies {
     compileOnly("com.simibubi.create:create-1.21.1:${create_version}:slim") { transitive = false }
     compileOnly("dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.6") { transitive = false } // comes inside Create
+    // Apache-2.0, optional in game. Put its jar and Architectury's into run/mods to test with it, or into libs to only build.
+    for (d in ['run/mods', 'libs']) compileOnly fileTree(dir: d, include: ['powergrid-*.jar', 'architectury-*.jar'])
     compileOnly("mezz.jei:jei-1.21.1-neoforge-api:19.21.0.247") { transitive = false }
     compileOnly("mezz.jei:jei-1.21.1-common-api:19.21.0.247") { transitive = false }
     compileOnly("net.createmod.ponder:ponder-neoforge:${ponder_version}") { transitive = false }

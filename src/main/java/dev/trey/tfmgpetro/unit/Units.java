@@ -46,7 +46,7 @@ public final class Units {
     public static final DeferredItem<MainItem> MAIN_ITEM = PetroRegistry.ITEMS.register("water_main", () -> new MainItem(MAIN.get(), new Item.Properties()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<UnitBlockEntity>> ENTITY = ENTITIES.register("unit",
-            () -> BlockEntityType.Builder.of(UnitBlockEntity::new, KINDS.values().stream().map(s -> s.block.get()).toArray(Block[]::new)).build(null));
+            () -> BlockEntityType.Builder.of(dev.trey.tfmgpetro.power.Wires.<BlockEntityType.BlockEntitySupplier<UnitBlockEntity>>or(() -> dev.trey.tfmgpetro.wire.Wiring::unit, () -> UnitBlockEntity::new), KINDS.values().stream().map(s -> s.block.get()).toArray(Block[]::new)).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MainBlockEntity>> MAIN_ENTITY = ENTITIES.register("water_main", () -> BlockEntityType.Builder.of(MainBlockEntity::new, MAIN.get(), STEEL_MAIN.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DoorBlockEntity>> DOOR_ENTITY = ENTITIES.register("door", () -> BlockEntityType.Builder.of(DoorBlockEntity::new, PART.get(), MAIN_REST.get()).build(null));
@@ -72,6 +72,7 @@ public final class Units {
             Block[] all = java.util.stream.Stream.concat(KINDS.values().stream().map(s -> (Block) s.block.get()), java.util.stream.Stream.of(PART.get())).toArray(Block[]::new);
             e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && u.port(p, side) instanceof UnitPort x ? new UnitBlockEntity.Access(u, x) : null, all);
             e.registerBlock(Capabilities.ItemHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && of(u.kind).section != null ? new UnitBlockEntity.Hatch(u) : null, all);
+            e.registerBlock(Capabilities.EnergyStorage.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && u.kind == UnitKind.ELECTROLYZER ? new UnitBlockEntity.Socket(u) : null, of(UnitKind.ELECTROLYZER).block.get(), PART.get());
             e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> MainBlock.is(s) ? new Mains.Tap(l, p.immutable()) : null, MAIN.get(), STEEL_MAIN.get(), MAIN_REST.get());
         });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> { if (e.getLevel() instanceof net.minecraft.world.level.Level l) UnitIndex.forget(l); });

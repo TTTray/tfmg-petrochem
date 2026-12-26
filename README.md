@@ -412,8 +412,8 @@ Config: `[bigPump]`, `[largePump]`, `[feedPump]`, `[utilityPump]`, each with `fl
 | **Medium** | 3 long | 40,960 SU | 1,333 FE per tick |
 | **Large** | 3 x 3 x 3 | 98,304 SU | 3,200 FE per tick |
 
-- Take **Forge Energy on every block**. TFMG's cable hubs and insulators and Power Grid's device connector plug right in, and so does any
-  other mod's cable. One TFMG hub at 255 V passes about 1,000 FE per tick, so give a hard-working large motor three, or more voltage.
+- Take **Forge Energy on every block**, from any mod's cable, and **the wires of Create: Power Grid** at the red and blue terminals on top. Both at once
+  is fine, see Power Grid. Nothing in this mod needs TFMG's voltage.
 - Click with an empty hand for **speed, start and stop**. A wrench turns it the other way round. Redstone on any part turns it down: 0 is the
   set speed, 15 stops it. The display on top shows the speed. Takes dye.
 - They only use as much as the load on the shaft needs, a twentieth when idling. With too little power they run and pause in turns.
@@ -425,7 +425,7 @@ New Age, so running their generators from it gains nothing.
 ## Control system (DCS)
 
 1. Place a **Control Computer**. It gives you a 4-digit **plant code**.
-2. **Sneak + click** a motor, pump, tap, tank, flare, flow meter, pressure gauge, valve, loading arm, big unit, drilling rig, wellhead, dock of Ports & Freight, power pylon, control redstone box or pipeline terminal **with empty hands**.
+2. **Sneak + click** a motor, pump, tap, tank, flare, flow meter, pressure gauge, valve, loading arm, big unit, drilling rig, wellhead, dock of Ports & Freight, power pylon, feeder breaker, gauge or switch of Power Grid, control redstone box or pipeline terminal **with empty hands**.
    Type the code and a tag such as `TK-1`. No transmitters, any distance, any dimension. Create's and TFMG's fluid tanks work too.
 3. Click the computer, a **Control Desk** or a wall of **LCD Panels** (they join up like display boards; wrench = next page).
 
@@ -620,6 +620,33 @@ empties the tanks that touch the port or hang on pipes from it, no pump needed. 
 - All of them can be linked and used in programs. Pumps also have a `dry` reading, which makes a standby pump two lines:
   `when P-1.dry for 5s`, `set P-2 on`.
 
+## Power Grid
+
+With **Create: Power Grid** installed, everything electric here also runs on its wires. The mod works without it too, on FE alone.
+
+- **Terminals**, red for plus and blue for minus: on top of all three **motors**, the **Battery Cabinet** and the cabinet in the foot of a **Power Pylon**, at the foot of
+  **Light Posts** and at the front of the **Electrolyzer**. Any wire of Power Grid fits. Goggles show volts, watts and amps.
+- **What a machine takes**: the watts it needs right now, at any voltage from **120 V** up. Twice the volts means half the amps, so big plants want a high voltage: a large
+  motor at full load takes 17,400 W, that is 72 A at 240 V and more than a copper wire likes, but only 18 A at 960 V. Below 120 V it gets less and less.
+  They start softly, so nothing trips when you switch on.
+- **Rotation costs what it costs in Power Grid**: 1 W makes 5.7 SU, a tenth less than in its own motor. Small, medium and large motor take 730, 7,200 and 17,400 W at full load.
+- A **Battery Cabinet** holds the voltage set at its front. It fills while the wires are above that voltage and gives when they fall below, so set it a little lower than
+  your generator. One cabinet moves up to 4,000 FE per tick either way.
+- A **Power Pylon** takes wires in at one end of the line and holds the voltage set at its front at the other end, also through unloaded chunks.
+- **Feeder Breaker**: switch, meter and fuse for a pair of wires, in at the left and out at the right. Click to switch, set the amps it trips at below the screen (0 = never),
+  a redstone signal holds it open, a comparator reads 15 while it is closed. It counts kWh.
+- **Control system**: sneak + click links a Feeder Breaker (`FB`: `power volts amps on trip limit energy`, set `on` and `limit`), and Power Grid's own gauges (`VM` volts, `AM` amps,
+  `WM` watts, `EM` energy meter) and its LV and MV switches (`SW`, set `on`). Motors, batteries and pylons have a `volts` reading.
+  `when FB-1.amps > 60 for 5s` / `set M-3.speed 128` keeps a line cool, `when VM-1 < 200` / `set FB-4 off` drops the least important line first.
+- **Electrolyzer**: splits water into hydrogen and half as much oxygen, 10 mB per tick for 400 FE per tick or 2,200 W. It does what a vat with two electrodes does, without TFMG's electricity.
+- Motors and batteries can be crafted from Power Grid's copper coils and batteries instead of TFMG's, and Power Line Cable from copper wire instead of aluminum.
+
+**For server owners:** Power Grid turns 1 W into 10 FE by default, while a watt costs its generators only 6.3 SU. Through a connector, any FE cable and any FE motor, of this mod or
+another, that gives back about **49 times** the rotation put in. `forgeEnergyPerWatt = 0.164` in `powergrid-server.toml` makes it about 80 %. The server log says so at every start
+while it is higher. On wires our motors never gain anything, whatever that number is. Storing and sending over pylons and batteries uses the same number both ways.
+
+Config: `[powerGrid]` (`leastVolts`, `volts`, `motorEfficiency`, `[powerGrid.electrolyzer]`).
+
 ## Instruments
 
 - **Flow Meter** and **Pressure Gauge** go on top or at the side of a pipeline or any Create pipe. Pressure is highest behind a pump and
@@ -674,6 +701,8 @@ What you place by the dozen takes only plates, ingots and glass. Seven blocks th
 mechanism**, the battery cabinet takes an **accumulator**. `python3 tools/recipe_costs.py` lists what everything costs in ingots.
 
 ## Building
+
+The jars of Create: Power Grid (Apache-2.0) and Architectury have to be in `run/mods` or `libs`; they are only compiled against and stay optional in game.
 
 ```
 export JAVA_HOME=~/.local/jdks/jdk-21.0.13.1+2

@@ -11,7 +11,7 @@
       "item": "tfmg:heavy_plate"
     },
     "A": {
-      "item": "tfmg:accumulator"
+      "tag": "tfmgpetro:battery_cells"
     },
     "C": {
       "item": "minecraft:copper_ingot"

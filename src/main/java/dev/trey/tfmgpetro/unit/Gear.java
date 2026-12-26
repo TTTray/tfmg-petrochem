@@ -22,6 +22,7 @@ public record Gear(int rate, @Nullable String fills, int fill, @Nullable String 
             case COLDBOX -> new Gear(Config.lngRate(), "mixed_refrigerant", 8000, "chilled_coolant", 1, "tfmg:cooling_fluid", Config.lngStress());
             case VAPORIZER -> new Gear(Math.max(1, Config.lngRate() / 5), null, 0, "minecraft:water", 5, "minecraft:water", 0);
             case TREATMENT -> new Gear(100, null, 0, null, 0, null, 16);
+            case ELECTROLYZER -> new Gear(Config.electrolyzerRate(), null, 0, null, 0, null, 0);
             default -> null;
         };
     }

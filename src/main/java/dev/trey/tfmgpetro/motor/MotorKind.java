@@ -23,11 +23,11 @@ public enum MotorKind {
     /** The display, in pixels: back from the front face, up from the ground, size of a letter's pixel, distance from the middle. */
     public final float lcdBack, lcdUp, lcdScale, lcdOut;
     /** Everything but the core. */
-    final List<Spot> spots = new ArrayList<>();
+    public final List<Spot> spots = new ArrayList<>();
 
     /** A place in the motor, counted from the core. */
-    record Spot(int side, int back, int up) {
-        BlockPos at(BlockPos core, Direction shaft) { return core.relative(shaft, -back).relative(shaft.getClockWise(), side).above(up); }
+    public record Spot(int side, int back, int up) {
+        public BlockPos at(BlockPos core, Direction shaft) { return core.relative(shaft, -back).relative(shaft.getClockWise(), side).above(up); }
     }
 
     MotorKind(String id, int length, int side, int up, float lcdBack, float lcdUp, float lcdScale, float lcdOut) {
@@ -49,8 +49,8 @@ public enum MotorKind {
     public int buffer() { return Math.max(1000, (int) (use(256) * 40)); }
 
     private int w() { return 2 * side + 1; }
-    int index(Spot s) { return s.side + side + w() * s.back + w() * length * (s.up + up); }
-    Spot spot(int i) { return new Spot(i % w() - side, i / w() % length, i / (w() * length) - up); }
+    public int index(Spot s) { return s.side + side + w() * s.back + w() * length * (s.up + up); }
+    public Spot spot(int i) { return new Spot(i % w() - side, i / w() % length, i / (w() * length) - up); }
 
     BlockPos core(BlockPos part, BlockState s) {
         Spot spot = spot(s.getValue(MotorPartBlock.PART));

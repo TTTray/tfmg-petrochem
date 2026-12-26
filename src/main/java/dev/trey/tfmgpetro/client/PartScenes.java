@@ -44,6 +44,7 @@ final class PartScenes {
     static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         UnitScenes.register(helper);
         WellScenes.register(helper);
+        if (dev.trey.tfmgpetro.power.Wires.ON) WireScenes.register(helper);
         helper.forComponents(id("utility_pump"), id("feed_pump")).addStoryBoard("small_pumps", PartScenes::smallPumps);
         helper.forComponents(id("large_pump")).addStoryBoard("large_pump", PartScenes::largePump).addStoryBoard("pipeline", PonderScenes::pipeline);
         helper.forComponents(id("small_motor"), id("medium_motor"), id("large_motor")).addStoryBoard("motors", PartScenes::motors);

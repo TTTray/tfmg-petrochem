@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "tfmg:accumulator",
+    {
+      "id": "powergrid:battery",
+      "required": false
+    }
+  ]
+}
