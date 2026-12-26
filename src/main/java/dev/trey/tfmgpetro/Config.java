@@ -214,7 +214,7 @@ public final class Config {
     private static final ModConfigSpec.IntValue WELL_OIL = B.comment("mB of crude per tick from the richest oil.").defineInRange("oilRate", 60, 0, 100_000), WELL_GAS = B.comment("mB of raw gas per tick from the richest gas.").defineInRange("gasRate", 160, 0, 100_000),
             WELL_NEAR = B.comment("Wells closer than this to each other share what is there.").defineInRange("spacing", 24, 0, 1000), FRAC_VOLUME = B.comment("Buckets of pressurized fluid one frack takes.").defineInRange("fracBuckets", 400, 1, 1_000_000),
             FRAC_LEAST = B.comment("mB per tick it takes to crack the rock. With less most of it only leaks away.").defineInRange("fracRate", 150, 1, 100_000), FRAC_PUMP = B.comment("mB a pump head moves per tick at 256 RPM.").defineInRange("fracPumpRate", 50, 1, 100_000),
-            FRAC_MIXER = B.comment("mB a frac mixer mixes per tick at 256 RPM.").defineInRange("fracMixerRate", 200, 1, 100_000), HOSE = B.comment("How far the hose of a reel reaches to a wellhead, in blocks.").defineInRange("hoseReach", 12, 2, 32),
+            FRAC_MIXER = B.comment("mB a frac mixer mixes per tick at 256 RPM.").defineInRange("fracMixerRate", 200, 1, 100_000), INTERFACE = B.comment("How far a frac interface reaches out to a wellhead, in blocks.").defineInRange("interfaceReach", 8, 2, 32),
             AREA = B.comment("Size of oil and gas fields, in blocks. Changing it moves all of them.").defineInRange("fieldSize", 220, 32, 10_000), WELL_MUD = B.comment("mB of drilling mud for every block.").defineInRange("mudPerBlock", 50, 0, 10_000);
     static { B.pop(); }
     public static double drillSpeed() { return DRILL_SPEED.get(); }
@@ -229,7 +229,7 @@ public final class Config {
     public static int fracRate() { return FRAC_LEAST.get(); }
     public static int fracPumpRate() { return FRAC_PUMP.get(); }
     public static int fracMixerRate() { return FRAC_MIXER.get(); }
-    public static int hoseReach() { return HOSE.get(); }
+    public static int interfaceReach() { return INTERFACE.get(); }
     public static int fieldSize() { return AREA.get(); }
     public static int mudPerBlock() { return WELL_MUD.get(); }
 

@@ -20,7 +20,7 @@ import static dev.trey.tfmgpetro.client.PartScenes.*;
 final class WellScenes {
     static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(id("drilling_rig"), id("drill_bit"), id("drill_pipe"), id("well_casing"), id("seismic_scanner")).addStoryBoard("drilling", WellScenes::drilling).addStoryBoard("fracking", WellScenes::fracking);
-        helper.forComponents(id("frac_pump"), id("frac_mixer"), id("hose_reel"), id("water_treatment")).addStoryBoard("fracking", WellScenes::fracking).addStoryBoard("drilling", WellScenes::drilling);
+        helper.forComponents(id("frac_pump"), id("frac_mixer"), id("frac_interface"), id("water_treatment")).addStoryBoard("fracking", WellScenes::fracking).addStoryBoard("drilling", WellScenes::drilling);
         helper.forComponents(id("gas_separator"), id("amine_tower"), id("glycol_tower"), id("turboexpander")).addStoryBoard("gas_plant", WellScenes::gas).addStoryBoard("lng", WellScenes::lng);
         helper.forComponents(id("cold_box"), id("lng_tank"), id("lng_tank_section"), id("lng_vaporizer")).addStoryBoard("lng", WellScenes::lng).addStoryBoard("gas_plant", WellScenes::gas);
     }
@@ -61,35 +61,36 @@ final class WellScenes {
 
     private static void fracking(SceneBuilder b, SceneBuildingUtil u) {
         b.title("fracking", "Building a frac skid");
-        CreateSceneBuilder s = open(b, 15, 0.44F, 1);
-        BlockPos reel = u.grid().at(4, 4, 8);
+        CreateSceneBuilder s = open(b, 15, 0.46F, 1);
+        BlockPos arm = u.grid().at(6, 5, 7);
         s.world().showSection(u.select().fromTo(0, 1, 0, 14, 1, 14), Direction.UP);
         s.idle(10);
-        show(s, u.select().position(3, 2, 3), Direction.DOWN);
-        say(s, "Shale is wide and has gas nearly everywhere, but a well in it gives nothing until the rock is cracked", u.vector().topOf(3, 2, 3));
-        var deck = s.world().showIndependentSection(u.select().fromTo(4, 3, 6, 12, 3, 11), Direction.DOWN);
-        s.world().moveSection(deck, new Vec3(2, 0, 2), 0);
+        show(s, u.select().position(6, 2, 7), Direction.DOWN);
+        say(s, "Shale is wide and has gas nearly everywhere, but a well in it gives nothing until the rock is cracked", u.vector().topOf(6, 2, 7));
+        var deck = s.world().showIndependentSection(u.select().fromTo(3, 5, 7, 11, 5, 11).substract(u.select().position(arm)), Direction.DOWN);
+        s.world().moveSection(deck, new Vec3(3, 0, 3), 0);
         s.idle(15);
-        say(s, "Build a skid for that, on a ship, a truck or on the ground. How it looks is up to you", u.vector().topOf(10, 3, 11));
-        s.world().showSectionAndMerge(u.select().fromTo(5, 4, 8, 8, 4, 8), Direction.DOWN, deck);
+        say(s, "Build a skid for that, on a ship, a truck or on the ground. How it looks is up to you", u.vector().topOf(10, 5, 11));
+        s.world().showSectionAndMerge(u.select().fromTo(4, 6, 7, 7, 6, 7), Direction.DOWN, deck);
         s.idle(15);
-        say(s, "Line up Frac Pump Heads on one shaft. Each moves 50 mB per tick, and rock cracks from 150 on: three or more", u.vector().topOf(8, 4, 10));
-        s.world().showSectionAndMerge(u.select().fromTo(9, 4, 7, 9, 6, 9), Direction.DOWN, deck);
+        say(s, "Line up Frac Pump Heads on one shaft. Each moves 50 mB per tick, and rock cracks from 150 on: three or more", u.vector().topOf(8, 6, 10));
+        s.world().showSectionAndMerge(u.select().fromTo(8, 6, 7, 8, 8, 8), Direction.DOWN, deck);
         s.idle(15);
-        say(s, "Put a Frac Mixer in the row. It takes water, sand and a little Ethylene Glycol out of tanks and barrels that touch it", u.vector().centerOf(11, 5, 10));
-        s.world().showSectionAndMerge(u.select().fromTo(4, 4, 8, 4, 5, 9), Direction.DOWN, deck);
-        s.world().showSectionAndMerge(u.select().fromTo(10, 4, 8, 11, 4, 8), Direction.DOWN, deck);
-        s.world().setKineticSpeed(u.select().fromTo(5, 4, 8, 11, 4, 8), 128);
+        say(s, "Put a Frac Mixer in the row. It takes water, sand and a little Ethylene Glycol out of tanks and barrels that touch it", u.vector().centerOf(11, 7, 10));
+        s.world().showSectionAndMerge(u.select().position(arm), Direction.UP, deck);
+        s.world().showSectionAndMerge(u.select().fromTo(9, 6, 7, 10, 6, 7), Direction.DOWN, deck);
+        s.world().setKineticSpeed(u.select().fromTo(4, 6, 7, 10, 6, 7), 128);
         s.idle(15);
-        say(s, "A Hose Reel at the end runs it all. An empty tank against the reel is for the water that comes back", u.vector().centerOf(6, 4, 10));
-        s.world().moveSection(deck, new Vec3(-2, 0, -2), 40);
+        say(s, "A Frac Interface against the row runs it all. It works like a Portable Fluid Interface and has to look at the well, here out of the bottom", u.vector().centerOf(9, 5, 10));
+        s.world().moveSection(deck, new Vec3(-3, 0, -3), 40);
         s.idle(50);
-        s.world().modifyBlockEntity(reel, dev.trey.tfmgpetro.well.HoseBlockEntity.class, h -> h.shown = new Vec3(-0.5, -1.2, -4.5));
-        s.idle(10);
-        say(s, "Fill it at home, haul it to the well and stand still within 12 blocks. The hose hooks up by itself", u.vector().centerOf(3, 2, 3));
-        say(s, "A frack takes 400 buckets. The well remembers how far it is, so a small skid can come more than once", u.vector().topOf(3, 2, 3));
-        say(s, "Two fifths of the water come back dirty. Take it home, a Water Treatment Skid cleans it for the next frack", u.vector().centerOf(4, 5, 9));
-        s.world().modifyBlockEntity(reel, dev.trey.tfmgpetro.well.HoseBlockEntity.class, h -> h.shown = null);
+        s.world().modifyBlockEntity(arm, dev.trey.tfmgpetro.well.InterfaceBlockEntity.class, h -> h.shown = new Vec3(0, -3, 0));
+        s.idle(30);
+        say(s, "Fill it at home and haul it to the well. Hold still with the wellhead within 8 blocks, and it reaches out and locks on by itself", u.vector().centerOf(6, 3, 7));
+        say(s, "A frack takes 400 buckets. The well remembers how far it is, so a small skid can come more than once", u.vector().topOf(6, 2, 7));
+        say(s, "Two fifths of the water come back dirty. An empty tank against the interface takes it, a Water Treatment Skid cleans it at home", u.vector().centerOf(6, 5, 7));
+        s.world().modifyBlockEntity(arm, dev.trey.tfmgpetro.well.InterfaceBlockEntity.class, h -> h.shown = null);
+        s.idle(20);
         s.markAsFinished();
     }
 

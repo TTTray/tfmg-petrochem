@@ -229,7 +229,8 @@ What is in the ground is worked out from the seed of the world. **Nothing is gen
 - **Frac Pump Heads:** line them up on one shaft. Each moves 50 mB per tick at 256 RPM for 8,192 SU. The rock cracks from 150 mB per tick on, so it takes three or more; with less most of it leaks away.
 - **Frac Mixer:** put it in the same row. It takes water and ethylene glycol from tanks, and sand from vaults and barrels that touch it: a block of sand and 5 mB of glycol a bucket. One mixer feeds four pump heads.
   You can also mix Frac Fluid at home and put a tank of it against a pump head.
-- **Hose Reel:** put it against the row. Stand still within 12 blocks of a wellhead, and the hose hooks up by itself and the job starts. Move off and it lets go. Click it to stop, redstone stops it too. An **empty tank against the reel** takes the dirty water back.
+- **Frac Interface:** works like Create's Portable Fluid Interface, only for a wellhead. Put it against the row so that it looks at the well, for example out of the bottom of a ship. Hold still with a wellhead within 8 blocks in front of it, and a copper arm comes out,
+  leans over if it has to and locks on; the job starts by itself. Move off and it lets go. Click it to stop, redstone stops it too. An **empty tank against it** takes the dirty water back.
 
 A frack takes 400 buckets, a little over two minutes with three pump heads. The **well remembers how far it is**, so a small skid can go home and come again. Two fifths of the water come back as **Produced Water**; without a tank on the skid it waits in the
 wellhead and comes out at its sides. A **Water Treatment Skid** cleans it for the next frack. The gas weakens like in any other well, and another frack brings it back to full. The rig and the pumps can be on the same ship.

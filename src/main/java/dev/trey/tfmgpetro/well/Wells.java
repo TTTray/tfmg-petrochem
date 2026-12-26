@@ -52,8 +52,8 @@ public final class Wells {
     public static final DeferredBlock<Block> TAPPED = PetroRegistry.BLOCKS.registerBlock("tapped_reservoir", Block::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(-1, 3_600_000).noLootTable());
 
     public static final DeferredBlock<FracBlock> PUMP = PetroRegistry.BLOCKS.registerBlock("frac_pump", p -> new FracBlock(p, false), steel()), MIXER = PetroRegistry.BLOCKS.registerBlock("frac_mixer", p -> new FracBlock(p, true), steel());
-    public static final DeferredBlock<HoseBlock> HOSE = PetroRegistry.BLOCKS.registerBlock("hose_reel", HoseBlock::new, steel());
-    public static final DeferredItem<BlockItem> PUMP_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(PUMP), MIXER_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(MIXER), HOSE_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(HOSE);
+    public static final DeferredBlock<InterfaceBlock> INTERFACE = PetroRegistry.BLOCKS.registerBlock("frac_interface", InterfaceBlock::new, steel());
+    public static final DeferredItem<BlockItem> PUMP_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(PUMP), MIXER_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(MIXER), INTERFACE_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(INTERFACE);
 
     public static final DeferredItem<BlockItem> RIG_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(RIG), CASING_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(CASING);
     public static final DeferredItem<Item> PIPE = PetroRegistry.ITEMS.registerSimpleItem("drill_pipe"), BIT = PetroRegistry.ITEMS.registerSimpleItem("drill_bit", new Item.Properties().durability(600));
@@ -63,9 +63,9 @@ public final class Wells {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WellheadBlockEntity>> HEAD_ENTITY = ENTITIES.register("wellhead", () -> BlockEntityType.Builder.of(WellheadBlockEntity::new, WELLHEAD.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FracBlockEntity>> FRAC_ENTITY = ENTITIES.register("frac", () -> BlockEntityType.Builder.of(FracBlockEntity::new, PUMP.get(), MIXER.get()).build(null));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HoseBlockEntity>> HOSE_ENTITY = ENTITIES.register("hose_reel", () -> BlockEntityType.Builder.of(HoseBlockEntity::new, HOSE.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<InterfaceBlockEntity>> INTERFACE_ENTITY = ENTITIES.register("frac_interface", () -> BlockEntityType.Builder.of(InterfaceBlockEntity::new, INTERFACE.get()).build(null));
 
-    public static List<Item> items() { return List.of(SCANNER.get(), RIG_ITEM.get(), BIT.get(), PIPE.get(), CASING_ITEM.get(), PUMP_ITEM.get(), MIXER_ITEM.get(), HOSE_ITEM.get()); }
+    public static List<Item> items() { return List.of(SCANNER.get(), RIG_ITEM.get(), BIT.get(), PIPE.get(), CASING_ITEM.get(), PUMP_ITEM.get(), MIXER_ITEM.get(), INTERFACE_ITEM.get()); }
 
     /** Air if TFMG has no such block. */
     static Block deposit() { return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("tfmg", "oil_deposit")); }

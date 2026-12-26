@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "tfmgpetro:hose_reel"
+          "name": "tfmgpetro:frac_interface"
         }
       ],
       "conditions": [

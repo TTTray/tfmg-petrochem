@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "tfmgpetro:block/frac_interface"
+    },
+    "facing=down": {
+      "model": "tfmgpetro:block/frac_interface",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "tfmgpetro:block/frac_interface",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "tfmgpetro:block/frac_interface",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east": {
+      "model": "tfmgpetro:block/frac_interface",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west": {
+      "model": "tfmgpetro:block/frac_interface",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

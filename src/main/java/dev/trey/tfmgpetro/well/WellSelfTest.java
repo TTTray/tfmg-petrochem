@@ -169,8 +169,8 @@ public final class WellSelfTest {
         boolean nothing = sw.gasFlow() == 0 && sw.status().getString().length() > 5;
 // a skid beside it: reel, pump heads and a mixer in a row, tanks and a barrel against them
         BlockPos k = s.offset(4, 1, 0);
-        l.setBlock(k, Wells.HOSE.get().defaultBlockState(), 3);
-        HoseBlockEntity reel = (HoseBlockEntity) l.getBlockEntity(k);
+        l.setBlock(k, Wells.INTERFACE.get().defaultBlockState().setValue(InterfaceBlock.FACING, Direction.WEST), 3);
+        InterfaceBlockEntity reel = (InterfaceBlockEntity) l.getBlockEntity(k);
         for (int i = 0; i < 4; i++) reel.second(); // stands still, hooks up, looks round
         String alone2 = reel.why();
         Block tank = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:fluid_tank"));
@@ -263,9 +263,9 @@ public final class WellSelfTest {
             BlockPos p = new BlockPos(Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]));
             TfmgPetro.LOG.info("[shots] at {}: {} {}", p, l.getBlockState(p), l.getBlockEntity(p) instanceof WellheadBlockEntity w ? w.field + " " + w.status().getString() : "");
         }
-        for (HoseBlockEntity h : HoseBlockEntity.ALL) if (!h.isRemoved() && h.getLevel() == l) TfmgPetro.LOG.info("[shots] reel at {} says {} well {}: {}", h.getBlockPos(), h.why(), h.well(), h.status().getString());
+        for (InterfaceBlockEntity h : InterfaceBlockEntity.ALL) if (!h.isRemoved() && h.getLevel() == l) TfmgPetro.LOG.info("[shots] reel at {} says {} well {}: {}", h.getBlockPos(), h.why(), h.well(), h.status().getString());
         if (a[1].equals("shale")) { BlockPos p = new BlockPos(Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4])); if (l.getBlockEntity(p) instanceof WellheadBlockEntity w) w.field = new Field(0, 90, true); }
-        if (a[1].equals("stock")) for (HoseBlockEntity h : HoseBlockEntity.ALL) if (h.getLevel() == l && !h.isRemoved()) for (BlockPos p : BlockPos.betweenClosed(h.getBlockPos().offset(-8, -2, -8), h.getBlockPos().offset(8, 6, 8))) {
+        if (a[1].equals("stock")) for (InterfaceBlockEntity h : InterfaceBlockEntity.ALL) if (h.getLevel() == l && !h.isRemoved()) for (BlockPos p : BlockPos.betweenClosed(h.getBlockPos().offset(-8, -2, -8), h.getBlockPos().offset(8, 6, 8))) {
             var f = l.getCapability(Capabilities.FluidHandler.BLOCK, p, null);
             if (l.getBlockEntity(p) instanceof com.simibubi.create.content.fluids.tank.FluidTankBlockEntity && f != null && f.getFluidInTank(0).isEmpty() && p.distManhattan(h.getBlockPos()) > 1) f.fill(Job.of("frac_fluid", 1_000_000), FluidAction.EXECUTE);
         }

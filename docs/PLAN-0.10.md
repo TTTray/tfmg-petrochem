@@ -34,3 +34,6 @@ Not checked: drilling from a ship at sea, a whole gas plant piped up by hand, tw
 PART 3, NOT STARTED, owner wants to wait: free of TFMG. 58 recipes run in its vat and towers, 74 of our 214 Java files and some 420 models name it. Fluids: use TFMG's when it is here, our own when not, so there are never two kinds of diesel.
 
 0.8.25 (owner: fracking "should be something you build like you build a skid and haul it"): the ready-made frac pump and blender units are gone. Now blocks for a skid: `well/FracBlock` (pump head, mixer), `well/HoseBlock` (reel; runs everything that hangs together with it once a second). Seen in the game on a real Sable ship.
+
+0.8.26 (owner: hose "looks disturbing", textures "need to be really create mod"): rig, wellhead, casing and skid parts are cuboids with Create's own textures by name (`tools/create_look.py`), never the plant sheet. The hose is gone, `InterfaceBlock` reaches out like a Portable Fluid Interface and uses Create's head (`AllPartialModels.PORTABLE_FLUID_INTERFACE_TOP`).
+Hoses the owner likes: Loconautics (Hose Winch, Connector, Nozzle). They work on any block that holds fluid; not used here because a frack needs more than one of them carries.

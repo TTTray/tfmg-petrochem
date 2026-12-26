@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** A pump head or a mixer: one block of a skid that somebody builds. A shaft goes right through, so any number stands on one line. They do nothing by themselves, a {@link HoseBlock} runs them. */
+/** A pump head or a mixer: one block of a skid that somebody builds. A shaft goes right through, so any number stands on one line. They do nothing by themselves, a {@link InterfaceBlock} runs them. */
 public class FracBlock extends HorizontalKineticBlock implements EntityBlock {
     public final boolean mixer;
 

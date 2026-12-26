@@ -74,15 +74,15 @@ Cost: 2.5 steel, 1 copper, 0.5 wood, 0.11 iron
 
 Cost: 8 wood, 7.2 iron, 5 steel
 
-### Hose Reel
+### Frac Interface
 
 | | | |
 |---|---|---|
-| Heavy Plate | Dried Kelp Block | Heavy Plate |
-| Dried Kelp Block | Fluid Pipe | Dried Kelp Block |
-| Steel Ingot | Steel Ingot | Steel Ingot |
+|   | Fluid Pipe |   |
+| Heavy Plate | Portable Fluid Interface | Heavy Plate |
+| Steel Ingot | Copper Casing | Steel Ingot |
 
-Cost: 27 kelp, 5 steel, 1 copper
+Cost: 9 copper, 4 steel, 2 wood, 1 iron
 
 ### Water Treatment Skid
 

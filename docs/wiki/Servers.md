@@ -134,7 +134,7 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 | `fracRate` | 150 | mB per tick it takes to crack the rock. With less most of it only leaks away. |
 | `fracPumpRate` | 50 | mB a pump head moves per tick at 256 RPM. |
 | `fracMixerRate` | 200 | mB a frac mixer mixes per tick at 256 RPM. |
-| `hoseReach` | 12 | How far the hose of a reel reaches to a wellhead, in blocks. |
+| `interfaceReach` | 8 | How far a frac interface reaches out to a wellhead, in blocks. |
 | `fieldSize` | 220 | Size of oil and gas fields, in blocks. Changing it moves all of them. |
 | `mudPerBlock` | 50 | mB of drilling mud for every block. |
 

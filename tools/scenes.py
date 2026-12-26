@@ -33,13 +33,14 @@ for x in (3, 5):
 b.update({(x, 11, z): "spruce_slab[type=bottom,waterlogged=false]" for x in range(3, 6) for z in range(3, 6)})
 save("drilling", (9, 12), b)
 g = {(x, 1, z): "grass_block[snowy=false]" for x in range(15) for z in range(15)}
-g[3, 1, 3] = P + "well_casing"; g[3, 2, 3] = P + "wellhead[facing=north]"
-for x in range(4, 13):  # somebody's skid: a deck, a shaft with pump heads and a mixer on it, tanks and a barrel round them
-    for z in range(6, 12): g[x, 3, z] = "spruce_planks"
-for x in (5, 6, 7, 8): g[x, 4, 8] = P + "frac_pump[facing=north]"
-g[9, 4, 8] = P + "frac_mixer[facing=north]"; g[10, 4, 8] = "create:shaft[axis=x,waterlogged=false]"; g[11, 4, 8] = "create:creative_motor[facing=west]"; g[4, 4, 8] = P + "hose_reel[facing=north]"
-tank = lambda x, z, high: {(x, 4 + y, z): "create:fluid_tank[bottom=%s,light_level=0,shape=window,top=%s]" % (str(y == 0).lower(), str(y == high - 1).lower()) for y in range(high)}
-g.update(tank(9, 9, 3)); g.update(tank(4, 9, 2)); g[9, 4, 7] = "barrel[facing=up,open=false]"; g[9, 5, 8] = "create:fluid_tank[bottom=true,light_level=0,shape=window,top=true]"
-save("fracking", (15, 8), g)
+g[6, 1, 7] = P + "well_casing"; g[6, 2, 7] = P + "wellhead[facing=north]"
+for x in range(3, 12):  # somebody's skid: a deck, a shaft with pump heads and a mixer on it, tanks and a barrel round them, the interface in its floor
+    for z in range(7, 12): g[x, 5, z] = "spruce_planks"
+g[6, 5, 7] = P + "frac_interface[facing=down]"
+for x in (4, 5, 6, 7): g[x, 6, 7] = P + "frac_pump[facing=north]"
+g[8, 6, 7] = P + "frac_mixer[facing=north]"; g[9, 6, 7] = "create:shaft[axis=x,waterlogged=false]"; g[10, 6, 7] = "create:creative_motor[facing=west]"
+tank = lambda x, z, high: {(x, 6 + y, z): "create:fluid_tank[bottom=%s,light_level=0,shape=window,top=%s]" % (str(y == 0).lower(), str(y == high - 1).lower()) for y in range(high)}
+g.update(tank(8, 8, 3)); g[8, 7, 7] = "barrel[facing=up,open=false]"
+save("fracking", (15, 10), g)
 save("gas_plant", (21, 14), {(18, 1, 9): P + "gas_separator[facing=north]", (11, 1, 9): P + "amine_tower[facing=north]", (5, 1, 9): P + "glycol_tower[facing=north]", (3, 1, 3): P + "turboexpander[facing=north]"})
 save("lng", (19, 12), {(14, 1, 10): P + "cold_box[facing=north]", (5, 1, 9): P + "lng_tank[facing=north]", (11, 1, 3): P + "lng_vaporizer[facing=north]"})

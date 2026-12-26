@@ -126,7 +126,7 @@ public class WellheadBlockEntity extends KineticBlockEntity {
 
     /** Whether there is rock to crack: new shale, a frack that is not done, or a well that has weakened. */
     boolean wants() { return field != null && field.tight() && open() && (!cracked || pumped > 0 || pressure < 0.9); }
-    /** From the hose of a skid. */
+    /** From the interface of a skid. */
     void inject(int mb) { frac.fill(Job.of("frac_fluid", mb), IFluidHandler.FluidAction.EXECUTE); }
 
     int signal() { return gasFlow + oilFlow > 0 ? 15 : 0; }

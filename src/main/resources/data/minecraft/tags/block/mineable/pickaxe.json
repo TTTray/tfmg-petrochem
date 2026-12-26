@@ -45,7 +45,7 @@
     "tfmgpetro:water_treatment",
     "tfmgpetro:frac_pump",
     "tfmgpetro:frac_mixer",
-    "tfmgpetro:hose_reel",
+    "tfmgpetro:frac_interface",
     "tfmgpetro:drilling_rig",
     "tfmgpetro:wellhead",
     "tfmgpetro:well_casing",

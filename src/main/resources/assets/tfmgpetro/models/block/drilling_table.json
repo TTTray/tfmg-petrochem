@@ -1,13 +1,149 @@
 {
   "parent": "minecraft:block/block",
-  "loader": "neoforge:obj",
-  "model": "tfmgpetro:models/block/plant/drilling_table.obj",
-  "flip_v": true,
-  "automatic_culling": false,
-  "shade_quads": true,
-  "ambientocclusion": false,
   "render_type": "minecraft:cutout",
   "textures": {
-    "particle": "tfmg:block/steel_block"
-  }
+    "t0": "create:block/industrial_iron_block",
+    "t1": "create:block/industrial_iron_block_top",
+    "t2": "create:block/andesite_casing_very_short",
+    "t3": "create:block/axis_top",
+    "particle": "create:block/industrial_iron_block"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        16,
+        3
+      ],
+      "to": [
+        13,
+        18,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            0,
+            13,
+            0
+          ],
+          "texture": "#t0"
+        },
+        "south": {
+          "uv": [
+            3,
+            0,
+            13,
+            0
+          ],
+          "texture": "#t0"
+        },
+        "west": {
+          "uv": [
+            3,
+            0,
+            13,
+            0
+          ],
+          "texture": "#t0"
+        },
+        "east": {
+          "uv": [
+            3,
+            0,
+            13,
+            0
+          ],
+          "texture": "#t0"
+        },
+        "up": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": "#t1"
+        },
+        "down": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": "#t1"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        18,
+        5
+      ],
+      "to": [
+        11,
+        20,
+        11
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            0,
+            11,
+            0
+          ],
+          "texture": "#t2"
+        },
+        "south": {
+          "uv": [
+            5,
+            0,
+            11,
+            0
+          ],
+          "texture": "#t2"
+        },
+        "west": {
+          "uv": [
+            5,
+            0,
+            11,
+            0
+          ],
+          "texture": "#t2"
+        },
+        "east": {
+          "uv": [
+            5,
+            0,
+            11,
+            0
+          ],
+          "texture": "#t2"
+        },
+        "up": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": "#t3"
+        },
+        "down": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": "#t3"
+        }
+      }
+    }
+  ]
 }

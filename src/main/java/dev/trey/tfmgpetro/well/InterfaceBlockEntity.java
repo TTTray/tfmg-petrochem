@@ -33,21 +33,23 @@ import java.util.List;
 import java.util.Set;
 
 /** Runs a frack, once a second: looks for a wellhead, lets every pump head and mixer that hangs together with it work, and takes the dirty water back. On the ground or on a ship. */
-public class HoseBlockEntity extends BlockEntity implements IHaveGoggleInformation {
+public class InterfaceBlockEntity extends BlockEntity implements IHaveGoggleInformation {
     private static final int MOST = 64;
     @Nullable private BlockPos well;
-    @Nullable private Vec3 last;
+    @Nullable private Vec3 stood;
+    /** Client: where the arm went last, so that it comes back from there. */
+    @Nullable public Vec3 last;
     private int still, pumps, rate, flow;
     private boolean on = true;
     private String why = "no_well";
-    /** Ponder only: where the hose goes, seen from this block. */
+    /** Ponder only: the way to the well, seen from the middle of this block. */
     @Nullable public Vec3 shown;
 
     /** Screenshot test only. */
-    static final Set<HoseBlockEntity> ALL = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    static final Set<InterfaceBlockEntity> ALL = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
-    public HoseBlockEntity(BlockPos p, BlockState s) {
-        super(Wells.HOSE_ENTITY.get(), p, s);
+    public InterfaceBlockEntity(BlockPos p, BlockState s) {
+        super(Wells.INTERFACE_ENTITY.get(), p, s);
         if (Boolean.getBoolean("tfmgpetro.shots")) ALL.add(this);
     }
 
@@ -65,7 +67,27 @@ public class HoseBlockEntity extends BlockEntity implements IHaveGoggleInformati
         if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
 
-    void tick() { if ((level.getGameTime() + worldPosition.hashCode()) % 20 == 0) second(); }
+    /** Client: how far it has come out, 0 to 1. */
+    public float out, before;
+
+    /** From the middle of this block to that of the well, the way this block sees it. */
+    public Vec3 way(BlockPos w) { return Ports.local(level, worldPosition, w.getCenter()).subtract(worldPosition.getCenter()); }
+
+    /** In front of it, within reach and not too far to the side: the arm leans a little. */
+    private boolean fits(BlockPos w, double reach) {
+        Vec3 v = way(w), f = Vec3.atLowerCornerOf(getBlockState().getValue(InterfaceBlock.FACING).getNormal());
+        double along = v.dot(f);
+        return along > 0.9 && along < reach && v.subtract(f.scale(along)).length() < Math.max(1.5, along * 0.6);
+    }
+
+    void tick() {
+        if (level.isClientSide) {
+            before = out;
+            out = Math.clamp(out + (well != null || shown != null ? 0.05F : -0.08F), 0, 1);
+            return;
+        }
+        if ((level.getGameTime() + worldPosition.hashCode()) % 20 == 0) second();
+    }
 
     void second() {
         String was = why;
@@ -79,21 +101,21 @@ public class HoseBlockEntity extends BlockEntity implements IHaveGoggleInformati
     private void run() {
         ServerLevel l = (ServerLevel) level;
         Vec3 ship = Ports.where(l, worldPosition), me = ship == null ? worldPosition.getCenter() : ship;
-        still = last != null && me.distanceTo(last) < 0.6 ? still + 1 : 0;
-        last = me;
-        int reach = Config.hoseReach();
-        if (well != null && (still == 0 || !me.closerThan(well.getCenter(), reach + 2) || !(l.isLoaded(well) && l.getBlockEntity(well) instanceof WellheadBlockEntity))) {
+        still = stood != null && me.distanceTo(stood) < 0.6 ? still + 1 : 0;
+        stood = me;
+        final int reach = Config.interfaceReach();
+        if (well != null && (still == 0 || !fits(well, reach + 1) || !(l.isLoaded(well) && l.getBlockEntity(well) instanceof WellheadBlockEntity))) {
             well = null;
-            l.playSound(null, BlockPos.containing(me), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.8F, 0.7F);
+            l.playSound(null, BlockPos.containing(me), SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 0.6F, 0.7F);
         }
         if (well == null) {
             why = still < 2 ? "moves" : "no_well";
             if (still < 2) return;
-            BlockPos found = Wellbook.of(l).nearest(me, reach);
+            BlockPos found = Wellbook.of(l).nearest(me, reach * 1.5, w -> fits(w, reach));
             if (found == null || !l.isLoaded(found) || !(l.getBlockEntity(found) instanceof WellheadBlockEntity)) return;
             well = found;
             why = "hooked";
-            l.playSound(null, found, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 1, 0.7F);
+            l.playSound(null, found, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.8F, 0.7F);
             return;
         }
         WellheadBlockEntity w = (WellheadBlockEntity) l.getBlockEntity(well);
@@ -129,7 +151,7 @@ public class HoseBlockEntity extends BlockEntity implements IHaveGoggleInformati
         return found;
     }
 
-    /** The dirty water goes into tanks that touch the reel and have room for it. */
+    /** The dirty water goes into tanks that touch it and have room for it. */
     private boolean takeBack(WellheadBlockEntity w) {
         int left = Math.min(10_000, w.dirty.getFluidAmount()), all = left;
         for (Direction d : Direction.values()) {
@@ -147,15 +169,15 @@ public class HoseBlockEntity extends BlockEntity implements IHaveGoggleInformati
 
     public Component status() {
         ChatFormatting c = switch (why) { case "pumps", "takes_back", "hooked" -> ChatFormatting.GREEN; case "fresh" -> ChatFormatting.AQUA; case "slow", "held" -> ChatFormatting.RED; default -> ChatFormatting.YELLOW; };
-        if (!on) return Component.translatable("tfmgpetro.hose.held").withStyle(ChatFormatting.RED);
-        return Component.translatable("tfmgpetro.hose." + why, why.equals("no_well") ? Config.hoseReach() : flow, Config.fracRate()).withStyle(c);
+        if (!on) return Component.translatable("tfmgpetro.interface.held").withStyle(ChatFormatting.RED);
+        return Component.translatable("tfmgpetro.interface." + why, why.equals("no_well") ? Config.interfaceReach() : flow, Config.fracRate()).withStyle(c);
     }
 
     @Override
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
         t.add(Component.literal("     ").append(status()));
-        t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.hose.skid", pumps, rate, Config.fracRate()).withStyle(ChatFormatting.GRAY)));
+        t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.interface.skid", pumps, rate, Config.fracRate()).withStyle(ChatFormatting.GRAY)));
         return true;
     }
 

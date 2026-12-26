@@ -31,9 +31,9 @@ final class Wellbook extends SavedData {
 
     /** The nearest one, null if none is close enough. */
     @javax.annotation.Nullable
-    BlockPos nearest(net.minecraft.world.phys.Vec3 at, double reach) {
+    BlockPos nearest(net.minecraft.world.phys.Vec3 at, double reach, java.util.function.Predicate<BlockPos> may) {
         BlockPos best = null;
-        for (long q : all) { BlockPos p = BlockPos.of(q); double d = p.getCenter().distanceTo(at); if (d < reach) { reach = d; best = p; } }
+        for (long q : all) { BlockPos p = BlockPos.of(q); double d = p.getCenter().distanceTo(at); if (d < reach && may.test(p)) { reach = d; best = p; } }
         return best;
     }
 

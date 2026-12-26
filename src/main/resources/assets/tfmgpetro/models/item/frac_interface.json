@@ -1,5 +1,5 @@
 {
-  "parent": "tfmgpetro:block/hose_reel",
+  "parent": "tfmgpetro:block/frac_interface",
   "display": {
     "gui": {
       "rotation": [

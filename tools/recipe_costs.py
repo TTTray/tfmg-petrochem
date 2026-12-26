@@ -8,7 +8,7 @@ import content as C  # noqa: E402
 
 # TFMG 1.3.3a and Create 6: what the parts cost. Zinc, lead and nickel are counted as "other metal".
 PARTS = {
-    "create:whisk": {"iron": 2}, "minecraft:dried_kelp_block": {"kelp": 9},
+    "create:whisk": {"iron": 2}, "create:portable_fluid_interface": {"copper": 7, "iron": 1, "wood": 1}, "create:copper_casing": {"copper": 1, "wood": 1},
     "create:mechanical_drill": {"iron": F(4, 3), "wood": 1}, "minecraft:diamond": {"diamond": 1}, "minecraft:wool": {"wool": 1}, "minecraft:iron_bars": {"iron": F(3, 8)}, "minecraft:charcoal": {"charcoal": 1},
     "tfmg:glass_insulator_segment": {"glass": 1, "steel": F(1, 9), "copper": F(1, 9)}, "tfmg:steel_truss": {"steel": F(7, 36)}, "tfmg:aluminum_wire": {"aluminum": F(1, 2)},
     "tfmg:heavy_plate": {"steel": 1}, "tfmg:steel_ingot": {"steel": 1}, "create:shaft": {"iron": F(1, 9)}, "create:cogwheel": {"iron": F(1, 9), "wood": 1},

@@ -51,7 +51,7 @@ public class FracBlockEntity extends KineticBlockEntity {
     void help() {
         for (Direction d : Direction.values()) {
             BlockPos q = worldPosition.relative(d);
-            if (!level.isLoaded(q) || level.getBlockEntity(q) instanceof FracBlockEntity || level.getBlockEntity(q) instanceof HoseBlockEntity) continue;
+            if (!level.isLoaded(q) || level.getBlockEntity(q) instanceof FracBlockEntity || level.getBlockEntity(q) instanceof InterfaceBlockEntity) continue;
             IFluidHandler h = level.getCapability(Capabilities.FluidHandler.BLOCK, q, d.getOpposite());
             if (h != null) {
                 if (mixer) { pull(h, "minecraft:water", main); pull(h, "ethylene_glycol", extra); }

@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** The valves on top of a well. Gas leaves at the front, oil at the back; dirty water after a frack at both sides. The hose of a skid hooks up by itself. A shaft from above drives its pump. */
+/** The valves on top of a well. Gas leaves at the front, oil at the back; dirty water after a frack at both sides. The interface of a skid locks on by itself. A shaft from above drives its pump. */
 public class WellheadBlock extends HorizontalKineticBlock implements EntityBlock, IWrenchable {
     public WellheadBlock(Properties p) { super(p); }
 

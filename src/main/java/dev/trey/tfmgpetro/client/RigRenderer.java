@@ -42,7 +42,7 @@ final class RigRenderer implements BlockEntityRenderer<RigBlockEntity> {
         if (r.drills() || r.depth > 0) {
             // The kelly stands above the table and sinks with every block, then the next pipe goes on.
             pose.pushPose();
-            pose.translate(0, 1 + (8 - r.depth % 8) / 8.0, 0);
+            pose.translate(0, 1.1 + (8 - r.depth % 8) / 8.0, 0);
             BigPumpRenderer.draw(STRING, pose, buffers, light, overlay);
             pose.translate(0, -1, 0);
             BigPumpRenderer.draw(STRING, pose, buffers, light, overlay);
@@ -55,7 +55,9 @@ final class RigRenderer implements BlockEntityRenderer<RigBlockEntity> {
                 pose.popPose();
             }
         } else {
-            pose.translate(0, -0.6, 0);
+            pose.translate(0.5, -0.25, 0.5);
+            pose.mulPose(Axis.XP.rotationDegrees(90));
+            pose.translate(-0.5, -0.5, -0.5);
             BigPumpRenderer.draw(TIP, pose, buffers, light, overlay);
         }
         pose.popPose();

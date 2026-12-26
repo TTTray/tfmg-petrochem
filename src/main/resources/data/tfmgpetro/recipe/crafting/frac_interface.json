@@ -2,9 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "PKP",
-    "KFK",
-    "SSS"
+    " F ",
+    "PRP",
+    "SCS"
   ],
   "key": {
     "P": {
@@ -13,15 +13,18 @@
     "S": {
       "item": "tfmg:steel_ingot"
     },
-    "K": {
-      "item": "minecraft:dried_kelp_block"
-    },
     "F": {
       "item": "create:fluid_pipe"
+    },
+    "R": {
+      "item": "create:portable_fluid_interface"
+    },
+    "C": {
+      "item": "create:copper_casing"
     }
   },
   "result": {
-    "id": "tfmgpetro:hose_reel",
+    "id": "tfmgpetro:frac_interface",
     "count": 1
   }
 }

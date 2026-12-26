@@ -101,12 +101,8 @@ public final class PetroClient {
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.trade.Trade.METER_ENTITY.get(), c -> new MeterRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.power.Power.PYLON_ENTITY.get(), c -> new PylonRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.RIG_ENTITY.get(), c -> new RigRenderer());
-        event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.HOSE_ENTITY.get(), c -> new HoseRenderer());
-        event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.FRAC_ENTITY.get(), c -> (f, partial, pose, buffers, light, overlay) -> {
-            var side = f.getBlockState().getValue(dev.trey.tfmgpetro.well.FracBlock.HORIZONTAL_FACING).getClockWise();
-            RigRenderer.shaft(f, side, pose, buffers, light);
-            RigRenderer.shaft(f, side.getOpposite(), pose, buffers, light);
-        });
+        event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.INTERFACE_ENTITY.get(), c -> new InterfaceRenderer());
+        event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.FRAC_ENTITY.get(), c -> new FracRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.HEAD_ENTITY.get(), c -> (w, partial, pose, buffers, light, overlay) -> { if (w.getSpeed() != 0) RigRenderer.shaft(w, net.minecraft.core.Direction.UP, pose, buffers, light); });
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.fire.FireGear.MONITOR_ENTITY.get(), c -> new FireMonitorRenderer());
         event.registerBlockEntityRenderer(Pipelines.SORTER_ENTITY.get(), c -> new SorterRenderer());
@@ -120,7 +116,7 @@ public final class PetroClient {
         PipeModel.register(event);
         event.register(InstrumentRenderer.NEEDLE);
         event.register(FireMonitorRenderer.GUN);
-        for (ModelResourceLocation m : List.of(RigRenderer.TABLE, RigRenderer.STRING, RigRenderer.TIP)) event.register(m);
+        for (ModelResourceLocation m : List.of(RigRenderer.TABLE, RigRenderer.STRING, RigRenderer.TIP, FracRenderer.PLUNGER, InterfaceRenderer.WIDE, InterfaceRenderer.THIN)) event.register(m);
     }
 
     @SubscribeEvent
