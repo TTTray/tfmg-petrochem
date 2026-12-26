@@ -1,0 +1,20 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "create:electron_tube"
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "portsfreight:boat_dock"
+    ]
+  }
+}

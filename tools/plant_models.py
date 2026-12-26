@@ -627,13 +627,9 @@ def parts():
     p = out["fire_monitor_gun"] = Part(); cyl(p, "x", -3.4, 3.4, 2.2, mat="brass"); [cyl(p, "x", *sorted((s * 3.4, s * 4.2)), 1.4, mat="iron") for s in (-1, 1)]; cyl(p, "z", -4, 9, 1.9, mat="red"); fl(p, "z", 1.6, 2.8, 2.9, k=6); loft(p, ng(12, 1.9), 9, ng(12, 2.9), 13, "z", "red", ends=False, inside="dark"); ring(p, "z", 12.4, 13.4, 2.5, 3.2, "brass"); cyl(p, "z", -5.4, -4, 2.6, mat="iron")
     [p.box((s * 2.2 - .4, -.4, -10), (s * 2.2 + .4, .4, -4), "iron", "flat") for s in (-1, 1)]; p.box((-3, -.6, -10.6), (3, .6, -9.6), "dark", "flat")
     whole = out["fire_monitor_item"] = Part().add(out["fire_monitor"], (0, 0, 0)); whole.add(out["fire_monitor_gun"], (0, 4.5, 0))
-    # Metering valve: the same way round, with a till on top that shows the price to both sides. Export dock: a counter with a screen, looks towards +z.
+    # Metering valve: the same way round, with a till on top that shows the price to both sides.
     p = out["metering_valve"] = Part(); cyl(p, "z", -6.6, 6.6, 4, mat="rim"); [fl(p, "z", *sorted((s * 6.4, s * 8)), 5.4, k=6) for s in (-1, 1)]; [face(p, ng(12, 3), "z", s * 8.05, "dark", s) for s in (-1, 1)]; cyl(p, "y", -5, 0, 4.8, mat="rim"); cyl(p, "y", -1, 1, 3, mat="iron")
     p.box((-3.6, 1, -6), (3.6, 8, 6), "brass", "frame"); [p.box(*((min(s * 3.6, s * 3.9), 1.8, -5.2), (max(s * 3.6, s * 3.9), 7.2, 5.2)), "lcd", "flat") for s in (-1, 1)]; p.box((-.4, 8, -3), (.4, 8.05, 3), "dark", "flat"); p.box((-1.4, -.4, 4.4), (1.4, 1, 5.4), "green", "flat")
-    p = out["export_dock"] = Part(); p.box((-8, -8, -7), (8, -6.4, 7), "iron", "frame"); p.box((-7.4, -6.4, -6.4), (7.4, 3, 6), "rim", "coat"); [p.box((x, -6.4, 5.4), (x + 1.4, 3, 6.8), "brass", "frame") for x in (-7.8, 6.4)]; p.box((-8, 3, -7.4), (8, 4.6, 8), "brass", "frame"); p.box((-7.2, 4.6, -6.6), (7.2, 4.65, 7.2), "andesite", "flat")
-    p.box((-5.4, -5, 6), (5.4, 1.6, 6.5), "iron", "bolt"); p.box((-2, -.6, 6.5), (2, .4, 7), "dark", "flat"); fl(p, "z", -8, -6.4, 5.4, (0, -1), k=6); face(p, ng(12, 3), "z", -8.05, "dark", -1)
-    p.box((-7, 4.6, -5), (7, 6, -2), "iron", "flat"); p.box((-7.6, 6, -5.4), (7.6, 17, -2.6), "brass", "frame"); p.box((-6.8, 6.8, -2.6), (6.8, 16.2, -2.4), "lcd", "flat"); p.box((-6, 7.6, -6), (6, 15, -5.4), "iron", "bolt")
-    p.box((2.4, 4.6, 1), (6.6, 5.4, 6), "iron", "flat"); [cyl(p, "y", 5.4, 5.4 + h, 1.1, c, "yellow", 8) for h, c in ((1.6, (3.8, 2.6)), (1, (5.2, 4.4)))]; p.box((-6.6, 4.6, 0), (-1, 4.9, 6), "white", "flat"); [p.box((-6, 4.9, 1 + i * 1.3), (-2 - i % 2, 4.95, 1.5 + i * 1.3), "dark", "flat") for i in range(4)]
     p = out["manifold"] = Part(); p.box((-5.4, -5.4, -5.4), (5.4, 5.4, 5.4), C, "bolt")
     for ax in "xyz":
         for s in (-1, 1): cyl(p, ax, *sorted((s * 5.4, s * 6.8)), 3.8, mat=C); fl(p, ax, *sorted((s * 6.6, s * 8)), 5, k=6); face(p, ng(12, 2.8), ax, s * 8.05, "dark", s)

@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "tfmgpetro:large_steel_tank",
+      "required": false
+    },
+    {
+      "id": "tfmgpetro:large_steel_tank_controller",
+      "required": false
+    },
+    {
+      "id": "create_connected:fluid_vessel",
+      "required": false
+    }
+  ]
+}

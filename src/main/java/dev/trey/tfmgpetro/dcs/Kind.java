@@ -110,7 +110,7 @@ public enum Kind {
         if (b instanceof dev.trey.tfmgpetro.arm.ArmBlock) return new At(ARM, dev.trey.tfmgpetro.arm.ArmBlock.foot(s, p).immutable());
         if (b instanceof dev.trey.tfmgpetro.valve.ControlValveBlock) return new At(VALVE, p.immutable());
         if (b instanceof dev.trey.tfmgpetro.trade.MeterBlock) return new At(METER, p.immutable());
-        if (b instanceof dev.trey.tfmgpetro.trade.DockBlock) return new At(DOCK, p.immutable());
+        if (dock(s)) return new At(DOCK, p.immutable());
         if (b instanceof dev.trey.tfmgpetro.valve.ManifoldBlock) return new At(MANIFOLD, p.immutable());
         if (b instanceof PostBlock) return new At(LIGHT, PostBlock.foot(s, p).immutable());
         if (b instanceof BatteryBlock) return new At(BATTERY, p.immutable());
@@ -124,6 +124,26 @@ public enum Kind {
         BlockPos tank = dev.trey.tfmgpetro.tank.TankRemote.tank(level, p);
         if (tank != null) return new At(TANK, tank);
         return s.is(TANKS) ? new At(TANK, p.immutable()) : null;
+    }
+
+    /** The docks of Ports & Freight. */
+    private static boolean dock(BlockState s) {
+        ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock());
+        return id.getNamespace().equals("portsfreight") && id.getPath().endsWith("_dock");
+    }
+
+    @Nullable private static java.lang.reflect.Method readings;
+
+    /** Asked for by name, so that neither mod needs the other: flow, orders, mB still wanted, orders filled. */
+    @Nullable
+    private static double[] readings(@Nullable net.minecraft.world.level.block.entity.BlockEntity d) {
+        if (d == null) return null;
+        try {
+            if (readings == null || readings.getDeclaringClass() != d.getClass()) readings = d.getClass().getMethod("readings");
+            return readings.invoke(d) instanceof double[] v && v.length >= 4 ? v : null;
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
     }
 
     /** Self-test only. */
@@ -198,8 +218,9 @@ public enum Kind {
                 put(to, m.flow(), m.open(), m.sold() / 1000.0, m.stopped() ? 0 : 1, m.lot() / 1000.0, m.open() > 0 ? 1 : 0);
             }
             case DOCK -> {
-                if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.trade.DockBlockEntity d)) return false;
-                put(to, d.flow(), d.orders(), d.left() / 1000.0, d.filled());
+                double[] d = dock(level.getBlockState(p)) ? readings(level.getBlockEntity(p)) : null;
+                if (d == null) return false;
+                put(to, d[0], d[1], d[2] / 1000, d[3]);
             }
             case MONITOR -> {
                 if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.fire.FireMonitorBlockEntity m)) return false;

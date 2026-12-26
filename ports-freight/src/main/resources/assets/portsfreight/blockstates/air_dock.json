@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "portsfreight:block/air_dock"
+    },
+    "facing=east": {
+      "model": "portsfreight:block/air_dock",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "portsfreight:block/air_dock",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "portsfreight:block/air_dock",
+      "y": 270
+    }
+  }
+}

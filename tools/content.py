@@ -606,7 +606,6 @@ for _name, _pattern, _key, _count in (
 _shaped = lambda name, pattern, key, count=1, cat="misc": RECIPES.__setitem__("crafting/" + name, {"type": "minecraft:crafting_shaped", "category": cat, "pattern": pattern, "key": {k: v for k, v in {"P": _PL, "S": _S, "M": _I, **key}.items() if any(k in r for r in pattern)}, "result": {"id": P + name, "count": count}})
 _shaped("heat_exchanger", ["CCC", "TPT", "S S"], {"C": iin("create:fluid_pipe"), "T": iin("tfmg:steel_fluid_tank")})
 _shaped("metering_valve", [" G ", "BVB", " E "], {"G": iin("minecraft:gold_ingot"), "B": iin("create:brass_ingot"), "V": iin("control_valve"), "E": iin("create:electron_tube")})
-_shaped("export_dock", ["GLG", "PEP", "PFP"], {"G": iin("minecraft:gold_ingot"), "L": iin("lcd_panel"), "E": iin("create:electron_tube"), "F": iin("create:fluid_pipe")})
 _shaped("control_tablet", ["BLB", "RER", "BAB"], {"B": iin("create:brass_ingot"), "L": iin("lcd_panel"), "R": iin("minecraft:redstone"), "E": iin("create:electron_tube"), "A": iin("minecraft:ender_pearl")})
 _shaped("road", ["AAA", "AAA"], {"A": iin("tfmg:asphalt")}, 8, "building")
 _shaped("road_slab", ["AAA"], {"A": iin("road")}, 6, "building")
@@ -712,7 +711,6 @@ ADVANCEMENTS = [
     ("road", "vacuum", "road", "Road to Nowhere", "Lay some road made from the bottom of the barrel", "road"),
     ("plastic", "ethylene", "red_plastic", "Life in Plastic", "Dye some plastic", ["%s_plastic" % c for c in ("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black")]),
     ("tablet", "control_room", "control_tablet", "Working From Home", "Take the control room with you", "control_tablet"),
-    ("trade", "tank", "export_dock", "Export Business", "Build an export dock and get paid", ["export_dock"]),
     ("gauge", "tank", "tank_level_gauge", "On the Level", "Get a gauge for your tank", "tank_level_gauge"),
 ]
 

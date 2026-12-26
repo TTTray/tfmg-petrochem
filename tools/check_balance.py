@@ -59,10 +59,9 @@ def plant():
 WORTH = {"crude_oil": .1, "stabilized_crude": .13, "associated_gas": .07, "methane": .05, "ethane": .08, "propane": .15, "butane": .15, "lpg": .15, "naphtha": .2, "heavy_oil": .1, "vacuum_gas_oil": .13, "vacuum_residue": .06,
          "hydrogen": .08, "steam": 0, "water": 0, "oxygen": .02, "air": 0, "nitrogen": .02, "carbon_dioxide": 0, "syngas": .05, "tail_gas": .05, "hydrogen_sulfide": 0, "reformate": .3, "toluene": .3, "pyrolysis_gasoline": .2, "pyrolysis_fuel_oil": .1,
          "light_charge_gas": .2, "heavy_charge_gas": .2, "c2_cut": .35, "c3_cut": .4, "ethylbenzene": .9, "ethylene_oxide": .6, "molten_plastic": 1.1, "petroleum_coke": .02, "bitumen": .05, "sulfur_dust": .1, "nitrate_dust": .12, "paraffin_wax": .1}
-def prices():
-    s = (Path(__file__).resolve().parent.parent / "src/main/java/dev/trey/tfmgpetro/Config.java").read_text()
-    s = s[s.index('defineList("prices"'):]
-    return {name(k): float(v) for k, v in re.findall(r'"([a-z_]+:[a-z_]+)=([\d.]+)"', s[:s.index("() ->")])}
+# What Ports & Freight pays for a bucket or a piece; the list "prices" in its config.
+PRICES = "tfmg:diesel=0.2 tfmg:kerosene=0.2 tfmg:gasoline=0.25 tfmg:lubrication_oil=0.35 tfmg:ethylene=0.5 tfmg:propylene=0.6 tfmg:cooling_fluid=0.5 tfmgpetro:ultra_low_sulfur_diesel=0.3 tfmgpetro:jet_fuel=0.4 tfmgpetro:premium_gasoline=0.45 tfmgpetro:benzene=0.4 tfmgpetro:xylene=0.4 tfmgpetro:styrene=1.1 tfmgpetro:butadiene=0.8 tfmgpetro:ethylene_glycol=0.8 tfmgpetro:methanol=0.25 tfmgpetro:ammonia=0.3 tfmgpetro:nitric_acid=0.45 tfmgpetro:fertilizer=0.1 tfmg:plastic_sheet=0.12 tfmg:rubber_sheet=0.15 tfmgpetro:carbon_black=0.1"
+def prices(): return {name(k): float(v) for k, v in (x.split("=") for x in PRICES.split())}
 
 
 def worth():

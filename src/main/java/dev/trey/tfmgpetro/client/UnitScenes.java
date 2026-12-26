@@ -30,8 +30,7 @@ final class UnitScenes {
         helper.forComponents(id("cabin_furnace"), id("furnace_section"), id("quench_tower"), id("quench_section"), id("heat_exchanger")).addStoryBoard("unit_cracking", UnitScenes::cracking).addStoryBoard("unit_column", UnitScenes::column);
         helper.forComponents(id("cooling_tower"), id("cooling_cell"), id("chiller"), id("chiller_train"), id("chiller_section")).addStoryBoard("unit_cooling", UnitScenes::cooling);
         helper.forComponents(id("water_main"), id("steel_main")).addStoryBoard("unit_cooling", UnitScenes::cooling).addStoryBoard("unit_cracking", UnitScenes::cracking);
-        helper.forComponents(id("metering_valve")).addStoryBoard("trade_meter", UnitScenes::meter).addStoryBoard("trade_dock", UnitScenes::dock);
-        helper.forComponents(id("export_dock")).addStoryBoard("trade_dock", UnitScenes::dock).addStoryBoard("trade_meter", UnitScenes::meter);
+        helper.forComponents(id("metering_valve")).addStoryBoard("trade_meter", UnitScenes::meter);
         helper.forComponents(id("fire_monitor"), id("fire_extinguisher")).addStoryBoard("firefighting", UnitScenes::firefighting);
         helper.forComponents(id("road"), id("road_slab"), id("pipe_rack"), id("catwalk_stairs"), id("caged_ladder"), id("safety_sign"), id("bulkhead_light")).addStoryBoard("dressing", UnitScenes::dressing);
     }
@@ -122,25 +121,6 @@ final class UnitScenes {
         click(s, u.vector().topOf(at), new ItemStack(Items.GOLD_INGOT, 2));
         s.world().modifyBlockEntity(at, MeterBlockEntity.class, m -> m.show(new ItemStack(Items.GOLD_INGOT, 2), 4000, 0));
         say(s, "It can also sell: switch that on in its window and hold what it should cost. Then it opens for whoever pays", u.vector().topOf(at));
-        s.markAsFinished();
-    }
-
-    private static void dock(SceneBuilder b, SceneBuildingUtil u) {
-        b.title("trade_dock", "Filling orders at an Export Dock");
-        CreateSceneBuilder s = open(b, 9, 0.95F, 0);
-        Vec3 top = u.vector().topOf(4, 1, 3);
-        show(s, u.select().position(4, 1, 3), Direction.DOWN);
-        click(s, top, ItemStack.EMPTY);
-        say(s, "Click an Export Dock to see who wants what and what they give for it: things you cannot farm. New orders come in every morning", top);
-        show(s, u.select().fromTo(4, 1, 4, 4, 1, 5), Direction.NORTH);
-        Selection t = u.select().fromTo(3, 1, 6, 5, 2, 8);
-        show(s, t, Direction.DOWN);
-        tank(s, u.grid().at(3, 1, 6), t, "tfmg:diesel", 0.7F);
-        say(s, "Pipe in what was ordered, or let a Loading Arm take it off a ship. It pays as it comes in, and more when an order is complete", u.vector().centerOf(4, 1, 4));
-        show(s, u.select().fromTo(5, 1, 3, 5, 2, 3), Direction.DOWN);
-        say(s, "Plastic, rubber, fertilizer and other goods go in from belts and hoppers", u.vector().topOf(5, 2, 3));
-        say(s, "Now and then somebody wants a huge amount and gives a Sponge or a Heavy Core for it. Once you have begun, such an order waits for you", top);
-        say(s, "All your docks share the same orders. The further a dock is from spawn, the better it pays", top);
         s.markAsFinished();
     }
 

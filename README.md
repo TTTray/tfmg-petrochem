@@ -376,7 +376,7 @@ New Age, so running their generators from it gains nothing.
 ## Control system (DCS)
 
 1. Place a **Control Computer**. It gives you a 4-digit **plant code**.
-2. **Sneak + click** a motor, pump, tap, tank, flare, flow meter, pressure gauge, valve, loading arm, big unit, export dock, power pylon, control redstone box or pipeline terminal **with empty hands**.
+2. **Sneak + click** a motor, pump, tap, tank, flare, flow meter, pressure gauge, valve, loading arm, big unit, dock of Ports & Freight, power pylon, control redstone box or pipeline terminal **with empty hands**.
    Type the code and a tag such as `TK-1`. No transmitters, any distance, any dimension. Create's and TFMG's fluid tanks work too.
 3. Click the computer, a **Control Desk** or a wall of **LCD Panels** (they join up like display boards; wrench = next page).
 
@@ -524,15 +524,8 @@ The **POWER** page shows what the motors use, how full batteries and power lines
 - While it sells, only you can take the money, change it, turn it or break it. Hoppers may empty the till if you allow it. A redstone signal keeps it shut.
 - *Stop selling, use redstone* gives you what is in the till and turns it back into a plain metering valve.
 
-**Export Dock.** Orders for fluids and goods, paid with rare blocks. Every player has four at a time, and new ones come in every morning; one a day can be swapped for another.
-- Pipe the fluid in from any side, or let a loading arm take it off a ship. Plastic, rubber, fertilizer and carbon black go in from belts and hoppers.
-- It pays as it comes in, and a quarter on top when an order is complete. Every 1,000 blocks from spawn add 10 %, up to double: a reason to have ships.
-- All docks of a player share the same orders, so more docks do not mean more money.
-- It does not pay in money but in things nobody can farm: ancient debris, budding amethyst, sculk catalysts and shriekers, reinforced deepslate, echo shards, ore blocks and the like. Every order says what it gives.
-- **Huge orders:** about one new order in ten asks for a huge amount of one fluid and pays with a single **Sponge** (450 to 2,500 buckets) or **Heavy Core** (2,300 to 12,500 buckets), depending on how much the fluid is worth. There is one at a time, it pays when all of it is there, without any extra, and once you have begun it is never taken back.
-- Rewards, prices, sizes and what can be ordered are in the config under `[trade]`. `rewards` and `prices` are lists of `id=points`. A reward worth more than `largestOrder` comes only as a huge order, and `hugeOrderChance` sets how often.
-
-Both can be linked to a control system.
+**Selling to ships.** Boat docks and air docks, with buyers' ships, freight between docks, contracts and ports, are a mod of their own: **Ports & Freight**, in the folder `ports-freight` of this repository. It buys everything this
+mod makes. Its docks can be linked to a control system here (`XD-1.orders`, `.left`, `.flow`, `.filled`), and the loading arm unloads ships into them.
 
 ## Fertilizer, roads and plastic
 
@@ -624,7 +617,7 @@ Config, `[pipeline]`: `blocksPerPump`, `blocksPerSecond`, `keepLoadedRadius` (-1
 
 Hold W on any block of this mod for its Ponder scene: 28 of them, from the first tank to the control room. The buckets of steam and
 charge gas and TFMG's ethylene show steam power, cracking and the tall towers. An advancement tab walks through the refinery from crude oil
-to jet fuel. With JEI, every big unit has a page with what goes in and what comes out, and the Export Dock has one for everything it takes, with what a usual and a huge order pay (from the config on your own computer). The full manual is in [docs/wiki](docs/wiki/Home.md), also as one page to open in a browser: `docs/wiki/index.html`.
+to jet fuel. With JEI, every big unit has a page with what goes in and what comes out. The full manual is in [docs/wiki](docs/wiki/Home.md), also as one page to open in a browser: `docs/wiki/index.html`.
 
 ## Recipes
 

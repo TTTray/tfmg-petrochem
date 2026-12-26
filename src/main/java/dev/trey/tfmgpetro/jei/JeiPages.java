@@ -34,14 +34,13 @@ public final class JeiPages implements IModPlugin {
     @Override public ResourceLocation getPluginUid() { return ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "jei"); }
 
     @Override
-    public void registerCategories(IRecipeCategoryRegistration r) { TYPES.forEach((k, t) -> r.addRecipeCategories(new UnitCategory(k, t, r.getJeiHelpers().getGuiHelper()))); r.addRecipeCategories(new DockCategory(r.getJeiHelpers().getGuiHelper())); }
+    public void registerCategories(IRecipeCategoryRegistration r) { TYPES.forEach((k, t) -> r.addRecipeCategories(new UnitCategory(k, t, r.getJeiHelpers().getGuiHelper()))); }
 
     @Override
     public void registerRecipes(IRecipeRegistration r) {
         var level = Minecraft.getInstance().level;
         if (level != null) TYPES.forEach((k, t) -> r.addRecipes(t, Job.all(level, k).stream().filter(j -> !j.like().isEmpty()).toList()));
-        r.addRecipes(DockCategory.TYPE, dev.trey.tfmgpetro.trade.PriceList.all());
-        for (ItemLike i : List.of(dev.trey.tfmgpetro.trade.Trade.DOCK_ITEM.get(), dev.trey.tfmgpetro.trade.Trade.METER_ITEM.get(), dev.trey.tfmgpetro.site.Site.FERTILIZER.get(), dev.trey.tfmgpetro.site.Site.ROAD.get(), dev.trey.tfmgpetro.dcs.Dcs.TABLET.get(),
+        for (ItemLike i : List.of(dev.trey.tfmgpetro.trade.Trade.METER_ITEM.get(), dev.trey.tfmgpetro.site.Site.FERTILIZER.get(), dev.trey.tfmgpetro.site.Site.ROAD.get(), dev.trey.tfmgpetro.dcs.Dcs.TABLET.get(),
                 Units.MAIN_ITEM.get(), Units.STEEL_MAIN_ITEM.get())) info(r, i.asItem());
         for (UnitKind k : UnitKind.values()) info(r, Units.of(k).item().get());
     }
@@ -57,12 +56,11 @@ public final class JeiPages implements IModPlugin {
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration r) {
         TYPES.forEach((k, t) -> r.addRecipeCatalyst(Units.of(k).item().get(), t));
-        r.addRecipeCatalyst(dev.trey.tfmgpetro.trade.Trade.DOCK_ITEM.get(), DockCategory.TYPE);
         r.addRecipeCatalyst(Units.of(UnitKind.CHILLER).item().get(), TYPES.get(UnitKind.TRAIN));
     }
 
     @Override public void onRuntimeAvailable(IJeiRuntime r) { runtime = r; }
 
     /** Screenshot test. */
-    public static void open(String kind) { runtime.getRecipesGui().showTypes(List.of(kind.equals("DOCK") ? DockCategory.TYPE : TYPES.get(UnitKind.valueOf(kind)))); }
+    public static void open(String kind) { runtime.getRecipesGui().showTypes(List.of(TYPES.get(UnitKind.valueOf(kind)))); }
 }

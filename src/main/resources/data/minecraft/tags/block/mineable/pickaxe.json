@@ -36,7 +36,6 @@
     "tfmgpetro:chiller_train",
     "tfmgpetro:heat_exchanger",
     "tfmgpetro:metering_valve",
-    "tfmgpetro:export_dock",
     "tfmgpetro:road",
     "tfmgpetro:road_slab",
     "tfmgpetro:caged_ladder",

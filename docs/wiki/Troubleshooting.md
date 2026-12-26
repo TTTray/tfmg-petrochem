@@ -39,7 +39,6 @@ Two things help almost everywhere: **click the block with an empty hand**, and *
 | It says TRIPPED | It ran out of cooling water. Bring the water back, then click it with an empty hand. Only with `trips` switched on. |
 | It is slow | Goggles show whether it is turned down, still starting up, or without cooling. |
 | A Metering Valve does not open | It needs a new pulse: switch the signal off and on again. It may be closed in its window, or a Create pipe behind it has no pump. While it sells, a redstone signal keeps it shut and somebody else's purchase may still be running. |
-| An Export Dock takes nothing | It takes only what is ordered. Click it for the list. |
 
 ## Control system
 

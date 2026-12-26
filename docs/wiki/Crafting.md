@@ -501,16 +501,6 @@ Cost: 8 wood, 3 steel, 2 redstone
 
 Cost: 16 redstone, 4 iron, 3 copper, 2 brass, 2 quartz, 1 gold
 
-### Export Dock
-
-| | | |
-|---|---|---|
-| Gold Ingot | LCD Panel | Gold Ingot |
-| Heavy Plate | Electron Tube | Heavy Plate |
-| Heavy Plate | Fluid Pipe | Heavy Plate |
-
-Cost: 9.5 redstone, 4.7 steel, 2 gold, 1.2 iron, 1.2 quartz, 1 copper, 0.19 glass
-
 ## Firefighting
 
 ### Fire Monitor

@@ -56,7 +56,7 @@ GROUPS = [
     ("Pipelines", ["pipeline", "pipeline_terminal", "pipeline_tap", "sorting_valve", "pipe_trestle", "pipe_bridge"]),
     ("Valves, instruments and loading", ["control_valve", "manifold", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "loading_arm"]),
     ("Control system", ["control_computer", "lcd_panel", "control_desk", "control_box", "control_tablet", "siren"]),
-    ("Selling", ["metering_valve", "export_dock"]),
+    ("Selling", ["metering_valve"]),
     ("Firefighting", ["fire_monitor", "fire_extinguisher"]),
     ("Roads, plastic and dressing", ["road", "road_slab", "caged_ladder", "catwalk_stairs", "pipe_rack", "safety_sign", "bulkhead_light", "striped_steel"]),
     ("Light and power", ["light_post", "solar_light_post", "battery_cabinet", "breaker_panel", "power_pylon", "power_cable"]),
@@ -111,8 +111,6 @@ def settings():
         table.insert(next(n for n, t in enumerate(table) if t[0] == "motors") + i, ("motors", k + "SuPerRpm", str(su), "Stress capacity in SU per RPM."))
     if len(table) != len(re.findall(r'\.define(?:InRange|Enum)?\("', src)) + 3 or path:
         raise SystemExit(f"{len(table)} settings read, path left over {path}")
-    table.insert(max(n for n, t in enumerate(table) if t[0] == "trade") + 1, ("trade", "prices", "a list", "What can be ordered at an export dock: `id=points` for a bucket of a fluid or for one item. Lines for things that do not exist are skipped."))
-    table.insert(max(n for n, t in enumerate(table) if t[0] == "trade") + 1, ("trade", "rewards", "a list", "What orders are paid with: `id=points` for one of it. Things nobody can farm are a good choice. What is worth more than `largestOrder` comes only as a huge order."))
     last = None
     for p, key, default, why in table:
         if p != last:
@@ -190,7 +188,7 @@ def pages():
         ("Moving things", "Valves-and-instruments", "Valves and instruments", "# Valves and instruments\n\n## Control valve and manifold\n\n" + pic("valves", "A manifold sharing out one fluid") + "\n" + section("Control valve and manifold") + "\n\n## Metering valve\n\n" + pic("meter_batch", "Set the buckets, then every redstone pulse lets that much through") + "\n" + section("Metering valve")
          + "\n\n## Instruments\n\n" + pic("instruments", "Flow meter, pressure gauge and alarm lamp") + "\n" + pic("labels", "Pipe labels on a pipeline and a Create pipe") + "\n" + section("Instruments")),
         ("Moving things", "Loading-arm", "Loading arm", "# Loading arm\n\n" + pic("arm", "The arm connected to a ship") + "\n" + section("Loading arm")),
-        ("Moving things", "Selling", "Selling", "# Selling\n\n" + pic("trade", "A metering valve in a pipe and an export dock") + "\n" + section("Selling") + "\n\n## Pictures\n\n" + pic("trade_meter", "The window of a metering valve, as its owner sees it") + "\n" + pic("trade_dock", "Orders at an export dock. The first is a huge one that pays a Heavy Core") + "\n" + pic("trade_jei", "In JEI: what a usual and a huge order of it pay")),
+        ("Moving things", "Selling", "Selling", "# Selling\n\n" + pic("trade", "A metering valve in a pipe") + "\n" + section("Selling") + "\n\n## Pictures\n\n" + pic("trade_meter", "The window of a metering valve, as its owner sees it")),
         ("Moving things", "Roads-and-dressing", "Roads and dressing", "# Fertilizer, roads, plastic and dressing\n\n" + pic("road", "A road with painted lines") + "\n" + section("Fertilizer, roads and plastic") + "\n\n" + pic("plastic", "Coloured plastic") + "\n## Plant dressing\n\n" + section("Plant dressing") + "\n\n" + pic("dressing", "Signs, lights, a caged ladder, stairs and a pipe rack")),
         ("Running it", "Control-system", "Control system", "# Control system (DCS)\n\n" + pic("plant", "The plant page") + "\n" + section("Control system (DCS)").split("The pipe is steel with")[0].strip()
          + "\n\n## Big units on the screen\n\n" + pic("dcs_start", "The start page of a new plant") + "\n" + pic("dcs_units", "A cracking plant: furnace, exchanger, quench tower, columns, cooling tower and chiller") + "\n" + pic("dcs_writer", "A program from the button Write it for me, as blocks") + "\n\n## The program window\n\n" + pic("sequences", "Sequences as buttons, with the step they are at") + "\n" + pic("blocks", "The program as blocks") + "\n" + pic("script", "The same program as text")),

@@ -14,12 +14,12 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.function.Consumer;
 
-/** The window of the metering valve and of the dock. */
+/** The window of the metering valve. */
 public final class TradePanel {
-    public record View(BlockPos at, boolean open, boolean dock, CompoundTag data) implements CustomPacketPayload {
+    public record View(BlockPos at, boolean open, CompoundTag data) implements CustomPacketPayload {
         public static final Type<View> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "trade_view"));
-        static final StreamCodec<RegistryFriendlyByteBuf, View> CODEC = StreamCodec.of((b, v) -> b.writeBlockPos(v.at).writeBoolean(v.open).writeBoolean(v.dock).writeNbt(v.data),
-                b -> new View(b.readBlockPos(), b.readBoolean(), b.readBoolean(), java.util.Objects.requireNonNullElseGet(b.readNbt(), CompoundTag::new)));
+        static final StreamCodec<RegistryFriendlyByteBuf, View> CODEC = StreamCodec.of((b, v) -> b.writeBlockPos(v.at).writeBoolean(v.open).writeNbt(v.data),
+                b -> new View(b.readBlockPos(), b.readBoolean(), java.util.Objects.requireNonNullElseGet(b.readNbt(), CompoundTag::new)));
         @Override public Type<View> type() { return TYPE; }
     }
 
@@ -37,12 +37,12 @@ public final class TradePanel {
         r.playToServer(Act.TYPE, Act.CODEC, (a, c) -> c.enqueueWork(() -> act(a, c)));
     }
 
-    static void open(ServerPlayer p, BlockPos at) { if (p.level().getBlockEntity(at) instanceof TradeBlockEntity t) PacketDistributor.sendToPlayer(p, new View(at, true, t instanceof DockBlockEntity, t.view(p))); }
+    static void open(ServerPlayer p, BlockPos at) { if (p.level().getBlockEntity(at) instanceof TradeBlockEntity t) PacketDistributor.sendToPlayer(p, new View(at, true, t.view(p))); }
 
     private static void act(Act a, IPayloadContext c) {
         if (!(c.player() instanceof ServerPlayer p) || !p.level().isLoaded(a.at) || p.distanceToSqr(a.at.getCenter()) > 144 || !(p.level().getBlockEntity(a.at) instanceof TradeBlockEntity t)) return;
         if (!a.verb.equals("poll") && !p.isSpectator()) t.act(p, a.verb, a.n);
-        PacketDistributor.sendToPlayer(p, new View(a.at, false, t instanceof DockBlockEntity, t.view(p)));
+        PacketDistributor.sendToPlayer(p, new View(a.at, false, t.view(p)));
     }
 
     private TradePanel() {}

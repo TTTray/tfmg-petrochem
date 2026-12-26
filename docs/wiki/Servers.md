@@ -112,17 +112,6 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 | Setting | Default | |
 |---|---|---|
 | `meterRate` | 500 | mB per tick a metering valve lets through. |
-| `dockRate` | 1000 | mB per tick an export dock takes. |
-| `orders` | 4 | Orders each player has open at a time. All docks of a player share them. |
-| `orderDays` | 5 | Days (of 20 minutes) before an order is taken back. |
-| `smallestOrder` | 16 | What the smallest order is worth in points, without bonus. Prices and rewards are in the same points. |
-| `largestOrder` | 64 | And the largest. |
-| `fullOrderBonus` | 25 | Percent on top when an order is filled completely. |
-| `farBonusPer1000` | 10 | Percent more for every 1,000 blocks between the dock and the world's spawn point. |
-| `farBonusMost` | 100 | At most this many percent. |
-| `hugeOrderChance` | 10 | Percent of new orders that are huge ones, one at a time for a player. They ask for a lot of one fluid and pay with a single reward that is worth more than the largest order. |
-| `prices` | a list | What can be ordered at an export dock: `id=points` for a bucket of a fluid or for one item. Lines for things that do not exist are skipped. |
-| `rewards` | a list | What orders are paid with: `id=points` for one of it. Things nobody can farm are a good choice. What is worth more than `largestOrder` comes only as a huge order. |
 
 ### [loadingArm]
 
