@@ -167,6 +167,7 @@ public class MainBlock extends Block implements EntityBlock, IWrenchable {
         BlockState now = s;
         for (Direction d : Direction.values()) now = now.setValue(ENDS.get(d), (ports[d.ordinal()] & 1) == 1 ? End.PORT : e[d.ordinal()]);
         if (now != s) level.setBlock(corner, now, Block.UPDATE_CLIENTS);
+        if (!level.getBlockTicks().hasScheduledTick(corner, now.getBlock())) level.scheduleTick(corner, now.getBlock(), 20);
         for (int i = 1; i < 8; i++) {
             BlockPos p = at(corner, i);
             BlockState o = level.isLoaded(p) ? level.getBlockState(p) : null;
@@ -192,6 +193,8 @@ public class MainBlock extends Block implements EntityBlock, IWrenchable {
 
     // ---- as a block
 
+    /** Goes on as long as it lies against a tank, and stops otherwise. */
+    @Override protected void tick(BlockState s, net.minecraft.server.level.ServerLevel level, BlockPos p, net.minecraft.util.RandomSource r) { if (Mains.level(level, p, s)) level.scheduleTick(p, this, 20); }
     @Override protected void neighborChanged(BlockState s, Level level, BlockPos p, Block b, BlockPos from, boolean moving) { super.neighborChanged(s, level, p, b, from, moving); if (!moving) arms(level, p); }
 
     @Override

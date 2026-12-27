@@ -1103,7 +1103,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
 
     public MutableComponent status() {
         if (runs) return Component.translatable("tfmgpetro.unit.runs", rate).withStyle(ChatFormatting.GREEN);
-        return (why.getString().isEmpty() ? Component.translatable("tfmgpetro.unit.no_feed") : why.copy()).withStyle(ChatFormatting.YELLOW);
+        Component no = why.getString().isEmpty() ? lacks() : why; // just put down, nobody has looked it over yet
+        return (no == null ? Component.translatable("tfmgpetro.unit.no_feed") : no.copy()).withStyle(ChatFormatting.YELLOW);
     }
 
     private static void line(List<Component> t, String key, FluidTank tank) {
@@ -1115,7 +1116,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
         if (kind.most > 1) t.add(Component.literal("     ").append(Component.translatable(kind.tower ? "tfmgpetro.unit.tall" : "tfmgpetro.unit.long", sections, kind.most, kind.tower ? sections * kind.high : sections * kind.wide).withStyle(ChatFormatting.GRAY)));
         if (layers > 0 && sections > 0) t.add(Component.literal("     ").append(say("next", layers, kind.high).withStyle(ChatFormatting.GRAY)));
-        if (started() && !free(null).isEmpty()) t.add(Component.literal("     ").append(say("parts", missing()).withStyle(ChatFormatting.GOLD)));
+        if (started() && !free(null).isEmpty() && (sections > 0 || layers < kit().walls())) t.add(Component.literal("     ").append(say("parts", missing()).withStyle(ChatFormatting.GOLD)));
         if (door == 1) t.add(Component.literal("     ").append(say("loose").withStyle(ChatFormatting.YELLOW)));
         t.add(Component.literal("     ").append(status()));
         if (runs && !why.getString().isEmpty()) t.add(Component.literal("     ").append(why.copy().withStyle(ChatFormatting.YELLOW)));

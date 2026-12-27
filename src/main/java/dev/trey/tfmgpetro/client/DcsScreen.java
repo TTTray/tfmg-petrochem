@@ -686,7 +686,7 @@ final class DcsScreen extends Screen {
                 return true;
             }
         }
-        if ((tab == Tab.BLOCKS || tab == Tab.SCRIPT) && dry.isEmpty() && mx >= x + w - SIDE + 2 && my >= y + 30 && my < y + h - 46) {
+        if ((tab == Tab.BLOCKS || tab == Tab.SCRIPT) && dry.isEmpty() && mx >= x + w - SIDE + 2 && my >= y + 30 && my < y + h - 66) {
             clickTag((int) (my - y - 30 + sideScroll) / 10);
             return true;
         }

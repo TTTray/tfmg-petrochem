@@ -135,6 +135,47 @@ final class Mains {
         return n;
     }
 
+    /** As much as one flange passes, in a second. */
+    private static final int LEVEL = 32_000;
+
+    /**
+     * A tank and the big pipe that lies against it level out like two vessels that are joined, so oil runs from a full tank
+     * and a full pipe runs into an empty one, without a pump. Once a second, and only for pieces that touch a tank.
+     * @return whether there is a tank at all
+     */
+    static boolean level(Level level, BlockPos corner, BlockState s) {
+        boolean any = false;
+        for (Direction d : Direction.values()) {
+            MainBlock.End e = s.getValue(MainBlock.ENDS.get(d));
+            if (!e.open() && e != MainBlock.End.PORT) continue;
+            for (BlockPos q : MainBlock.before(corner, d)) {
+                if (!level.isLoaded(q) || !tank(level.getBlockState(q))) continue;
+                any = true;
+                if (at(level, corner) instanceof Net n && level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, q, d.getOpposite()) instanceof IFluidHandler h) level(n, h);
+                break;
+            }
+        }
+        return any;
+    }
+
+    private static boolean tank(BlockState s) { return s.getBlock() instanceof com.simibubi.create.content.fluids.tank.FluidTankBlock || s.getBlock() instanceof dev.trey.tfmgpetro.tank.LargeTankBlock; }
+
+    private static void level(Net n, IFluidHandler h) {
+        if (h.getTanks() < 1) return;
+        FluidStack there = h.getFluidInTank(0);
+        if (!there.isEmpty() && !n.fluid.isEmpty() && !FluidStack.isSameFluidSameComponents(there, n.fluid)) return;
+        long a = there.getAmount(), ca = h.getTankCapacity(0), b = n.fluid.getAmount(), cb = n.getTankCapacity(0);
+        if (ca <= 0 || a + b == 0) return;
+        long move = a - Math.round((double) (a + b) / (ca + cb) * ca);
+        if (Math.abs(move) < 20) return;
+        int most = (int) Math.min(Math.abs(move), LEVEL);
+        var go = IFluidHandler.FluidAction.EXECUTE;
+        if (move > 0) {
+            int k = n.fill(there.copyWithAmount(most), IFluidHandler.FluidAction.SIMULATE);
+            n.fill(h.drain(there.copyWithAmount(k), go), go);
+        } else n.drain(h.fill(n.fluid.copyWithAmount(most), go), go);
+    }
+
     /** At every flange with a main in front of it: takes what the unit needs there, or gives what comes out. */
     static void serve(UnitBlockEntity u, List<UnitPort> all) {
         for (UnitPort p : all) {

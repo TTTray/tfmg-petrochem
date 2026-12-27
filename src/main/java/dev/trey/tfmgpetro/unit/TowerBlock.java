@@ -162,7 +162,7 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
         @Override
         protected void neighborChanged(BlockState s, Level level, BlockPos p, Block who, BlockPos from, boolean moving) {
             super.neighborChanged(s, level, p, who, from, moving);
-            if (!level.isClientSide && look(s) == Look.WALL && s.hasProperty(LOOK) && out(s) != null && from.equals(p.relative(out(s))) && MainBlock.is(level.getBlockState(from))) look(level, p, s, Look.PORT);
+            if (!level.isClientSide && look(s) != Look.PORT && s.hasProperty(LOOK) && out(s) != null && from.equals(p.relative(out(s))) && MainBlock.is(level.getBlockState(from))) look(level, p, s, Look.PORT);
         }
         /** A pipe put right on the wall gets a flange to hold on to. */
         @Override

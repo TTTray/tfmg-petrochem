@@ -17,6 +17,10 @@ public final class TfmgPetro {
     public TfmgPetro(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
+        // Carry On picks up blocks with the very click that links them to a control system: sneaking, with empty hands.
+        modBus.addListener((net.neoforged.fml.event.lifecycle.InterModEnqueueEvent e) -> {
+            for (String id : new String[]{MODID + ":*", "powergrid:*"}) net.neoforged.fml.InterModComms.sendTo("carryon", "blacklistBlock", () -> id);
+        });
         modBus.addListener(Config::loaded);
         LargeTanks.init();
         dev.trey.tfmgpetro.flare.Flares.init();

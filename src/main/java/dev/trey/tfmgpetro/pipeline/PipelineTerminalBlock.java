@@ -57,8 +57,13 @@ public class PipelineTerminalBlock extends Block implements IWrenchable {
         BlockState s = defaultBlockState();
         for (Direction d : Direction.Plane.HORIZONTAL)
             if (Pipelines.isPipe(c.getLevel().getBlockState(c.getClickedPos().relative(d)).getBlock())) return s.setValue(FACING, d);
-        return s.setValue(FACING, c.getHorizontalDirection());
+        // Put onto the side of a tank it looks away from it, on the ground the way the player looks, and never into a wall if the other way is open.
+        Direction way = c.getClickedFace().getAxis().isHorizontal() ? c.getClickedFace() : c.getHorizontalDirection();
+        if (!open(c, way) && open(c, way.getOpposite())) way = way.getOpposite();
+        return s.setValue(FACING, way);
     }
+
+    private static boolean open(BlockPlaceContext c, Direction d) { return c.getLevel().getBlockState(c.getClickedPos().relative(d)).canBeReplaced(); }
 
     @Override
     protected void onPlace(BlockState s, Level level, BlockPos pos, BlockState old, boolean moving) {

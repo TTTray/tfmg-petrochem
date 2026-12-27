@@ -11,7 +11,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 import javax.annotation.Nullable;
 
-/** Its share of what the whole main holds. Never ticks. */
+/** Its share of what the whole main holds. */
 public class MainBlockEntity extends BlockEntity {
     FluidStack own = FluidStack.EMPTY;
     @Nullable Mains.Net net;
@@ -40,7 +40,7 @@ public class MainBlockEntity extends BlockEntity {
 
     @Override public void setRemoved() { if (level != null && !level.isClientSide) Mains.dissolve(net); super.setRemoved(); }
     @Override public void onChunkUnloaded() { if (level != null && !level.isClientSide) Mains.dissolve(net); super.onChunkUnloaded(); }
-    @Override public void onLoad() { super.onLoad(); if (!level.isClientSide) Mains.loosen(level, worldPosition); }
+    @Override public void onLoad() { super.onLoad(); if (!level.isClientSide) { Mains.loosen(level, worldPosition); level.scheduleTick(worldPosition, getBlockState().getBlock(), 20); } }
 
     @Override
     protected void saveAdditional(CompoundTag t, HolderLookup.Provider r) {

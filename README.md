@@ -268,7 +268,7 @@ Furnace, cooling tower, chiller train and LNG tank grow: go on with the same par
   seconds, sends its gas to a flare within 96 blocks and raises an alarm. A click with an empty hand, or *Start* in the control room, starts it again. Nothing ever breaks, and nothing leaks unless somebody opens a door.
 - **Starting without propylene.** Fill the chiller with propane or ethane from the associated gas. Propylene or ethylene later give full power.
 - **Big Copper Pipe, Big Steel Pipe.** Create's and TFMG's fluid pipe at double size, 2 x 2 blocks. Click a large flange and the pipe starts right on it; click a piece to go on. Bends and ends get flanges, a pipe on the
-  ground gets saddles. All joined pieces are one tank of 64 buckets each. One dye colours the whole line, a wet sponge takes it off. Keep units an even number of blocks apart, then lines from both meet exactly; one block aside
+  ground gets saddles. All joined pieces are one tank of 64 buckets each. A tank it touches levels out with it, so oil runs out of a full tank into the pipe, and out of a full pipe into an empty tank, without a pump. One dye colours the whole line, a wet sponge takes it off. Keep units an even number of blocks apart, then lines from both meet exactly; one block aside
   they still join, but do not look as neat.
 - **CROWNS.** Cooling towers can take the hot water of that mod's reactors and turbines and give plain cold water back. Off by default: set `crownsHotWater` under `[units]` to `true`. Its machines are never touched, only the water, so it costs nothing.
 

@@ -60,6 +60,48 @@ final class HandSelfTest {
         clear(l, o);
         check.accept("hand: a pipe in the hand is placed against every machine and valve without sneaking " + no, no.isEmpty());
 
+        // the server throws a click away that lands more than one block from the middle of the block
+        BlockHitResult wide = dev.trey.tfmgpetro.Hands.reach(new BlockHitResult(Vec3.atCenterOf(o).add(0.3, 1.5, -1.25), Direction.NORTH, o, false));
+        Vec3 off = wide.getLocation().subtract(Vec3.atCenterOf(o));
+        check.accept("hand: clicks on wide flares and tall screens get through " + off, Math.abs(off.x - 0.3) < 1e-6 && off.y == 1 && off.z == -1 && wide.getBlockPos().equals(o));
+
+        // a terminal clicked onto a tank looks away from it, wherever the player stands, so there is room to lay the line
+        l.setBlock(o, block("create:fluid_tank").defaultBlockState(), 3);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(block("tfmgpetro:pipeline_terminal")));
+        p.moveTo(o.getX() + 0.5, o.getY(), o.getZ() + 4, 180, 0);
+        p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(o).relative(Direction.SOUTH, 0.5), Direction.SOUTH, o, false));
+        var end = l.getBlockState(o.south());
+        check.accept("hand: a pipeline terminal put onto a tank looks away from it: " + end, end.toString().contains("facing=south"));
+        clear(l, o);
+
+        // a big pipe against a tank levels out with it, both ways, and nothing is lost
+        l.setBlock(o, block("create:fluid_tank").defaultBlockState(), 3);
+        MainItem.lay(l, o.offset(1, 0, 0));
+        MainItem.lay(l, o.offset(3, 0, 0));
+        var vessel = l.getCapability(Capabilities.FluidHandler.BLOCK, o, Direction.EAST);
+        vessel.fill(Job.of("tfmg:crude_oil", 8000), IFluidHandler.FluidAction.EXECUTE);
+        boolean beside = Mains.level(l, o.offset(1, 0, 0), l.getBlockState(o.offset(1, 0, 0))), apart = !Mains.level(l, o.offset(3, 0, 0), l.getBlockState(o.offset(3, 0, 0)));
+        var main = Mains.at(l, o.offset(3, 0, 0));
+        int went = main.getFluidInTank(0).getAmount(), stays = vessel.getFluidInTank(0).getAmount();
+        main.fill(Job.of("tfmg:crude_oil", 60000), IFluidHandler.FluidAction.EXECUTE);
+        Mains.level(l, o.offset(1, 0, 0), l.getBlockState(o.offset(1, 0, 0)));
+        int back = vessel.getFluidInTank(0).getAmount();
+        check.accept("hand: a big pipe and a tank level out: " + went + " + " + stays + ", then " + back + " in the tank", beside && apart && went > 7000 && went + stays == 8000 && back > 3000 && back + main.getFluidInTank(0).getAmount() == 68000);
+        for (int x = 0; x < 5; x++) for (int y = 0; y < 2; y++) for (int z = 0; z < 2; z++) l.setBlock(o.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+        clear(l, o);
+
+        // a big pipe laid against a window of a tower gets its flange too, and the tower drinks from it
+        TowerBlockEntity glass = TowerBlockEntity.raise(l, o, 4, 14, 3, false);
+        BlockPos pane = o.offset(1, 2, 0);
+        TowerBlock.Shell.look(l, pane, l.getBlockState(pane), TowerBlock.Shell.Look.WINDOW);
+        MainItem.lay(l, o.offset(1, 2, -2), Units.STEEL_MAIN.get(), Direction.NORTH, 0);
+        if (Mains.at(l, o.offset(1, 2, -2)) instanceof Mains.Net n) n.fill(Job.of("tfmg:crude_oil", 20000), IFluidHandler.FluidAction.EXECUTE);
+        glass.scan();
+        glass.seconds(1);
+        check.accept("hand: a big pipe against a window of a tower feeds it: " + glass.feed.getFluidAmount(), glass.feed.getFluidAmount() > 5000);
+        l.setBlock(o.offset(1, 2, -2), Blocks.AIR.defaultBlockState(), 3);
+        clear(l, o);
+
         // what has no use on a block does not keep the window shut, what has one does
         StringBuilder wrong = new StringBuilder();
         for (String id : new String[]{"minecraft:iron_ingot", "minecraft:diamond_sword", "minecraft:iron_pickaxe"}) { p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(id)))); if (dev.trey.tfmgpetro.Hands.busy(p)) wrong.append(id).append(' '); }

@@ -104,6 +104,8 @@ public final class Freight {
             e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, DOCK_ENTITY.get(), (d, side) -> d);
             e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, DOCK_ENTITY.get(), (d, side) -> d.hatch);
         });
+        // Nobody walks off with somebody else's dock.
+        bus.addListener((net.neoforged.fml.event.lifecycle.InterModEnqueueEvent e) -> net.neoforged.fml.InterModComms.sendTo("carryon", "blacklistBlock", () -> MODID + ":*"));
         NeoForge.EVENT_BUS.addListener(Commands::register);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
             int t = e.getServer().getTickCount();

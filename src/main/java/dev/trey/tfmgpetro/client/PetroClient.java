@@ -42,6 +42,11 @@ public final class PetroClient {
     static void clientSetup(FMLClientSetupEvent event) {
         if (ShotTest.ENABLED) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ShotTest::tick);
         if (ShotTest.ENABLED) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ShotTest::frame);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered e) -> {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            if (e.isUseItem() && mc.level != null && mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult h && h.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                    && mc.level.getBlockState(h.getBlockPos()).getBlock().builtInRegistryHolder().key().location().getNamespace().equals(TfmgPetro.MODID)) mc.hitResult = dev.trey.tfmgpetro.Hands.reach(h);
+        });
         // The same config screens Create uses.
         net.createmod.catnip.config.ui.BaseConfigScreen.setDefaultActionFor(TfmgPetro.MODID, s -> s.withSpecs(dev.trey.tfmgpetro.ClientConfig.SPEC, dev.trey.tfmgpetro.Config.SPEC, null)
                 .withButtonLabels("My graphics", "Machines and recipes", null));
