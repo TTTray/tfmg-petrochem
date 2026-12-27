@@ -35,7 +35,7 @@ public class InterfaceBlock extends Block implements EntityBlock, IWrenchable {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
-        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS; // whatever is in the hand gets its turn: a pipe, a cable, a wrench
+        if (dev.trey.tfmgpetro.Hands.busy(player)) return InteractionResult.PASS; // whatever is in the hand gets its turn: a pipe, a cable, a wrench
         if (!level.isClientSide && level.getBlockEntity(p) instanceof InterfaceBlockEntity h) h.toggle(player);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

@@ -58,7 +58,7 @@ public class BreakerBlock extends Block implements EntityBlock, IWrenchable {
     /** The breaker you click, counted from the top. */
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
-        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS; // whatever is in the hand gets its turn: a pipe, a cable, a wrench
+        if (dev.trey.tfmgpetro.Hands.busy(player)) return InteractionResult.PASS; // whatever is in the hand gets its turn: a pipe, a cable, a wrench
         if (!player.mayBuild()) return InteractionResult.PASS;
         if (!level.isClientSide && level.getBlockEntity(p) instanceof BreakerBlockEntity b) {
             if (hit.getDirection() == s.getValue(FACING)) {

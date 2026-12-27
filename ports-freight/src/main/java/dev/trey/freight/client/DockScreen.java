@@ -70,7 +70,7 @@ final class DockScreen extends Panel {
         switch (tab) {
             case "SELL" -> {
                 List<CompoundTag> o = list(d(), "Orders");
-                if (mine() && d().getBoolean("Swap")) for (int i = 0; i < o.size(); i++) if (o.get(i).getInt("Done") == 0) { int n = i; button("Swap", x + W - 42, y + 43 + i * 24, 36, () -> send("swap", n, "")); }
+                if (mine() && d().getBoolean("Swap")) for (int i = 0; i < o.size(); i++) if (o.get(i).getInt("Done") == 0) { int n = i; String id = o.get(i).getString("Id"); button("Swap", x + W - 42, y + 43 + i * 24, 36, () -> send("swap", n, id)); }
                 boolean may = mine() || natural();
                 button(d().getBoolean("Selling") ? "Taking it off.." : "Sell from my ship", x + 6, foot, 104, () -> send("sell", 0, "")).active = may && !d().getBoolean("Selling");
                 button("Take the pay", x + 113, foot, 84, () -> send("till", 0, "")).active = mine() || natural() && !claimed();
@@ -99,7 +99,8 @@ final class DockScreen extends Panel {
                 List<CompoundTag> l = list(d(), "Shop");
                 for (int i = 0; i < l.size(); i++) {
                     int n = i;
-                    button("Buy", x + W - 42, y + 53 + i * 20, 36, () -> send("buy", n, "")).active = l.get(i).getInt("Left") > 0 && d().getInt("Has") >= l.get(i).getInt("Price");
+                    String seen = l.get(i).getString("Id") + " " + l.get(i).getInt("Price");
+                    button("Buy", x + W - 42, y + 53 + i * 20, 36, () -> send("buy", n, seen)).active = l.get(i).getInt("Left") > 0 && d().getInt("Has") >= l.get(i).getInt("Price");
                 }
                 if (!claimed()) { if (d().getBoolean("Claims")) button("Claim this port", x + 6, foot, 110, () -> send("claim", 0, "")).active = d().getInt("Has") >= d().getInt("Cost"); }
                 else if (mine()) {
@@ -162,7 +163,7 @@ final class DockScreen extends Panel {
 
     private void orders(GuiGraphics g) {
         List<CompoundTag> l = list(d(), "Orders");
-        if (d().getBoolean("Sends")) text(g, "This dock sends goods now. Orders wait. Change that under Shipping", x + 8, y + H - 65, AMBER, W - 16);
+        if (d().getBoolean("Sends")) wrap(g, "This dock sends goods now. Orders wait. Change that under Shipping", x + 8, y + H - 76, AMBER, W - 16);
         else state(g, y + H - 65);
         for (int i = 0; i < l.size(); i++) {
             CompoundTag o = l.get(i);
@@ -198,9 +199,9 @@ final class DockScreen extends Panel {
                 text(g, String.format(Locale.ROOT, "%,d blocks", c.getInt("Far")), x + 116, ly, DIM);
                 text(g, c.getInt("Fee") + " " + unit() + ", " + (c.getInt("Seconds") < 100 ? c.getInt("Seconds") + " s" : c.getInt("Seconds") / 60 + " min"), x + 180, ly, GOLD, W - 250);
             }
-            if (l.isEmpty()) text(g, "No other dock of this kind takes your goods. Build one, or let a friend open theirs", x + 8, y + 104, DIM, W - 16);
+            if (l.isEmpty()) wrap(g, "No other dock of this kind takes your goods. Build one, or let a friend open theirs", x + 8, y + 104, DIM, W - 16);
             if (!bank()) text(g, "Paid in for ships: " + d().getInt("Purse"), x + 8, y + H - 37, GOLD);
-        } else text(g, "Press Fills orders to send goods to another dock in place of selling them", x + 8, y + 90, DIM, W - 16);
+        } else wrap(g, "Press Fills orders to send goods to another dock in place of selling them", x + 8, y + 90, DIM, W - 16);
         state(g, y + H - 49);
         FluidStack f = FluidStack.parseOptional(Minecraft.getInstance().level.registryAccess(), d().getCompound("Tank"));
         String in = "Arrived: " + (f.isEmpty() ? "" : much(f.getAmount(), true) + " B " + f.getHoverName().getString() + ", ") + d().getInt("Chest") + " items";
@@ -227,8 +228,8 @@ final class DockScreen extends Panel {
         text(g, "Offered here today", x + 8, at + 2, AMBER);
         at += 14;
         for (CompoundTag c : offers) { if (at > y + H - 24) return; line(g, c, at, false); at += 23; }
-        if (offers.isEmpty()) for (String s : new String[]{"None. A contract goes to another dock at least " + d().getInt("Nearest") + " blocks away:", "one of yours, one that is open to others, or a port you have been to.", "New ones come every morning."}) { text(g, s, x + 8, at + 2, DIM); at += 11; }
-        else if (at < y + H - 24) for (String s : new String[]{"The dock puts the crates into vaults or shipping containers on a", "ship or train that lies still here. The other dock takes them out."}) { text(g, s, x + 8, at + 2, DIM); at += 10; if (at > y + H - 12) return; }
+        if (offers.isEmpty()) wrap(g, "None. A contract goes to another dock at least " + d().getInt("Nearest") + " blocks away: one of yours, one that is open to others, or a port you have been to. New ones come every morning.", x + 8, at + 2, DIM, W - 16);
+        else if (at < y + H - 36) wrap(g, "The dock puts the crates into vaults or shipping containers on a ship or train that lies still here. The other dock takes them out.", x + 8, at + 2, DIM, W - 16);
     }
 
     private void shop(GuiGraphics g) {
@@ -251,7 +252,7 @@ final class DockScreen extends Panel {
         int has = d().getInt("Supplies"), per = d().getInt("PerDay");
         text(g, "Supplies: " + has + " of " + d().getInt("Most") + (per > 0 ? ", enough for " + has / per + " days" : ""), x + 8, at, has < per ? RED : TEXT);
         bar(g, x + 8, at + 10, 200, has / (double) Math.max(1, d().getInt("Most")), has < per ? RED : GREEN);
-        text(g, "Bread, baked potatoes, dried kelp, coal, charcoal, torches, planks", x + 8, at + 16, DIM);
+        text(g, "Bread, baked potatoes, dried kelp, coal, charcoal, torches, planks", x + 8, at + 16, DIM, W - 16);
         text(g, String.format(Locale.ROOT, "Earned so far: %.1f points, and %d more every day", d().getDouble("Earned"), d().getInt("Income")), x + 8, at + 32, GOLD);
     }
 }

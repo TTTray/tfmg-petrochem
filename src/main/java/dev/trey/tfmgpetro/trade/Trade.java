@@ -29,7 +29,7 @@ public final class Trade {
 
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
-        modBus.addListener((RegisterPayloadHandlersEvent e) -> TradePanel.register(e.registrar("1").optional()));
+        modBus.addListener((RegisterPayloadHandlersEvent e) -> TradePanel.register(e.registrar("2").optional()));
         modBus.addListener((RegisterCapabilitiesEvent e) -> {
             e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, METER_ENTITY.get(), MeterBlockEntity::pipes);
             e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, METER_ENTITY.get(), (m, side) -> m.hatch());

@@ -41,7 +41,7 @@ Your docks are closed to others until you press *Only I may send here*.
 - Every dock offers three contracts a day: sealed crates for another dock at least 200 blocks away. That can be one of yours, one that is open to others, or a port you have been to.
 - Accept one, let your ship lie still within 16 blocks of the dock and press **Load my ship**. The dock puts the crates into vaults and shipping containers on it by itself: Create's Item Vault, the containers of Create Deco and Design n' Decor, silos of Create Connected.
 - Go there and lie still beside the other dock. It takes the crates off and pays you. A train works just as well.
-- Crates only count on the ship they were loaded on, so carrying them through a waystone does not help. What is missing can be brought later, until the contract runs out after five days. `/freight contracts` tells where they have to go.
+- Crates only count on the ship they were loaded on, so carrying them through a waystone does not help. Taking that ship or train apart and building it again is fine, and so is moving the crates to another one within 64 blocks: give it five seconds. What is missing can be brought later, until the contract runs out after five days. `/freight contracts` tells where they have to go.
 - The pay grows with the distance and the number of crates: 64 crates over 1,000 blocks pay about as much as a middling order.
 
 ## Ports

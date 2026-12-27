@@ -53,7 +53,7 @@ public class FeederBlock extends Block implements IBE<FeederBlockEntity>, IWrenc
 
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
-        if (!player.mayBuild() || !player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
+        if (!player.mayBuild() || dev.trey.tfmgpetro.Hands.busy(player)) return InteractionResult.PASS;
         if (!level.isClientSide && level.getBlockEntity(p) instanceof FeederBlockEntity f) {
             f.set(f.tripped() || !f.on());
             player.displayClientMessage(f.status(), true);

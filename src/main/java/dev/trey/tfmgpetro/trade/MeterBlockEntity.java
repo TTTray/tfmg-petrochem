@@ -175,6 +175,9 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
         changed();
     }
 
+    /** What is offered, as one number: nobody pays a price that was changed while they pressed the button. */
+    int deal() { return (ItemStack.hashItemAndComponents(price) * 31 + price.getCount()) * 31 + lot; }
+
     /** @return what is wrong, empty if it went through */
     String buy(ServerPlayer p, int lots) {
         if (!selling) return "";
@@ -235,6 +238,7 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
         t.putString("Owner", ownerName);
         t.put("Price", price.save(p.registryAccess()));
         t.putInt("Lot", lot);
+        t.putInt("Deal", deal());
         t.putLong("Open", open);
         t.putString("Buyer", buyerName);
         t.putBoolean("Yours", buyer != null && buyer.equals(p.getUUID()));
@@ -250,10 +254,10 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
     }
 
     @Override
-    void act(ServerPlayer p, String verb, int n) {
+    void act(ServerPlayer p, String verb, int n, int deal) {
         String no = "";
         switch (verb) {
-            case "buy" -> no = buy(p, Math.max(1, n));
+            case "buy" -> no = selling && deal != deal() ? "changed" : buy(p, Math.max(1, n));
             case "refund" -> no = refund(p);
             case "run" -> batch();
             case "cancel" -> cancel();

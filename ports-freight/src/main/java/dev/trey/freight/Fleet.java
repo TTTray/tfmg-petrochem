@@ -1,9 +1,12 @@
 package dev.trey.freight;
 
+import com.simibubi.create.Create;
 import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.simibubi.create.content.logistics.vault.ItemVaultBlockEntity;
 import com.simibubi.create.content.trains.entity.CarriageContraptionEntity;
+import com.simibubi.create.content.trains.entity.Train;
+import com.simibubi.create.content.trains.entity.TravellingPoint;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
@@ -86,10 +89,12 @@ final class Fleet {
     @Nullable static List<Ship> test;
 
     /** Ships that lie still close to a place. */
-    static List<Ship> near(ServerLevel l, BlockPos at) {
+    static List<Ship> near(ServerLevel l, BlockPos at) { return near(l, at, Config.REACH.get()); }
+
+    static List<Ship> near(ServerLevel l, BlockPos at, double reach) {
         if (test != null) return test;
         List<Ship> found = new ArrayList<>();
-        AABB here = new AABB(at).inflate(Config.REACH.get());
+        AABB here = new AABB(at).inflate(reach);
         if (sable != null) ships(l, here, found);
         Map<UUID, Ship> trains = new LinkedHashMap<>();
         for (AbstractContraptionEntity e : l.getEntitiesOfClass(AbstractContraptionEntity.class, here)) {
@@ -106,6 +111,30 @@ final class Fleet {
         found.addAll(trains.values());
         found.removeIf(s -> s.items.isEmpty() && s.fluids.isEmpty());
         return found;
+    }
+
+    /** Where a ship, train or contraption is now, null if it is not to be found: gone, or in chunks that are not loaded. Trains are found everywhere. */
+    @Nullable
+    static BlockPos where(ServerLevel l, UUID id, BlockPos last) {
+        if (test != null) return null;
+        Train t = Create.RAILWAYS.trains.get(id);
+        if (t != null) {
+            if (t.graph == null || t.carriages.isEmpty()) return null;
+            TravellingPoint p = t.carriages.get(0).getLeadingPoint();
+            return p == null || p.node1 == null || p.edge == null || !p.node1.getLocation().dimension.equals(l.dimension()) ? null : BlockPos.containing(p.getPosition(t.graph));
+        }
+        if (l.getEntity(id) instanceof AbstractContraptionEntity e) return e.blockPosition();
+        if (sable == null) return null;
+        try {
+            if (!(call(near, sable, l, box.newInstance(new AABB(last).inflate(128))) instanceof Iterable<?> all)) return null;
+            for (Object ship : all) if (id.equals(call(uuid, ship))) {
+                Object size = call(bounds, ship);
+                double[] e = new double[6];
+                for (int i = 0; i < 6; i++) if (size != null && call(EDGE[i], size) instanceof Double v) e[i] = v; else return null;
+                return BlockPos.containing((e[0] + e[3]) / 2, (e[1] + e[4]) / 2, (e[2] + e[5]) / 2);
+            }
+        } catch (ReflectiveOperationException ignored) {}
+        return null;
     }
 
     private static void ships(ServerLevel l, AABB here, List<Ship> found) {

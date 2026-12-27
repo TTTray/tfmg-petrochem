@@ -80,6 +80,12 @@ abstract class Panel extends Screen {
     }
 
     boolean over(int bx, int by, int w, int h) { return mouseX >= bx && mouseX < bx + w && mouseY >= by && mouseY < by + h; }
+    /** Over as many lines as it takes. @return where the next one goes */
+    int wrap(GuiGraphics g, String s, int bx, int by, int color, int w) {
+        for (var part : font.split(Component.literal(s), w)) { g.drawString(font, part, bx, by, color, false); by += 11; }
+        return by;
+    }
+
     void text(GuiGraphics g, String s, int bx, int by, int color) { g.drawString(font, s, bx, by, color, false); }
 
     /** Cut to fit, and told in full to whoever points at it. */

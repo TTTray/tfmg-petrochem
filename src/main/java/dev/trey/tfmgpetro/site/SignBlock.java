@@ -39,7 +39,7 @@ public class SignBlock extends Block implements IWrenchable {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
-        if (!player.mayBuild() || !player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
+        if (!player.mayBuild() || dev.trey.tfmgpetro.Hands.busy(player)) return InteractionResult.PASS;
         if (!level.isClientSide) level.setBlock(p, s.cycle(KIND), Block.UPDATE_ALL);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

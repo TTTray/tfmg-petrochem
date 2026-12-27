@@ -66,7 +66,7 @@ public class TankGaugeBlock extends Block implements EntityBlock, IWrenchable {
     /** Empty hand: raise the switching point by 10. Sneaking: switch between "at or above" and "below". */
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS; // whatever is in the hand gets its turn: a pipe, a cable, a wrench
+        if (dev.trey.tfmgpetro.Hands.busy(player)) return InteractionResult.PASS; // whatever is in the hand gets its turn: a pipe, a cable, a wrench
         if (!player.mayBuild() || !(level.getBlockEntity(pos) instanceof TankGaugeBlockEntity g)) return InteractionResult.PASS;
         if (!level.isClientSide) {
             if (player.isShiftKeyDown()) g.flip(); else g.raise();

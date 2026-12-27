@@ -44,7 +44,7 @@ final class TradeScreen extends Screen {
     private boolean selling() { return d().getBoolean("Selling"); }
     private String key() { return mine() + " " + selling() + d().getBoolean("Stopped") + d().getBoolean("Hoppers") + d().getBoolean("Held") + (d().getLong("Open") > 0) + d().getBoolean("Yours") + d().getInt("Lot") + d().get("Price"); }
 
-    private void send(String verb, int n) { PacketDistributor.sendToServer(new TradePanel.Act(view.at(), verb, n)); }
+    private void send(String verb, int n) { PacketDistributor.sendToServer(new TradePanel.Act(view.at(), verb, n, d().getInt("Deal"))); }
     private Button button(String s, int bx, int by, int w, Runnable r) { return addRenderableWidget(Button.builder(Component.literal(s), b -> r.run()).bounds(bx, by, w, 18).build()); }
 
     /** Buckets, with a point if need be. */

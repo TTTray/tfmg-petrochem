@@ -81,7 +81,7 @@ public class SirenBlock extends Block implements IWrenchable {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
-        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS; // whatever is in the hand gets its turn: a pipe, a cable, a wrench
+        if (dev.trey.tfmgpetro.Hands.busy(player)) return InteractionResult.PASS; // whatever is in the hand gets its turn: a pipe, a cable, a wrench
         if (!player.mayBuild()) return InteractionResult.PASS;
         if (level instanceof ServerLevel server) {
             int next = (s.getValue(LEVEL) + 1) % 4;

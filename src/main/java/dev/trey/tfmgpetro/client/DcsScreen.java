@@ -115,6 +115,7 @@ final class DcsScreen extends Screen {
             dry = strings(d, "Dry");
             sideScroll = 0;
         }
+        if (d.contains("Text")) mark = DcsNet.mark(d.getString("Text"));
         if (d.contains("Text") && (draft == null || !changed || d.contains("Good"))) {
             draft = d.getString("Text");
             changed = false;
@@ -217,7 +218,10 @@ final class DcsScreen extends Screen {
                     field = addRenderableWidget(new EditBox(font, x + 4, y + h - 20, w - SIDE - 8, 16, Component.empty()));
                     field.setMaxLength(300);
                     field.setValue(editing.args[editingField]);
-                    field.setResponder(s -> editing.args[editingField] = clean(editing, editingField, s));
+                    // The field may outlive the editing by a moment, and still get a click or a key.
+                    Script.Node of = editing;
+                    int n = editingField;
+                    field.setResponder(s -> of.args[n] = clean(of, n, s));
                     setInitialFocus(field);
                 }
             }
@@ -374,7 +378,10 @@ final class DcsScreen extends Screen {
         }
     }
 
-    private void save(boolean run) { if (draft != null) send("save", draft, run ? "1" : "0"); }
+    /** The program of the plant this draft began with. */
+    private String mark = "";
+
+    private void save(boolean run) { if (draft != null) send("save", draft, run ? "1" : "0", mark); }
 
     /** After every change to the blocks. */
     private void blocksChanged(String before) {
@@ -828,7 +835,8 @@ final class DcsScreen extends Screen {
         g.fill(x, y, x + w, y + 17, Lcd.PANEL);
         Lcd.Canvas c = canvas(g);
         int tx = tabX();
-        g.drawString(font, Lcd.cut(c, view.data().getString("Name") + "  " + view.data().getInt("Code"), tx - x - 10), x + 5, y + 5, Lcd.TEXT, false);
+        String whole = view.data().getString("Name") + "  " + view.data().getInt("Code"), code = "" + view.data().getInt("Code");
+        g.drawString(font, font.width(whole) <= tx - x - 10 ? whole : font.width(code) <= tx - x - 10 ? code : "", x + 5, y + 5, Lcd.TEXT, false);
         for (Tab t : Tab.values()) {
             int tw = font.width(t.name()) + 7;
             boolean on = t == tab, bell = t == Tab.ALARMS && view.data().getInt("Unseen") > 0 && Lcd.blink();
@@ -996,8 +1004,15 @@ final class DcsScreen extends Screen {
                 members.isEmpty() ? "nobody added yet" : String.join(", ", members)};
         for (int i = 0; i < 3; i++) g.drawString(font, Lcd.cut(c, s[i], w - 16), x + 8, y + 24 + i * 11, i == 1 ? Lcd.DIM : Lcd.TEXT, false);
         String[] how = {"Linking: sneak + click a pump, motor, tank, gauge, tap, flare or terminal with empty hands.", "A device that is not loaded shows its last value in grey. Orders wait until it is back.",
-                "Pipelines always answer, loaded or not.", "", "Admins: /tfmgpetro dcs export " + d.getInt("Code") + " writes the program to a file in the world folder,", "import reads it back. A file with a mistake changes nothing."};
-        for (int i = 0; i < how.length; i++) g.drawString(font, Lcd.cut(c, how[i], w - 16), x + 8, y + 92 + i * 11, Lcd.DIM, false);
+                "Pipelines always answer, loaded or not.", "", "Admins: /tfmgpetro dcs export " + d.getInt("Code") + " writes the program to a file in the world folder, import reads it back. A file with a mistake changes nothing."};
+        int at = y + 92;
+        for (String line : how) {
+            for (var part : font.split(Component.literal(line.isEmpty() ? " " : line), w - 16)) {
+                if (at > y + h - 24) return;
+                g.drawString(font, part, x + 8, at, Lcd.DIM, false);
+                at += 11;
+            }
+        }
         if (!message.isEmpty()) g.drawString(font, Lcd.cut(c, message, w - 16), x + 8, y + h - 12, Lcd.RED, false);
     }
 }

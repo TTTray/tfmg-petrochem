@@ -105,6 +105,10 @@ public final class Freight {
             e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, DOCK_ENTITY.get(), (d, side) -> d.hatch);
         });
         NeoForge.EVENT_BUS.addListener(Commands::register);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> {
+            int t = e.getServer().getTickCount();
+            if (t % 20 == 7) Harbor.of(e.getServer()).follow(e.getServer(), t % 100 == 7);
+        });
         if (SelfTest.ENABLED) NeoForge.EVENT_BUS.addListener(SelfTest::started);
         if (SelfTest.ENABLED) NeoForge.EVENT_BUS.addListener(SelfTest::tick);
     }

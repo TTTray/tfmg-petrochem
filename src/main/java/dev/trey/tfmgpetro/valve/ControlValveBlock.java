@@ -79,7 +79,7 @@ public class ControlValveBlock extends Block implements EntityBlock, IWrenchable
 
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
+        if (dev.trey.tfmgpetro.Hands.busy(player)) return InteractionResult.PASS;
         ValuePanel.open(level, pos, player);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

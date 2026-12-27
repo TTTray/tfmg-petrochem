@@ -87,7 +87,7 @@ public class SorterBlock extends Block implements EntityBlock, IWrenchable {
     /** Tells, and forgets when you sneak. */
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
-        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS; // whatever is in the hand gets its turn: a pipe, a cable, a wrench
+        if (dev.trey.tfmgpetro.Hands.busy(player)) return InteractionResult.PASS; // whatever is in the hand gets its turn: a pipe, a cable, a wrench
         int i = meant(s, p, hit);
         if (i >= 0 && !level.isClientSide && level.getBlockEntity(p) instanceof SorterBlockEntity b) {
             if (player.isSecondaryUseActive() && i < 3 && player.mayBuild()) b.filter(i, FluidStack.EMPTY);

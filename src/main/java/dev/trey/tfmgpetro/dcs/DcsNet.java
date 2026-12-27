@@ -196,6 +196,12 @@ public final class DcsNet {
                 case "stop" -> plant.shutdown("stopped at the computer", who);
                 case "reset" -> plant.reset(who);
                 case "save" -> {
+                    // Two people at two screens: the second one gets to know, instead of wiping out what the first one wrote.
+                    if (a.size() > 2 && !a.get(2).equals(mark(plant.text)) && !a.get(0).equals(plant.text)) {
+                        t.putString("Text", plant.text);
+                        no = "The program was changed meanwhile. Save again to put yours over it";
+                        break;
+                    }
                     no = plant.load(a.get(0), a.get(1).equals("1"), who);
                     t.putString("Text", plant.text);
                     if (no == null) t.putString("Good", plant.enabled ? "Saved and running" : "Saved, not running");
@@ -247,6 +253,9 @@ public final class DcsNet {
         }
         return t;
     }
+
+    /** Tells one text from another. */
+    public static String mark(String text) { return Integer.toString(text.hashCode()); }
 
     /** @param page what a wall shows, -1 for the window, which gets everything */
     static CompoundTag view(Plant p, int page, boolean all) {

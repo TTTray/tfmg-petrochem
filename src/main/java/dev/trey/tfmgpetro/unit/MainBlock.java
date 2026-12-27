@@ -213,7 +213,7 @@ public class MainBlock extends Block implements EntityBlock, IWrenchable {
     @Override protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) { return tell(level, p, player); }
 
     private static InteractionResult tell(Level level, BlockPos p, Player player) {
-        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS; // whatever is in the hand gets its turn: a pipe, a cable, a wrench
+        if (dev.trey.tfmgpetro.Hands.busy(player)) return InteractionResult.PASS; // whatever is in the hand gets its turn: a pipe, a cable, a wrench
         if (!level.isClientSide && Mains.at(level, p) instanceof Mains.Net n) player.displayClientMessage(n.isEmpty() ? Component.translatable("tfmgpetro.main.empty", n.size())
                 : Component.translatable("tfmgpetro.main.holds", n.getFluidInTank(0).getHoverName(), n.getFluidInTank(0).getAmount(), n.getTankCapacity(0), n.size()), true);
         return InteractionResult.sidedSuccess(level.isClientSide);

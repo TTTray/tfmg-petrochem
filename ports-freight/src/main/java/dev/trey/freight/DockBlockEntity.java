@@ -445,7 +445,7 @@ public class DockBlockEntity extends BlockEntity implements IFluidHandler, IHave
     // ---- ships of the players
 
     /** Starts selling what is ordered out of the vaults and tanks of a ship that lies here. Pay goes to whoever asked. */
-    private void startSelling(ServerPlayer p) {
+    void startSelling(ServerPlayer p) {
         Orders.Book b = book();
         int n = 0;
         if (b != null) for (ItemStack s : p.getInventory().items) for (Orders.Order o; (o = wanted(b, s)) != null; ) {
@@ -453,6 +453,10 @@ public class DockBlockEntity extends BlockEntity implements IFluidHandler, IHave
             if (k == 0) break;
             s.shrink(k);
             n += k;
+        }
+        if (seller != null && !seller.equals(p.getUUID())) { // or the pay for one ship would go to somebody else
+            if (n == 0) tell(p, "Somebody else is selling here just now");
+            return;
         }
         for (Fleet.Ship s : Fleet.near(server(), worldPosition)) if (offers(s)) {
             seller = p.getUUID();
@@ -509,6 +513,7 @@ public class DockBlockEntity extends BlockEntity implements IFluidHandler, IHave
             if (put(s, crates, true) > 0) continue;
             put(s, crates, false);
             c.ship = s.id();
+            c.seen = worldPosition;
             harbor().setDirty();
             sound(SoundEvents.BARREL_CLOSE, 0.8F);
             tell(p, c.crates + " crates are in the vaults of " + s.name() + ". Take them to " + c.toName + " at " + c.to.getX() + " " + c.to.getZ());
@@ -644,10 +649,12 @@ public class DockBlockEntity extends BlockEntity implements IFluidHandler, IHave
         return l;
     }
 
-    private void buy(ServerPlayer p, int i) {
+    /** @param seen what the window said, because the shop changes every morning */
+    private void buy(ServerPlayer p, int i, String seen) {
         List<Ware> l = shop();
         if (!natural || i < 0 || i >= l.size() || stockLeft[i] <= 0) return;
         Ware w = l.get(i);
+        if (!seen.equals(w.id + " " + w.price)) { tell(p, "The shop has changed just now, look again"); return; }
         if (!Money.take(p, Money.unit(), w.price)) { tell(p, "That costs " + w.price + " " + Money.name(Money.unit())); return; }
         stockLeft[i]--;
         p.getInventory().placeItemBackInInventory(Money.stack(w.id, w.lot));
@@ -789,7 +796,7 @@ public class DockBlockEntity extends BlockEntity implements IFluidHandler, IHave
             case "load" -> { loadCrates(p, n); return; }
             case "giveup" -> { if (harbor().contract(n) instanceof Contract c && p.getUUID().equals(c.who)) harbor().end(c); return; }
             case "sell" -> { if (natural || owns(p)) startSelling(p); return; }
-            case "buy" -> { buy(p, n); return; }
+            case "buy" -> { buy(p, n, s); return; }
             case "claim" -> { claim(p); return; }
             case "till" -> { if (natural && owner == null || owns(p)) till.empty(p); return; }
             default -> {}
@@ -797,7 +804,7 @@ public class DockBlockEntity extends BlockEntity implements IFluidHandler, IHave
         if (!owns(p) || natural && owner == null && !p.hasPermissions(2)) return;
         switch (verb) {
             case "hoppers" -> hoppers = !hoppers;
-            case "swap" -> { if (book() instanceof Orders.Book b) Orders.of(p.server).swap(p.server, b, n); }
+            case "swap" -> { if (book() instanceof Orders.Book b && n >= 0 && n < b.open.size() && b.open.get(n).id.equals(s)) Orders.of(p.server).swap(p.server, b, n); }
             case "name" -> { name = s.strip().isEmpty() ? name : s.strip().substring(0, Math.min(28, s.strip().length())); meet(); }
             case "open" -> { open = !open; meet(); }
             case "flip" -> { if (phase == Phase.NONE) { flip = !flip; look(); } }

@@ -49,6 +49,7 @@ final class SelfTest {
         Freight.LOG.info("[freight selftest] {}: {}", ok ? "pass" : "FAIL", what);
     }
 
+    private static String ware(DockBlockEntity d, int i) { return d.shop().get(i).id() + " " + d.shop().get(i).price(); }
     private static int has(FakePlayer p, Item i) { return p.getInventory().items.stream().filter(s -> s.is(i)).mapToInt(ItemStack::getCount).sum(); }
     private static FakePlayer player(ServerLevel l, int n, String name) { return new FakePlayer(l, new GameProfile(new UUID(n, n), name)); }
 
@@ -298,6 +299,16 @@ final class SelfTest {
         Fleet.test = List.of(new Fleet.Ship(other, "another ship", List.of(vault), List.of()));
         to.unloadCrates();
         boolean cheat = c.delivered == 0;
+        UUID rebuilt = new UUID(7, 7);
+        Fleet.test = List.of(new Fleet.Ship(other, "full", List.of(full), List.of()));
+        h.follow(s, true);
+        boolean stayed = ship.equals(c.ship);
+        Fleet.test = List.of(new Fleet.Ship(rebuilt, "rebuilt", List.of(vault), List.of()));
+        h.follow(s, true);
+        boolean moved = rebuilt.equals(c.ship);
+        var onDisk = Harbor.save(c);
+        check("contracts: go on with a ship that was taken apart and built again: " + stayed + " " + moved, stayed && moved && onDisk.contains("Seen") && onDisk.getUUID("Ship").equals(rebuilt));
+        c.ship = ship;
         ItemStack aside = vault.extractItem(0, 16, false);
         Fleet.test = List.of(new Fleet.Ship(ship, "vault", List.of(vault), List.of()));
         to.unloadCrates();
@@ -322,6 +333,8 @@ final class SelfTest {
         Fleet.test = List.of(new Fleet.Ship(ship, "vault", List.of(vault), List.of(hold)));
         d.act(me, "sell", 0, "");
         boolean sells = d.seller != null;
+        d.startSelling(you);
+        sells &= me.getUUID().equals(d.seller); // somebody else presses it too
         for (int i = 0; i < 10; i++) if (d.seller != null) d.sell();
         h.handOver(me);
         check("own ships: a dock takes what is ordered out of vaults and tanks and no more: " + hold.getFluidAmount() + " mB and " + vault.getStackInSlot(5).getCount() + " wheat left", sells && d.seller == null && hold.getFluidAmount() == 11_000 && vault.getStackInSlot(4).isEmpty() && vault.getStackInSlot(5).getCount() == 58 && has(me, Items.DIAMOND_ORE) > 0 && has(me, Items.EMERALD_ORE) > 0 && b.open.isEmpty());
@@ -379,10 +392,11 @@ final class SelfTest {
         check("port: nobody takes it away, and it has orders of its own", l.getBlockState(port.getBlockPos()).getDestroyProgress(you, l, port.getBlockPos()) == 0 && port.book() != d.book() && port.book().open.size() == 4);
         var wares = port.shop();
         you.getInventory().clearContent();
-        port.act(you, "buy", 0, "");
+        port.act(you, "buy", 0, ware(port, 0));
+        port.act(you, "buy", 0, "minecraft:dirt 1");
         boolean noMoney = has(you, Money.stack(wares.getFirst().id(), 1).getItem()) == 0;
         you.getInventory().add(new ItemStack(Items.EMERALD, 64)); you.getInventory().add(new ItemStack(Items.EMERALD, 64)); you.getInventory().add(new ItemStack(Items.EMERALD, 64));
-        port.act(you, "buy", 0, "");
+        port.act(you, "buy", 0, ware(port, 0));
         check("port: sells for money: " + wares, noMoney && has(you, Money.stack(wares.getFirst().id(), 1).getItem()) >= wares.getFirst().lot() && has(you, Items.EMERALD) == 192 - wares.getFirst().price());
         int cash = has(you, Items.EMERALD);
         port.act(third, "claim", 0, "");
@@ -403,7 +417,7 @@ final class SelfTest {
         double two = port.earned;
         third.getInventory().add(new ItemStack(Items.EMERALD, 64)); third.getInventory().add(new ItemStack(Items.EMERALD, 64));
         int before3 = has(third, Items.EMERALD);
-        for (int i = 0; i < 4 && has(third, Items.EMERALD) == before3; i++) port.act(third, "buy", i, "");
+        for (int i = 0; i < 4 && has(third, Items.EMERALD) == before3; i++) port.act(third, "buy", i, ware(port, i));
         int spent = before3 - has(third, Items.EMERALD);
         check("port: whoever claims it earns by the day while it has supplies, and a cut: " + two + " then " + port.earned, cannot && his && hungry && stored && two == 16 && port.supplies == 8 && spent > 0 && Math.abs(port.earned - 16 - spent * 0.1) < 1e-6);
         port = again(l, port);

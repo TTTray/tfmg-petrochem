@@ -42,7 +42,7 @@ public final class TradeSelfTest {
         owner.getInventory().selected = 0;
         var into = l.getCapability(Capabilities.FluidHandler.BLOCK, o.east(), Direction.WEST);
         // a lever on top: every time it goes on, one batch
-        m.act(buyer, "lot", 700);
+        m.act(buyer, "lot", 700, m.deal());
         Runnable wait = () -> { MeterBlockEntity v = (MeterBlockEntity) l.getBlockEntity(o); for (int i = 0; i < 40; i++) v.tick(); };
         wait.run();
         boolean none = into.getFluidInTank(0).isEmpty();
@@ -82,10 +82,10 @@ public final class TradeSelfTest {
         into.drain(100_000, FluidAction.EXECUTE);
         from.fill(new FluidStack(Fluids.WATER, 8000), FluidAction.EXECUTE);
         m.sold = 0;
-        m.act(owner, "selling", 0);
-        m.act(owner, "price", 0);
-        m.act(owner, "lot", 1500);
-        m.act(buyer, "lot", 1);
+        m.act(owner, "selling", 0, m.deal());
+        m.act(owner, "price", 0, m.deal());
+        m.act(owner, "lot", 1500, m.deal());
+        m.act(buyer, "lot", 1, m.deal());
         for (int i = 0; i < 40; i++) m.tick();
         var to = l.getCapability(Capabilities.FluidHandler.BLOCK, o.east(), Direction.WEST);
         boolean shut = to.getFluidInTank(0).isEmpty() && m.lot == 1500 && m.price.getCount() == 2;
@@ -98,20 +98,29 @@ public final class TradeSelfTest {
         boolean exact = to.getFluidInTank(0).getAmount() == 4500 && m.open == 0 && m.sold == 4500;
         TfmgPetro.LOG.info("[tfmgpetro selftest] meter: '{}' open {}, delivered {}, till {}", no, m.open, to.getFluidInTank(0), m.till.count());
         check.accept("meter: stays shut until it is paid, takes whole lots only and lets exactly that much through", shut && paid && waits && exact);
+        // the owner turns the price up while a customer has the window open
+        int seen = m.deal();
+        m.act(owner, "count", 5, 0);
+        m.act(other, "buy", 1, seen);
+        boolean asked = m.open == 0 && has(other, Items.GOLD_INGOT) == 7;
+        m.act(owner, "count", 2, 0);
+        m.act(other, "buy", 1, seen);
+        check.accept("meter: nobody pays a price they have not seen", asked && m.open == 1500 && has(other, Items.GOLD_INGOT) == 5);
+        m.refund(other);
         m.buy(other, 3);
         String back = m.refund(buyer);
         boolean kept = m.open == 4500;
         m.open -= 100; // the first lot is touched
         var hatch = l.getCapability(Capabilities.ItemHandler.BLOCK, o, Direction.DOWN);
         boolean closed = hatch.extractItem(1, 64, true).isEmpty();
-        m.act(owner, "hoppers", 0);
+        m.act(owner, "hoppers", 0, m.deal());
         boolean opened = hatch.extractItem(1, 64, true).getCount() == 12;
         m.stop(true);
         for (int i = 0; i < 20; i++) m.tick();
         boolean stopped = m.open == 4400;
         m.stop(false);
         m.open = 0;
-        m.act(owner, "till", 0);
+        m.act(owner, "till", 0, m.deal());
         check.accept("meter: only the buyer gets money back, hoppers only take it when the owner lets them, the control room can shut it" + back, kept && closed && opened && stopped && has(owner, Items.GOLD_INGOT) == 14);
         for (int i = 0; i < 40; i++) m.tick();
         m = again(l, o, m);

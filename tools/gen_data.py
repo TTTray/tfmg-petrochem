@@ -1061,7 +1061,7 @@ def write_site_assets(lang):
                  "safety_sign": "Safety Sign", "bulkhead_light": "Bulkhead Light", "striped_steel": "Hazard Striped Steel"}.items()})
     lang.update({f"item.{NS}.fertilizer": "Fertilizer", f"item.{NS}.control_tablet": "Control Tablet"})
     t = f"{NS}.trade."
-    lang.update({t + k: v for k, v in {"busy": "Wait until what was paid for has gone through", "poor": "You do not have enough for that", "till_full": "The till is full", "used_up": "No whole lot is left to pay back", "buyer_away": "The buyer is not here", "hold": "Hold in your hand what it should cost",
+    lang.update({t + k: v for k, v in {"busy": "Wait until what was paid for has gone through", "poor": "You do not have enough for that", "changed": "The price has changed just now, look again", "till_full": "The till is full", "used_up": "No whole lot is left to pay back", "buyer_away": "The buyer is not here", "hold": "Hold in your hand what it should cost",
                  "held": "Closed", "open": "%s mB to go, %s mB per tick", "shut": "Shut. Click to buy", "ready": "Ready for the next redstone pulse", "batch": "%s buckets per redstone pulse", "price": "%s mB of %s for %s %s", "owner": "Belongs to %s"}.items()})
     lang.update({f"{NS}.tablet.linked": "Shows %s now", f"{NS}.tablet.none": "Click a control computer or a screen with it first", f"{NS}.tablet.lost": "No connection to the control computer"})
     for b in ("metering_valve",):

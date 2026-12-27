@@ -88,7 +88,7 @@ public class ArmBlock extends KineticBlock implements ICogWheel, EntityBlock, IP
     /** Fill or empty. */
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
-        if (!player.mayBuild() || !player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
+        if (!player.mayBuild() || dev.trey.tfmgpetro.Hands.busy(player)) return InteractionResult.PASS;
         if (!level.isClientSide && level.getBlockEntity(foot(s, p)) instanceof ArmBlockEntity a) {
             a.turn();
             player.displayClientMessage(a.mode(), true);

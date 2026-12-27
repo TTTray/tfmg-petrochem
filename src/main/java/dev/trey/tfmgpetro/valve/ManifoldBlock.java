@@ -73,7 +73,7 @@ public class ManifoldBlock extends Block implements EntityBlock, IWrenchable {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
+        if (dev.trey.tfmgpetro.Hands.busy(player)) return InteractionResult.PASS;
         Direction d = hit.getDirection();
         if (!inlet(s, d)) ValuePanel.open(level, pos, player, d.get3DDataValue());
         else if (!level.isClientSide) player.displayClientMessage(Component.translatable("tfmgpetro.manifold.in", ManifoldBlockEntity.name(d)), true);

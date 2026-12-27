@@ -23,9 +23,10 @@ public final class TradePanel {
         @Override public Type<View> type() { return TYPE; }
     }
 
-    public record Act(BlockPos at, String verb, int n) implements CustomPacketPayload {
+    /** @param deal the offer the window showed */
+    public record Act(BlockPos at, String verb, int n, int deal) implements CustomPacketPayload {
         public static final Type<Act> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "trade_act"));
-        static final StreamCodec<RegistryFriendlyByteBuf, Act> CODEC = StreamCodec.of((b, a) -> b.writeBlockPos(a.at).writeUtf(a.verb, 16).writeInt(a.n), b -> new Act(b.readBlockPos(), b.readUtf(16), b.readInt()));
+        static final StreamCodec<RegistryFriendlyByteBuf, Act> CODEC = StreamCodec.of((b, a) -> b.writeBlockPos(a.at).writeUtf(a.verb, 16).writeInt(a.n).writeInt(a.deal), b -> new Act(b.readBlockPos(), b.readUtf(16), b.readInt(), b.readInt()));
         @Override public Type<Act> type() { return TYPE; }
     }
 
@@ -41,7 +42,7 @@ public final class TradePanel {
 
     private static void act(Act a, IPayloadContext c) {
         if (!(c.player() instanceof ServerPlayer p) || !p.level().isLoaded(a.at) || p.distanceToSqr(a.at.getCenter()) > 144 || !(p.level().getBlockEntity(a.at) instanceof TradeBlockEntity t)) return;
-        if (!a.verb.equals("poll") && !p.isSpectator()) t.act(p, a.verb, a.n);
+        if (!a.verb.equals("poll") && !p.isSpectator()) t.act(p, a.verb, a.n, a.deal);
         PacketDistributor.sendToPlayer(p, new View(a.at, false, t.view(p)));
     }
 

@@ -894,6 +894,7 @@
   "tfmgpetro.trade.price": "%s mB of %s for %s %s",
   "tfmgpetro.trade.ready": "Ready for the next redstone pulse",
   "tfmgpetro.trade.shut": "Shut. Click to buy",
+  "tfmgpetro.trade.changed": "The price has changed just now, look again",
   "tfmgpetro.trade.till_full": "The till is full",
   "tfmgpetro.trade.used_up": "No whole lot is left to pay back",
   "tfmgpetro.unit.charge": "Inside for good: ",

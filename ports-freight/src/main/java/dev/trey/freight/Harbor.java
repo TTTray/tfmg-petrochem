@@ -54,6 +54,8 @@ public final class Harbor extends SavedData {
         long until;
         /** Who has it, and the ship or train that was loaded. */
         @Nullable UUID who, ship;
+        /** Where that was seen last. */
+        @Nullable BlockPos seen;
     }
 
     private static final class Board {
@@ -219,6 +221,44 @@ public final class Harbor extends SavedData {
 
     void end(Contract c) { if (active.remove(c)) setDirty(); }
 
+    /** How far from where the ship was seen last its crates may turn up on another one. */
+    static final int REBUILT = 64;
+
+    /**
+     * Once a second: keeps up with the ships that carry crates. Whoever takes a train or ship apart and puts it together
+     * again has a new one as far as the game knows, so crates go on counting on whatever carries them close to where they
+     * were seen last. Carrying them far away by hand still does not help.
+     */
+    void follow(MinecraftServer s, boolean look) {
+        for (Contract c : active) {
+            if (c.ship == null) continue;
+            ServerLevel l = s.getLevel(c.dim);
+            if (l == null) continue;
+            BlockPos last = c.seen == null ? c.from : c.seen, now = Fleet.where(l, c.ship, last);
+            if (now != null && !now.equals(c.seen)) {
+                c.seen = now;
+                setDirty();
+                if (!now.closerThan(last, 2)) continue; // under way
+            }
+            if (!look || !l.isLoaded(last = now == null ? last : now)) continue;
+            Fleet.Ship to = null;
+            boolean still = false;
+            for (Fleet.Ship x : Fleet.near(l, last, REBUILT)) if (carries(x, c.id)) {
+                if (x.id().equals(c.ship)) { still = true; break; }
+                if (to == null) to = x;
+            }
+            if (still || to == null) continue;
+            c.ship = to.id();
+            setDirty();
+            if (c.who != null && s.getPlayerList().getPlayer(c.who) instanceof ServerPlayer p) p.displayClientMessage(net.minecraft.network.chat.Component.literal("The crates for " + c.toName + " now travel on " + to.name()), true);
+        }
+    }
+
+    private static boolean carries(Fleet.Ship s, int id) {
+        for (var h : s.items()) for (int i = 0; i < h.getSlots(); i++) if (Freight.contractOf(h.getStackInSlot(i)) == id) return true;
+        return false;
+    }
+
     /** Late ones are over. Looked at when somebody opens a window. */
     void tidy(MinecraftServer s) {
         long today = Orders.day(s);
@@ -263,6 +303,7 @@ public final class Harbor extends SavedData {
         t.putLong("Until", c.until);
         if (c.who != null) t.putUUID("Who", c.who);
         if (c.ship != null) t.putUUID("Ship", c.ship);
+        if (c.seen != null) t.putLong("Seen", c.seen.asLong());
         return t;
     }
 
@@ -284,6 +325,7 @@ public final class Harbor extends SavedData {
         c.until = t.getLong("Until");
         c.who = t.hasUUID("Who") ? t.getUUID("Who") : null;
         c.ship = t.hasUUID("Ship") ? t.getUUID("Ship") : null;
+        c.seen = t.contains("Seen") ? BlockPos.of(t.getLong("Seen")) : null;
         return c;
     }
 

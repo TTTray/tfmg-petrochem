@@ -41,7 +41,7 @@ abstract class TradeBlockEntity extends BlockEntity {
 
     /** What the window shows this player. */
     abstract CompoundTag view(ServerPlayer p);
-    abstract void act(ServerPlayer p, String verb, int n);
+    abstract void act(ServerPlayer p, String verb, int n, int deal);
 
     @Override
     protected void saveAdditional(CompoundTag t, HolderLookup.Provider r) {

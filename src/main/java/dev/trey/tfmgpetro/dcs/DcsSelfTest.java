@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 
+import java.util.List;
 import java.util.function.BiConsumer;
 
 /** The plant language on made-up devices, then a few real blocks. */
@@ -40,6 +41,14 @@ public final class DcsSelfTest {
 
     /** A new name changes nothing else, and nobody loses a sequence without a word. */
     private static void names(BiConsumer<String, Boolean> check) {
+        Plant two = plant();
+        two.load("note \"old\"\n", false, "test");
+        String mark = DcsNet.mark(two.text), first = "note \"first\"\n", second = "note \"second\"\n";
+        DcsNet.change(two, "save", List.of(first, "0", mark), "one");
+        var word = DcsNet.change(two, "save", List.of(second, "0", mark), "two");
+        boolean safe = two.text.equals(first) && word.contains("Message") && word.getString("Text").equals(first);
+        DcsNet.change(two, "save", List.of(second, "0", DcsNet.mark(first)), "two");
+        check.accept("two people at the program: nobody wipes out the other's without knowing", safe && two.text.equals(second));
         Plant p = plant();
         p.load("sequence \"Go\"\n  wait 60s\nend\n", true, "test");
         p.start("Go", "test");

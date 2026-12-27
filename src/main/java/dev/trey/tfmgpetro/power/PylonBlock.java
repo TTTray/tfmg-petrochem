@@ -128,7 +128,7 @@ public class PylonBlock extends Block implements EntityBlock, IWrenchable, IProx
     /** Takes power in or gives it out. */
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
-        if (!player.mayBuild() || !player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
+        if (!player.mayBuild() || dev.trey.tfmgpetro.Hands.busy(player)) return InteractionResult.PASS;
         BlockPos foot = foot(s, p);
         if (level instanceof ServerLevel l && level.getBlockEntity(foot) instanceof PylonBlockEntity be) {
             Grid.of(l).out(foot, !be.out());

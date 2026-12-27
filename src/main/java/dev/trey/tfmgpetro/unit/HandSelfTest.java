@@ -60,6 +60,12 @@ final class HandSelfTest {
         clear(l, o);
         check.accept("hand: a pipe in the hand is placed against every machine and valve without sneaking " + no, no.isEmpty());
 
+        // what has no use on a block does not keep the window shut, what has one does
+        StringBuilder wrong = new StringBuilder();
+        for (String id : new String[]{"minecraft:iron_ingot", "minecraft:diamond_sword", "minecraft:iron_pickaxe"}) { p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(id)))); if (dev.trey.tfmgpetro.Hands.busy(p)) wrong.append(id).append(' '); }
+        for (String id : new String[]{"create:wrench", "create:fluid_pipe", "minecraft:water_bucket", "tfmgpetro:power_cable", "minecraft:stone"}) { p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(id)))); if (!dev.trey.tfmgpetro.Hands.busy(p)) wrong.append(id).append(' '); }
+        check.accept("hand: tools for the block get the click, swords and ingots do not " + wrong, wrong.isEmpty());
+
         // a foundation taken away under a finished tower gives one head, and a tower standing above keeps standing
         TowerBlockEntity t = TowerBlockEntity.raise(l, o, 3, 6, 2, false), high = TowerBlockEntity.raise(l, o.above(20), 3, 6, 2, false);
         l.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);

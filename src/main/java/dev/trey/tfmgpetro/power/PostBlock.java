@@ -109,7 +109,7 @@ public class PostBlock extends Block implements EntityBlock, IWrenchable, IProxy
     /** On and off. */
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
-        if (!player.mayBuild() || !player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
+        if (!player.mayBuild() || dev.trey.tfmgpetro.Hands.busy(player)) return InteractionResult.PASS;
         if (!level.isClientSide && level.getBlockEntity(foot(s, p)) instanceof PostBlockEntity be) {
             be.set(!be.on(), be.loads());
             player.displayClientMessage(be.status(), true);
