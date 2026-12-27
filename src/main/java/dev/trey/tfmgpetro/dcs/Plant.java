@@ -152,6 +152,50 @@ public final class Plant implements Expr.Env, Script.Tags {
 
     @Nullable MinecraftServer server() { return server; }
 
+    // ---- code on computers of other mods, see code/ControlRoom
+
+    /** Told of what happens here: the name of the event and what belongs to it. */
+    public final Set<java.util.function.BiConsumer<String, Object[]>> ears = new java.util.LinkedHashSet<>();
+    private final Map<String, Long> lastLogged = new HashMap<>();
+    static final int MOST_SHARED = 64;
+
+    private void event(String name, Object... with) { if (dry == null) for (var e : List.copyOf(ears)) e.accept(name, with); }
+
+    /** Like the program does it: not on a device on manual, not past an interlock, not after an emergency stop. Logged once a minute for each setting, a loop would fill the log. */
+    @Nullable
+    public String fromCode(String tag, String prop, double v, String who) {
+        Device d = devices.get(tag);
+        long now = System.currentTimeMillis();
+        String key = tag + "." + prop;
+        boolean say = now - lastLogged.getOrDefault(key, 0L) > 60_000;
+        if (d != null && d.kind == Kind.CODE) say = false;
+        String no = set(tag, prop, v, say ? who : "", false);
+        if (say && no == null) lastLogged.put(key, now);
+        return no;
+    }
+
+    /** Makes the value if there is none of that name yet. */
+    @Nullable
+    public String share(String tag, double v, String who) {
+        if (v != v || Double.isInfinite(v)) return "that is not a number";
+        Device d = devices.get(tag);
+        if (d == null) {
+            if (!TAG.matcher(tag).matches() || WORDS.contains(tag)) return "a tag looks like PC-1 or PC-BOILER";
+            if (computer == null) return "the plant has no computer";
+            if (devices.values().stream().filter(x -> x.kind == Kind.CODE).count() >= MOST_SHARED) return "no more than " + MOST_SHARED + " shared values";
+            d = new Device(tag, Kind.CODE, computer.dimension(), computer.pos());
+            d.values.put("value", v);
+            d.seen = clock;
+            devices.put(tag, d);
+            log(tag + " shared by " + who);
+            again();
+            return null;
+        }
+        if (d.kind != Kind.CODE) return tag + " is a device, not a shared value";
+        d.values.put("value", v);
+        return null;
+    }
+
     // ---- every second
 
     void second(@Nullable MinecraftServer s) {
@@ -239,6 +283,7 @@ public final class Plant implements Expr.Env, Script.Tags {
     private void tell(Device d, String prop, double v) {
         if (dry != null) { dry.add(d.tag + "." + prop + " = " + show(v)); return; }
         d.values.put(prop, v);
+        event("dcs_set", d.tag, prop, v);
         if (testing) return;
         ServerLevel level = server == null ? null : server.getLevel(d.level);
         if (level != null && (d.kind.live() || level.isLoaded(d.pos))) {
@@ -285,6 +330,7 @@ public final class Plant implements Expr.Env, Script.Tags {
         tripped = 0;
         why = reason;
         log("EMERGENCY STOP by " + who + ": " + reason);
+        event("dcs_stop", reason, who);
         raise(2, "EMERGENCY STOP: " + reason, "stop");
         for (Run r : runs) if (r.node.kind == Script.Kind.SEQUENCE && !r.stack.isEmpty()) cancel(r, "the emergency stop");
         trip();
@@ -294,6 +340,7 @@ public final class Plant implements Expr.Env, Script.Tags {
         if (tripped < 0) return;
         tripped = -1;
         clear("EMERGENCY STOP: " + why, "stop");
+        event("dcs_reset", who);
         log("Emergency stop reset by " + who + ". Nothing starts by itself");
     }
 
@@ -678,6 +725,7 @@ public final class Plant implements Expr.Env, Script.Tags {
             alarms.remove(i);
         }
         log("ALARM " + text);
+        event("dcs_alarm", priority + 1, text, by);
     }
 
     void clear(String text, String by) { for (Alarm a : alarms) if (a.active && a.text.equals(text) && a.by.equals(by)) over(a); }
@@ -685,6 +733,7 @@ public final class Plant implements Expr.Env, Script.Tags {
     private void over(Alarm a) {
         a.active = false;
         a.over = System.currentTimeMillis();
+        event("dcs_alarm_over", a.text, a.by);
     }
 
     /** 0 nothing, otherwise 1 + the worst that is still on or that nobody has acknowledged. */
@@ -754,7 +803,7 @@ public final class Plant implements Expr.Env, Script.Tags {
 
     @Nullable
     Device deviceAt(ResourceKey<Level> level, BlockPos pos) {
-        for (Device d : devices.values()) if (d.pos.equals(pos) && d.level.equals(level)) return d;
+        for (Device d : devices.values()) if (d.kind != Kind.CODE && d.pos.equals(pos) && d.level.equals(level)) return d;
         return null;
     }
 

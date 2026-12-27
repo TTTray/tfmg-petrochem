@@ -138,6 +138,7 @@ public final class DcsSelfTest {
         names(check);
         sequences(check);
         writer(check);
+        code(check);
         Plant p = plant();
         go(p, 1);
         put(p, "TK-1", "level", 42.0);
@@ -465,6 +466,30 @@ public final class DcsSelfTest {
     }
 
     /** The program that writes itself has to be right for any plant. */
+    /** What code on a computer may do; the peripheral itself only hands it on. */
+    static void code(BiConsumer<String, Boolean> check) {
+        Plant p = plant();
+        p.computer = net.minecraft.core.GlobalPos.of(Level.OVERWORLD, BlockPos.ZERO);
+        java.util.List<String> heard = new java.util.ArrayList<>();
+        p.ears.add((n, w) -> heard.add(n));
+        boolean made = p.share("PC-1", 2, "code") == null && p.share("M-1", 2, "code") != null && p.share("no tag", 2, "code") != null && p.share("PC-2", Double.NaN, "code") != null;
+        String no = p.load("rule \"Code\"\n  when PC-1 > 4\n  set M-1 64\n  alarm high \"PC-1 is high\"\nend\n", true, "test");
+        go(p, 2);
+        boolean rests = v(p, "M-1", "speed") == 0;
+        p.share("PC-1", 5, "code");
+        go(p, 2);
+        boolean acts = v(p, "M-1", "speed") == 64 && heard.contains("dcs_alarm") && heard.contains("dcs_set");
+        Plant again = Plant.load(p.save());
+        boolean kept = again.devices.get("PC-1") != null && again.devices.get("PC-1").kind == Kind.CODE && again.devices.get("PC-1").values.get("value") == 5;
+        p.auto(p.devices.get("M-1"), false, "test");
+        boolean manual = p.fromCode("M-1", "speed", 32, "code") != null && v(p, "M-1", "speed") == 64;
+        p.auto(p.devices.get("M-1"), true, "test");
+        p.shutdown("test", "test");
+        go(p, 1);
+        boolean stopped = p.fromCode("M-1", "on", 1, "code") != null && heard.contains("dcs_stop");
+        check.accept("dcs: values shared by code start rules, are kept, and code gets past neither manual nor the emergency stop: " + made + rests + acts + kept + manual + stopped + (no == null ? "" : no), made && no == null && rests && acts && kept && manual && stopped);
+    }
+
     static void writer(BiConsumer<String, Boolean> check) {
         Plant p = new Plant(77, "writer");
         p.testing = true;

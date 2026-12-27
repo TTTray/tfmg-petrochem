@@ -71,7 +71,9 @@ public enum Kind {
     AMPS("AM", "A", 100, List.of("amps"), List.of()),
     WATTS("WM", "W", 20_000, List.of("power"), List.of()),
     ENERGY("EM", "kWh", 100, List.of("energy"), List.of()),
-    SWITCH("SW", "", 1, List.of("on"), List.of("on"));
+    SWITCH("SW", "", 1, List.of("on"), List.of("on")),
+    /** A number that code on a computer of CC: Tweaked shares with the control room. It has no block; it can be set from both ends. */
+    CODE("PC", "", 100, List.of("value"), List.of("value"));
 
     /** Tanks of other mods that may be linked. */
     static final TagKey<Block> TANKS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "linkable_tanks"));
@@ -264,6 +266,7 @@ public enum Kind {
                 if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.arm.ArmBlockEntity a)) return false;
                 put(to, a.flow(), a.on() ? 1 : 0, a.joined() ? 1 : 0);
             }
+            case CODE -> { to.putIfAbsent("value", 0.0); return true; }
             case FEEDER, VOLTS, AMPS, WATTS, ENERGY, SWITCH -> {
                 double[] v = Wires.ON ? dev.trey.tfmgpetro.wire.Links.read(level, p, this) : null;
                 if (v == null) return false;
@@ -327,5 +330,5 @@ public enum Kind {
     }
 
     /** Always up to date, loaded or not. */
-    boolean live() { return this == LINE || this == PYLON; }
+    boolean live() { return this == LINE || this == PYLON || this == CODE; }
 }

@@ -1,0 +1,15 @@
+dcs works with the control room of TFMG: Petrochemical Works. Put the computer next to a Control Computer, or join them with wired modems.
+
+dcs show            the whole plant, on a monitor if there is one
+dcs list            every device
+dcs read TK-1       all readings of a device
+dcs set M-1 128     set it; also: dcs set M-1 off
+dcs start Start up  run a sequence
+dcs save file       copy the plant's program into a file
+dcs load file       and back, after "edit file"
+
+In your own programs:
+local room = peripheral.find("control_room")
+if room.read("TK-1") > 90 then room.off("M-1") end
+room.share("PC-1", 5)   a number the plant's own rules can use
+os.pullEvent("dcs_alarm")   side, priority, text

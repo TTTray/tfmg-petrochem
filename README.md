@@ -593,6 +593,43 @@ The emergency stop cancels every sequence.
 Setting something by hand puts it on MANUAL, the program leaves it alone until you press AUTO. Operators can move programs in and out of
 files: `/tfmgpetro dcs list`, `export <code>`, `import <code>`, `reload` (`<world>/tfmgpetro/dcs/<code>.txt`; a file with a mistake changes nothing).
 
+### Code: Lua from CC: Tweaked and Gadgets & Gizmos
+
+With **CC: Tweaked** installed the Control Computer is a peripheral called `control_room`. Put a computer, a turtle or an **Advanced Control Computer** of Gadgets & Gizmos next to it, or join them with wired modems.
+
+Every CC computer knows the command **`dcs`** (`help dcs` tells more):
+
+| Command | What it does |
+|---|---|
+| `dcs show` | the whole plant, live, on a monitor if there is one |
+| `dcs list`, `dcs read TK-1` | devices and readings |
+| `dcs set M-1 128`, `dcs set M-1 off` | set something |
+| `dcs start Start up`, `dcs alarms`, `dcs stop` | sequences, alarms, emergency stop |
+| `dcs save plan.txt`, `dcs load plan.txt` | the plant's own program as a file, to `edit` or to share |
+
+In your own programs:
+
+```lua
+local room = peripheral.find("control_room")
+while true do
+  local level = room.read("TK-1")          -- the main reading, or read("TK-1", "amount")
+  if level and level > 90 then
+    local ok, why = room.off("M-1")        -- false and why, if an interlock or the emergency stop is against it
+    if not ok then print(why) end
+  end
+  room.share("PC-1", level or 0)           -- a number of your own; rules in the SCRIPT page can use PC-1
+  sleep(1)
+end
+```
+
+- **Look:** `devices()`, `device(tag)`, `read(tag, [reading])`, `history(tag)`, `alarms()`, `sequences()`, `getLog()`, `isStopped()`, `getName()`, `getCode()`, `canControl()`
+- **Do:** `write(tag, value)` or `write(tag, setting, value)`, `on(tag)`, `off(tag)`, `start(sequence)`, `cancel(sequence)`, `raise(text, [1 to 3])`, `clear(text)`, `acknowledge()`, `announce(text)`, `log(text)`, `emergencyStop([reason])`
+- **The plant's own program:** `getProgram()` gives text, whether it runs, and its error; `setProgram(text, [run])` changes nothing if there is a mistake in it; `tryProgram(text)` is the dry run
+- **Shared values:** `share("PC-1", 5)` makes a device `PC-1` on the PLANT page. Rules read it (`when PC-1 > 4`) and set it (`set PC-2 7`), your code reads it back with `read("PC-2")`. Up to 64
+- **Events:** `dcs_alarm` (side, priority, text, by), `dcs_alarm_over` (side, text, by), `dcs_set` (side, tag, setting, value), `dcs_stop` (side, reason, who), `dcs_reset` (side, who)
+
+Code works like the plant's own program: it cannot touch what is on manual, get past an interlock or start anything after an emergency stop, and only a person can reset that. A **Control Desk** or an **LCD Panel** is a `control_room` as well, but only for looking. Every call takes one game tick, so ask for `devices()` once instead of reading twenty tags.
+
 The pipe is steel with a bolted joint every four blocks. Dye colours its **bands**, about one in every four blocks, and the pipe itself stays steel.
 
 ## Buried pipes and bridges
