@@ -320,6 +320,7 @@ public final class Plant implements Expr.Env, Script.Tags {
     String load(String text, boolean run, String who) {
         this.text = text;
         revision++;
+        for (Run r : runs) if (r.node.kind == Script.Kind.SEQUENCE && !r.stack.isEmpty()) cancel(r, "a change of the program or the devices");
         runs.clear();
         automatic.clear();
         for (Farm.Route r : farm.routes) automatic.add(r.way);
@@ -774,6 +775,14 @@ public final class Plant implements Expr.Env, Script.Tags {
             d.what = had.what;
             d.x = had.x;
             d.y = had.y;
+            // Another name is all that changes: on manual it stays on manual.
+            d.auto = had.auto;
+            d.gone = had.gone;
+            d.seen = had.seen;
+            d.values.putAll(had.values);
+            d.waiting.putAll(had.waiting);
+            System.arraycopy(had.past, 0, d.past, 0, SAMPLES);
+            quiet(had.tag);
             for (Pipe p : List.copyOf(pipes)) if (p.from.equals(had.tag) || p.to.equals(had.tag)) {
                 pipes.remove(p);
                 pipes.add(new Pipe(p.from.equals(had.tag) ? tag : p.from, p.to.equals(had.tag) ? tag : p.to));
@@ -790,11 +799,13 @@ public final class Plant implements Expr.Env, Script.Tags {
         saver.ranks.remove(d.tag);
         devices.remove(d.tag);
         pipes.removeIf(p -> p.from.equals(d.tag) || p.to.equals(d.tag));
-        clear(d.tag + ": NO SIGNAL", "system");
-        clear(d.tag + ": TRIPPED", "system");
+        quiet(d.tag);
         log(d.tag + " unlinked by " + who);
         again();
     }
+
+    /** Nobody else would ever end the alarms of a tag that is not there any more. */
+    private void quiet(String tag) { for (String s : new String[]{": NO SIGNAL", ": TRIPPED", ": LOW RESERVE"}) clear(tag + s, "system"); }
 
     /** The devices changed: does the program still fit? */
     private void again() {

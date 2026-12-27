@@ -371,6 +371,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         boolean other = !part && !piece && kit().parts().stream().anyMatch(x -> stack.is(x.item()));
         if (!shell && !hatch && !piece && !part && !other || !player.mayBuild()) return false;
         if (level.isClientSide) return true;
+        // A Deployer cannot open doors, so it does as a hopper does.
+        if ((hatch || piece) && player instanceof com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer) { stack.shrink(stock(stack, false)); return true; }
         MutableComponent no;
         if (other) no = say("has_part");
         else if (part) { no = install(stack, false); if (no == null) stack.consume(1, player); }
@@ -581,6 +583,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             sections = n;
             insides = u.insides;
             door = u.door;
+            store = u.store;
             room();
             shift = (float) (there.y - here.y);
             sliding = false;
@@ -643,9 +646,12 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         level.invalidateCapabilities(worldPosition);
     }
 
+    private boolean fresh = true;
     private void second() {
         fromShip();
         List<UnitPort> all = ports();
+        if (fresh && !(this instanceof TowerBlockEntity)) for (BlockPos p : places(kind, worldPosition, facing(), 0, Math.min(kind.most, sections + 1))) if (level.isLoaded(p) && level.getBlockState(p).is(Units.PART.get())) level.invalidateCapabilities(p); // whoever still holds on to this machine as it was before its chunk was loaded again
+        fresh = false;
         doors(all);
         smallPipes(all);
         Mains.serve(this, all);
@@ -1076,13 +1082,13 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
 
     /** Belts and hoppers bring shells, parts, the door and what goes inside. */
     record Hatch(UnitBlockEntity u) implements IItemHandler {
-        @Override public int getSlots() { return 1; }
-        @Override public ItemStack getStackInSlot(int i) { return Units.SHELL.toStack(u.store); }
+        // Shells have a slot of their own: with a full stack of them waiting, a hopper would not even offer the part they wait for.
+        @Override public int getSlots() { return 2; }
+        @Override public ItemStack getStackInSlot(int i) { return i == 0 ? Units.SHELL.toStack(u.store) : ItemStack.EMPTY; }
         @Override public ItemStack insertItem(int i, ItemStack s, boolean simulate) {
-            if (u.needs(s)) return u.install(s, simulate) == null ? s.copyWithCount(s.getCount() - 1) : s;
-            int in = u.stock(s, simulate);
-            if (in > 0) return s.copyWithCount(s.getCount() - in);
-            if (!s.is(Units.SHELL.get().asItem()) || u.open()) return s;
+            if (u.isRemoved() || s.isEmpty() || s.is(Units.SHELL.get().asItem()) != (i == 0)) return s;
+            if (i != 0) return u.needs(s) ? u.install(s, simulate) == null ? s.copyWithCount(s.getCount() - 1) : s : s.copyWithCount(s.getCount() - u.stock(s, simulate));
+            if (u.open()) return s;
             int n = Math.min(s.getCount(), Math.min(64, ((u.kind.most - u.sections) * u.kind.high - u.layers) * Site.ring(u.kind)) - u.store);
             if (n <= 0) return s;
             if (!simulate) { u.store += n; u.setChanged(); }
@@ -1090,7 +1096,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         }
         @Override public ItemStack extractItem(int i, int n, boolean simulate) { return ItemStack.EMPTY; }
         @Override public int getSlotLimit(int i) { return 64; }
-        @Override public boolean isItemValid(int i, ItemStack s) { return s.is(Units.SHELL.get().asItem()) || u.needs(s) || u.stock(s, true) > 0; }
+        @Override public boolean isItemValid(int i, ItemStack s) { return s.is(Units.SHELL.get().asItem()) ? i == 0 && !u.open() : i == 1 && (u.needs(s) || u.stock(s, true) > 0); }
     }
 
     // ---- what it says

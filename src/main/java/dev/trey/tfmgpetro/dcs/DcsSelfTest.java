@@ -38,6 +38,23 @@ public final class DcsSelfTest {
         }
     }
 
+    /** A new name changes nothing else, and nobody loses a sequence without a word. */
+    private static void names(BiConsumer<String, Boolean> check) {
+        Plant p = plant();
+        p.load("sequence \"Go\"\n  wait 60s\nend\n", true, "test");
+        p.start("Go", "test");
+        go(p, 2);
+        Plant.Device m = p.devices.get("M-1");
+        m.auto = false;
+        m.waiting.put("speed", 64.0);
+        p.raise(1, "M-1: NO SIGNAL", "system");
+        p.link("M-9", Kind.MOTOR, Level.OVERWORLD, m.pos, "test");
+        Plant.Device n = p.devices.get("M-9");
+        boolean kept = n != null && !p.devices.containsKey("M-1") && !n.auto && n.waiting.get("speed") == 64 && n.values.size() == Kind.MOTOR.reads.size() && p.alarms.stream().noneMatch(a -> a.active && a.text.startsWith("M-1:"));
+        boolean told = p.log.stream().anyMatch(x -> x.contains("Sequence Go cancelled"));
+        check.accept("dcs: a renamed device stays on manual and keeps what it was told, its old alarm ends, a sequence that is cut short says so: " + kept + told, kept && told);
+    }
+
     private static void sequences(BiConsumer<String, Boolean> check) {
         Plant p = plant();
         for (String[] d : new String[][]{{"TK-2", "TANK"}, {"TP-2", "TAP"}}) {
@@ -109,6 +126,7 @@ public final class DcsSelfTest {
     }
 
     public static void run(ServerLevel level, BiConsumer<String, Boolean> check) {
+        names(check);
         sequences(check);
         writer(check);
         Plant p = plant();

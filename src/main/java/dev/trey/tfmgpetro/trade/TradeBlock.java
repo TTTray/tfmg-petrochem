@@ -63,6 +63,9 @@ abstract class TradeBlock extends Block implements EntityBlock, IWrenchable {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
+        // A pipe, a pump or a wrench gets its turn; whoever comes with the money in their hand gets the window.
+        var held = player.getMainHandItem().getItem();
+        if (held instanceof com.simibubi.create.content.equipment.wrench.WrenchItem || held instanceof net.minecraft.world.item.BlockItem b && b.getBlock() instanceof IWrenchable) return InteractionResult.PASS;
         if (player instanceof ServerPlayer x) TradePanel.open(x, p);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

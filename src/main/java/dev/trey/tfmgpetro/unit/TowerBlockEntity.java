@@ -110,12 +110,16 @@ public class TowerBlockEntity extends UnitBlockEntity {
     private void undo() {
         if (busy) return;
         busy = true;
-        loosen(1, HIGH + 1);
+        loosen(1, rings + 2); // no further: another tower may stand above
         for (int x = 0; x < size(); x++) for (int z = 0; z < size(); z++) if (x + z > 0 && level.getBlockState(at(x, 0, z)).is(Units.BASE.get())) level.setBlock(at(x, 0, z), Units.BASE.get().defaultBlockState(), Block.UPDATE_ALL);
         UnitIndex.of(level).drop(this);
         if (level.getBlockState(worldPosition).getBlock() instanceof TowerBlock.Core) level.setBlock(worldPosition, Units.BASE.get().defaultBlockState(), Block.UPDATE_ALL);
     }
     private void loosen(int from, int to) {
+        for (int y = from; y <= to; y++) { // one head went over all of it, so only one comes down
+            BlockPos p = at(size() / 2, y, size() / 2);
+            if (level.getBlockState(p).is(Units.HEAD.get()) && TowerBlock.Head.middle(level.getBlockState(p))) level.destroyBlock(p, true);
+        }
         for (int y = from; y <= to; y++) for (int x = 0; x < size(); x++) for (int z = 0; z < size(); z++) {
             BlockPos p = at(x, y, z);
             BlockState s = level.getBlockState(p);
@@ -137,6 +141,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
 
     // ---- looking at what was built
 
+    private boolean fresh = true;
     void scan() {
         look = false;
         int n = size();
@@ -209,6 +214,8 @@ public class TowerBlockEntity extends UnitBlockEntity {
         chosen.keySet().removeIf(p -> !(TowerBlock.Shell.look(level.getBlockState(p)) == TowerBlock.Shell.Look.PORT));
         roles();
         UnitIndex.of(level).put(this);
+        if (fresh) for (UnitPort p : ports) level.invalidateCapabilities(at(p)); // a pipe may still hold on to what stood here before this chunk was loaded again
+        fresh = false;
         if (open != hadOpen) leak();
         setChanged();
         sendData();

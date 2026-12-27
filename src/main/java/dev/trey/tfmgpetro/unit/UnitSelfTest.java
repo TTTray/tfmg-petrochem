@@ -17,6 +17,9 @@ import java.util.function.BiConsumer;
 
 /** The units on real blocks: from hot gas to ethylene, and the water round and round. */
 public final class UnitSelfTest {
+    /** Only what a hand, a hopper and a chunk that comes and goes do to them. */
+    public static void hand(ServerLevel l, BiConsumer<String, Boolean> check) { TowerSelfTest.run(l, check); SiteSelfTest.run(l, check); HandSelfTest.run(l, check); }
+
     /** A finished unit. Towers stand with their north west corner at p; a column gets so many trays. */
     static UnitBlockEntity put(ServerLevel l, UnitKind k, BlockPos p, Direction front, int sections) {
         if (k.walls()) {
@@ -67,6 +70,7 @@ public final class UnitSelfTest {
 
         TowerSelfTest.run(l, check);
         SiteSelfTest.run(l, check);
+        HandSelfTest.run(l, check);
         UnitBlockEntity.testing = true;
 
         // cracking: naphtha to hot gas, quenched

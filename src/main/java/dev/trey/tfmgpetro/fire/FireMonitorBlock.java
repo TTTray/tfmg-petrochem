@@ -42,6 +42,7 @@ public class FireMonitorBlock extends Block implements EntityBlock, IWrenchable 
 
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level l, BlockPos p, Player player, BlockHitResult hit) {
+        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS; // whatever is in the hand gets its turn: a pipe, a cable, a wrench
         if (!l.isClientSide && l.getBlockEntity(p) instanceof FireMonitorBlockEntity m) player.displayClientMessage(m.status(), true);
         return InteractionResult.sidedSuccess(l.isClientSide);
     }

@@ -36,6 +36,7 @@ public class RigBlock extends HorizontalKineticBlock implements EntityBlock {
     /** Sneaking takes everything out again. */
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
+        if (!player.getMainHandItem().isEmpty()) return InteractionResult.PASS; // whatever is in the hand gets its turn: a pipe, a cable, a wrench
         if (!level.isClientSide && level.getBlockEntity(p) instanceof RigBlockEntity r) { if (player.isShiftKeyDown()) r.giveBack(player); else r.toggle(player); }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

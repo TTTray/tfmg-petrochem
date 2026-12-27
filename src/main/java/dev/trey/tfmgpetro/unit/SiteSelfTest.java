@@ -85,7 +85,7 @@ final class SiteSelfTest {
                 if (in == null) break;
                 ItemStack next = chest.get(i % chest.size());
                 if (next.is(shell) && x.sections() > 0) continue;
-                chest.set(i % chest.size(), in.insertItem(0, next, false));
+                chest.set(i % chest.size(), net.neoforged.neoforge.items.ItemHandlerHelper.insertItem(in, next, false));
                 x.feedLayer();
             }
             if (x.sections() != 1 || x.lacks() != null || x.door() != 2) alone.append(k).append(' ').append(x.sections()).append(' ').append(x.lacks() == null ? "" : x.lacks().getString()).append("  ");
@@ -107,7 +107,7 @@ final class SiteSelfTest {
         boolean single = put == 13 && u.layers() == 1;
         var hopper = l.getCapability(Capabilities.ItemHandler.BLOCK, o, null);
         int fed = 0, fans = 0;
-        for (int i = 0; i < 400 && u.sections() < 2; i++) { int left = hopper == null ? 64 : hopper.insertItem(0, new ItemStack(shell, 64), false).getCount(); fed += 64 - left; u.feedLayer(); if (hopper != null && u.layers() == 7) { if (hopper.insertItem(0, new ItemStack(Units.part("industrial_fan"), 5), false).getCount() == 4) fans++; } }
+        for (int i = 0; i < 400 && u.sections() < 2; i++) { int left = hopper == null ? 64 : hopper.insertItem(0, new ItemStack(shell, 64), false).getCount(); fed += 64 - left; u.feedLayer(); if (hopper != null && u.layers() == 7) { if (hopper.insertItem(1, new ItemStack(Units.part("industrial_fan"), 5), false).getCount() == 4) fans++; } }
         boolean auto = u.sections() == 2 && u.layers() == 0 && fed >= 13 * 14 && fed <= 13 * 14 + 64 && fans == 2 && !u.runs();
         check.accept("site: a ring of single shells closes by itself, and a hopper builds the rest: " + put + " " + fed + " " + u.sections(), single && auto);
         // longer: the new cell gets its packing with the door bolted

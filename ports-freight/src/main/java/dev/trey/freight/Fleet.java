@@ -94,6 +94,8 @@ final class Fleet {
         Map<UUID, Ship> trains = new LinkedHashMap<>();
         for (AbstractContraptionEntity e : l.getEntitiesOfClass(AbstractContraptionEntity.class, here)) {
             if (e.getContraption() == null || e.getContraption().getStorage() == null || e.position().distanceToSqr(e.xo, e.yo, e.zo) > 0.0004) continue;
+            // Whether a train rolls cannot be seen from its carriages: they are put where they belong before anybody looks.
+            if (e instanceof CarriageContraptionEntity c && c.getCarriage() != null && Math.abs(c.getCarriage().train.speed) > 0.001) continue;
             boolean train = e instanceof CarriageContraptionEntity;
             UUID id = train ? ((CarriageContraptionEntity) e).trainId : e.getUUID();
             if (id == null) continue;
