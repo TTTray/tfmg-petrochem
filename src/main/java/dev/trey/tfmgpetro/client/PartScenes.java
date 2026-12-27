@@ -275,9 +275,8 @@ final class PartScenes {
         show(s, t, Direction.DOWN);
         tank(s, u.grid().at(0, 1, 4), t, "tfmg:gasoline", 0.8F);
         show(s, u.select().fromTo(2, 1, 4, 3, 1, 4), Direction.WEST);
-        say(s, "A Control Valve lets through at most the amount you set. It has no force of its own, so a pump has to push", u.vector().topOf(2, 1, 4));
-        click(s, u.vector().topOf(2, 1, 4), ItemStack.EMPTY);
-        say(s, "Click to set it. Redstone turns it down, and a comparator reads the flow", u.vector().topOf(2, 1, 4));
+        say(s, "A Control Valve has nothing to set by hand: it is open until a signal closes it. It has no force of its own, so a pump has to push", u.vector().topOf(2, 1, 4));
+        say(s, "The stronger the redstone, the further it closes: 8 is about half, 15 is shut. A control system can do the same", u.vector().topOf(2, 1, 4));
         show(s, u.select().position(4, 1, 4), Direction.DOWN);
         show(s, u.select().fromTo(4, 1, 5, 4, 1, 6), Direction.NORTH);
         show(s, u.select().fromTo(4, 1, 2, 4, 1, 3), Direction.SOUTH);

@@ -3,7 +3,6 @@ package dev.trey.tfmgpetro.valve;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.fluids.FluidPropagator;
 import dev.trey.tfmgpetro.arm.ArmBlockEntity;
-import dev.trey.tfmgpetro.plant.ValuePanel;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,12 +24,15 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import javax.annotation.Nullable;
 import java.util.List;
 
-/** Holds a little fluid and hands out no more than the set amount for every tick that passes. It never draws any: a pump has to push it in. */
-public class ControlValveBlockEntity extends BlockEntity implements ValuePanel.Dial, IHaveGoggleInformation, Push.Counter {
+/**
+ * Wide open unless a signal says otherwise: redstone closes it bit by bit, 15 all the way, and a control system can open it by percent
+ * or limit it to an amount. Nothing is set by hand. It never draws any fluid: a pump has to push it in.
+ */
+public class ControlValveBlockEntity extends BlockEntity implements IHaveGoggleInformation, Push.Counter {
     public static final int MOST = 3072;
 
     final FluidTank tank = new FluidTank(16_000) { @Override protected void onContentsChanged() { setChanged(); } };
-    private int wanted = 128, redstone, allowed, moved, flow;
+    private int wanted = MOST, open = 100, brings, redstone, allowed, moved, flow;
     private boolean stopped;
     /** What a flow meter still lets through, mB; -1 if there is none that wants to stop it. */
     private long quota = -1;
@@ -58,11 +60,31 @@ public class ControlValveBlockEntity extends BlockEntity implements ValuePanel.D
 
     public ControlValveBlockEntity(BlockPos p, BlockState s) { super(Valves.VALVE_ENTITY.get(), p, s); }
 
-    private int asked() { return stopped || quota == 0 ? 0 : wanted * (15 - redstone) / 15; }
+    /** mB per tick at the signals it gets: a share of what the pump in front can do, so half a signal is half the flow. */
+    private int asked() { return stopped || quota == 0 ? 0 : (int) Math.min(wanted, Math.ceil((double) (brings > 0 ? Math.min(brings, MOST) : MOST) * open * (15 - redstone) / 1500)); }
+    /** How far it is open, in percent. */
+    public int percent() { return stopped || quota == 0 ? 0 : open * (15 - redstone) / 15; }
+    /** From the control room. */
+    public int opening() { return open; }
+    public void open(int percent) {
+        int p = Math.clamp(percent, 0, 100);
+        if (p == open) return;
+        open = p;
+        changed();
+    }
+    /** What the pump in front of it can do, 0 if that cannot be told. */
+    private int brings(Direction in) {
+        BlockPos q = worldPosition.relative(in);
+        if (!level.isLoaded(q)) return 0;
+        if (level.getBlockEntity(q) instanceof com.simibubi.create.content.fluids.pump.PumpBlockEntity p) return (int) (Math.abs(p.getSpeed()) / 2);
+        if (level.getBlockEntity(q) instanceof ControlValveBlockEntity v) return v.asked();
+        var pipe = FluidPropagator.getPipe(level, q);
+        return pipe != null && pipe.getConnection(in.getOpposite()) instanceof com.simibubi.create.content.fluids.PipeConnection c ? (int) (c.getPressure().getSecond() / 2) : 0;
+    }
     public boolean stopped() { return stopped; }
     /** mB per tick over the last second. */
     public int flow() { return flow; }
-    int signal() { return flow == 0 ? 0 : Math.clamp(1 + 14L * flow / Math.max(1, wanted), 1, 15); }
+    int signal() { return flow == 0 ? 0 : Math.clamp(1 + 14L * flow / Math.max(1, brings > 0 ? Math.min(brings, wanted) : wanted), 1, 15); }
 
     /** The set amount is kept. */
     public void stop(boolean on) {
@@ -95,7 +117,10 @@ public class ControlValveBlockEntity extends BlockEntity implements ValuePanel.D
         allowed = Math.min(allowed + asked(), asked() * 5);
         Direction out = getBlockState().getValue(ControlValveBlock.FACING);
         IFluidHandler to = beside(level, worldPosition, out);
-        if ((level.getGameTime() + worldPosition.hashCode()) % 10 == 0) outlet.want(level, worldPosition, out, false, asked());
+        if ((level.getGameTime() + worldPosition.hashCode()) % 10 == 0) {
+            brings = brings(out.getOpposite());
+            outlet.want(level, worldPosition, out, false, asked());
+        }
         if (to != null && may() > 0) went(ArmBlockEntity.move(tank, to, may()));
         if ((level.getGameTime() + worldPosition.hashCode()) % 20 != 0) return;
         int now = Math.round(moved / 20F);
@@ -140,13 +165,9 @@ public class ControlValveBlockEntity extends BlockEntity implements ValuePanel.D
         };
     }
 
-    @Override public int value() { return wanted; }
-    @Override public int most() { return MOST; }
-    @Override public int step() { return 8; }
-    @Override public Component title() { return getBlockState().getBlock().getName(); }
-    @Override public String unit() { return "tfmgpetro.valve.unit"; }
+    /** The most it lets through, mB per tick; MOST for no limit. */
+    public int value() { return wanted; }
 
-    @Override
     public void dial(int value) {
         int v = Math.clamp(value, 0, MOST);
         if (v == wanted) return;
@@ -154,7 +175,6 @@ public class ControlValveBlockEntity extends BlockEntity implements ValuePanel.D
         changed();
     }
 
-    @Override
     public Component status() {
         if (stopped) return Component.translatable("tfmgpetro.dcs.held").withStyle(ChatFormatting.RED);
         if (cut()) return Component.translatable("tfmgpetro.valve.cut").withStyle(ChatFormatting.GOLD);
@@ -165,8 +185,9 @@ public class ControlValveBlockEntity extends BlockEntity implements ValuePanel.D
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
-        tooltip.add(Component.literal("    ").append(title()));
-        tooltip.add(Component.literal("    ").append(Component.translatable(unit(), wanted).withStyle(ChatFormatting.GRAY)));
+        tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.valve.open", percent()).withStyle(ChatFormatting.GRAY)));
+        if (wanted < MOST) tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.valve.unit", wanted).withStyle(ChatFormatting.GRAY)));
         tooltip.add(Component.literal("    ").append(status()));
         return true;
     }
@@ -175,7 +196,8 @@ public class ControlValveBlockEntity extends BlockEntity implements ValuePanel.D
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider r) {
         super.saveAdditional(tag, r);
         tag.put("Tank", tank.writeToNBT(r, new CompoundTag()));
-        tag.putInt("Wanted", wanted);
+        tag.putInt("Limit", wanted);
+        tag.putInt("Open", open);
         tag.putInt("Redstone", redstone);
         tag.putInt("Flow", flow);
         tag.putBoolean("Stopped", stopped);
@@ -187,7 +209,8 @@ public class ControlValveBlockEntity extends BlockEntity implements ValuePanel.D
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider r) {
         super.loadAdditional(tag, r);
         tank.readFromNBT(r, tag.getCompound("Tank"));
-        if (tag.contains("Wanted")) wanted = tag.getInt("Wanted");
+        if (tag.contains("Limit")) wanted = tag.getInt("Limit");
+        if (tag.contains("Open")) open = tag.getInt("Open");
         redstone = tag.getInt("Redstone");
         flow = tag.getInt("Flow");
         stopped = tag.getBoolean("Stopped");

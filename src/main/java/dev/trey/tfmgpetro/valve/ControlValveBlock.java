@@ -1,7 +1,6 @@
 package dev.trey.tfmgpetro.valve;
 
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
-import dev.trey.tfmgpetro.plant.ValuePanel;
 import dev.trey.tfmgpetro.steel.Dyeable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,7 +26,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Lets exactly the set amount through, from back to front. */
+/** Opened and closed by redstone and the control room, from back to front. */
 public class ControlValveBlock extends Block implements EntityBlock, IWrenchable {
     /** The way it flows. */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -80,7 +79,7 @@ public class ControlValveBlock extends Block implements EntityBlock, IWrenchable
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (dev.trey.tfmgpetro.Hands.busy(player)) return InteractionResult.PASS;
-        ValuePanel.open(level, pos, player);
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof ControlValveBlockEntity v) player.displayClientMessage(net.minecraft.network.chat.Component.translatable("tfmgpetro.valve.open", v.percent()).append(", ").append(v.status()), true);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 

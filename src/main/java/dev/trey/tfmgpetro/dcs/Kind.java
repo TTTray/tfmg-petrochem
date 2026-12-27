@@ -49,7 +49,8 @@ public enum Kind {
     /** level: from which alarms on it sounds, 1 all, 2 high, 3 critical, 0 mute */
     SIREN("SN", "", 3, List.of("tone", "level"), List.of("level")),
     ARM("LA", "mB/t", 1000, List.of("flow", "on", "joined"), List.of("on")),
-    VALVE("CV", "mB/t", 3072, List.of("flow", "amount", "on"), List.of("amount", "on")),
+    /** open: how far, in percent, set from here; amount: never more than so many mB per tick, 3072 for no limit. */
+    VALVE("CV", "mB/t", 3072, List.of("flow", "open", "on", "amount"), List.of("open", "on", "amount")),
     /** Shares of the outlets, by side. */
     MANIFOLD("MF", "mB/t", 1024, List.of("flow", "down", "up", "north", "south", "west", "east"), List.of("down", "up", "north", "south", "west", "east")),
     /** Columns, furnaces, towers, chillers. All but flow, on, speed and trip in percent; full is its fullest outlet. */
@@ -101,7 +102,7 @@ public enum Kind {
         return write ? k.sets.isEmpty() ? tag + " can only be read" : tag + " has nothing called " + prop + " to set, only " + String.join(", ", k.sets) : tag + " has no reading " + prop + ", only " + String.join(", ", k.reads);
     }
 
-    double span(String prop) { if (prop.equals("volts")) return 500; if (this == FEEDER && !prop.equals("power")) return prop.equals("on") || prop.equals("trip") ? 1 : 100; if (this == ENERGY) return 100; if (this == UNIT && !prop.equals("flow")) return prop.equals("speed") ? 256 : prop.equals("on") || prop.equals("trip") || prop.equals("fire") ? 1 : 100;
+    double span(String prop) { if (this == VALVE && prop.equals("open")) return 100; if (prop.equals("volts")) return 500; if (this == FEEDER && !prop.equals("power")) return prop.equals("on") || prop.equals("trip") ? 1 : 100; if (this == ENERGY) return 100; if (this == UNIT && !prop.equals("flow")) return prop.equals("speed") ? 256 : prop.equals("on") || prop.equals("trip") || prop.equals("fire") ? 1 : 100;
         return switch (prop) { case "speed", "rpm" -> 256; case "load", "energy", "level", "start", "charge" -> 100; case "stored" -> 1e7; case "fire", "dry", "match", "joined", "run", "short" -> 1; case "batch" -> 1000; case "most" -> this == TANK ? 1_000_000 : span; case "amount" -> this == TANK ? 1_000_000 : span; case "on" -> 1; default -> span; }; }
 
     /** A device by the block it is read from. */
@@ -221,7 +222,7 @@ public enum Kind {
             }
             case VALVE -> {
                 if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.valve.ControlValveBlockEntity v)) return false;
-                put(to, v.flow(), v.value(), v.stopped() ? 0 : 1);
+                put(to, v.flow(), v.opening(), v.stopped() ? 0 : 1, v.value());
             }
             case MANIFOLD -> {
                 if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.valve.ManifoldBlockEntity m)) return false;
@@ -308,7 +309,7 @@ public enum Kind {
             case FLARE -> { if (level.getBlockEntity(p) instanceof FlareCapBlockEntity f) FlareRemote.set(f, prop, n); }
             case LIGHT -> { if (level.getBlockEntity(p) instanceof PostBlockEntity l) l.set(prop.equals("on") ? on : l.on(), prop.equals("load") ? on : l.loads()); }
             case BREAKER -> { if (level.getBlockEntity(p) instanceof BreakerBlockEntity b) if (prop.equals("on")) b.setMain(on); else b.set(prop.charAt(2) - '1', on); }
-            case VALVE -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.valve.ControlValveBlockEntity c) if (prop.equals("on")) c.stop(!on); else c.dial(n); }
+            case VALVE -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.valve.ControlValveBlockEntity c) switch (prop) { case "on" -> c.stop(!on); case "open" -> c.open(n); default -> c.dial(n); } }
             case MANIFOLD -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.valve.ManifoldBlockEntity m) m.share(sets.indexOf(prop), n); }
             case ARM -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.arm.ArmBlockEntity a) a.set(on); }
             case METER -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.trade.Batch m) switch (prop) { case "on" -> m.stop(!on); case "batch" -> m.lot(Math.max(1, n) * 1000); default -> { if (on) m.batch(); else m.cancel(); } } }

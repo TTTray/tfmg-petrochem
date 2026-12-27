@@ -6,8 +6,8 @@
 
 **Rotation moves liquids, valves do not.** Nothing here draws from a tank by itself: put a pump in front. What a pump pushes into a valve goes on out of it, through the pipes behind it too, so one pump does for both sides.
 
-- **Control Valve**: lets at most the set amount through, from back to front, up to 3,072 mB per tick (click to set). Works with Create pipes, tanks and
-  machines. Redstone turns it down, 15 shuts it, a comparator reads the flow, and it can be linked to a control system.
+- **Control Valve**: runs on signals only, there is nothing to set by hand. It is wide open until **redstone** closes it: 0 is full flow, 8 about half, 15 shut, always measured by what the pump in front of it gives. In a **control system**
+  `CV-1.open = 40` opens it to 40 percent, `CV-1.on = 0` shuts it, and `CV-1.amount = 200` never lets more than 200 mB per tick through. The lowest of these counts. A comparator reads the flow, a click says how far it is open.
 - **Flow Meter with a cut-off**: click the meter and set how many buckets may pass. When they have, it **shuts the Control Valve on the same line**, up to 32 pipes away, and its comparator gives full signal. A redstone pulse or a new setting starts
   again. With a valve, metering pump or pipeline on the line it counts to the drop, on Create pipes alone it goes by the pressure. In a control system: `FT-1.batch = 8`, and `FT-1.total` reads what has passed.
 - **Manifold**: one block for up to six pipes. The wrench makes a side an inlet (green collar) or an outlet, a click on an outlet sets its share. What a

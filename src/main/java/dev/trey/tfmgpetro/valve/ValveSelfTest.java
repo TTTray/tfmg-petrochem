@@ -30,6 +30,16 @@ public final class ValveSelfTest {
         }
         check.accept("valve: lets exactly 137 mB per tick through, " + got + " in 200", got == 137 * 200);
         check.accept("valve: loses nothing", put == got + v.tank.getFluidAmount());
+        // signals: percent from the control room and redstone, of 128 that a pump brings
+        v.dial(ControlValveBlockEntity.MOST);
+        dev.trey.tfmgpetro.dcs.Kind.VALVE.write((net.minecraft.server.level.ServerLevel) level, o, "open", 50);
+        v.redstone(5);
+        boolean third = v.opening() == 50 && v.percent() == 33;
+        v.redstone(15);
+        boolean closed = v.percent() == 0;
+        v.redstone(0);
+        dev.trey.tfmgpetro.dcs.Kind.VALVE.write((net.minecraft.server.level.ServerLevel) level, o, "open", 100);
+        check.accept("valve: redstone and the control room close it, together " + third + closed, third && closed && v.percent() == 100);
         v.stop(true);
         for (int i = 0; i < 10; i++) v.tick();
         check.accept("valve: shut is shut", out.drain(1000, FluidAction.EXECUTE).isEmpty() && v.pipes(Direction.UP) == null && out.fill(new FluidStack(Fluids.WATER, 10), FluidAction.EXECUTE) == 0);
