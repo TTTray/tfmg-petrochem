@@ -21,7 +21,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import java.util.List;
 
 /** Reads its pipe twice a second: a pipeline from its bookkeeping, a Create pipe from the pressure in it. */
-public class InstrumentBlockEntity extends BlockEntity implements IHaveGoggleInformation {
+public class InstrumentBlockEntity extends BlockEntity implements IHaveGoggleInformation, ValuePanel.Dial {
     /** What a full pressure gauge stands for. */
     public static final int BAR = 80;
     /** Create pressure that moves 1024 mB per tick, as much as the Between-Bearings Pump gives. */
@@ -35,6 +35,101 @@ public class InstrumentBlockEntity extends BlockEntity implements IHaveGoggleInf
     @javax.annotation.Nullable private net.minecraft.core.Direction way;
     /** Flow meters: only this one counts for the comparator, empty for any. */
     private FluidStack watch = FluidStack.EMPTY;
+    /** Flow meters: buckets it lets pass before it shuts the Control Valve on that line, 0 for no end, and mB counted so far. */
+    private int batch;
+    private double total;
+    private boolean done, powered;
+    /** What stands on the same line and knows exactly what went through it, and what it said last. */
+    @javax.annotation.Nullable private BlockPos exact, valve;
+    private long said = -1;
+    private int search;
+
+    public double total() { return total; }
+    public boolean done() { return done; }
+
+    // ---- the window: a slider for the amount
+
+    @Override public int value() { return batch; }
+    @Override public int most() { return 1000; }
+    @Override public int step() { return 1; }
+    @Override public Component title() { return getBlockState().getBlock().getName(); }
+    @Override public String unit() { return batch == 0 ? "tfmgpetro.meter.endless" : "tfmgpetro.meter.unit"; }
+    @Override public Component status() {
+        if (done) return Component.translatable("tfmgpetro.meter.done", buckets(total)).withStyle(ChatFormatting.GOLD);
+        if (batch > 0 && valve == null && level != null && !level.isClientSide) return Component.translatable("tfmgpetro.meter.no_valve").withStyle(ChatFormatting.YELLOW);
+        return Component.translatable("tfmgpetro.meter.passed", buckets(total)).withStyle(ChatFormatting.GREEN);
+    }
+    private static String buckets(double mb) { return String.format(java.util.Locale.ROOT, mb < 100_000 ? "%.1f" : "%.0f", mb / 1000); }
+
+    /** Every setting begins to count anew. */
+    @Override public void dial(int v) { batch = Math.clamp(v, 0, 1000); again(); }
+
+    void again() {
+        total = 0;
+        said = -1;
+        done(false);
+        if (valve() instanceof dev.trey.tfmgpetro.valve.ControlValveBlockEntity v) v.quota(batch > 0 ? batch * 1000L : -1);
+        news();
+    }
+
+    @javax.annotation.Nullable private dev.trey.tfmgpetro.valve.ControlValveBlockEntity valve() { return valve != null && level != null && level.isLoaded(valve) && level.getBlockEntity(valve) instanceof dev.trey.tfmgpetro.valve.ControlValveBlockEntity v ? v : null; }
+
+    /** A redstone pulse starts the next batch. */
+    void powered(boolean on) {
+        if (on && !powered && kind() == InstrumentKind.FLOW) again();
+        powered = on;
+    }
+
+    private void done(boolean on) {
+        done = on;
+        if (level == null || level.isClientSide) return;
+        level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+    }
+
+    /** Taken off: the valve is free again. */
+    void release() { if (batch > 0 && valve() instanceof dev.trey.tfmgpetro.valve.ControlValveBlockEntity v) v.quota(-1); }
+
+    private void news() {
+        setChanged();
+        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    private void count(ServerLevel l, BlockPos pipe) {
+        if (kind() != InstrumentKind.FLOW) return;
+        if (search-- <= 0) { search = 10; line(l, pipe); }
+        double was = total;
+        // The valve counts down by itself, so it shuts to the drop.
+        if (batch > 0 && valve() instanceof dev.trey.tfmgpetro.valve.ControlValveBlockEntity v) {
+            if (v.quota() < 0) v.quota(Math.max(0, Math.round(batch * 1000.0 - total)));
+            total = batch * 1000.0 - v.quota();
+        } else if (exact != null && l.isLoaded(exact) && l.getBlockEntity(exact) instanceof dev.trey.tfmgpetro.valve.Push.Counter c) {
+            long now = c.passed();
+            if (said >= 0 && now > said) total += now - said;
+            said = now;
+        } else if (watch.isEmpty() || match()) total += flow * 10.0;
+        if (!done && batch > 0 && total >= batch * 1000.0) { done(true); news(); }
+        else if (total != was && dev.trey.tfmgpetro.Near.anybody(l, worldPosition)) news();
+    }
+
+    /** Looks along the pipes, 32 of them at most, for the nearest thing that counts and the nearest Control Valve. */
+    private void line(ServerLevel l, BlockPos start) {
+        BlockPos had = valve;
+        exact = valve = null;
+        java.util.ArrayDeque<BlockPos> next = new java.util.ArrayDeque<>(List.of(start));
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>(next);
+        for (int n = 0; !next.isEmpty() && n < 32 && (exact == null || valve == null); n++) {
+            BlockPos p = next.poll();
+            if (!l.isLoaded(p)) continue;
+            var be = l.getBlockEntity(p);
+            if (exact == null && be instanceof dev.trey.tfmgpetro.valve.Push.Counter) exact = p;
+            if (valve == null && be instanceof dev.trey.tfmgpetro.valve.ControlValveBlockEntity) valve = p;
+            var pipe = FluidPropagator.getPipe(l, p);
+            if (pipe != null) for (var d : FluidPropagator.getPipeConnections(l.getBlockState(p), pipe)) if (seen.add(p.relative(d))) next.add(p.relative(d));
+        }
+        if (exact == null) said = -1;
+        // Another valve now, or none: the old one is free again.
+        if (batch > 0 && had != null && !had.equals(valve) && l.isLoaded(had) && l.getBlockEntity(had) instanceof dev.trey.tfmgpetro.valve.ControlValveBlockEntity v) v.quota(-1);
+    }
 
     public InstrumentBlockEntity(BlockPos pos, BlockState state) { super(Instruments.ENTITY.get(), pos, state); }
 
@@ -67,13 +162,15 @@ public class InstrumentBlockEntity extends BlockEntity implements IHaveGoggleInf
     /** False if there is no pipe to read. */
     public boolean piped() { return piped; }
     public int flow() { return flow; }
-    public int most() { return most; }
+    public int limit() { return most; }
     /** 0 to 1. */
     public float pressure() { return pressure; }
     public FluidStack fluid() { return fluid; }
 
     void tick() {
-        if ((level.getGameTime() + worldPosition.hashCode()) % 10 == 0) look((ServerLevel) level);
+        if ((level.getGameTime() + worldPosition.hashCode()) % 10 != 0) return;
+        look((ServerLevel) level);
+        count((ServerLevel) level, InstrumentBlock.pipe(getBlockState(), worldPosition));
     }
 
     void look(ServerLevel level) {
@@ -83,6 +180,12 @@ public class InstrumentBlockEntity extends BlockEntity implements IHaveGoggleInf
         if (level.isLoaded(pipe)) {
             r = PipelineData.of(level).read(level, pipe);
             found = r != null || dev.trey.tfmgpetro.pipeline.Pipelines.isPipe(level.getBlockState(pipe).getBlock());
+            if (!found && level.getBlockEntity(pipe) instanceof dev.trey.tfmgpetro.valve.Push.Counter) { // right on a valve or a metering pump: that knows best
+                found = true;
+                var h = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, pipe, level.getBlockState(pipe).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING));
+                int f = level.getBlockEntity(pipe) instanceof dev.trey.tfmgpetro.valve.ControlValveBlockEntity v ? v.flow() : level.getBlockEntity(pipe) instanceof dev.trey.tfmgpetro.trade.Batch b ? b.flow() : 0;
+                r = new PipelineData.Reading(h == null ? FluidStack.EMPTY : h.getFluidInTank(0), f, 1024, 0, level.getBlockState(pipe).getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING));
+            }
             var create = found ? null : FluidPropagator.getPipe(level, pipe);
             if (create != null) {
                 found = true;
@@ -123,6 +226,7 @@ public class InstrumentBlockEntity extends BlockEntity implements IHaveGoggleInf
 
     /** For a comparator: 0 only when there is nothing. */
     int signal() {
+        if (batch > 0) return done ? 15 : 0;
         if (!watch.isEmpty()) return match() ? 15 : 0;
         float share = kind() == InstrumentKind.FLOW ? most == 0 ? 0 : flow / (float) most : pressure;
         return share <= 0 ? 0 : Math.clamp(Math.round(share * 15), 1, 15);
@@ -140,6 +244,7 @@ public class InstrumentBlockEntity extends BlockEntity implements IHaveGoggleInf
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
         tooltip.add(Component.literal("    ").append(text().withStyle(piped ? ChatFormatting.AQUA : ChatFormatting.YELLOW)));
+        if (kind() == InstrumentKind.FLOW && (total > 0 || batch > 0)) tooltip.add(Component.literal("    ").append(batch == 0 ? Component.translatable("tfmgpetro.meter.passed", buckets(total)) : Component.translatable("tfmgpetro.meter.of", buckets(total), batch)).withStyle(done ? ChatFormatting.GOLD : ChatFormatting.GRAY));
         if (!watch.isEmpty()) tooltip.add(Component.literal("    ").append(watching().copy().withStyle(ChatFormatting.GRAY)));
         return true;
     }
@@ -154,6 +259,12 @@ public class InstrumentBlockEntity extends BlockEntity implements IHaveGoggleInf
         tag.putByte("Way", (byte) (way == null ? -1 : way.get3DDataValue()));
         tag.put("Fluid", fluid.saveOptional(lookup));
         tag.put("Watch", watch.saveOptional(lookup));
+        if (kind() != InstrumentKind.FLOW) return;
+        tag.putInt("Batch", batch);
+        tag.putDouble("Total", total);
+        tag.putBoolean("Done", done);
+        tag.putBoolean("Powered", powered);
+        if (valve != null) tag.putLong("Valve", valve.asLong());
     }
 
     @Override
@@ -166,6 +277,11 @@ public class InstrumentBlockEntity extends BlockEntity implements IHaveGoggleInf
         fluid = FluidStack.parseOptional(lookup, tag.getCompound("Fluid"));
         way = !tag.contains("Way") || tag.getByte("Way") < 0 ? null : net.minecraft.core.Direction.from3DDataValue(tag.getByte("Way"));
         watch = FluidStack.parseOptional(lookup, tag.getCompound("Watch"));
+        batch = tag.getInt("Batch");
+        total = tag.getDouble("Total");
+        done = tag.getBoolean("Done");
+        powered = tag.getBoolean("Powered");
+        valve = tag.contains("Valve") ? BlockPos.of(tag.getLong("Valve")) : null;
     }
 
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider lookup) { return saveWithoutMetadata(lookup); }

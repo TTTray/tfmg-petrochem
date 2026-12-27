@@ -136,14 +136,17 @@ public class ManifoldBlockEntity extends BlockEntity implements ValuePanel.Parts
 
     private int told = -1;
 
+    /** mB per tick it pushes on through pipes, more than any pump of Create brings. */
+    private static final int PRESS = 512;
+    private final Push.Side[] outlets = java.util.stream.Stream.generate(Push.Side::new).limit(6).toArray(Push.Side[]::new);
+
     void tick() {
+        boolean press = (level.getGameTime() + worldPosition.hashCode()) % 10 == 0;
         for (Direction d : Direction.values()) {
             int i = d.get3DDataValue();
-            boolean in = ManifoldBlock.inlet(getBlockState(), d);
-            if (!in && tanks[i].isEmpty()) continue;
-            IFluidHandler h = ControlValveBlockEntity.beside(level, worldPosition, d);
-            if (h == null) continue;
-            if (in) ArmBlockEntity.move(h, pipes(d), 4000); else ArmBlockEntity.move(tanks[i], h, ROOM);
+            if (ManifoldBlock.inlet(getBlockState(), d)) continue; // a pump has to push it in
+            if (press) outlets[i].want(level, worldPosition, d, false, share[i] > 0 ? PRESS : 0);
+            if (!tanks[i].isEmpty() && ControlValveBlockEntity.beside(level, worldPosition, d) instanceof IFluidHandler h) ArmBlockEntity.move(tanks[i], h, ROOM);
         }
         if ((level.getGameTime() + worldPosition.hashCode()) % 20 != 0) return;
         int now = Math.round(moved / 20F);

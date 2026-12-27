@@ -8,7 +8,7 @@
 
 The **FARM** page of the control system sends several products down one line, one after the other. It shows every linked tank with what is in it, and every line with what is on its way.
 
-1. Build it once: every tank at the sending end gets a Control Valve (or Metering Valve, tap or pump) that leads to the same Pipeline Terminal. At the far end a **Sorting Valve** shares the products out to their tanks. It has room for three products, and a fourth outlet for the rest.
+1. Build it once: every tank at the sending end gets a pump and a Control Valve (or Metering Valve or tap) that leads to the same Pipeline Terminal. At the far end a **Sorting Valve** shares the products out to their tanks. It has room for three products, and a fourth outlet for the rest.
 2. Link the tanks, the valves and one terminal of the line.
 3. On the FARM page choose *From*, *Through*, *Pipeline* and *To* and press *Add route*, one for each product. Click a route to change it.
 

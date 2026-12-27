@@ -25,7 +25,7 @@ final class TradeScreen extends Screen {
     private String made = "";
 
     private TradeScreen(TradePanel.View v) {
-        super(Component.translatable("block.tfmgpetro.metering_valve"));
+        super(Component.translatable(v.data().getBoolean("Pump") ? "block.tfmgpetro.metering_pump" : "block.tfmgpetro.metering_valve"));
         view = v;
     }
 
@@ -42,7 +42,8 @@ final class TradeScreen extends Screen {
     private boolean mine() { return d().getBoolean("Mine"); }
     private ItemStack stack(String key) { return ItemStack.parseOptional(Minecraft.getInstance().level.registryAccess(), d().getCompound(key)); }
     private boolean selling() { return d().getBoolean("Selling"); }
-    private String key() { return mine() + " " + selling() + d().getBoolean("Stopped") + d().getBoolean("Hoppers") + d().getBoolean("Held") + (d().getLong("Open") > 0) + d().getBoolean("Yours") + d().getInt("Lot") + d().get("Price"); }
+    private boolean pump() { return d().getBoolean("Pump"); }
+    private String key() { return d().getBoolean("Always") + "" + mine() + " " + selling() + d().getBoolean("Stopped") + d().getBoolean("Hoppers") + d().getBoolean("Held") + (d().getLong("Open") > 0) + d().getBoolean("Yours") + d().getInt("Lot") + d().get("Price"); }
 
     private void send(String verb, int n) { PacketDistributor.sendToServer(new TradePanel.Act(view.at(), verb, n, d().getInt("Deal"))); }
     private Button button(String s, int bx, int by, int w, Runnable r) { return addRenderableWidget(Button.builder(Component.literal(s), b -> r.run()).bounds(bx, by, w, 18).build()); }
@@ -56,7 +57,7 @@ final class TradeScreen extends Screen {
         e.setValue(mb % 1000 == 0 ? mb / 1000 + "" : new java.math.BigDecimal(mb).movePointLeft(3).stripTrailingZeros().toPlainString());
         button("Set", bx + 56, by, 30, () -> {
             String s = e.getValue().replace(',', '.');
-            if (!s.isEmpty() && !s.equals(".")) send("lot", (int) Math.clamp(Math.round(Double.parseDouble(s) * 1000), 1, 1_000_000));
+            if (!s.isEmpty() && !s.equals(".")) send("lot", (int) Math.clamp(Math.round(Double.parseDouble(s) * 1000), 1, pump() ? dev.trey.tfmgpetro.valve.DosingPumpBlockEntity.MOST : 1_000_000));
         });
     }
 
@@ -79,9 +80,10 @@ final class TradeScreen extends Screen {
         if (!selling()) {
             boolean runs = d().getLong("Open") > 0;
             buckets(x + 78, y + 38);
-            button(runs ? "Stop this batch" : "Run one now", x + 168, y + 38, 84, () -> send(runs ? "cancel" : "run", 0)).active = runs || !d().getBoolean("Stopped");
+            button(runs ? "Stop this batch" : "Run one now", x + 168, y + 38, 84, () -> send(runs ? "cancel" : "run", 0)).active = !d().getBoolean("Always") && (runs || !d().getBoolean("Stopped"));
             button(d().getBoolean("Stopped") ? "Closed" : "Open", x + 8, foot, 92, () -> send("stop", 0));
-            button("Sell it for money", x + 104, foot, 148, () -> send("selling", 0)).active = !runs;
+            if (pump()) button(d().getBoolean("Always") ? "Keeps pumping" : "Stops after the amount", x + 104, foot, 148, () -> send("always", 0));
+            else button("Sell it for money", x + 104, foot, 148, () -> send("selling", 0)).active = !runs;
             return;
         }
         boolean open = d().getLong("Open") > 0, may = !open || d().getBoolean("Yours") || d().getString("Buyer").isEmpty();
@@ -130,11 +132,12 @@ final class TradeScreen extends Screen {
     }
 
     private void batch(GuiGraphics g, String what) {
-        g.drawString(font, cut(MeterRenderer.amount(d().getInt("Lot")) + " of " + what + " per redstone pulse", W - 12), x + 8, y + 25, TEXT, false);
+        boolean always = d().getBoolean("Always");
+        g.drawString(font, cut(always ? "Pumps " + what + " without a stop" : MeterRenderer.amount(d().getInt("Lot")) + " of " + what + " per redstone pulse", W - 12), x + 8, y + 25, TEXT, false);
         g.drawString(font, "Buckets", x + 8, y + 43, DIM, false);
         long open = d().getLong("Open");
-        g.drawString(font, d().getBoolean("Stopped") ? "Closed, pulses do nothing" : open > 0 ? MeterRenderer.amount(open) + " to go, " + d().getInt("Flow") + " mB per tick" : "Ready for the next pulse", x + 8, y + 62, open > 0 ? GREEN : DIM, false);
-        g.drawString(font, "Let through so far: " + MeterRenderer.amount(d().getLong("Sold")), x + 8, y + 74, DIM, false);
+        g.drawString(font, d().getBoolean("Stopped") ? "Closed, pulses do nothing" : pump() && d().getInt("Rate") == 0 ? "Needs rotation: a quarter of its RPM in mB per tick" : always ? d().getInt("Flow") + " mB per tick" : open > 0 ? MeterRenderer.amount(open) + " to go, " + d().getInt("Flow") + " mB per tick" : "Ready for the next pulse", x + 8, y + 62, open > 0 ? GREEN : DIM, false);
+        g.drawString(font, (pump() ? "Pumped so far: " : "Let through so far: ") + MeterRenderer.amount(d().getLong("Sold")), x + 8, y + 74, DIM, false);
     }
 
     private void meter(GuiGraphics g) {

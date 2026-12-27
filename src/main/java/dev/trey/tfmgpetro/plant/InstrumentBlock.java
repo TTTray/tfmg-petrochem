@@ -83,4 +83,24 @@ public class InstrumentBlock extends Block implements EntityBlock, IWrenchable {
         }
         return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
+
+    /** A flow meter clicked with an empty hand: how much may pass before it shuts the valve. */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        if (kind != InstrumentKind.FLOW || dev.trey.tfmgpetro.Hands.busy(player)) return InteractionResult.PASS;
+        ValuePanel.open(level, p, player);
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    protected void neighborChanged(BlockState s, Level level, BlockPos p, Block block, BlockPos from, boolean moving) {
+        super.neighborChanged(s, level, p, block, from, moving);
+        if (!level.isClientSide && level.getBlockEntity(p) instanceof InstrumentBlockEntity i) i.powered(level.hasNeighborSignal(p));
+    }
+
+    @Override
+    protected void onRemove(BlockState s, Level level, BlockPos p, BlockState now, boolean moving) {
+        if (!now.is(this) && !level.isClientSide && level.getBlockEntity(p) instanceof InstrumentBlockEntity i) i.release();
+        super.onRemove(s, level, p, now, moving);
+    }
 }

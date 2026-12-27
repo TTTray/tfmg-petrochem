@@ -268,7 +268,7 @@ Furnace, cooling tower, chiller train and LNG tank grow: go on with the same par
   seconds, sends its gas to a flare within 96 blocks and raises an alarm. A click with an empty hand, or *Start* in the control room, starts it again. Nothing ever breaks, and nothing leaks unless somebody opens a door.
 - **Starting without propylene.** Fill the chiller with propane or ethane from the associated gas. Propylene or ethylene later give full power.
 - **Big Copper Pipe, Big Steel Pipe.** Create's and TFMG's fluid pipe at double size, 2 x 2 blocks. Click a large flange and the pipe starts right on it; click a piece to go on. Bends and ends get flanges, a pipe on the
-  ground gets saddles. All joined pieces are one tank of 64 buckets each. A tank it touches levels out with it, so oil runs out of a full tank into the pipe, and out of a full pipe into an empty tank, without a pump. One dye colours the whole line, a wet sponge takes it off. Keep units an even number of blocks apart, then lines from both meet exactly; one block aside
+  ground gets saddles. All joined pieces are one tank of 64 buckets each. A tank it touches levels out with it, but **nothing runs uphill**: a tank gives only what stands above the highest piece of the line. The rest, and everything that has to go up, wants a pump. One dye colours the whole line, a wet sponge takes it off. Keep units an even number of blocks apart, then lines from both meet exactly; one block aside
   they still join, but do not look as neat.
 - **CROWNS.** Cooling towers can take the hot water of that mod's reactors and turbines and give plain cold water back. Off by default: set `crownsHotWater` under `[units]` to `true`. Its machines are never touched, only the water, so it costs nothing.
 
@@ -604,7 +604,7 @@ The pipe is steel with a bolted joint every four blocks. Dye colours its **bands
 
 The **FARM** page of the control system sends several products down one line, one after the other. It shows every linked tank with what is in it, and every line with what is on its way.
 
-1. Build it once: every tank at the sending end gets a Control Valve (or Metering Valve, tap or pump) that leads to the same Pipeline Terminal. At the far end a **Sorting Valve** shares the products out to their tanks. It has room for three products, and a fourth outlet for the rest.
+1. Build it once: every tank at the sending end gets a pump and a Control Valve (or Metering Valve or tap) that leads to the same Pipeline Terminal. At the far end a **Sorting Valve** shares the products out to their tanks. It has room for three products, and a fourth outlet for the rest.
 2. Link the tanks, the valves and one terminal of the line.
 3. On the FARM page choose *From*, *Through*, *Pipeline* and *To* and press *Add route*, one for each product. Click a route to change it.
 
@@ -626,19 +626,29 @@ The **POWER** page shows what the motors use, how full batteries and power lines
 
 ## Control valve and manifold
 
-- **Control Valve**: lets exactly the set amount through, from back to front, up to 3,072 mB per tick (click to set). Works with Create pipes, tanks and
+**Rotation moves liquids, valves do not.** Nothing here draws from a tank by itself: put a pump in front. What a pump pushes into a valve goes on out of it, through the pipes behind it too, so one pump does for both sides.
+
+- **Control Valve**: lets at most the set amount through, from back to front, up to 3,072 mB per tick (click to set). Works with Create pipes, tanks and
   machines. Redstone turns it down, 15 shuts it, a comparator reads the flow, and it can be linked to a control system.
+- **Flow Meter with a cut-off**: click the meter and set how many buckets may pass. When they have, it **shuts the Control Valve on the same line**, up to 32 pipes away, and its comparator gives full signal. A redstone pulse or a new setting starts
+  again. With a valve, metering pump or pipeline on the line it counts to the drop, on Create pipes alone it goes by the pressure. In a control system: `FT-1.batch = 8`, and `FT-1.total` reads what has passed.
 - **Manifold**: one block for up to six pipes. The wrench makes a side an inlet (green collar) or an outlet, a click on an outlet sets its share. What a
   full outlet cannot take goes to the others. A control system can set the shares too.
 
+## Metering pump
+
+**Metering Pump.** A small pump for small, exact amounts: from 1 mB to 128 buckets for every redstone pulse, or without a stop. It draws from behind and pushes out in front, from tanks as well as through pipes, and takes a shaft right across.
+- It moves a quarter of its RPM in mB per tick, 64 at 256 RPM, for 1,024 SU. That is half of what a mechanical pump does for the same: exactness costs.
+- Click it to set the amount and to choose between *Stops after the amount* and *Keeps pumping*. *Run one now* does the same as a pulse. A comparator gives full signal while it runs.
+- In a control system it reads and works like a metering valve: `.batch`, `.run`, `.on`.
+
 ## Metering valve
 
-**Metering Valve.** Set how many buckets it should let through. Every time it gets a redstone pulse, it lets exactly that much through, from back to front, and shuts again. The next pulse does the same once more.
+**Metering Valve.** Flow meter and shut-off valve in one block, for large amounts. Set how many buckets it should let through. Every time it gets a redstone pulse, it lets exactly that much through, from back to front, and shuts again. The next pulse does the same once more.
 - Click it to set the buckets, from 0.001 to 1,000. *Run one now* does the same as a pulse.
 - A lever that stays on gives one batch. Switch it off and on again for the next. Pulses that come while a batch is running do nothing.
-- If the line runs dry or the tank behind it is full, it waits and gives the rest later. It lets through 500 mB per tick (`[trade] meterRate`).
+- **It needs a pump in front of it.** If the line runs dry or the tank behind it is full, it waits and gives the rest later. It lets through at most 500 mB per tick (`[trade] meterRate`).
 - A comparator gives full signal while it runs and nothing when it is done, so a machine can wait for it.
-- It moves fluid by itself between tanks and machines that touch it. A Create pipe on its outlet needs its own pump, because it holds a little fluid like the control valve does.
 - In a control system, `MV-1.batch = 8` sets the buckets, `MV-1.run = 1` starts a batch, and `MV-1.run` reads 0 when it is done.
 
 ## Selling

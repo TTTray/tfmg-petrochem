@@ -35,6 +35,23 @@ public final class ValveSelfTest {
         check.accept("valve: shut is shut", out.drain(1000, FluidAction.EXECUTE).isEmpty() && v.pipes(Direction.UP) == null && out.fill(new FluidStack(Fluids.WATER, 10), FluidAction.EXECUTE) == 0);
         level.setBlock(o, Blocks.AIR.defaultBlockState(), 18);
 
+        // between two tanks nothing moves by itself: that is what pumps are for
+        var vessel = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:fluid_tank")).defaultBlockState();
+        for (var x : new net.minecraft.world.level.block.state.BlockState[]{Valves.VALVE.get().defaultBlockState().setValue(ControlValveBlock.FACING, Direction.EAST), dev.trey.tfmgpetro.trade.Trade.METER.get().defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.EAST),
+                Valves.MANIFOLD.get().defaultBlockState().setValue(PipeBlock.WEST, true), Valves.DOSER.get().defaultBlockState().setValue(DosingPumpBlock.HORIZONTAL_FACING, Direction.EAST)}) {
+            level.setBlock(o.west(), vessel, 3);
+            level.setBlock(o.east(), vessel, 3);
+            level.setBlock(o, x, 3);
+            var full = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, o.west(), Direction.EAST);
+            var empty = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, o.east(), Direction.WEST);
+            full.fill(new FluidStack(Fluids.WATER, 8000), FluidAction.EXECUTE);
+            var be = level.getBlockEntity(o);
+            if (be instanceof dev.trey.tfmgpetro.trade.Batch b) { b.lot(5000); b.batch(); }
+            for (int i = 0; i < 100; i++) switch (be) { case ControlValveBlockEntity c -> c.tick(); case ManifoldBlockEntity c -> c.tick(); case DosingPumpBlockEntity c -> c.tick(); case dev.trey.tfmgpetro.trade.MeterBlockEntity c -> c.testTick(); default -> {} }
+            check.accept("valve: " + x.getBlock().getDescriptionId() + " moves nothing without a pump", full.getFluidInTank(0).getAmount() == 8000 && empty.getFluidInTank(0).isEmpty());
+            for (BlockPos q : new BlockPos[]{o, o.west(), o.east()}) level.setBlock(q, Blocks.AIR.defaultBlockState(), 18);
+        }
+
         // manifold with Create pipes on three outlets, shares 50, 30, 20
         var pipe = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:fluid_pipe")).defaultBlockState();
         level.setBlock(o, Valves.MANIFOLD.get().defaultBlockState().setValue(PipeBlock.WEST, true), 3);

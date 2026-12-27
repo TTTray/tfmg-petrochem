@@ -275,7 +275,7 @@ final class PartScenes {
         show(s, t, Direction.DOWN);
         tank(s, u.grid().at(0, 1, 4), t, "tfmg:gasoline", 0.8F);
         show(s, u.select().fromTo(2, 1, 4, 3, 1, 4), Direction.WEST);
-        say(s, "A Control Valve lets through exactly the amount you set, up to 3072 mB per tick", u.vector().topOf(2, 1, 4));
+        say(s, "A Control Valve lets through at most the amount you set. It has no force of its own, so a pump has to push", u.vector().topOf(2, 1, 4));
         click(s, u.vector().topOf(2, 1, 4), ItemStack.EMPTY);
         say(s, "Click to set it. Redstone turns it down, and a comparator reads the flow", u.vector().topOf(2, 1, 4));
         show(s, u.select().position(4, 1, 4), Direction.DOWN);

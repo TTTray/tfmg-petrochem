@@ -614,6 +614,16 @@ Cost: 0.44 steel
 
 Cost: 8 redstone, 3 iron, 3 copper, 1 quartz
 
+### Metering Pump
+
+| | | |
+|---|---|---|
+|   | Electron Tube |   |
+| Fluid Pipe | Mechanical Pump | Fluid Pipe |
+|   | Heavy Plate |   |
+
+Cost: 8 redstone, 3 copper, 1 iron, 1 quartz, 1 wood, 1 steel
+
 ### Manifold
 
 | | | |

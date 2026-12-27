@@ -30,7 +30,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** A valve that lets a set amount through for every redstone pulse, or, when it sells, for money. */
-public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInformation {
+public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInformation, dev.trey.tfmgpetro.valve.Push.Counter, Batch {
     static final int MOST_LOT = 1_000_000;
     final FluidTank tank = new FluidTank(16_000) { @Override protected void onContentsChanged() { setChanged(); } };
     /** What one lot costs, and how much that is. */
@@ -45,6 +45,9 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
     /** Coins from a belt that do not make a lot yet. */
     private int loose, allowed, moved, flow, told = -1;
     private boolean stopped, powered;
+    private final dev.trey.tfmgpetro.valve.Push.Side outlet = new dev.trey.tfmgpetro.valve.Push.Side();
+
+    @Override public long passed() { return sold; }
 
     public MeterBlockEntity(BlockPos p, BlockState s) { super(Trade.METER_ENTITY.get(), p, s); }
 
@@ -106,11 +109,14 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
         changed();
     }
 
+    /** Self-test. */
+    public void testTick() { tick(); }
+
     void tick() {
         allowed = (int) Math.min(Math.min(allowed + asked(), asked() * 5L), open);
         Direction out = getBlockState().getValue(MeterBlock.FACING);
-        // Shut and full, as it is most of the time, it does nothing at all.
-        if (tank.getSpace() > 0 && beside(out.getOpposite()) instanceof IFluidHandler from) ArmBlockEntity.move(from, tank, 1000);
+        // It never draws anything: a pump has to push it in.
+        if ((level.getGameTime() + worldPosition.hashCode()) % 10 == 0) outlet.want(level, worldPosition, out, false, asked());
         if (allowed > 0 && beside(out) instanceof IFluidHandler to) went(ArmBlockEntity.move(tank, to, allowed));
         if ((level.getGameTime() + worldPosition.hashCode()) % 20 != 0) return;
         flow = Math.round(moved / 20F);
@@ -229,7 +235,7 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
     IItemHandler hatch() { return new Till.Door(till, s -> ItemStack.isSameItemSameComponents(s, price), this::paid, () -> hoppers); }
 
     @Override
-    CompoundTag view(ServerPlayer p) {
+    public CompoundTag view(ServerPlayer p) {
         CompoundTag t = new CompoundTag();
         t.putBoolean("Mine", owns(p));
         t.putBoolean("Selling", selling);
@@ -254,7 +260,7 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
     }
 
     @Override
-    void act(ServerPlayer p, String verb, int n, int deal) {
+    public void act(ServerPlayer p, String verb, int n, int deal) {
         String no = "";
         switch (verb) {
             case "buy" -> no = selling && deal != deal() ? "changed" : buy(p, Math.max(1, n));

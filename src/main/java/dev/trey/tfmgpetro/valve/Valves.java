@@ -25,6 +25,9 @@ public final class Valves {
     public static final DeferredBlock<ManifoldBlock> MANIFOLD = PetroRegistry.BLOCKS.registerBlock("manifold", ManifoldBlock::new, steel());
     public static final DeferredItem<BlockItem> MANIFOLD_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(MANIFOLD);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ManifoldBlockEntity>> MANIFOLD_ENTITY = ENTITIES.register("manifold", () -> BlockEntityType.Builder.of(ManifoldBlockEntity::new, MANIFOLD.get()).build(null));
+    public static final DeferredBlock<DosingPumpBlock> DOSER = PetroRegistry.BLOCKS.registerBlock("metering_pump", DosingPumpBlock::new, steel());
+    public static final DeferredItem<BlockItem> DOSER_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(DOSER);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DosingPumpBlockEntity>> DOSER_ENTITY = ENTITIES.register("metering_pump", () -> BlockEntityType.Builder.of(DosingPumpBlockEntity::new, DOSER.get()).build(null));
 
     private static BlockBehaviour.Properties steel() { return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 8).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops().noOcclusion(); }
 
@@ -33,7 +36,10 @@ public final class Valves {
         modBus.addListener((RegisterCapabilitiesEvent e) -> {
             e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, VALVE_ENTITY.get(), ControlValveBlockEntity::pipes);
             e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, MANIFOLD_ENTITY.get(), ManifoldBlockEntity::pipes);
+            e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, DOSER_ENTITY.get(), DosingPumpBlockEntity::pipes);
         });
+        // As much for each RPM as a mechanical pump, for half the flow: exactness costs.
+        modBus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> e.enqueueWork(() -> com.simibubi.create.api.stress.BlockStressValues.IMPACTS.register(DOSER.get(), () -> 4)));
     }
 
     public static void init() {}

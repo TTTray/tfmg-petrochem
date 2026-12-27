@@ -28,6 +28,9 @@ final class Mains {
         private final List<MainBlockEntity> members = new ArrayList<>();
         private FluidStack fluid = FluidStack.EMPTY;
 
+        private int top = Integer.MIN_VALUE;
+        /** Height of its highest piece. */
+        int top() { if (top == Integer.MIN_VALUE) for (MainBlockEntity m : members) top = Math.max(top, m.getBlockPos().getY()); return top; }
         int size() { return members.size(); }
         boolean isEmpty() { return fluid.isEmpty(); }
         FluidStack share(int i) { int n = fluid.getAmount(), k = members.size(), x = n / k + (i < n % k ? 1 : 0); return x == 0 ? FluidStack.EMPTY : fluid.copyWithAmount(x); }
@@ -139,8 +142,9 @@ final class Mains {
     private static final int LEVEL = 32_000;
 
     /**
-     * A tank and the big pipe that lies against it level out like two vessels that are joined, so oil runs from a full tank
-     * and a full pipe runs into an empty one, without a pump. Once a second, and only for pieces that touch a tank.
+     * A tank and the big pipe that lies against it level out like two vessels that are joined, but nothing runs uphill: a tank
+     * gives only what stands higher in it than the highest piece of the line, and takes only up to there. Everything else wants
+     * a pump. Once a second, and only for pieces that touch a tank.
      * @return whether there is a tank at all
      */
     static boolean level(Level level, BlockPos corner, BlockState s) {
@@ -151,7 +155,7 @@ final class Mains {
             for (BlockPos q : MainBlock.before(corner, d)) {
                 if (!level.isLoaded(q) || !tank(level.getBlockState(q))) continue;
                 any = true;
-                if (at(level, corner) instanceof Net n && level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, q, d.getOpposite()) instanceof IFluidHandler h) level(n, h);
+                if (at(level, corner) instanceof Net n && level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, q, d.getOpposite()) instanceof IFluidHandler h) level(n, h, base(level, q));
                 break;
             }
         }
@@ -160,15 +164,26 @@ final class Mains {
 
     private static boolean tank(BlockState s) { return s.getBlock() instanceof com.simibubi.create.content.fluids.tank.FluidTankBlock || s.getBlock() instanceof dev.trey.tfmgpetro.tank.LargeTankBlock; }
 
-    private static void level(Net n, IFluidHandler h) {
+    /** Bottom and height of a tank. */
+    private static int[] base(Level level, BlockPos q) {
+        if (dev.trey.tfmgpetro.tank.TankIndex.of(level).get(q) instanceof dev.trey.tfmgpetro.tank.LargeTankBlockEntity t && t.box() != null) return new int[]{t.box().y(), t.box().h()};
+        if (level.getBlockEntity(q) instanceof com.simibubi.create.content.fluids.tank.FluidTankBlockEntity f && f.getControllerBE() instanceof com.simibubi.create.content.fluids.tank.FluidTankBlockEntity c) return new int[]{c.getBlockPos().getY(), Math.max(1, c.getHeight())};
+        return new int[]{q.getY(), 1};
+    }
+
+    private static void level(Net n, IFluidHandler h, int[] base) {
         if (h.getTanks() < 1) return;
         FluidStack there = h.getFluidInTank(0);
         if (!there.isEmpty() && !n.fluid.isEmpty() && !FluidStack.isSameFluidSameComponents(there, n.fluid)) return;
         long a = there.getAmount(), ca = h.getTankCapacity(0), b = n.fluid.getAmount(), cb = n.getTankCapacity(0);
         if (ca <= 0 || a + b == 0) return;
         long move = a - Math.round((double) (a + b) / (ca + cb) * ca);
-        if (Math.abs(move) < 20) return;
-        int most = (int) Math.min(Math.abs(move), LEVEL);
+        // In mB of the tank: what stands above the line, and what fits in below its top.
+        double slab = (double) ca / base[1], line = slab * (n.top() - base[0]);
+        long k0 = move > 0 ? a - (long) Math.ceil(Math.max(0, line)) : (long) Math.floor(Math.min(ca, line + 2 * slab)) - a;
+        long amount = Math.min(Math.abs(move), k0);
+        if (amount < 20) return;
+        int most = (int) Math.min(amount, LEVEL);
         var go = IFluidHandler.FluidAction.EXECUTE;
         if (move > 0) {
             int k = n.fill(there.copyWithAmount(most), IFluidHandler.FluidAction.SIMULATE);

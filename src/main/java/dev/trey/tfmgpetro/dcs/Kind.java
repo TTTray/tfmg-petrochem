@@ -38,7 +38,8 @@ public enum Kind {
     LINE("PL", "mB/t", 3072, List.of("flow", "most", "on"), List.of("on")),
     TAP("TP", "mB/t", 3072, List.of("flow", "amount", "on"), List.of("amount", "on")),
     TANK("TK", "%", 100, List.of("level", "amount", "most", "fire"), List.of()),
-    FLOW("FT", "mB/t", 1024, List.of("flow", "most", "match"), List.of()),
+    /** total: buckets since it last began to count; batch: how many it lets pass before it shuts the valve, 0 for no end. Setting it begins anew. */
+    FLOW("FT", "mB/t", 1024, List.of("flow", "most", "match", "total", "batch"), List.of("batch")),
     PRESSURE("PT", "bar", InstrumentBlockEntity.BAR, List.of("pressure"), List.of()),
     FLARE("FL", "mB/t", 1000, List.of("flow", "limit", "start"), List.of("limit", "start")),
     BOX("IO", "", 15, List.of("in", "out"), List.of("out")),
@@ -119,7 +120,7 @@ public enum Kind {
         if (b instanceof ControlBoxBlock) return new At(BOX, p.immutable());
         if (b instanceof dev.trey.tfmgpetro.arm.ArmBlock) return new At(ARM, dev.trey.tfmgpetro.arm.ArmBlock.foot(s, p).immutable());
         if (b instanceof dev.trey.tfmgpetro.valve.ControlValveBlock) return new At(VALVE, p.immutable());
-        if (b instanceof dev.trey.tfmgpetro.trade.MeterBlock) return new At(METER, p.immutable());
+        if (b instanceof dev.trey.tfmgpetro.trade.MeterBlock || b instanceof dev.trey.tfmgpetro.valve.DosingPumpBlock) return new At(METER, p.immutable());
         if (dock(s)) return new At(DOCK, p.immutable());
         if (b instanceof dev.trey.tfmgpetro.valve.ManifoldBlock) return new At(MANIFOLD, p.immutable());
         if (b instanceof PostBlock) return new At(LIGHT, PostBlock.foot(s, p).immutable());
@@ -194,7 +195,7 @@ public enum Kind {
             }
             case FLOW, PRESSURE -> {
                 if (!(level.getBlockEntity(p) instanceof InstrumentBlockEntity i) || (i.kind() == InstrumentKind.FLOW) != (this == FLOW)) return false;
-                if (this == FLOW) put(to, i.flow(), i.most(), i.match() ? 1 : 0);
+                if (this == FLOW) put(to, i.flow(), i.limit(), i.match() ? 1 : 0, i.total() / 1000.0, i.value());
                 else put(to, Math.round(i.pressure() * InstrumentBlockEntity.BAR));
             }
             case FLARE -> {
@@ -227,7 +228,7 @@ public enum Kind {
                 put(to, m.flow(), m.share(0), m.share(1), m.share(2), m.share(3), m.share(4), m.share(5));
             }
             case METER -> {
-                if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.trade.MeterBlockEntity m)) return false;
+                if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.trade.Batch m)) return false;
                 put(to, m.flow(), m.open(), m.sold() / 1000.0, m.stopped() ? 0 : 1, m.lot() / 1000.0, m.open() > 0 ? 1 : 0);
             }
             case DOCK -> {
@@ -299,6 +300,7 @@ public enum Kind {
         int n = (int) Math.round(Math.clamp(v, -1e6, 1e6));
         boolean on = v != 0;
         switch (this) {
+            case FLOW -> { if (level.getBlockEntity(p) instanceof InstrumentBlockEntity i) i.dial(n); }
             case MOTOR -> { if (level.getBlockEntity(p) instanceof MotorBlockEntity m) m.set(prop.equals("speed") ? n : m.target(), prop.equals("on") ? on : m.on()); }
             case PUMP -> { if (level.getBlockEntity(p) instanceof BigPumpBlockEntity b) b.stop(!on); }
             case LINE -> PipelineTerminalBlock.remoteStop(level, p, !on);
@@ -309,7 +311,7 @@ public enum Kind {
             case VALVE -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.valve.ControlValveBlockEntity c) if (prop.equals("on")) c.stop(!on); else c.dial(n); }
             case MANIFOLD -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.valve.ManifoldBlockEntity m) m.share(sets.indexOf(prop), n); }
             case ARM -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.arm.ArmBlockEntity a) a.set(on); }
-            case METER -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.trade.MeterBlockEntity m) switch (prop) { case "on" -> m.stop(!on); case "batch" -> m.lot(Math.max(1, n) * 1000); default -> { if (on) m.batch(); else m.cancel(); } } }
+            case METER -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.trade.Batch m) switch (prop) { case "on" -> m.stop(!on); case "batch" -> m.lot(Math.max(1, n) * 1000); default -> { if (on) m.batch(); else m.cancel(); } } }
             case PYLON -> Grid.of(level).on(p, on);
             case WELL -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.well.WellheadBlockEntity w) w.set(on); }
             case RIG -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.well.RigBlockEntity r) r.set(on); }

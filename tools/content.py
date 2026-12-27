@@ -634,6 +634,7 @@ for _name, _pattern, _key, _count in (
     RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": _pattern, "key": {k: v for k, v in _all.items() if any(k in row for row in _pattern)}, "result": {"id": P + _name, "count": _count}}
 # Selling, roads, plastic, plant dressing. What you place by the dozen stays cheap.
 _shaped = lambda name, pattern, key, count=1, cat="misc": RECIPES.__setitem__("crafting/" + name, {"type": "minecraft:crafting_shaped", "category": cat, "pattern": pattern, "key": {k: v for k, v in {"P": _PL, "S": _S, "M": _I, **key}.items() if any(k in r for r in pattern)}, "result": {"id": P + name, "count": count}})
+_shaped("metering_pump", [" E ", "PCP", " S "], {"E": iin("create:electron_tube"), "P": iin("create:fluid_pipe"), "C": iin("create:mechanical_pump"), "S": iin("tfmg:heavy_plate")})
 _shaped("metering_valve", [" G ", "BVB", " E "], {"G": iin("minecraft:gold_ingot"), "B": iin("create:brass_ingot"), "V": iin("control_valve"), "E": iin("create:electron_tube")})
 _shaped("control_tablet", ["BLB", "RER", "BAB"], {"B": iin("create:brass_ingot"), "L": iin("lcd_panel"), "R": iin("minecraft:redstone"), "E": iin("create:electron_tube"), "A": iin("minecraft:ender_pearl")})
 _shaped("road", ["AAA", "AAA"], {"A": iin("tfmg:asphalt")}, 8, "building")

@@ -109,6 +109,7 @@ public final class PetroClient {
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.RIG_ENTITY.get(), c -> new RigRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.INTERFACE_ENTITY.get(), c -> new InterfaceRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.FRAC_ENTITY.get(), c -> new FracRenderer());
+        event.registerBlockEntityRenderer(dev.trey.tfmgpetro.valve.Valves.DOSER_ENTITY.get(), c -> new DosingPumpRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.HEAD_ENTITY.get(), c -> (w, partial, pose, buffers, light, overlay) -> { if (w.getSpeed() != 0) RigRenderer.shaft(w, net.minecraft.core.Direction.UP, pose, buffers, light); });
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.fire.FireGear.MONITOR_ENTITY.get(), c -> new FireMonitorRenderer());
         event.registerBlockEntityRenderer(Pipelines.SORTER_ENTITY.get(), c -> new SorterRenderer());

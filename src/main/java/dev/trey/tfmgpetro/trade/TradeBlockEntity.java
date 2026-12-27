@@ -17,7 +17,7 @@ import javax.annotation.Nullable;
 import java.util.UUID;
 
 /** Something that belongs to somebody and takes in money. */
-abstract class TradeBlockEntity extends BlockEntity {
+abstract class TradeBlockEntity extends BlockEntity implements TradePanel.Window {
     @Nullable UUID owner;
     String ownerName = "";
     /** Whether hoppers may empty the till. */
@@ -40,8 +40,8 @@ abstract class TradeBlockEntity extends BlockEntity {
     }
 
     /** What the window shows this player. */
-    abstract CompoundTag view(ServerPlayer p);
-    abstract void act(ServerPlayer p, String verb, int n, int deal);
+    @Override public abstract CompoundTag view(ServerPlayer p);
+    @Override public abstract void act(ServerPlayer p, String verb, int n, int deal);
 
     @Override
     protected void saveAdditional(CompoundTag t, HolderLookup.Provider r) {

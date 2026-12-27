@@ -43,7 +43,7 @@ public final class TradeSelfTest {
         var into = l.getCapability(Capabilities.FluidHandler.BLOCK, o.east(), Direction.WEST);
         // a lever on top: every time it goes on, one batch
         m.act(buyer, "lot", 700, m.deal());
-        Runnable wait = () -> { MeterBlockEntity v = (MeterBlockEntity) l.getBlockEntity(o); for (int i = 0; i < 40; i++) v.tick(); };
+        Runnable wait = () -> { MeterBlockEntity v = (MeterBlockEntity) l.getBlockEntity(o); for (int i = 0; i < 40; i++) { dev.trey.tfmgpetro.arm.ArmBlockEntity.move(from, v.pipes(Direction.WEST), 1000); v.tick(); } };
         wait.run();
         boolean none = into.getFluidInTank(0).isEmpty();
         java.util.function.IntConsumer lever = on -> l.setBlock(o.above(), (on > 0 ? Blocks.REDSTONE_BLOCK : Blocks.AIR).defaultBlockState(), 3);
@@ -86,7 +86,7 @@ public final class TradeSelfTest {
         m.act(owner, "price", 0, m.deal());
         m.act(owner, "lot", 1500, m.deal());
         m.act(buyer, "lot", 1, m.deal());
-        for (int i = 0; i < 40; i++) m.tick();
+        for (int i = 0; i < 40; i++) { dev.trey.tfmgpetro.arm.ArmBlockEntity.move(from, m.pipes(Direction.WEST), 1000); m.tick(); }
         var to = l.getCapability(Capabilities.FluidHandler.BLOCK, o.east(), Direction.WEST);
         boolean shut = to.getFluidInTank(0).isEmpty() && m.lot == 1500 && m.price.getCount() == 2;
         buyer.getInventory().setItem(0, new ItemStack(Items.GOLD_INGOT, 7));
@@ -94,7 +94,7 @@ public final class TradeSelfTest {
         boolean paid = no.isEmpty() && m.open == 4500 && has(buyer, Items.GOLD_INGOT) == 1 && m.till.count() == 6;
         other.getInventory().setItem(0, new ItemStack(Items.GOLD_INGOT, 7));
         boolean waits = m.buy(other, 1).equals("busy");
-        for (int i = 0; i < 40; i++) m.tick();
+        for (int i = 0; i < 40; i++) { dev.trey.tfmgpetro.arm.ArmBlockEntity.move(from, m.pipes(Direction.WEST), 1000); m.tick(); }
         boolean exact = to.getFluidInTank(0).getAmount() == 4500 && m.open == 0 && m.sold == 4500;
         TfmgPetro.LOG.info("[tfmgpetro selftest] meter: '{}' open {}, delivered {}, till {}", no, m.open, to.getFluidInTank(0), m.till.count());
         check.accept("meter: stays shut until it is paid, takes whole lots only and lets exactly that much through", shut && paid && waits && exact);
@@ -116,13 +116,13 @@ public final class TradeSelfTest {
         m.act(owner, "hoppers", 0, m.deal());
         boolean opened = hatch.extractItem(1, 64, true).getCount() == 12;
         m.stop(true);
-        for (int i = 0; i < 20; i++) m.tick();
+        for (int i = 0; i < 20; i++) { dev.trey.tfmgpetro.arm.ArmBlockEntity.move(from, m.pipes(Direction.WEST), 1000); m.tick(); }
         boolean stopped = m.open == 4400;
         m.stop(false);
         m.open = 0;
         m.act(owner, "till", 0, m.deal());
         check.accept("meter: only the buyer gets money back, hoppers only take it when the owner lets them, the control room can shut it" + back, kept && closed && opened && stopped && has(owner, Items.GOLD_INGOT) == 14);
-        for (int i = 0; i < 40; i++) m.tick();
+        for (int i = 0; i < 40; i++) { dev.trey.tfmgpetro.arm.ArmBlockEntity.move(from, m.pipes(Direction.WEST), 1000); m.tick(); }
         m = again(l, o, m);
         hatch = l.getCapability(Capabilities.ItemHandler.BLOCK, o, Direction.UP);
         ItemStack rest = hatch.insertItem(0, new ItemStack(Items.GOLD_INGOT, 3), false);

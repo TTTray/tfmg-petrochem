@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " E ",
+    "PCP",
+    " S "
+  ],
+  "key": {
+    "P": {
+      "item": "create:fluid_pipe"
+    },
+    "S": {
+      "item": "tfmg:heavy_plate"
+    },
+    "E": {
+      "item": "create:electron_tube"
+    },
+    "C": {
+      "item": "create:mechanical_pump"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:metering_pump",
+    "count": 1
+  }
+}

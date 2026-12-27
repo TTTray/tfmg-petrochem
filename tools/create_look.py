@@ -84,6 +84,11 @@ def models():
                             el((0, 0, 11), (16, 11, 16), "copper_casing", south=("copper_casing", [0, 5, 16, 16]), up="copper_underside", down="copper_underside"),
                             el((0, 3, 10.9), (0.1, 13, 11), None)] + sleeves + caps, "andesite_casing")
     m["frac_pump"]["elements"] = [e for e in m["frac_pump"]["elements"] if e["faces"]]
+    # Metering pump, pumps to the south: a casing with a copper pipe right through, a brass head with a dial and two plungers' caps on top.
+    m["metering_pump"] = model([el((0, 0, 0), (16, 3, 16), IRON, ends="industrial_iron_block_top"), el((1, 3, 2), (15, 11, 14), "andesite_casing", east="gearbox", west="gearbox", ends="gearbox_top"),
+                                el((4, 4, 13.9), (12, 12, 16), ("pipes", [11, 11, 16, 12]), south=RIM, north=RIM, ends=("pipes", [11, 11, 16, 12])), el((4, 4, 0), (12, 12, 2.1), ("pipes", [11, 11, 16, 12]), south=RIM, north=RIM, ends=("pipes", [11, 11, 16, 12])),
+                                el((3, 11, 4), (13, 14, 12), "brass_casing", ends="brass_casing"), el((4.5, 14, 6), (7.5, 15, 10), IRON, ends=IRON), el((8.5, 14, 6), (11.5, 15, 10), IRON, ends=IRON),
+                                el((7, 13.95, 10.6), (9, 14.2, 13.4), RED, ends=RED)], "andesite_casing")
     m["frac_plunger"] = model([el((0.8, 9, 3.8), (3.2, 17, 6.2), ("mechanical_press_pole", [6.8, 6, 9.2, 14]), up=("mechanical_press_pole", [11, 1, 15, 5])), el((0, 15.4, 3), (4, 17.2, 7), IRON, ends=IRON)], "industrial_iron_block")
     # Mixer: a basin with sand in it on top of a gearbox.
     side = ("basin", [0, 0, 8, 2.5])

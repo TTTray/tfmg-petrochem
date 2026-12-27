@@ -30,6 +30,12 @@ public final class TradePanel {
         @Override public Type<Act> type() { return TYPE; }
     }
 
+    /** What has this window. */
+    public interface Window {
+        CompoundTag view(ServerPlayer p);
+        void act(ServerPlayer p, String verb, int n, int deal);
+    }
+
     /** Set by the client. */
     public static Consumer<View> show = v -> {};
 
@@ -38,10 +44,10 @@ public final class TradePanel {
         r.playToServer(Act.TYPE, Act.CODEC, (a, c) -> c.enqueueWork(() -> act(a, c)));
     }
 
-    static void open(ServerPlayer p, BlockPos at) { if (p.level().getBlockEntity(at) instanceof TradeBlockEntity t) PacketDistributor.sendToPlayer(p, new View(at, true, t.view(p))); }
+    public static void open(ServerPlayer p, BlockPos at) { if (p.level().getBlockEntity(at) instanceof Window t) PacketDistributor.sendToPlayer(p, new View(at, true, t.view(p))); }
 
     private static void act(Act a, IPayloadContext c) {
-        if (!(c.player() instanceof ServerPlayer p) || !p.level().isLoaded(a.at) || p.distanceToSqr(a.at.getCenter()) > 144 || !(p.level().getBlockEntity(a.at) instanceof TradeBlockEntity t)) return;
+        if (!(c.player() instanceof ServerPlayer p) || !p.level().isLoaded(a.at) || p.distanceToSqr(a.at.getCenter()) > 144 || !(p.level().getBlockEntity(a.at) instanceof Window t)) return;
         if (!a.verb.equals("poll") && !p.isSpectator()) t.act(p, a.verb, a.n, a.deal);
         PacketDistributor.sendToPlayer(p, new View(a.at, false, t.view(p)));
     }

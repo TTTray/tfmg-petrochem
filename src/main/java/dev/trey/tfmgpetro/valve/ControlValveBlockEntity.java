@@ -25,17 +25,40 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import javax.annotation.Nullable;
 import java.util.List;
 
-/** Holds a little fluid and hands out no more than the set amount for every tick that passes. */
-public class ControlValveBlockEntity extends BlockEntity implements ValuePanel.Dial, IHaveGoggleInformation {
+/** Holds a little fluid and hands out no more than the set amount for every tick that passes. It never draws any: a pump has to push it in. */
+public class ControlValveBlockEntity extends BlockEntity implements ValuePanel.Dial, IHaveGoggleInformation, Push.Counter {
     public static final int MOST = 3072;
 
     final FluidTank tank = new FluidTank(16_000) { @Override protected void onContentsChanged() { setChanged(); } };
     private int wanted = 128, redstone, allowed, moved, flow;
     private boolean stopped;
+    /** What a flow meter still lets through, mB; -1 if there is none that wants to stop it. */
+    private long quota = -1;
+    private long passed;
+    private final Push.Side outlet = new Push.Side();
+
+    @Override public long passed() { return passed; }
+    public boolean cut() { return quota == 0; }
+    public long quota() { return quota; }
+    public void quota(long mb) {
+        if (quota == mb) return;
+        quota = mb;
+        changed();
+    }
+    private int may() { return quota < 0 ? allowed : (int) Math.min(allowed, quota); }
+    private void went(int n) {
+        if (n <= 0) return;
+        allowed -= n;
+        moved += n;
+        passed += n;
+        if (quota <= 0) return;
+        quota -= n;
+        if (quota == 0) changed();
+    }
 
     public ControlValveBlockEntity(BlockPos p, BlockState s) { super(Valves.VALVE_ENTITY.get(), p, s); }
 
-    private int asked() { return stopped ? 0 : wanted * (15 - redstone) / 15; }
+    private int asked() { return stopped || quota == 0 ? 0 : wanted * (15 - redstone) / 15; }
     public boolean stopped() { return stopped; }
     /** mB per tick over the last second. */
     public int flow() { return flow; }
@@ -71,13 +94,9 @@ public class ControlValveBlockEntity extends BlockEntity implements ValuePanel.D
         // What nobody took is not saved up for long, or a later rush would break the limit.
         allowed = Math.min(allowed + asked(), asked() * 5);
         Direction out = getBlockState().getValue(ControlValveBlock.FACING);
-        IFluidHandler to = beside(level, worldPosition, out), from = beside(level, worldPosition, out.getOpposite());
-        if (from != null && tank.getSpace() > 0) ArmBlockEntity.move(from, tank, Math.max(asked() * 2, 1000));
-        if (to != null && allowed > 0) {
-            int n = ArmBlockEntity.move(tank, to, allowed);
-            allowed -= n;
-            moved += n;
-        }
+        IFluidHandler to = beside(level, worldPosition, out);
+        if ((level.getGameTime() + worldPosition.hashCode()) % 10 == 0) outlet.want(level, worldPosition, out, false, asked());
+        if (to != null && may() > 0) went(ArmBlockEntity.move(tank, to, may()));
         if ((level.getGameTime() + worldPosition.hashCode()) % 20 != 0) return;
         int now = Math.round(moved / 20F);
         moved = 0;
@@ -113,12 +132,9 @@ public class ControlValveBlockEntity extends BlockEntity implements ValuePanel.D
 
             @Override
             public FluidStack drain(int n, FluidAction a) {
-                if (in || allowed <= 0) return FluidStack.EMPTY;
-                FluidStack got = tank.drain(Math.min(n, allowed), a);
-                if (a.execute()) {
-                    allowed -= got.getAmount();
-                    moved += got.getAmount();
-                }
+                if (in || may() <= 0) return FluidStack.EMPTY;
+                FluidStack got = tank.drain(Math.min(n, may()), a);
+                if (a.execute()) went(got.getAmount());
                 return got;
             }
         };
@@ -141,6 +157,7 @@ public class ControlValveBlockEntity extends BlockEntity implements ValuePanel.D
     @Override
     public Component status() {
         if (stopped) return Component.translatable("tfmgpetro.dcs.held").withStyle(ChatFormatting.RED);
+        if (cut()) return Component.translatable("tfmgpetro.valve.cut").withStyle(ChatFormatting.GOLD);
         if (asked() == 0) return Component.translatable("tfmgpetro.tap.shut").withStyle(ChatFormatting.RED);
         if (tank.isEmpty()) return Component.translatable("tfmgpetro.valve.empty").withStyle(ChatFormatting.YELLOW);
         return Component.translatable("tfmgpetro.valve.flows", flow, tank.getFluid().getHoverName()).withStyle(flow > 0 ? ChatFormatting.GREEN : ChatFormatting.YELLOW);
@@ -162,6 +179,8 @@ public class ControlValveBlockEntity extends BlockEntity implements ValuePanel.D
         tag.putInt("Redstone", redstone);
         tag.putInt("Flow", flow);
         tag.putBoolean("Stopped", stopped);
+        tag.putLong("Quota", quota);
+        tag.putLong("Passed", passed);
     }
 
     @Override
@@ -172,6 +191,8 @@ public class ControlValveBlockEntity extends BlockEntity implements ValuePanel.D
         redstone = tag.getInt("Redstone");
         flow = tag.getInt("Flow");
         stopped = tag.getBoolean("Stopped");
+        quota = tag.contains("Quota") ? tag.getLong("Quota") : -1;
+        passed = tag.getLong("Passed");
     }
 
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider r) { return saveWithoutMetadata(r); }

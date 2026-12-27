@@ -159,7 +159,7 @@ final class UnitScenes {
         s.world().modifyBlockEntity(at, MeterBlockEntity.class, m -> m.show(ItemStack.EMPTY, 4000, 4000));
         say(s, "Give it a redstone pulse, and it lets through exactly that much and shuts again. The next pulse does it once more", u.vector().topOf(at));
         s.world().modifyBlockEntity(at, MeterBlockEntity.class, m -> m.show(ItemStack.EMPTY, 4000, 0));
-        say(s, "A comparator gives a signal for as long as it runs. A Create pipe behind it needs its own pump", u.vector().topOf(at));
+        say(s, "A comparator gives a signal for as long as it runs. It has no force of its own: a pump in front has to push", u.vector().topOf(at));
         click(s, u.vector().topOf(at), new ItemStack(Items.GOLD_INGOT, 2));
         s.world().modifyBlockEntity(at, MeterBlockEntity.class, m -> m.show(new ItemStack(Items.GOLD_INGOT, 2), 4000, 0));
         say(s, "It can also sell: switch that on in its window and hold what it should cost. Then it opens for whoever pays", u.vector().topOf(at));

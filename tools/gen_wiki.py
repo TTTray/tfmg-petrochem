@@ -56,7 +56,7 @@ GROUPS = [
     ("Flares", ["flare_cap", "flare_base", "flare_stack", "flare_hull"]),
     ("Pumps and motors", ["utility_pump", "feed_pump", "big_pump", "large_pump", "small_motor", "medium_motor", "large_motor"]),
     ("Pipelines", ["pipeline", "pipeline_terminal", "pipeline_tap", "sorting_valve", "pipe_trestle", "pipe_bridge"]),
-    ("Valves, instruments and loading", ["control_valve", "manifold", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "loading_arm"]),
+    ("Valves, instruments and loading", ["control_valve", "metering_pump", "manifold", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "loading_arm"]),
     ("Control system", ["control_computer", "lcd_panel", "control_desk", "control_box", "control_tablet", "siren"]),
     ("Selling", ["metering_valve"]),
     ("Firefighting", ["fire_monitor", "fire_extinguisher"]),
