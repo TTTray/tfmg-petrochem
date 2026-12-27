@@ -109,6 +109,7 @@ public final class PetroClient {
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.RIG_ENTITY.get(), c -> new RigRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.INTERFACE_ENTITY.get(), c -> new InterfaceRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.FRAC_ENTITY.get(), c -> new FracRenderer());
+        event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.TABLE_ENTITY.get(), c -> new DrillStringRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.valve.Valves.DOSER_ENTITY.get(), c -> new DosingPumpRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.HEAD_ENTITY.get(), c -> (w, partial, pose, buffers, light, overlay) -> { if (w.getSpeed() != 0) RigRenderer.shaft(w, net.minecraft.core.Direction.UP, pose, buffers, light); });
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.fire.FireGear.MONITOR_ENTITY.get(), c -> new FireMonitorRenderer());
@@ -134,7 +135,7 @@ public final class PetroClient {
         if (dev.trey.tfmgpetro.power.Wires.ON) StudModel.register(event);
         event.register(InstrumentRenderer.NEEDLE);
         event.register(FireMonitorRenderer.GUN);
-        for (ModelResourceLocation m : List.of(RigRenderer.TABLE, RigRenderer.STRING, RigRenderer.TIP, FracRenderer.PLUNGER, InterfaceRenderer.WIDE, InterfaceRenderer.THIN)) event.register(m);
+        for (ModelResourceLocation m : List.of(DrillStringRenderer.COLLAR, DrillStringRenderer.RING, DrillStringRenderer.STEM, RigRenderer.TABLE, RigRenderer.STRING, RigRenderer.TIP, FracRenderer.PLUNGER, InterfaceRenderer.WIDE, InterfaceRenderer.THIN)) event.register(m);
     }
 
     @SubscribeEvent

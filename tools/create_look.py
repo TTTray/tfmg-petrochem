@@ -76,7 +76,14 @@ def models():
     m["drilling_rig"] = model([el((0, 0, 0), (16, 16, 16), "mechanical_press_side", east="gearbox", west="gearbox", up="machine_base_top", down="machine_base_top")], "andesite_casing")
     m["drilling_table"] = model([el((3, 16, 3), (13, 18, 13), IRON, ends="industrial_iron_block_top"), el((5, 18, 5), (11, 20, 11), "andesite_casing_very_short", ends=("axis_top", [6, 6, 10, 10]))], "industrial_iron_block")
     m["drill_string"] = model([el((6, 0, 6), (10, 16, 10), "axis", ends="axis_top"), el((5.4, 6.5, 5.4), (10.6, 9.5, 10.6), IRON, ends=IRON)], "axis")
+    # the string as blocks: a stem with a tool joint, and the ring that turns it, one block in front of its gearbox
+    m["drill_stem"] = model([el((5, 0, 5), (11, 16, 11), "axis", ends="axis_top"), el((4, 0, 4), (12, 3, 12), IRON, ends="industrial_iron_block_top"), el((4, 13, 4), (12, 16, 12), IRON, ends="industrial_iron_block_top")], "industrial_iron_block")
+    m["rotary_table"] = model([el((0, 0, 0), (16, 12, 16), "andesite_casing", north="gearbox", ends="gearbox_top"), el((1, 12, 1), (15, 13, 15), IRON, ends="industrial_iron_block_top"),
+                               el((0, 2, 16), (3, 7, 32), IRON, ends=IRON), el((13, 2, 16), (16, 7, 32), IRON, ends=IRON), el((3, 2, 29), (13, 7, 32), IRON, ends=IRON)], "andesite_casing")
+    ring = [el(a, b, "brass_casing", ends="brass_casing") for a, b in (((3, 6, 3), (13, 10, 5)), ((3, 6, 11), (13, 10, 13)), ((3, 6, 5), (5, 10, 11)), ((11, 6, 5), (13, 10, 11)))]
+    m["rotary_ring"] = model(ring + [el((x, 9.9, z), (x + 2, 11, z + 2), IRON, ends=IRON) for x, z in ((3, 3), (11, 3), (3, 11), (11, 11))], "brass_casing")
     m["drill_tip"] = {"parent": C + "mechanical_drill/head"}
+    m["drill_collar"] = model([el((4, 4, 0), (12, 12, 3), IRON, ends=IRON, north="industrial_iron_block_top", south=IRON), el((3, 3, 3), (13, 13, 9), IRON, ends=IRON, north="industrial_iron_block_top", south="industrial_iron_block_top")], "industrial_iron_block")
     # Pump head: gearbox sides, copper at the front, three plungers that go up and down.
     sleeves = [el((x, 12, 3), (x + 4, 14, 7), IRON, ends=IRON) for x in (1, 6, 11)]
     caps = [el((x, 11, 12), (x + 4, 14, 16), ("engine", [10, 0.5, 14, 3.5]), ends=("engine", [9.5, 0.5, 13.5, 5])) for x in (1, 6, 11)]

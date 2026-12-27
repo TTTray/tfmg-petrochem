@@ -59,7 +59,7 @@ public final class SelfTest {
         var made = server.getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING).stream()
                 .map(r -> r.value().getResultItem(server.registryAccess()).getItem()).collect(java.util.stream.Collectors.toSet());
         for (var h : server.getRecipeManager().getRecipes()) if (h.value() instanceof com.simibubi.create.content.kinetics.crafter.MechanicalCraftingRecipe m) made.add(m.getResultItem(server.registryAccess()).getItem());
-        var missing = BuiltInRegistries.ITEM.stream().filter(i -> i instanceof net.minecraft.world.item.BlockItem && BuiltInRegistries.ITEM.getKey(i).getNamespace().equals(TfmgPetro.MODID) && !made.contains(i)).toList();
+        var missing = BuiltInRegistries.ITEM.stream().filter(i -> i instanceof net.minecraft.world.item.BlockItem && BuiltInRegistries.ITEM.getKey(i).getNamespace().equals(TfmgPetro.MODID) && !made.contains(i) && !java.util.Set.of("drilling_rig", "well_casing").contains(BuiltInRegistries.ITEM.getKey(i).getPath())).toList(); // the last two are only there for old worlds
         TfmgPetro.LOG.info("[tfmgpetro selftest] {}: every block can be crafted, but the fire monitor only while fires are on ({}), missing {}", (missing.size() == (Config.firesOn() ? 0 : 1) && (Config.firesOn() || missing.toString().contains("fire_monitor")) ? "PASS" : "FAIL").equals("PASS") ? "pass" : "FAIL", Config.firesOn(), missing);
         try {
             // -Dtfmgpetro.selftest.part=refinery or plant runs one half, so two servers can share the work

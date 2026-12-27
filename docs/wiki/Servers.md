@@ -122,7 +122,7 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 
 | Setting | Default | |
 |---|---|---|
-| `drillSpeed` | 2.0 | Blocks a drilling rig drills per second through stone at 256 RPM with mud. Without mud a quarter. |
+| `drillSpeed` | 2.0 | Blocks a drill string cuts per second through stone at 256 RPM with mud. Without mud half. |
 | `drillSuPerRpm` | 48.0 | Stress a drilling rig needs, in SU per RPM. |
 | `declineHours` | 3.0 | Hours of flowing in which a well loses most of its first pressure. It then goes on with what is left for good. 0 = wells never weaken. |
 | `declineTo` | 0.3 | What part of its first flow is left then. |

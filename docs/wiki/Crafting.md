@@ -14,17 +14,7 @@ Every block of the mod, in a normal crafting table. **Cost** is what one block t
 
 Cost: 12 redstone, 8 wood, 2.7 steel, 1.2 iron, 1.2 quartz, 0.19 glass
 
-### Drilling Rig
-
-| | | |
-|---|---|---|
-| Heavy Plate | Cogwheel | Heavy Plate |
-| Steel Ingot | Steel Mechanism \* | Steel Ingot |
-| Heavy Plate | Mechanical Drill | Heavy Plate |
-
-Cost: 9 steel, 4 wood, 2 nickel, 2 lead, 1.4 iron
-
-### Drill Bit
+### Drill Head
 
 | | | |
 |---|---|---|
@@ -34,7 +24,7 @@ Cost: 9 steel, 4 wood, 2 nickel, 2 lead, 1.4 iron
 
 Cost: 3 steel, 3 diamond, 1.3 iron, 1 wood
 
-### Drill Pipe (makes 4)
+### Drill Stem (makes 12)
 
 | | | |
 |---|---|---|
@@ -42,17 +32,27 @@ Cost: 3 steel, 3 diamond, 1.3 iron, 1 wood
 | Steel Ingot |   |   |
 | Steel Ingot |   |   |
 
-Cost: 0.75 steel
+Cost: 0.25 steel
 
-### Well Casing (makes 32)
+### Rotary Table
 
 | | | |
 |---|---|---|
-| Steel Ingot |   | Steel Ingot |
-| Steel Ingot |   | Steel Ingot |
-| Steel Ingot |   | Steel Ingot |
+| Heavy Plate | Turntable | Heavy Plate |
+| Steel Ingot | Steel Mechanism \* | Steel Ingot |
+| Heavy Plate | Cogwheel | Heavy Plate |
 
-Cost: 0.19 steel
+Cost: 9 steel, 5 wood, 2 nickel, 2 lead, 0.11 iron
+
+### Wellhead
+
+| | | |
+|---|---|---|
+|   | Fluid Pipe |   |
+| Fluid Pipe | Fluid Valve | Fluid Pipe |
+| Heavy Plate | Steel Ingot | Heavy Plate |
+
+Cost: 4 copper, 3 steel, 2 iron
 
 ### Frac Pump Head (makes 2)
 

@@ -2,7 +2,7 @@
   "parent": "tfmgpetro:scanner",
   "display": {
     "icon": {
-      "id": "tfmgpetro:drilling_rig"
+      "id": "tfmgpetro:drill_head"
     },
     "title": {
       "translate": "advancement.tfmgpetro.rig"
@@ -17,7 +17,7 @@
       "conditions": {
         "items": [
           {
-            "items": "tfmgpetro:drilling_rig"
+            "items": "tfmgpetro:drill_head"
           }
         ]
       }

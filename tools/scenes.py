@@ -22,16 +22,16 @@ def save(name, size, blocks):
 
 
 P = "tfmgpetro:"
-b = {(x, 1, z): "grass_block[snowy=false]" for x in range(9) for z in range(9)}
-b[4, 1, 4] = P + "well_casing"; b[4, 2, 4] = P + "wellhead[facing=north]"
-for x in range(1, 8):  # the deck of a ship with a derrick on it
-    for z in range(2, 7):
-        if (x, z) != (4, 4) and not (z == 4 and x > 4): b[x, 5, z] = "spruce_planks"
-b[4, 5, 4] = P + "drilling_rig[facing=north]"; b[5, 5, 4] = b[6, 5, 4] = "create:shaft[axis=x,waterlogged=false]"; b[7, 5, 4] = "create:creative_motor[facing=west]"
-for x in (3, 5):
-    for z in (3, 5): b.update({(x, y, z): P + "pipe_trestle[axis=z]" for y in range(6, 11)})
-b.update({(x, 11, z): "spruce_slab[type=bottom,waterlogged=false]" for x in range(3, 6) for z in range(3, 6)})
-save("drilling", (9, 12), b)
+b = {(x, y, z): ("bedrock" if y == 1 else "grass_block[snowy=false]" if y == 5 else "dirt" if y == 4 else "stone") for x in range(9) for y in range(1, 6) for z in range(4, 9)}  # cut open in front
+b[4, 0, 4] = P + "tapped_reservoir"
+b[4, 6, 4] = P + "drill_head"; b[4, 7, 4] = b[4, 8, 4] = P + "drill_stem"
+b[3, 7, 4] = P + "rotary_table[facing=east]"; b[2, 7, 4] = "create:creative_motor[facing=east]"; b[3, 6, 4] = b[2, 6, 4] = "spruce_planks"
+b[4, 9, 4] = "create:mechanical_piston[axis_along_first=false,facing=down,state=retracted]"
+b.update({(4, y, 4): "create:piston_extension_pole[facing=up,waterlogged=false]" for y in range(10, 15)})
+b[4, 9, 5] = "create:creative_motor[facing=north]"; b[4, 6, 6] = b[4, 7, 6] = b[4, 8, 6] = b[4, 9, 6] = "create:metal_girder[axis=y,bottom=true,top=true,waterlogged=false,x=false,z=false]"
+b[0, 9, 0] = P + "wellhead[facing=north]"
+b.update({(8, y, 0): P + "drill_stem" for y in range(9, 12)})
+save("drilling", (9, 15), b)
 g = {(x, 1, z): "grass_block[snowy=false]" for x in range(15) for z in range(15)}
 g[6, 1, 7] = P + "well_casing"; g[6, 2, 7] = P + "wellhead[facing=north]"
 for x in range(3, 12):  # somebody's skid: a deck, a shaft with pump heads and a mixer on it, tanks and a barrel round them, the interface in its floor

@@ -68,12 +68,18 @@ public class WellheadBlockEntity extends KineticBlockEntity {
 
     void second() {
         ServerLevel l = (ServerLevel) level;
-        if (field == null) measure();
+        if (field == null || loose) {
+            // Put on by hand: down along the string or the casing to what lies at its end.
+            BlockPos d = worldPosition.below();
+            while (l.isLoaded(d) && (l.getBlockState(d).is(Wells.CASING.get()) || DrillStringBlock.is(l.getBlockState(d)))) d = d.below();
+            if (Wells.isDeposit(l.getBlockState(d))) bottom(d.getY());
+            unfinished = !Wells.isDeposit(l.getBlockState(d)) && d.getY() < worldPosition.getY() - 1;
+        }
         Wellbook book = Wellbook.of(l);
         if (book.version != seen) { seen = book.version; share = 1 + book.around(worldPosition, Config.wellSpacing()); }
         boolean was = open();
         shut = l.hasNeighborSignal(worldPosition);
-        loose = !l.getBlockState(worldPosition.below()).is(Wells.CASING.get()) && !Wells.isDeposit(l.getBlockState(worldPosition.below())) || dev.trey.tfmgpetro.arm.Ports.where(l, worldPosition) != null;
+        loose = field == null || unfinished || !l.getBlockState(worldPosition.below()).is(Wells.CASING.get()) && !DrillStringBlock.is(l.getBlockState(worldPosition.below())) && !Wells.isDeposit(l.getBlockState(worldPosition.below())) || dev.trey.tfmgpetro.arm.Ports.where(l, worldPosition) != null;
         int g = gasFlow, o = oilFlow, f = fracFlow;
         if (loose) gasFlow = oilFlow = fracFlow = 0;
         else { crack(); flow(); }
@@ -86,7 +92,7 @@ public class WellheadBlockEntity extends KineticBlockEntity {
 
     private boolean open() { return on && !shut && !loose; }
     /** Not on top of a well any more, for example lifted off by a ship. */
-    private boolean loose;
+    private boolean loose, unfinished;
 
     /** Part of the best this rock can give: its own pressure, or the pump if that does more. */
     double strength() {
@@ -167,7 +173,7 @@ public class WellheadBlockEntity extends KineticBlockEntity {
     public Component status() {
         if (field == null) return Component.translatable("tfmgpetro.well.waits").withStyle(ChatFormatting.YELLOW);
         if (field.empty()) return Component.translatable("tfmgpetro.well.dry").withStyle(ChatFormatting.RED);
-        if (loose) return Component.translatable("tfmgpetro.well.loose").withStyle(ChatFormatting.RED);
+        if (loose) return Component.translatable(unfinished ? "tfmgpetro.well.unfinished" : "tfmgpetro.well.loose").withStyle(ChatFormatting.RED);
         if (!on) return Component.translatable("tfmgpetro.dcs.held").withStyle(ChatFormatting.RED);
         if (shut) return Component.translatable("tfmgpetro.well.shut").withStyle(ChatFormatting.RED);
         if (fracFlow > 0) return Component.translatable(fracFlow >= Config.fracRate() ? "tfmgpetro.well.cracks" : "tfmgpetro.well.leaks", (int) (pumped / 1000), Config.fracBuckets(), fracFlow, Config.fracRate()).withStyle(fracFlow >= Config.fracRate() ? ChatFormatting.GREEN : ChatFormatting.RED);
@@ -210,6 +216,7 @@ public class WellheadBlockEntity extends KineticBlockEntity {
         t.putInt("Share", share);
         t.putBoolean("Shut", shut);
         t.putBoolean("Loose", loose);
+        t.putBoolean("Unfinished", unfinished);
     }
 
     @Override
@@ -232,5 +239,6 @@ public class WellheadBlockEntity extends KineticBlockEntity {
         share = Math.max(1, t.getInt("Share"));
         shut = t.getBoolean("Shut");
         loose = t.getBoolean("Loose");
+        unfinished = t.getBoolean("Unfinished");
     }
 }

@@ -10,7 +10,7 @@ import content as C  # noqa: E402
 PARTS = {
     "minecraft:iron_trapdoor": {"iron": 4}, "create:iron_sheet": {"iron": 1}, "minecraft:flint_and_steel": {"iron": 1, "flint": 1}, "create:copper_sheet": {"copper": 1}, "create:brass_nugget": {"brass": F(1, 9)},
     "create:whisk": {"iron": 2}, "create:portable_fluid_interface": {"copper": 7, "iron": 1, "wood": 1}, "create:copper_casing": {"copper": 1, "wood": 1},
-    "create:mechanical_drill": {"iron": F(4, 3), "wood": 1}, "minecraft:diamond": {"diamond": 1}, "minecraft:wool": {"wool": 1}, "minecraft:iron_bars": {"iron": F(3, 8)}, "minecraft:charcoal": {"charcoal": 1},
+    "create:turntable": {"wood": 2}, "create:mechanical_drill": {"iron": F(4, 3), "wood": 1}, "minecraft:diamond": {"diamond": 1}, "minecraft:wool": {"wool": 1}, "minecraft:iron_bars": {"iron": F(3, 8)}, "minecraft:charcoal": {"charcoal": 1},
     "tfmg:glass_insulator_segment": {"glass": 1, "steel": F(1, 9), "copper": F(1, 9)}, "tfmg:steel_truss": {"steel": F(7, 36)}, "tfmg:aluminum_wire": {"aluminum": F(1, 2)},
     "tfmg:heavy_plate": {"steel": 1}, "tfmg:steel_ingot": {"steel": 1}, "create:shaft": {"iron": F(1, 9)}, "create:cogwheel": {"iron": F(1, 9), "wood": 1},
     "tfmg:screw": {"steel": F(1, 4)}, "tfmg:steel_fluid_tank": {"steel": 1, "wood": 4}, "tfmg:steel_ladder": {"steel": F(1, 3)},

@@ -39,10 +39,21 @@ public final class Wells {
     /** What a drill goes through. Everything else was built by somebody, and it stops. */
     static final TagKey<Block> DRILLABLE = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "drillable"));
 
+    /** What a drill string is made of: our own stem and head, and TFMG's industrial pipe, whose pumpjack wants the same tag. */
+    static final TagKey<Block> STRING = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("tfmg", "industrial_pipe"));
+
     private static BlockBehaviour.Properties steel() { return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(4, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion(); }
 
     public static final DeferredBlock<RigBlock> RIG = PetroRegistry.BLOCKS.registerBlock("drilling_rig", RigBlock::new, steel());
-    public static final DeferredBlock<WellheadBlock> WELLHEAD = PetroRegistry.BLOCKS.registerBlock("wellhead", WellheadBlock::new, steel().noLootTable());
+    public static final DeferredBlock<DrillStringBlock> STEM = PetroRegistry.BLOCKS.registerBlock("drill_stem", p -> new DrillStringBlock(p, false), steel()), HEAD = PetroRegistry.BLOCKS.registerBlock("drill_head", p -> new DrillStringBlock(p, true), steel());
+    public static final DeferredBlock<RotaryTableBlock> TABLE = PetroRegistry.BLOCKS.registerBlock("rotary_table", RotaryTableBlock::new, steel());
+    public static final DeferredItem<BlockItem> STEM_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(STEM), HEAD_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(HEAD), TABLE_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(TABLE);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RotaryTableBlockEntity>> TABLE_ENTITY = ENTITIES.register("rotary_table", () -> BlockEntityType.Builder.of(RotaryTableBlockEntity::new, TABLE.get()).build(null));
+    public static final DeferredBlock<WellheadBlock> WELLHEAD = PetroRegistry.BLOCKS.registerBlock("wellhead", WellheadBlock::new, steel());
+    public static final DeferredItem<BlockItem> WELLHEAD_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(WELLHEAD);
+
+    /** For the client. */
+    @javax.annotation.Nullable public static RotaryTableBlockEntity table(com.simibubi.create.content.contraptions.behaviour.MovementContext c) { return DrillHeadMovement.table(c); }
     /** A steel pipe down the hole. TFMG's pumpjack takes it for its own industrial pipe, by tag. */
     public static final DeferredBlock<Block> CASING = PetroRegistry.BLOCKS.registerBlock("well_casing", p -> new Block(p) {
         private static final VoxelShape SHAPE = Block.box(4, 0, 4, 12, 16, 12);
@@ -65,7 +76,7 @@ public final class Wells {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FracBlockEntity>> FRAC_ENTITY = ENTITIES.register("frac", () -> BlockEntityType.Builder.of(FracBlockEntity::new, PUMP.get(), MIXER.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<InterfaceBlockEntity>> INTERFACE_ENTITY = ENTITIES.register("frac_interface", () -> BlockEntityType.Builder.of(InterfaceBlockEntity::new, INTERFACE.get()).build(null));
 
-    public static List<Item> items() { return List.of(SCANNER.get(), RIG_ITEM.get(), BIT.get(), PIPE.get(), CASING_ITEM.get(), PUMP_ITEM.get(), MIXER_ITEM.get(), INTERFACE_ITEM.get()); }
+    public static List<Item> items() { return List.of(SCANNER.get(), STEM_ITEM.get(), HEAD_ITEM.get(), TABLE_ITEM.get(), WELLHEAD_ITEM.get(), PUMP_ITEM.get(), MIXER_ITEM.get(), INTERFACE_ITEM.get()); }
 
     /** Air if TFMG has no such block. */
     static Block deposit() { return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("tfmg", "oil_deposit")); }
@@ -75,6 +86,12 @@ public final class Wells {
         ENTITIES.register(bus);
         bus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
             BlockStressValues.IMPACTS.register(RIG.get(), Config::drillStress);
+            BlockStressValues.IMPACTS.register(TABLE.get(), Config::drillStress);
+            com.simibubi.create.api.behaviour.movement.MovementBehaviour.REGISTRY.register(HEAD.get(), new DrillHeadMovement());
+            // A string hangs together up and down, and its head does not push what lies in front of it.
+            com.simibubi.create.api.contraption.BlockMovementChecks.registerAttachedCheck((s, l, p, d) -> d.getAxis().isVertical() && DrillStringBlock.is(s) && DrillStringBlock.is(l.getBlockState(p.relative(d))) && !(s.is(HEAD.get()) && d == net.minecraft.core.Direction.DOWN)
+                    ? com.simibubi.create.api.contraption.BlockMovementChecks.CheckResult.SUCCESS : com.simibubi.create.api.contraption.BlockMovementChecks.CheckResult.PASS);
+            com.simibubi.create.api.contraption.BlockMovementChecks.registerNotSupportiveCheck((s, d) -> s.is(HEAD.get()) && d == net.minecraft.core.Direction.DOWN ? com.simibubi.create.api.contraption.BlockMovementChecks.CheckResult.SUCCESS : com.simibubi.create.api.contraption.BlockMovementChecks.CheckResult.PASS);
             BlockStressValues.IMPACTS.register(WELLHEAD.get(), () -> 16);
             BlockStressValues.IMPACTS.register(PUMP.get(), Config::fracPumpStress);
             BlockStressValues.IMPACTS.register(MIXER.get(), () -> 8);
@@ -83,6 +100,7 @@ public final class Wells {
         bus.addListener((RegisterCapabilitiesEvent e) -> {
             e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, RIG_ENTITY.get(), (r, side) -> r.mud);
             e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, RIG_ENTITY.get(), (r, side) -> r.hatch);
+            e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, TABLE_ENTITY.get(), (r, side) -> r.mud);
             e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, FRAC_ENTITY.get(), (f, side) -> f.pipes);
             e.registerBlockEntity(Capabilities.ItemHandler.BLOCK, FRAC_ENTITY.get(), (f, side) -> f.mixer ? f.hatch : null);
             e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, HEAD_ENTITY.get(), WellheadBlockEntity::pipes);

@@ -2,8 +2,6 @@ package dev.trey.tfmgpetro.client;
 
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import dev.trey.tfmgpetro.unit.UnitBlockEntity;
-import dev.trey.tfmgpetro.well.RigBlockEntity;
-import dev.trey.tfmgpetro.well.Wells;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
@@ -19,7 +17,7 @@ import static dev.trey.tfmgpetro.client.PartScenes.*;
 /** Hold W on the oil field and the gas plant. Structures are written by tools/scenes.py; captions are read by tools/gen_data.py. */
 final class WellScenes {
     static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
-        helper.forComponents(id("drilling_rig"), id("drill_bit"), id("drill_pipe"), id("well_casing"), id("seismic_scanner")).addStoryBoard("drilling", WellScenes::drilling).addStoryBoard("fracking", WellScenes::fracking);
+        helper.forComponents(id("drill_head"), id("drill_stem"), id("rotary_table"), id("wellhead"), id("seismic_scanner")).addStoryBoard("drilling", WellScenes::drilling).addStoryBoard("fracking", WellScenes::fracking);
         helper.forComponents(id("frac_pump"), id("frac_mixer"), id("frac_interface"), id("water_treatment")).addStoryBoard("fracking", WellScenes::fracking).addStoryBoard("drilling", WellScenes::drilling);
         helper.forComponents(id("gas_separator"), id("packing"), id("drying_packing"), id("turboexpander")).addStoryBoard("gas_plant", WellScenes::gas).addStoryBoard("lng", WellScenes::lng);
         helper.forComponents(id("cold_box"), id("lng_tank"), id("lng_vaporizer")).addStoryBoard("lng", WellScenes::lng).addStoryBoard("gas_plant", WellScenes::gas);
@@ -29,33 +27,55 @@ final class WellScenes {
 
     private static void drilling(SceneBuilder b, SceneBuildingUtil u) {
         b.title("drilling", "Drilling a well");
-        CreateSceneBuilder s = open(b, 9, 0.62F, 2.5F);
-        BlockPos rig = u.grid().at(4, 5, 4);
-        Selection derrick = u.select().fromTo(1, 5, 2, 7, 11, 6);
-        s.world().showSection(u.select().fromTo(0, 1, 0, 8, 1, 8), Direction.UP);
-        s.idle(10);
-        say(s, "A Seismic Scanner shows where oil, gas and shale lie. It works in old land too, nothing is generated", u.vector().topOf(4, 1, 4));
-        var ship = s.world().showIndependentSection(derrick, Direction.DOWN);
-        s.idle(20);
-        say(s, "A Drilling Rig drills straight down from where it stands. Build a derrick round it on the ground, or put it on a ship and hover over the spot", u.vector().centerOf(4, 6, 4));
-        s.world().setKineticSpeed(u.select().fromTo(5, 5, 4, 7, 5, 4), 128);
-        s.world().setKineticSpeed(u.select().position(rig), 128);
-        click(s, u.vector().centerOf(rig), new ItemStack(Wells.BIT.get()));
-        s.idle(50);
-        say(s, "It needs rotation from the side, a Drill Bit, a Drill Pipe for every 8 blocks and a Well Casing for every block, by hand or hopper", u.vector().centerOf(rig));
-        s.world().modifyBlockEntity(rig, RigBlockEntity.class, r -> r.show("drills", 2.5F, 12));
-        say(s, "Pipe in Drilling Mud as well, water and clay from a mixer. Without it the rig is four times slower", u.vector().centerOf(rig));
-        warn(s, "It goes through stone, water and at last the bedrock, but stops at anything somebody has built", u.vector().topOf(4, 1, 4));
-        s.world().modifyBlockEntity(rig, RigBlockEntity.class, r -> r.show("finished", 2.5F, 0));
-        s.world().showSection(u.select().position(4, 2, 4), Direction.UP);
+        CreateSceneBuilder s = open(b, 9, 0.6F, 3);
+        BlockPos table = u.grid().at(3, 7, 4);
+        s.world().showSection(u.select().position(4, 0, 4), Direction.UP);
+        s.world().showSection(u.select().fromTo(0, 1, 4, 8, 5, 8), Direction.UP);
         s.idle(15);
-        s.world().moveSection(ship, new Vec3(0, 7, 0), 60);
-        s.idle(30);
-        s.world().hideIndependentSection(ship, Direction.UP);
+        say(s, "A Seismic Scanner shows where oil, gas and shale lie. It works in old land too, nothing is generated", u.vector().topOf(4, 5, 4));
+        var string = s.world().showIndependentSection(u.select().fromTo(4, 6, 4, 4, 8, 4), Direction.DOWN);
+        s.idle(15);
+        say(s, "Stack Drill Stems on a Drill Head over the spot. They hang together as one string", u.vector().centerOf(4, 7, 4));
+        s.world().setKineticSpeed(u.select().fromTo(2, 7, 4, 3, 7, 4), 64);
+        show(s, u.select().fromTo(2, 6, 4, 3, 7, 4), Direction.EAST);
+        say(s, "A Rotary Table beside the string turns it, with a shaft from behind. A string that does not turn does not cut", u.vector().centerOf(table));
+        s.world().showSectionAndMerge(u.select().fromTo(4, 10, 4, 4, 14, 4), Direction.DOWN, string);
+        show(s, u.select().fromTo(4, 6, 5, 4, 9, 6).add(u.select().position(4, 9, 4)), Direction.DOWN);
+        say(s, "Something has to push it down: a Mechanical Piston with poles, a rope pulley, or anything else that moves blocks", u.vector().centerOf(4, 9, 4));
+        s.world().setKineticSpeed(u.select().fromTo(4, 9, 4, 4, 9, 5), 64);
+        s.world().configureCenterOfRotation(string, u.vector().centerOf(4, 7, 4));
+        for (int i = 0; i < 3; i++) {
+            s.world().rotateSection(string, 0, 360, 0, 30);
+            s.idle(30);
+            s.world().destroyBlock(u.grid().at(4, 5 - i, 4));
+            s.world().rotateSection(string, 0, 120, 0, 10);
+            s.world().moveSection(string, new Vec3(0, -1, 0), 10);
+            s.idle(10);
+        }
+        say(s, "At the end of a stroke pull the piston back, put more stems on and push again", u.vector().centerOf(4, 6, 4));
+        say(s, "Pipe Drilling Mud into the table, water and clay from a mixer, and it goes twice as fast. What is cut goes into a chest or hopper beside it", u.vector().centerOf(table));
+        warn(s, "It goes through stone and at last through bedrock, but stops at anything somebody has built", u.vector().centerOf(4, 2, 4));
+        for (int i = 3; i < 5; i++) {
+            s.world().rotateSection(string, 0, 360, 0, 30);
+            s.idle(30);
+            s.world().destroyBlock(u.grid().at(4, 5 - i, 4));
+            s.world().rotateSection(string, 0, 120, 0, 10);
+            s.world().moveSection(string, new Vec3(0, -1, 0), 10);
+            s.idle(10);
+        }
+        s.effects().emitParticles(u.vector().topOf(4, 5, 4), s.effects().simpleParticleEmitter(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, new Vec3(0, 0.15, 0)), 2, 20);
         s.idle(20);
-        say(s, "At the bottom it taps what is there and leaves a Wellhead. Take the rig away, it can drill the next one", u.vector().topOf(4, 2, 4));
-        say(s, "Raw Gas comes out at the front, oil at the back. A well weakens in time but never runs dry", u.vector().centerOf(4, 2, 4));
-        say(s, "Rotation from above pumps it and brings more. You can also take the Wellhead off and set a pumpjack of TFMG on the casing", u.vector().topOf(4, 2, 4));
+        s.world().hideSection(u.select().fromTo(2, 6, 4, 3, 7, 4).add(u.select().fromTo(4, 6, 5, 4, 9, 6)).add(u.select().position(4, 9, 4)), Direction.UP);
+        s.world().hideIndependentSection(string, Direction.UP);
+        s.idle(20);
+        // the string that stays: stems of the plate's corner, and the wellhead on them
+        for (int i = 0; i < 2; i++) { var rest = s.world().showIndependentSectionImmediately(u.select().fromTo(8, 9, 0, 8, i == 0 ? 11 : 10, 0)); s.world().moveSection(rest, new Vec3(-4, i == 0 ? -8 : -5, 4), 0); }
+        var head = s.world().showIndependentSection(u.select().position(0, 9, 0), Direction.DOWN);
+        s.world().moveSection(head, new Vec3(4, -3, 4), 0);
+        s.idle(20);
+        say(s, "Through! The string stays down there as the pipe of the well. Put a Wellhead on it: raw gas comes out at the front, oil at the back", u.vector().centerOf(4, 6, 4));
+        say(s, "A shaft from above brings more. Or put a pumpjack of TFMG on the string instead, it takes our stem for its industrial pipe", u.vector().topOf(4, 6, 4));
+        say(s, "On a Sable ship the table holds the ship still over the hole. Set the piston a stroke higher there: the string falls off when it touches neither table nor hull", u.vector().centerOf(4, 6, 4));
         s.markAsFinished();
     }
 

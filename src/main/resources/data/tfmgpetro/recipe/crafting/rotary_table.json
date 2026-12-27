@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PRP",
+    "SMS",
+    "PCP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "S": {
+      "item": "tfmg:steel_ingot"
+    },
+    "M": {
+      "item": "tfmg:steel_mechanism"
+    },
+    "C": {
+      "item": "create:cogwheel"
+    },
+    "R": {
+      "item": "create:turntable"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:rotary_table",
+    "count": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "create:block/industrial_iron_block"
+  },
+  "children": {
+    "tip": {
+      "parent": "tfmgpetro:block/drill_tip",
+      "render_type": "minecraft:cutout"
+    },
+    "collar": {
+      "parent": "tfmgpetro:block/drill_collar",
+      "render_type": "minecraft:cutout"
+    }
+  }
+}

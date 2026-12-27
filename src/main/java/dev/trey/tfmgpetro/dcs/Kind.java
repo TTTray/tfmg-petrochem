@@ -130,7 +130,7 @@ public enum Kind {
         if (b instanceof PylonBlock) return new At(PYLON, PylonBlock.foot(s, p).immutable());
         if (b instanceof dev.trey.tfmgpetro.fire.FireMonitorBlock) return new At(MONITOR, p.immutable());
         if (b instanceof dev.trey.tfmgpetro.well.WellheadBlock) return new At(WELL, p.immutable());
-        if (b instanceof dev.trey.tfmgpetro.well.RigBlock) return new At(RIG, p.immutable());
+        if (b instanceof dev.trey.tfmgpetro.well.RigBlock || b instanceof dev.trey.tfmgpetro.well.RotaryTableBlock) return new At(RIG, p.immutable());
         if (b instanceof SirenBlock) return new At(SIREN, p.immutable());
         if (b instanceof dev.trey.tfmgpetro.unit.UnitBlock || b instanceof dev.trey.tfmgpetro.unit.UnitPartBlock || b instanceof dev.trey.tfmgpetro.unit.TowerBlock) return dev.trey.tfmgpetro.unit.UnitBlockEntity.of(level, p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u ? new At(UNIT, u.getBlockPos().immutable(), u.kind.prefix()) : null;
         if (Wires.ON && dev.trey.tfmgpetro.wire.Links.kind(level, p) instanceof Kind k) return new At(k, p.immutable());
@@ -242,6 +242,7 @@ public enum Kind {
                 put(to, w.gasFlow(), w.oilFlow(), w.pressure(), w.fracked(), w.on() ? 1 : 0);
             }
             case RIG -> {
+                if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.well.RotaryTableBlockEntity r) { put(to, r.depth(), r.drills() ? 1 : 0, r.on() ? 1 : 0); return true; }
                 if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.well.RigBlockEntity r)) return false;
                 put(to, r.depth(), r.drills() ? 1 : 0, r.on() ? 1 : 0);
             }
@@ -315,7 +316,7 @@ public enum Kind {
             case METER -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.trade.Batch m) switch (prop) { case "on" -> m.stop(!on); case "batch" -> m.lot(Math.max(1, n) * 1000); default -> { if (on) m.batch(); else m.cancel(); } } }
             case PYLON -> Grid.of(level).on(p, on);
             case WELL -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.well.WellheadBlockEntity w) w.set(on); }
-            case RIG -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.well.RigBlockEntity r) r.set(on); }
+            case RIG -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.well.RigBlockEntity r) r.set(on); else if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.well.RotaryTableBlockEntity r) r.set(on); }
             case MONITOR -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.fire.FireMonitorBlockEntity m) m.set(on); }
             case UNIT -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u) if (prop.equals("on")) u.hold(!on); else u.limit(n); }
             case FEEDER, SWITCH -> { if (Wires.ON) dev.trey.tfmgpetro.wire.Links.write(level, p, prop, v); }

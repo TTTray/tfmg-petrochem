@@ -5,13 +5,15 @@
 What is in the ground is worked out from the seed of the world. **Nothing is generated**, so land that has long been explored has it too. TFMG's own deposits and pumpjacks stay as they are.
 
 1. **Look.** A **Seismic Scanner** shows a map of 512 by 512 blocks round you: orange is oil, blue is gas, the brighter the richer. Striped is **shale**: wide, mostly gas, but it has to be fracked. Dark is nothing.
-2. **Drill.** A **Drilling Rig** drills straight down from where it stands, one block wide. Build a derrick round it, or put it on a **Sable ship** and hover up to 48 blocks over the spot, over land or sea. Drift a block and a half and it stops.
-   It needs rotation from the side (12,288 SU at 256 RPM), a **Drill Bit**, one **Drill Pipe** for every 8 blocks and one **Well Casing** for every block, by hand or hopper. Pipe in **Drilling Mud** (water and clay in a mixer), or it is four times slower.
-   A hole of 130 blocks takes about two minutes. The pipes come back up, a bit lasts about two wells.
-3. **Through the bedrock.** At the bottom it opens one block of the bedrock and taps what is there. There is no hole into the void. It leaves a **Wellhead** on top, and the rig can go on to the next spot.
-   It stops at anything that somebody has built, and says what and where. If it runs out of something, it goes on later; another rig can go on with the same hole.
-4. **Flow.** Raw gas leaves the wellhead at the front, crude oil at the back. A new well flows by itself, up to 160 mB of gas and 60 mB of oil per tick. In a few hours of flowing it weakens to a third and **stays there, it never runs dry**. A shaft from above pumps it and brings about half of its full flow more.
-   You can also take the wellhead off and set a **pumpjack of TFMG** on the casing: it finds the oil at the bottom like in one of TFMG's own deposits. Redstone shuts a well. Wells closer than 24 blocks share what is there.
+2. **Drill.** Put a **Drill Head** over the spot and stack **Drill Stems** on it. They hang together as one string. Something has to push the string down: a **Mechanical Piston** with extension poles, a rope pulley, a gantry, whatever moves blocks in Create. At the end of a stroke pull the piston back, put more stems on, push again.
+   A **Rotary Table** beside the string turns it, with a shaft from behind (12,288 SU at 256 RPM). A string that does not turn does not cut. Pipe **Drilling Mud** (water and clay in a mixer) into the table and it goes twice as fast. What is cut goes into a chest, vault or hopper that touches the table, or drops on top of it. A comparator on it gives a full signal when the well is through.
+   Nothing wears out, but head and stems stay in the ground: a well takes a stem for every block. TFMG's **industrial pipe** can be used in the string as well.
+3. **Through the bedrock.** The string cuts the bedrock too, except for the last layer. That one it opens and taps what is there, so there is no hole into the void. It stops at anything that somebody has built, and the table says what and where.
+   **On a Sable ship** the table holds the ship still and level over the hole as long as the string is in the ground, and leaves the string there when the well is through. Set the piston one stroke above the table: while it goes back, the string has to touch the table or the hull, or it falls off the ship.
+4. **Flow.** Put a **Wellhead** on top of the string. Raw gas leaves it at the front, crude oil at the back. A new well flows by itself, up to 160 mB of gas and 60 mB of oil per tick. In a few hours of flowing it weakens to a third and **stays there, it never runs dry**. A shaft from above pumps it and brings about half of its full flow more.
+   You can also set a **pumpjack of TFMG** on the string instead: it finds the oil at the bottom like in one of TFMG's own deposits. Redstone shuts a well. Wells closer than 24 blocks share what is there.
+
+Drilling Rigs from before 0.8.45 still work with the pipes and casing they have, but neither can be crafted any more.
 
 **Fracking.** A well in shale gives nothing until the rock is cracked. For that you **build a skid** and haul it from well to well, on a Sable ship or truck, or just on the ground. Three blocks do the work, everything round them is up to you:
 - **Frac Pump Heads:** line them up on one shaft. Each moves 50 mB per tick at 256 RPM for 8,192 SU. The rock cracks from 150 mB per tick on, so it takes three or more; with less most of it leaks away.

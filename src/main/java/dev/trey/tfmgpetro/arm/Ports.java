@@ -77,6 +77,12 @@ public final class Ports {
         return ship == null ? null : (Vec3) call(out, call(pose, ship), p.getCenter());
     }
 
+    /** A point in the numbers a ship's blocks live in, as a place in the world. The same if it is on no ship. */
+    public static Vec3 world(Level level, Vec3 at) {
+        Object ship = ship(level, BlockPos.containing(at));
+        return ship != null && call(out, call(pose, ship), at) instanceof Vec3 v ? v : at;
+    }
+
     /** A place in the world as seen from a block, in the numbers that block lives in. The same place if it is on no ship. */
     public static Vec3 local(Level level, BlockPos from, Vec3 at) {
         Object ship = ship(level, from);

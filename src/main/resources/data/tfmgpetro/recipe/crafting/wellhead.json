@@ -2,9 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "PCP",
-    "SMS",
-    "PTP"
+    " F ",
+    "FVF",
+    "PSP"
   ],
   "key": {
     "P": {
@@ -13,18 +13,15 @@
     "S": {
       "item": "tfmg:steel_ingot"
     },
-    "M": {
-      "item": "tfmg:steel_mechanism"
+    "F": {
+      "item": "create:fluid_pipe"
     },
-    "C": {
-      "item": "create:cogwheel"
-    },
-    "T": {
-      "item": "create:mechanical_drill"
+    "V": {
+      "item": "create:fluid_valve"
     }
   },
   "result": {
-    "id": "tfmgpetro:drilling_rig",
+    "id": "tfmgpetro:wellhead",
     "count": 1
   }
 }

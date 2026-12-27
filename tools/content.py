@@ -645,12 +645,12 @@ _shaped("pipe_rack", ["SSS", "S S"], {}, 8, "building")
 _shaped("safety_sign", ["YB", "SS"], {"Y": iin("minecraft:yellow_dye"), "B": iin("minecraft:black_dye")}, 8, "building")
 _shaped("bulkhead_light", ["SGS", " L "], {"G": iin("minecraft:glass_pane"), "L": iin("minecraft:glowstone_dust")}, 4, "building")
 _shaped("striped_steel", ["SYS", "BSB", "SYS"], {"Y": iin("minecraft:yellow_dye"), "B": iin("minecraft:black_dye")}, 8, "building")
-# The oil field. A well takes some 130 casings and 17 drill pipes, a bit lasts two of them; the pipes come back up.
+# The oil field. A well takes some 130 stems and one head, and both stay down there.
 _shaped("seismic_scanner", [" L ", "RNR", "PEP"], {"L": iin("lcd_panel"), "R": iin("minecraft:redstone"), "N": iin("minecraft:note_block"), "E": iin("create:electron_tube")})
-_shaped("drilling_rig", ["PCP", "SMS", "PTP"], {"C": iin("create:cogwheel"), "T": iin("create:mechanical_drill")})
-_shaped("drill_bit", ["SSS", "DTD", " D "], {"T": iin("create:mechanical_drill"), "D": iin("minecraft:diamond")})
-_shaped("drill_pipe", ["S", "S", "S"], {}, 4)
-_shaped("well_casing", ["S S", "S S", "S S"], {}, 32)
+_shaped("drill_stem", ["S", "S", "S"], {}, 12)
+_shaped("drill_head", ["SSS", "DTD", " D "], {"T": iin("create:mechanical_drill"), "D": iin("minecraft:diamond")})
+_shaped("rotary_table", ["PRP", "SMS", "PCP"], {"C": iin("create:cogwheel"), "R": iin("create:turntable")})
+_shaped("wellhead", [" F ", "FVF", "PSP"], {"F": iin("create:fluid_pipe"), "V": iin("create:fluid_valve")})
 _T, _F, _SH = iin("tfmg:steel_fluid_tank"), iin("create:fluid_pipe"), iin("create:shaft")
 _shaped("frac_pump", ["PFP", "CUC", "SSS"], {"F": _F, "C": _SH, "U": iin("create:mechanical_pump")}, 2)
 _shaped("frac_mixer", ["PHP", "CWC", "SSS"], {"H": iin("minecraft:hopper"), "C": _SH, "W": iin("create:whisk")})
@@ -759,7 +759,7 @@ ADVANCEMENTS = [
     ("root", None, "light_charge_gas_bucket", "Petrochemical Works", "Get your hands on some crude oil", "tfmg:crude_oil_bucket"),
     ("gas", "root", "associated_gas_bucket", "More Than Oil", "Stabilize crude in a vat and catch the gas that comes off", "associated_gas_bucket"),
     ("scanner", "root", "seismic_scanner", "Down to Earth", "Build a seismic scanner and see what is under you", "seismic_scanner"),
-    ("rig", "scanner", "drilling_rig", "Drill, Baby", "Build a drilling rig", "drilling_rig"),
+    ("rig", "scanner", "drill_head", "Drill, Baby", "Build a drill head for a drill string", "drill_head"),
     ("raw_gas", "rig", "raw_gas_bucket", "Struck Gas", "Get raw gas out of the ground", "raw_gas_bucket"),
     ("natural_gas", "raw_gas", "natural_gas_bucket", "Pipeline Quality", "Clean and dry raw gas", "natural_gas_bucket"),
     ("lng", "natural_gas", "lng_bucket", "Minus One Hundred and Sixty-Two", "Turn methane into liquid", "lng_bucket"),

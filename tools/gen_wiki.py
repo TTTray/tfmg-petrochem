@@ -49,7 +49,7 @@ def name(item):
 
 
 GROUPS = [
-    ("Oil and gas wells", ["seismic_scanner", "drilling_rig", "drill_bit", "drill_pipe", "well_casing", "frac_pump", "frac_mixer", "frac_interface", "water_treatment"]),
+    ("Oil and gas wells", ["seismic_scanner", "drill_head", "drill_stem", "rotary_table", "wellhead", "frac_pump", "frac_mixer", "frac_interface", "water_treatment"]),
     ("Gas plant and LNG", ["gas_separator", "packing", "drying_packing", "turboexpander", "cold_box", "lng_tank", "lng_vaporizer"]),
     ("Big units", ["tower_base", "tower_shell", "tower_hatch", "tower_tray", "tower_head", "spray_ring", "compressor", "drum", "industrial_fan", "burner", "control_panel", "tube_bundle", "cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "water_main", "steel_main"]),
     ("Tanks", ["large_steel_tank", "tank_level_gauge", "dyeable_steel_ladder", "steel_catwalk"]),
