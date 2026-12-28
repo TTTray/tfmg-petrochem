@@ -160,6 +160,13 @@ public final class DuctNet {
         return s.getBlock() instanceof DuctBlock b ? b.high == high && s.getValue(DuctBlock.ARM.get(d)) : s.getBlock() instanceof CabinetBlock c ? c.high == high && CabinetBlock.bus(s, d) : s.getBlock() instanceof PoleBlock x && x.high == high && x.fits(s, d);
     }
 
+    /** The line that a machine at p touches with that side: a duct with an arm towards it, the foot of a pole or the bus of a cabinet. */
+    @Nullable
+    public static DuctNet beside(Level l, BlockPos p, Direction d, boolean high) {
+        BlockPos q = p.relative(d);
+        return l.isLoaded(q) && open(l.getBlockState(q), d.getOpposite(), high) ? at(l, q) : null;
+    }
+
     private static DuctNet join(ServerLevel l, BlockPos first, boolean kind) {
         Here h = here(l);
         DuctNet n = new DuctNet(l, kind);

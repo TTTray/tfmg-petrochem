@@ -24,6 +24,8 @@ public class TerminalBlockEntity extends SmartBlockEntity implements OnWire, IHa
     private ElectricBehaviour wires;
     /** FE that went over the wires and is not booked yet: owed to the duct, or by it. */
     private double open;
+    /** What came last tick, and what the line held then. */
+    private double got, was;
 
     public TerminalBlockEntity(BlockPos p, BlockState s) { super(WireContent.TERMINAL_ENTITY.get(), p, s); }
 
@@ -38,9 +40,7 @@ public class TerminalBlockEntity extends SmartBlockEntity implements OnWire, IHa
     private DuctNet net() {
         for (Direction d : Direction.values()) {
             if (d == Direction.UP) continue;
-            BlockPos q = worldPosition.relative(d);
-            BlockState s = level.isLoaded(q) ? level.getBlockState(q) : null;
-            if (s != null && s.getBlock() instanceof DuctBlock b && b.high == high() && s.getValue(DuctBlock.ARM.get(d.getOpposite()))) return DuctNet.at(level, q);
+            if (DuctNet.beside(level, worldPosition, d, high()) instanceof DuctNet n) return n;
         }
         return null;
     }
@@ -57,7 +57,11 @@ public class TerminalBlockEntity extends SmartBlockEntity implements OnWire, IHa
             if (open < 0 && n != null) open += n.take(-open);
         } else {
             plug.hold(volts, rate, 0, 0);
-            open = Math.max(0, open) + plug.draw(n == null || open >= rate * fe ? 0 : n.space() / fe) * fe;
+            // Follows the load and keeps the line at 85%, or it would stop when it is full and come back too late.
+            double e = n == null ? 0 : n.energy(), want = n == null || open >= rate * fe ? 0 : Math.clamp(got - 0.5 * (e - was) + 0.15 * (0.85 * n.room() - e), 0, n.space());
+            was = e;
+            got = plug.draw(want / fe, rate * 0.05) * fe;
+            open = Math.max(0, open) + got;
             if (open > 0 && n != null) open -= n.put(open);
         }
         plug.tell(this);

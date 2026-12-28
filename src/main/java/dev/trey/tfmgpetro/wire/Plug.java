@@ -54,7 +54,10 @@ final class Plug {
     private static double real(double v) { return Double.isFinite(v) ? v : 0; }
 
     /** @param want watts it would like from now on  @return watts it got in the last tick */
-    double draw(double want) {
+    double draw(double want) { return draw(want, 0); }
+
+    /** @param soft watts it may start with at once */
+    double draw(double want, double soft) {
         if (loose()) return 0;
         volts = Math.abs(real(load.potentialDifference()));
         watts = Math.max(0, real(load.power()));
@@ -64,7 +67,8 @@ final class Plug {
         // While it holds back it goes there in small steps, or it would swing between too much and too little.
         if (share < 1 && now < OFF && r < OFF) r = now * Math.pow(r / now, 0.1);
         // Never more than twice the amps at once: a soft start does not throw breakers.
-        ohms(Math.clamp(Math.max(r, now / 2), 0.05, OFF), now);
+        double slow = soft > 0 && volts > 1 ? Math.min(now / 2, volts * volts / soft) : now / 2;
+        ohms(Math.clamp(Math.max(r, slow), 0.05, OFF), now);
         return watts;
     }
 

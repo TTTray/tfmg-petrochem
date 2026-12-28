@@ -79,9 +79,7 @@ public class CabinetBlockEntity extends SmartBlockEntity implements IHaveGoggleI
 
     @Nullable private DuctNet feeder() {
         for (Direction d : new Direction[]{Direction.UP, getBlockState().getValue(CabinetBlock.FACING).getOpposite()}) {
-            BlockPos q = worldPosition.above().relative(d);
-            BlockState s = level.isLoaded(q) ? level.getBlockState(q) : null;
-            if (s != null && s.getBlock() instanceof DuctBlock b && b.high == high() && s.getValue(DuctBlock.ARM.get(d.getOpposite()))) return DuctNet.at(level, q);
+            if (DuctNet.beside(level, worldPosition.above(), d, high()) instanceof DuctNet n) return n;
         }
         return null;
     }

@@ -154,6 +154,7 @@ public final class DuctSelfTest {
         boolean alone = DuctNet.at(l, p) != DuctNet.at(l, q);
         dev.trey.tfmgpetro.power.PoleBlock.testLink(l, p, q);
         boolean joined = DuctNet.at(l, p) == DuctNet.at(l, q) && l.getBlockState(p.above(5)).getValue(dev.trey.tfmgpetro.power.PostBlock.FACING).getAxis() == Direction.Axis.X;
+        joined &= DuctNet.beside(l, p.north(), Direction.SOUTH, true) == DuctNet.at(l, p) && DuctNet.beside(l, p.north(), Direction.SOUTH, false) == null; // machines may stand right at it
         boolean dark = dev.trey.tfmgpetro.dcs.Kind.at(l, p) == null;
         dev.trey.tfmgpetro.power.PoleBlock.testLamp(l, p);
         ticks(l, 100, () -> DuctNet.at(l, q).put(1e9));

@@ -66,9 +66,7 @@ public class ElectricBlockEntity extends UnitBlockEntity {
         List<DuctNet> l = new ArrayList<>(3);
         for (Port p : plugs(this.kind)) if (p.kind == kind) {
             Direction d = side(p.face);
-            BlockPos q = at(p).relative(d);
-            BlockState s = level.isLoaded(q) ? level.getBlockState(q) : null;
-            if (s != null && s.getBlock() instanceof DuctBlock b && b.high == (kind == DUCT) && s.getValue(DuctBlock.ARM.get(d.getOpposite())) && DuctNet.at(level, q) instanceof DuctNet n && !l.contains(n)) l.add(n);
+            if (DuctNet.beside(level, at(p), d, kind == DUCT) instanceof DuctNet n && !l.contains(n)) l.add(n);
         }
         return l;
     }
