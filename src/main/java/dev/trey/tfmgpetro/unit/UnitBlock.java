@@ -46,7 +46,7 @@ public class UnitBlock extends KineticBlock implements EntityBlock {
     @Override protected net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(BlockState s, net.minecraft.world.level.BlockGetter l, BlockPos p, net.minecraft.world.phys.shapes.CollisionContext c) { return l.getBlockEntity(p) instanceof UnitBlockEntity u && u.bare() ? UnitPartBlock.SKID : net.minecraft.world.phys.shapes.Shapes.block(); }
     @Override protected net.minecraft.world.phys.shapes.VoxelShape getOcclusionShape(BlockState s, net.minecraft.world.level.BlockGetter l, BlockPos p) { return net.minecraft.world.phys.shapes.Shapes.empty(); }
     @Override public Direction.Axis getRotationAxis(BlockState s) { return s.getValue(FACING).getAxis(); }
-    @Override public boolean hasShaftTowards(LevelReader level, BlockPos p, BlockState s, Direction face) { return face == s.getValue(FACING); }
+    @Override public boolean hasShaftTowards(LevelReader level, BlockPos p, BlockState s, Direction face) { return face == s.getValue(FACING) && !ElectricBlockEntity.electric(kind); }
     @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return Units.ENTITY.get().create(p, s); }
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState s, BlockEntityType<T> t) { return (l, p, st, be) -> { if (be instanceof UnitBlockEntity u) u.tick(); }; }
 

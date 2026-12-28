@@ -301,6 +301,26 @@ public final class Config {
             VOLTS = B.comment("Volts a new battery cabinet or pylon gives. Each can be set at its front.").defineInRange("volts", 240, 10, 2000);
     private static final ModConfigSpec.DoubleValue WIRE_PART = B.comment("How much rotation our motors make of what they take from wires, compared to Power Grid's own motors.").defineInRange("motorEfficiency", 0.9, 0.01, 100);
     static { B.pop(); }
+    static { B.comment("Generators, power duct, cable tray and transformers.").push("plantPower"); }
+    private static final ModConfigSpec.DoubleValue GEN_FE = B.comment("FE a generator makes of one SU for one tick. With 30.72 SU for one FE in our motors, 0.026 gives back 80%. Never makes more than the motors take.").defineInRange("fePerSu", 0.026, 0.0001, 10),
+            TR_LOSS = B.comment("Percent a transformer loses.").defineInRange("transformerLoss", 1.0, 0, 50);
+    private static final ModConfigSpec.IntValue GEN_SU = B.comment("SU per RPM a generator takes at full load: 34560 is all a 5 x 5 turbine of Massive Turbines gives.").defineInRange("generatorStress", 34_560, 1, 1_000_000),
+            GEN_SMALL = B.comment("The same for the small one: a 3 x 3 turbine.").defineInRange("smallGeneratorStress", 13_686, 1, 1_000_000),
+            DUCT = B.comment("FE per tick a power duct carries, all of it together.").defineInRange("ductRate", 200_000, 100, 100_000_000), TRAY = B.comment("FE per tick a cable tray carries.").defineInRange("trayRate", 25_000, 100, 100_000_000),
+            TR_SMALL = B.comment("FE per tick a unit transformer passes on.").defineInRange("transformerRate", 5_000, 1, 100_000_000), TR_BIG = B.comment("FE per tick a big transformer passes on.").defineInRange("bigTransformerRate", 25_000, 1, 100_000_000),
+            HIGH = B.comment("Volts between a power duct and the wires of Power Grid.").defineInRange("highVolts", 13_800, 10, 100_000), LOW = B.comment("Volts between a cable tray and the wires of Power Grid.").defineInRange("lowVolts", 480, 10, 100_000);
+    static { B.pop(); }
+    /** Whatever is set there: rotation never comes back whole. */
+    public static double generatorFePerSu() { return Math.min(GEN_FE.get(), 0.95 / motorSuPerFe()); }
+    public static double transformerLoss() { return TR_LOSS.get(); }
+    public static int generatorStress() { return GEN_SU.get(); }
+    public static int smallGeneratorStress() { return GEN_SMALL.get(); }
+    public static int ductRate() { return DUCT.get(); }
+    public static int trayRate() { return TRAY.get(); }
+    public static int transformerRate() { return TR_SMALL.get(); }
+    public static int bigTransformerRate() { return TR_BIG.get(); }
+    public static int highVolts() { return HIGH.get(); }
+    public static int lowVolts() { return LOW.get(); }
     static { B.comment("Splits water with electricity, from wires or as FE.").push("electrolyzer"); }
     private static final ModConfigSpec.IntValue EL_RATE = B.comment("mB of water per tick.").defineInRange("water", 10, 1, 1000), EL_POWER = B.comment("FE per tick at that rate.").defineInRange("power", 400, 1, 1_000_000);
     static { B.pop(); }

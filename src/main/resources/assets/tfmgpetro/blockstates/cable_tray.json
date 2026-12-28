@@ -1,0 +1,95 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "tfmgpetro:block/cable_tray_core"
+      }
+    },
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/cable_tray_arm"
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/cable_tray_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/cable_tray_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/cable_tray_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/cable_tray_up"
+      }
+    },
+    {
+      "when": {
+        "down": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/cable_tray_down"
+      }
+    },
+    {
+      "when": {
+        "north": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/cable_tray_rail"
+      }
+    },
+    {
+      "when": {
+        "south": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/cable_tray_rail",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/cable_tray_rail",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "west": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/cable_tray_rail",
+        "y": 270
+      }
+    }
+  ]
+}

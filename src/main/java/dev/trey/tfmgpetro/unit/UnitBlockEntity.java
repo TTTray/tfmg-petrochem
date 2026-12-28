@@ -145,6 +145,10 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         return false;
     }
 
+    private static boolean mine(BlockState s) { return s.is(Units.PART.get()) || s.is(Units.SHAFT.get()); }
+    /** What stands at a place of it: nearly always a plain part. */
+    private BlockState cell(BlockPos p) { return this instanceof ElectricBlockEntity e && p.equals(e.shaftAt()) ? Units.SHAFT.get().defaultBlockState().setValue(ShaftBlock.FACING, facing()) : Units.PART.get().defaultBlockState(); }
+
     /** Puts the blocks of the section that is being built where its parts are. */
     private void refit() {
         busy = true;
@@ -152,8 +156,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         for (int y = 0; y < kind.high; y++) for (BlockPos p : layer(sections, y, false)) {
             int[] i = inside(p);
             BlockState is = level.getBlockState(p);
-            BlockState want = !started() ? null : filled(sections, i[0] % kind.wide, y, i[2]) ? part : y == 0 ? low : null;
-            if (want == null) { if (is.is(Units.PART.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL); }
+            BlockState want = !started() ? null : filled(sections, i[0] % kind.wide, y, i[2]) ? cell(p) : y == 0 ? low : null;
+            if (want == null) { if (mine(is)) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL); }
             else if (is != want) level.setBlock(p, want, Block.UPDATE_ALL);
         }
         busy = false;
@@ -197,7 +201,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             for (int y = 0; y < kind.high && no == null; y++) for (BlockPos p : layer(sections, y, false)) {
                 BlockState s = level.getBlockState(p);
                 int[] i = inside(p);
-                if (!s.is(Units.PART.get()) && (!level.isInWorldBounds(p) || !level.isLoaded(p) || !s.canBeReplaced())) { no = say("in_the_way", p.toShortString()); break; }
+                if (!mine(s) && (!level.isInWorldBounds(p) || !level.isLoaded(p) || !s.canBeReplaced())) { no = say("in_the_way", p.toShortString()); break; }
                 if ((last || filled(sections, i[0] % kind.wide, y, i[2])) && !level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(p).deflate(0.01)).isEmpty()) { no = say("step_back"); break; }
             }
             if (no != null || simulate) pieces = was;
@@ -218,7 +222,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     /** All walls and all parts: that makes a section. */
     private void complete() {
         if (layers < kit().walls() || pieces != kit().all()) return;
-        if (open()) { busy = true; for (int y = 0; y < kind.high; y++) for (BlockPos p : layer(sections, y, false)) level.setBlock(p, Units.PART.get().defaultBlockState(), Block.UPDATE_ALL); busy = false; }
+        if (open()) { busy = true; for (int y = 0; y < kind.high; y++) for (BlockPos p : layer(sections, y, false)) level.setBlock(p, cell(p), Block.UPDATE_ALL); busy = false; }
         layers = pieces = 0;
         sections++;
         room();
@@ -254,13 +258,13 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     private void fillIn(int from, int to) {
         doorsFor = -1;
         UnitIndex.of(level).put(this);
-        for (BlockPos p : places(kind, worldPosition, facing(), from, to)) level.setBlock(p, Units.PART.get().defaultBlockState(), Block.UPDATE_ALL);
+        for (BlockPos p : places(kind, worldPosition, facing(), from, to)) level.setBlock(p, cell(p), Block.UPDATE_ALL);
         changed();
     }
 
     private void takeOut(int from, int to) {
         busy = true;
-        for (BlockPos p : places(kind, worldPosition, facing(), from, to)) if (level.getBlockState(p).is(Units.PART.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        for (BlockPos p : places(kind, worldPosition, facing(), from, to)) if (mine(level.getBlockState(p))) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         busy = false;
     }
 
@@ -272,7 +276,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     }
 
     private boolean room(int from, int to) {
-        for (BlockPos p : places(kind, worldPosition, facing(), from, to)) if (!level.isInWorldBounds(p) || !level.isLoaded(p) || !level.getBlockState(p).canBeReplaced() && !(has(p) && level.getBlockState(p).is(Units.PART.get()))) return false;
+        for (BlockPos p : places(kind, worldPosition, facing(), from, to)) if (!level.isInWorldBounds(p) || !level.isLoaded(p) || !level.getBlockState(p).canBeReplaced() && !(has(p) && mine(level.getBlockState(p)))) return false;
         return true;
     }
 
@@ -343,7 +347,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         layers++;
         UnitIndex.of(level).put(this);
         busy = true;
-        for (BlockPos p : all) level.setBlock(p, Units.PART.get().defaultBlockState(), Block.UPDATE_ALL);
+        for (BlockPos p : all) level.setBlock(p, cell(p), Block.UPDATE_ALL);
         busy = false;
         complete();
         doorsFor = -1;
@@ -378,7 +382,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         else if (part) { no = install(stack, false); if (no == null) stack.consume(1, player); }
         else if (shell) no = build(stack, player);
         else if (hatch) {
-            no = sections == 0 ? say("door_later") : door > 0 ? say("has_door") : null;
+            no = Site.way(kind) == null ? say("no_door_here") : sections == 0 ? say("door_later") : door > 0 ? say("has_door") : null;
             if (no == null) { door = 1; stack.consume(1, player); level.playSound(null, doorCells().getFirst(), SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1, 0.9F); changed(); }
         } else {
             int n = Math.min(stack.getCount(), wanted() - insides);
@@ -511,7 +515,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             busy = false;
             if (!player.isCreative()) give.accept(Units.of(kind).item().get().getDefaultInstance());
             busy = true;
-            for (int y = 0; y < kind.high; y++) for (BlockPos p : layer(0, y, false)) if (level.getBlockState(p).is(Units.PART.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            for (int y = 0; y < kind.high; y++) for (BlockPos p : layer(0, y, false)) if (mine(level.getBlockState(p))) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             level.destroyBlock(worldPosition, false);
             return;
         }
@@ -523,7 +527,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         } else {
             layers--;
             busy = true;
-            for (BlockPos p : layer(sections, layers, false)) if (level.getBlockState(p).is(Units.PART.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            for (BlockPos p : layer(sections, layers, false)) if (mine(level.getBlockState(p))) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             busy = false;
             give.accept(Units.SHELL.toStack(Site.ring(kind) - (sections + layers == 0 ? 1 : 0)));
         }
@@ -541,7 +545,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (busy || level.isClientSide) return;
         busy = true;
         UnitIndex.of(level).drop(this);
-        for (int s = 0; s <= Math.min(sections, kind.most - 1); s++) for (int y = 0; y < (s < sections || open() && started() ? kind.high : layers); y++) for (BlockPos p : layer(s, y, false)) if (level.getBlockState(p).is(Units.PART.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        for (int s = 0; s <= Math.min(sections, kind.most - 1); s++) for (int y = 0; y < (s < sections || open() && started() ? kind.high : layers); y++) for (BlockPos p : layer(s, y, false)) if (mine(level.getBlockState(p))) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         Block.popResource(level, worldPosition, Units.of(kind).item().get().getDefaultInstance());
         for (ItemStack s : parts()) Block.popResource(level, worldPosition, s);
         sections = layers = pieces = store = insides = door = 0;
@@ -650,7 +654,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     private void second() {
         fromShip();
         List<UnitPort> all = ports();
-        if (fresh && !(this instanceof TowerBlockEntity)) for (BlockPos p : places(kind, worldPosition, facing(), 0, Math.min(kind.most, sections + 1))) if (level.isLoaded(p) && level.getBlockState(p).is(Units.PART.get())) level.invalidateCapabilities(p); // whoever still holds on to this machine as it was before its chunk was loaded again
+        if (fresh && !(this instanceof TowerBlockEntity)) for (BlockPos p : places(kind, worldPosition, facing(), 0, Math.min(kind.most, sections + 1))) if (level.isLoaded(p) && mine(level.getBlockState(p))) level.invalidateCapabilities(p); // whoever still holds on to this machine as it was before its chunk was loaded again
         fresh = false;
         doors(all);
         smallPipes(all);
@@ -790,6 +794,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     @Nullable
     Component lacks() {
         if (sections == 0) return layers < kit().walls() ? say("site", layers, kind.high) : say("part_first", missing());
+        if (Site.way(kind) == null) return null;
         if (door == 0) return say("no_door");
         if (door == 3) return say("open");
         if (insides < wanted()) return say("no_insides", wanted() - insides, new ItemStack(Site.piece(kind)).getHoverName());
@@ -797,6 +802,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     }
     /** Its rate against that of an ordinary one. */
     double flow(Job j) { return 1; }
+    void rated(int n) { rate = n; }
     void hint(Component c) { if (why.getString().isEmpty()) why = c; }
 
     private boolean stop(String key, Object... with) {
@@ -808,6 +814,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     private boolean work() {
         if (lacks() instanceof Component c) { why = c; return false; }
         if (!(this instanceof TowerBlockEntity) && sections < kind.least) return stop("short", sections, kind.least);
+        if (this instanceof ElectricBlockEntity e) return e.works();
         if (kind == UnitKind.LNGTANK) return keep();
         Gear gear = Gear.of(kind);
         if (kind == UnitKind.FURNACE) burn();
@@ -950,6 +957,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     }
 
     @Override public float calculateStressApplied() {
+        if (this instanceof ElectricBlockEntity) return lastStressApplied = 0; // that is with its shaft
         float s = switch (kind) { case COOLING -> 8F * sections; case CHILLER -> (float) Config.unitChillerStress(); case TRAIN -> (float) Config.unitTrainStress() * sections; case EXCHANGER, EXPANDER -> 0; default -> Gear.of(kind) instanceof Gear g ? (float) g.stress() : 8; };
         lastStressApplied = s;
         return s;
@@ -1070,7 +1078,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     /** The door and what goes in through it, when a hopper brings them: it shuts and bolts behind itself. @return how many are taken */
     private int stock(ItemStack s, boolean simulate) {
         if (sections == 0) return 0;
-        boolean hatch = door == 0 && s.is(Units.HATCH.get().asItem());
+        boolean hatch = door == 0 && Site.way(kind) != null && s.is(Units.HATCH.get().asItem());
         int n = hatch ? 1 : Site.pieces(kind) > 0 && s.is(Site.piece(kind)) ? Math.clamp(s.getCount(), 0, Math.max(0, wanted() - insides)) : 0;
         if (n > 0 && !simulate) {
             if (hatch) door = 2; else insides += n;

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "I": {
+      "item": "tfmg:glass_insulator_segment"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:bushings",
+    "count": 1
+  }
+}

@@ -39,7 +39,7 @@ public final class Power {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BreakerBlockEntity>> BREAKER_ENTITY = ENTITIES.register("breaker_panel", () -> BlockEntityType.Builder.of(BreakerBlockEntity::new, BREAKER.get()).build(null));
 
     private static DeferredItem<BlockItem> item(DeferredBlock<? extends Block> b) { return PetroRegistry.ITEMS.registerSimpleBlockItem(b); }
-    public static Item[] items() { return java.util.stream.Stream.concat(ITEMS.stream().map(DeferredItem::get), Wires.ON ? java.util.stream.Stream.of(CABLE.get(), dev.trey.tfmgpetro.wire.WireContent.FEEDER_ITEM.get()) : java.util.stream.Stream.of(CABLE.get())).toArray(Item[]::new); }
+    public static Item[] items() { return java.util.stream.Stream.concat(ITEMS.stream().map(DeferredItem::get), Wires.ON ? java.util.stream.Stream.of(CABLE.get(), dev.trey.tfmgpetro.wire.WireContent.FEEDER_ITEM.get(), dev.trey.tfmgpetro.wire.WireContent.HIGH_ITEM.get(), dev.trey.tfmgpetro.wire.WireContent.LOW_ITEM.get()) : java.util.stream.Stream.of(CABLE.get())).toArray(Item[]::new); }
     private static BlockBehaviour.Properties metal() { return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.NETHERITE_BLOCK).noOcclusion(); }
     private static BlockBehaviour.Properties lamp() { return metal().lightLevel(s -> s.getValue(PostBlock.LIT) && s.getValue(PostBlock.PART) == ((PostBlock) s.getBlock()).top() ? 15 : 0); }
 

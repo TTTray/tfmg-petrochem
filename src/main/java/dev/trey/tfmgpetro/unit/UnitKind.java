@@ -17,7 +17,12 @@ public enum UnitKind {
     LNGTANK("lng_tank", "row", 7, 7, 3, true, 1, 8),
     VAPORIZER("lng_vaporizer", null, 4, 2, 3, false, 1, 1),
     TREATMENT("water_treatment", null, 4, 2, 3, false, 1, 1),
-    ELECTROLYZER("electrolyzer", null, 4, 2, 3, false, 1, 1);
+    ELECTROLYZER("electrolyzer", null, 4, 2, 3, false, 1, 1),
+    /** The shaft goes in at the front; what they do is in {@link ElectricBlockEntity}. */
+    GENERATOR("generator", null, 7, 9, 7, false, 1, 1),
+    SMALL_GENERATOR("small_generator", null, 5, 6, 5, false, 1, 1),
+    TRANSFORMER("unit_transformer", null, 3, 3, 3, false, 1, 1),
+    BIG_TRANSFORMER("big_transformer", null, 5, 4, 4, false, 1, 1);
 
     public final String id;
     /** "row" for what grows by whole sections, null for what has one size. */
@@ -45,7 +50,7 @@ public enum UnitKind {
     int layers() { return this == QUENCH ? 6 : this == AMINE ? 5 : 4; }
 
     /** What its tag starts with in a control system. */
-    public String prefix() { return switch (this) { case COLUMN -> "C"; case QUENCH -> "QT"; case FURNACE -> "CF"; case COOLING -> "CT"; case CHILLER, TRAIN -> "CH"; case EXCHANGER -> "HX"; case SEPARATOR -> "SEP"; case AMINE -> "AM"; case GLYCOL -> "GD"; case EXPANDER -> "EX"; case COLDBOX -> "CB"; case LNGTANK -> "LT"; case VAPORIZER -> "LV"; case TREATMENT -> "WT"; case ELECTROLYZER -> "EL"; }; }
+    public String prefix() { return switch (this) { case COLUMN -> "C"; case QUENCH -> "QT"; case FURNACE -> "CF"; case COOLING -> "CT"; case CHILLER, TRAIN -> "CH"; case EXCHANGER -> "HX"; case SEPARATOR -> "SEP"; case AMINE -> "AM"; case GLYCOL -> "GD"; case EXPANDER -> "EX"; case COLDBOX -> "CB"; case LNGTANK -> "LT"; case VAPORIZER -> "LV"; case TREATMENT -> "WT"; case ELECTROLYZER -> "EL"; case GENERATOR, SMALL_GENERATOR -> "G"; case TRANSFORMER, BIG_TRANSFORMER -> "TR"; }; }
 
     /** Leftmost block of the footprint, counted from the foundation block. Towers have that in the middle of the front, rows at the left end. */
     public int left() { return tower || section == null ? -(wide / 2) : 0; }

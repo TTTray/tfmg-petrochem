@@ -204,7 +204,7 @@ def write_tank_assets(lang):
                  f"{NS}.tower.tip": "Needs a tall tower: %s industrial pipes between outputs"})
     both = {"replace": False, "values": [f"{NS}:{b}" for b in (name, name + "_controller", "tank_level_gauge", "steel_catwalk", "dyeable_steel_ladder", "flare_stack", "flare_hull", "flare_base", "flare_inlet", "flare_cap", "big_pump",
                                                                       "big_pump_part", "big_pump_nozzle", "big_pump_shaft", "large_pump", "large_pump_part", "large_pump_nozzle", "large_pump_shaft", "utility_pump", "feed_pump",
-                                                                      "metering_pump", "drill_stem", "drill_head", "rotary_table", "feed_pump_nozzle", "feed_pump_shaft", "small_motor", "medium_motor", "medium_motor_part", "large_motor", "large_motor_part", "distillation_column", "tower_base", "tower_shell", "tower_hatch", "tower_tray", "tower_head", "spray_ring", "packing", "drying_packing", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "gas_separator", "amine_tower", "glycol_tower", "turboexpander", "cold_box", "lng_tank", "lng_vaporizer", "water_treatment", "electrolyzer", "frac_pump", "frac_mixer", "frac_interface", "drilling_rig", "wellhead", "well_casing", "metering_valve", "road", "road_slab", "caged_ladder", "catwalk_stairs", "pipe_rack", "safety_sign", "bulkhead_light", "striped_steel", "unit_part", "water_main", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "pipeline", "pipeline_terminal", "pipeline_tap", "control_computer", "lcd_panel", "control_desk", "control_box", "light_post", "solar_light_post", "battery_cabinet", "breaker_panel", "siren", "power_pylon", "sorting_valve", "loading_arm", "buried_pipeline", "pipe_trestle", "pipe_bridge", "control_valve", "manifold")] + [{"id": f"{NS}:feeder_breaker", "required": False}]}
+                                                                      "metering_pump", "drill_stem", "drill_head", "rotary_table", "feed_pump_nozzle", "feed_pump_shaft", "small_motor", "medium_motor", "medium_motor_part", "large_motor", "large_motor_part", "distillation_column", "tower_base", "tower_shell", "tower_hatch", "tower_tray", "tower_head", "spray_ring", "packing", "drying_packing", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "gas_separator", "amine_tower", "glycol_tower", "turboexpander", "cold_box", "lng_tank", "lng_vaporizer", "water_treatment", "electrolyzer", "generator", "small_generator", "unit_transformer", "big_transformer", "generator_shaft", "power_duct", "cable_tray", "duct_terminal", "tray_terminal", "frac_pump", "frac_mixer", "frac_interface", "drilling_rig", "wellhead", "well_casing", "metering_valve", "road", "road_slab", "caged_ladder", "catwalk_stairs", "pipe_rack", "safety_sign", "bulkhead_light", "striped_steel", "unit_part", "water_main", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "pipeline", "pipeline_terminal", "pipeline_tap", "control_computer", "lcd_panel", "control_desk", "control_box", "light_post", "solar_light_post", "battery_cabinet", "breaker_panel", "siren", "power_pylon", "sorting_valve", "loading_arm", "buried_pipeline", "pipe_trestle", "pipe_bridge", "control_valve", "manifold")] + [{"id": f"{NS}:feeder_breaker", "required": False}]}
     write_json(DATA / "minecraft/tags/block/climbable.json", {"replace": False, "values": [f"{NS}:dyeable_steel_ladder", f"{NS}:caged_ladder"]})
     write_json(DATA / "minecraft/tags/block/mineable/pickaxe.json", both)
 
@@ -909,25 +909,26 @@ def write_wire_assets(lang):
         f"{NS}.feeder.limit": "Amps it trips at", f"{NS}.feeder.on": "Closed", f"{NS}.feeder.off": "Open", f"{NS}.feeder.held": "Held open by a signal", f"{NS}.feeder.tripped": "Tripped: more than %s A. Click to close it again", f"{NS}.feeder.now": "%s V, %s A, %s W", f"{NS}.feeder.used": "%s kWh so far"})
 
 
-KIT_OF = {"cabin_furnace": "furnace", "cooling_tower": "cooling", "chiller": "chiller", "chiller_train": "train", "heat_exchanger": "exchanger", "gas_separator": "separator", "turboexpander": "expander", "cold_box": "coldbox", "lng_tank": "lngtank", "lng_vaporizer": "vaporizer", "water_treatment": "treatment", "electrolyzer": "electrolyzer"}
+KIT_OF = {"cabin_furnace": "furnace", "cooling_tower": "cooling", "chiller": "chiller", "chiller_train": "train", "heat_exchanger": "exchanger", "gas_separator": "separator", "turboexpander": "expander", "cold_box": "coldbox", "lng_tank": "lngtank", "lng_vaporizer": "vaporizer", "water_treatment": "treatment", "electrolyzer": "electrolyzer", "generator": "generator", "small_generator": "small_generator", "unit_transformer": "transformer", "big_transformer": "big_transformer"}
 
 
 def kit_list(k):
     """'2 Steel Drums, Compressor and Control Panel', out of tools/plant_models.py."""
     import collections, plant_models
-    names = {"compressor": "Compressor", "drum": "Steel Drum", "industrial_fan": "Industrial Fan", "burner": "Furnace Burner", "control_panel": "Control Panel", "tube_bundle": "Tube Bundle"}
-    l = [f"{c} {names[n]}s" if c > 1 else names[n] for n, c in collections.Counter(p for p, _ in plant_models.KITS[k][2]).items()]
+    names = {"compressor": "Compressor", "drum": "Steel Drum", "industrial_fan": "Industrial Fan", "burner": "Furnace Burner", "control_panel": "Control Panel", "tube_bundle": "Tube Bundle", "stator": "Stator", "rotor": "Generator Rotor", "transformer_core": "Transformer Core", "radiator": "Radiator", "bushings": "High Voltage Bushings"}
+    l = [f"{c} {names[n]}{'' if names[n].endswith('s') else 's'}" if c > 1 else names[n] for n, c in collections.Counter(p for p, _ in plant_models.KITS[k][2]).items()]
     if plant_models.KITS[k][1]: l.insert(0, "stacks of Tower Shell for the walls")
     return l[0] if len(l) == 1 else ", ".join(l[:-1]) + " and " + l[-1]
 
 
-def kit_line(k): return f"Foundation, made in Mechanical Crafters. Click it with {kit_list(k)}, outlines show where they go. Then a Tower Hatch, and a wrench for the bolt"
+def kit_line(k): return f"Foundation, made in Mechanical Crafters. Click it with {kit_list(k)}, outlines show where they go" + ("" if k in ("generator", "small_generator", "transformer", "big_transformer") else ". Then a Tower Hatch, and a wrench for the bolt")
 
 
 def write_unit_assets(lang):
-    names = {"distillation_column": "Distillation Tower", "tower_base": "Tower Base", "tower_shell": "Tower Shell", "tower_hatch": "Tower Hatch", "tower_tray": "Tower Tray", "tower_head": "Tower Head", "spray_ring": "Spray Ring", "packing": "Packing", "drying_packing": "Drying Packing", "quench_tower": "Quench Tower", "cabin_furnace": "Cabin Furnace", "cooling_tower": "Cooling Tower", "chiller": "Chiller Skid", "chiller_train": "Chiller Train", "heat_exchanger": "Heat Exchanger", "gas_separator": "Gas Separator", "amine_tower": "Amine Tower", "glycol_tower": "Glycol Tower", "turboexpander": "Turboexpander", "cold_box": "Cold Box", "lng_tank": "LNG Tank", "lng_vaporizer": "LNG Vaporizer", "water_treatment": "Water Treatment Skid", "electrolyzer": "Electrolyzer", "water_main": "Big Copper Pipe", "steel_main": "Big Steel Pipe", "main_part": "Big Pipe"}
+    names = {"distillation_column": "Distillation Tower", "tower_base": "Tower Base", "tower_shell": "Tower Shell", "tower_hatch": "Tower Hatch", "tower_tray": "Tower Tray", "tower_head": "Tower Head", "spray_ring": "Spray Ring", "packing": "Packing", "drying_packing": "Drying Packing", "quench_tower": "Quench Tower", "cabin_furnace": "Cabin Furnace", "cooling_tower": "Cooling Tower", "chiller": "Chiller Skid", "chiller_train": "Chiller Train", "heat_exchanger": "Heat Exchanger", "gas_separator": "Gas Separator", "amine_tower": "Amine Tower", "glycol_tower": "Glycol Tower", "turboexpander": "Turboexpander", "cold_box": "Cold Box", "lng_tank": "LNG Tank", "lng_vaporizer": "LNG Vaporizer", "water_treatment": "Water Treatment Skid", "electrolyzer": "Electrolyzer", "generator": "Turbine Generator", "small_generator": "Small Turbine Generator", "unit_transformer": "Unit Transformer", "big_transformer": "Big Transformer", "generator_shaft": "Turbine Generator", "water_main": "Big Copper Pipe", "steel_main": "Big Steel Pipe", "main_part": "Big Pipe"}
     lang.update({f"block.{NS}.{k}": v for k, v in names.items()})
-    lang.update({f"item.{NS}.{k}": v for k, v in {"tube_bundle": "Tube Bundle", "compressor": "Compressor", "drum": "Steel Drum", "industrial_fan": "Industrial Fan", "burner": "Furnace Burner", "control_panel": "Control Panel"}.items()})
+    lang.update({f"item.{NS}.{k}": v for k, v in {"tube_bundle": "Tube Bundle", "compressor": "Compressor", "drum": "Steel Drum", "industrial_fan": "Industrial Fan", "burner": "Furnace Burner", "control_panel": "Control Panel", "stator": "Stator", "rotor": "Generator Rotor", "transformer_core": "Transformer Core", "radiator": "Radiator", "bushings": "High Voltage Bushings"}.items()})
+    lang.update({f"{NS}.electric.{k}": v for k, v in {"makes": "Makes %s FE per tick", "passes": "Passes on %s FE per tick", "idle": "Ready, nobody takes power", "no_rotation": "Needs rotation at the middle of its front", "no_duct": "No Power Duct on it", "no_tray": "No Cable Tray on it", "short": "The shaft has no more to give", "over": "Something else overloads the shaft", "full": "At its limit, more is wanted"}.items()})
     u = f"{NS}.unit."
     lang.update({u + k: v for k, v in {
         "short": "Needs more sections: %s of at least %s", "few_trays": "Too few trays for this feed: needs %s, has %s", "no_feed": "Waiting for something to work on", "no_water": "Needs cooling: pipe water in", "wants_water": "Slow: water would cool it",
@@ -949,13 +950,13 @@ def write_unit_assets(lang):
     WRITTEN.update(tower_models.OBJ.glob("*"), *[(ASSETS / "blockstates").glob(b + ".json") for b in ("tower_*", "distillation_column", "quench_tower", "amine_tower", "glycol_tower", "spray_ring", "packing", "drying_packing")])
     for b in ("tower_base", "tower_shell", "tower_hatch", "tower_tray", "tower_head", "spray_ring", "packing", "drying_packing"): simple_drop(b)
     import plant_models
-    parts = plant_models.kit_models() + [n + "_far" for n in plant_models.PLAIN if "tw3" not in n] + ["door_neck", "door_neck2", "door_tubes", "door_tubes2", "furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "chiller", "train_mid", "train_left", "train_right", "nozzle_small", "nozzle_small_ring", "nozzle_big", "nozzle_big_ring", "nozzle_blind", "exchanger", "separator", "expander", "coldbox", "lngtank_base", "lngtank_top", "lngtank_mid", "lngtank_plat", "vaporizer", "treatment", "electrolyzer"]
+    parts = plant_models.kit_models() + [n + "_far" for n in plant_models.PLAIN if "tw3" not in n] + ["door_neck", "door_neck2", "door_tubes", "door_tubes2", "furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "chiller", "train_mid", "train_left", "train_right", "nozzle_small", "nozzle_small_ring", "nozzle_big", "nozzle_big_ring", "nozzle_blind", "exchanger", "separator", "expander", "coldbox", "lngtank_base", "lngtank_top", "lngtank_mid", "lngtank_plat", "vaporizer", "treatment", "electrolyzer", "generator", "small_generator", "transformer", "big_transformer"]
     for m in parts: plant_model("unit_" + m, "unit_" + m)
     write_mains()
-    for b in ("cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "gas_separator", "turboexpander", "cold_box", "lng_tank", "lng_vaporizer", "water_treatment", "electrolyzer", "unit_part"): write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": "tfmg:block/steel_block"}}})
+    for b in ("cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "gas_separator", "turboexpander", "cold_box", "lng_tank", "lng_vaporizer", "water_treatment", "electrolyzer", "generator", "small_generator", "unit_transformer", "big_transformer", "unit_part", "generator_shaft"): write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": "tfmg:block/steel_block"}}})
     look = lambda model, size, up=0: {"parent": f"{NS}:block/{model}", "display": {"gui": {"rotation": [25, 30, 0], "translation": [0, up, 0], "scale": [size] * 3}, "ground": {"translation": [0, 2, 0], "scale": [size * .6] * 3}, "fixed": {"scale": [size] * 3},
             "thirdperson_righthand": {"rotation": [75, 45, 0], "scale": [size * .6] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [size * .6] * 3}}}
-    for i, (m, s, up) in {"tower_base": ("unit_twloose_base", .625, 0), "tower_shell": ("tower/loose_shell", .625, 0), "tower_hatch": ("tower/loose_hatch", .625, 0), "tower_tray": ("tower/tray", .625, 3), "tower_head": ("tower/loose_head", .625, 1), "spray_ring": ("tower/spray", .625, 3), "packing": ("tower/packing", .625, 2), "drying_packing": ("tower/drying", .625, 2), "tube_bundle": ("tower/tubes", .625, 0), **{n: ("unit_item_" + n, .7, 0) for n in ("compressor", "drum", "industrial_fan", "burner", "control_panel")}, "cabin_furnace": ("unit_furnace_mid", .1, -6), 
+    for i, (m, s, up) in {"tower_base": ("unit_twloose_base", .625, 0), "tower_shell": ("tower/loose_shell", .625, 0), "tower_hatch": ("tower/loose_hatch", .625, 0), "tower_tray": ("tower/tray", .625, 3), "tower_head": ("tower/loose_head", .625, 1), "spray_ring": ("tower/spray", .625, 3), "packing": ("tower/packing", .625, 2), "drying_packing": ("tower/drying", .625, 2), "tube_bundle": ("tower/tubes", .625, 0), **{n: ("unit_item_" + n, .7, 0) for n in ("compressor", "drum", "industrial_fan", "burner", "control_panel", "stator", "rotor", "transformer_core", "radiator", "bushings")}, "generator": ("unit_generator", .1, -5), "small_generator": ("unit_small_generator", .14, -5), "unit_transformer": ("unit_transformer", .25, -5), "big_transformer": ("unit_big_transformer", .16, -5), "cabin_furnace": ("unit_furnace_mid", .1, -6), 
                              "cooling_tower": ("unit_cooling_mid", .13, -5), "chiller": ("unit_chiller", .3, 0), "chiller_train": ("unit_train_mid", .15, -5), "heat_exchanger": ("unit_exchanger", .19, -4), "gas_separator": ("unit_separator", .2, -3), "turboexpander": ("unit_expander", .24, -4), "cold_box": ("unit_coldbox", .1, -6), "lng_tank": ("unit_lngtank_base", .13, 0), "lng_vaporizer": ("unit_vaporizer", .24, -4), "water_treatment": ("unit_treatment", .24, -4), "electrolyzer": ("unit_electrolyzer", .24, -4), "water_main": ("water_main/item", .3, 0), "steel_main": ("steel_main/item", .3, 0)}.items(): write_json(ASSETS / f"models/item/{i}.json", look(m, s, up))
     for i, lines in {"tower_base": ["Lay them in a square of 3 x 3, 4 x 4 or 5 x 5. The square turns into a round foundation", "Blaze burners below heat it, one for every block of width. Superheat makes it half as fast again", "Wider towers do more at once: 20, 40 or 80 mB per tick"],
                      "tower_shell": ["Goes around the edge of the base. A full ring closes into a round wall", "Click the top of the wall with a stack for the whole next ring. Sneak to place single blocks", "Wrench: window. A pipe placed on the wall gets a flange. Click a flange with an empty hand to choose what it gives"],
@@ -976,6 +977,13 @@ def write_unit_assets(lang):
                      "lng_tank": ["Keeps LNG. Up to 8 sections of 3 blocks, each for 4,000 buckets", "A little of it boils off as methane at the back. Nothing is lost if nobody takes it"],
                      "lng_vaporizer": ["Turns LNG back into ten times as much methane with the warmth of water", "Takes Warm Water too and gives cold water back, like a cooling tower"],
                      "water_treatment": ["Cleans Produced Water so that it can be used again. A tenth is lost"],
+                     "generator": ["Makes power out of the rotation of a 5 x 5 turbine: 172,500 FE per tick at 192 RPM. 7 wide, 9 long, 7 high; the shaft goes in at the middle of the front", "Takes only the SU for the power that is used, and never more than the shaft has left", "A Power Duct takes it away, at the back or at either side of the box at the end"],
+                     "small_generator": ["The same for a 3 x 3 turbine: 68,000 FE per tick at 192 RPM. 5 wide, 6 long, 5 high", "A Power Duct takes the power away, at the back or at either side"],
+                     "unit_transformer": ["Between a Power Duct, on top or at the back, and Cable Trays at the front and the sides. Passes on 5,000 FE per tick, loses 1%", "Goes the other way as well: batteries on a tray can start a plant that stands still"],
+                     "big_transformer": ["Passes on 25,000 FE per tick, for a whole row of pumps. Power Duct on top or at the back, Cable Trays at the front and the sides", "Loses 1%"],
+                     "stator": ["A part of generators. Hold it near one to see where it goes"], "rotor": ["A part of generators. Hold it near one to see where it goes"], "transformer_core": ["A part of transformers"], "radiator": ["A part of transformers"], "bushings": ["A part of transformers"],
+                     "power_duct": ["Laid like a pipe, carries 200,000 FE per tick at 13,800 volts. However long, it counts as one thing", "Only generators, transformers and Duct Terminals fit on it. A wrench takes an arm off, so that two lines can run side by side"],
+                     "cable_tray": ["Laid like a pipe, carries 25,000 FE per tick at 480 volts to anything that takes FE. When there is too little, all get their share", "Batteries on it fill up with what is over and help out when it runs low. A wrench takes an arm off"],
                      "electrolyzer": ["Splits water into hydrogen and half as much oxygen, with electricity alone", "10 mB of water per tick for 400 FE per tick, from any FE cable or from the wires of Power Grid at its front"],
                      "water_main": ["A pipe of 2 x 2 blocks. All joined pieces are one tank, however long", "Click a big flange of a machine or another piece to go on from there. Dye colours the whole line, a wet sponge takes it off"], "steel_main": ["The same in steel, harder to blow up. A pipe of 2 x 2 blocks, all joined pieces are one tank", "Click a big flange of a machine or another piece to go on from there. Dye colours the whole line, a wet sponge takes it off"]}.items():
         if i in KIT_OF: lines = lines + [kit_line(KIT_OF[i])]
@@ -984,6 +992,34 @@ def write_unit_assets(lang):
 
 DYES = {"white": 0xE9ECEC, "orange": 0xF07613, "magenta": 0xBD44B3, "light_blue": 0x3AAFD9, "yellow": 0xF8C627, "lime": 0x70B919, "pink": 0xED8DAC, "gray": 0x3E4447, "light_gray": 0x8E8E86, "cyan": 0x158991, "purple": 0x792AAC, "blue": 0x35399D,
         "brown": 0x724728, "green": 0x546D1B, "red": 0xA12722, "black": 0x141519}
+
+
+def write_duct_assets(lang):
+    """Power Duct, Cable Tray and the terminals between them and wires. The models are in tools/create_look.py."""
+    import random
+    from PIL import Image
+    for name, ramp in (("duct", ((40, 74, 106), (46, 85, 121), (52, 95, 135), (57, 104, 147))), ("duct_band", ((150, 84, 62), (178, 102, 78), (199, 121, 94), (216, 140, 112)))):
+        img, rnd = Image.new("RGB", (16, 16)), random.Random(name)
+        for y in range(16):
+            for x in range(16): img.putpixel((x, y), ramp[2 if rnd.random() < .8 else rnd.choice((1, 1, 3))])
+        for _ in range(9):  # brushed: a few short strokes along
+            x, y, c = rnd.randrange(16), rnd.randrange(16), ramp[rnd.choice((1, 3))]
+            for i in range(rnd.randrange(3, 7)): img.putpixel(((x + i) % 16, y), c)
+        img.save(ASSETS / f"textures/block/{name}.png"); WRITTEN.add(ASSETS / f"textures/block/{name}.png")
+    sides = {"north": {}, "south": {"y": 180}, "east": {"y": 90}, "west": {"y": 270}, "up": {"x": 270}, "down": {"x": 90}}
+    at = lambda m, turn: {"model": f"{NS}:block/{m}", **turn}
+    write_json(ASSETS / "blockstates/power_duct.json", {"multipart": [{"when": {"node": "false"}, "apply": at("power_duct_core", {})}, {"when": {"node": "true"}, "apply": at("power_duct_node", {})}] + [{"when": {d: "true"}, "apply": at("power_duct_arm", t)} for d, t in sides.items()]})
+    write_json(ASSETS / "blockstates/cable_tray.json", {"multipart": [{"apply": at("cable_tray_core", {})}] + [{"when": {d: "true"}, "apply": at("cable_tray_" + (d if d in ("up", "down") else "arm"), {} if d in ("up", "down") else t)} for d, t in sides.items()]
+               + [{"when": {d: "false"}, "apply": at("cable_tray_rail", t)} for d, t in sides.items() if d not in ("up", "down")]})
+    for b in ("duct_terminal", "tray_terminal"):
+        write_json(ASSETS / f"blockstates/{b}.json", {"variants": {f"facing={d},out={o}": {"model": f"{NS}:block/{b}_{'out' if o == 'true' else 'in'}", **({"y": y} if y else {})} for d, y in (("south", 0), ("west", 90), ("north", 180), ("east", 270)) for o in ("true", "false")}})
+    for i, (m, s) in {"power_duct": ("power_duct_item", .7), "cable_tray": ("cable_tray_item", .7), "duct_terminal": ("duct_terminal_out", .7), "tray_terminal": ("tray_terminal_out", .7)}.items():
+        write_json(ASSETS / f"models/item/{i}.json", {"parent": f"{NS}:block/{m}", "display": {"gui": {"rotation": [30, 225, 0], "scale": [s] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.3] * 3}, "fixed": {"scale": [.5] * 3}, "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.4] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}}})
+    for b in ("power_duct", "cable_tray", "duct_terminal", "tray_terminal"): simple_drop(b)
+    lang.update({f"block.{NS}.power_duct": "Power Duct", f"block.{NS}.cable_tray": "Cable Tray", f"block.{NS}.duct_terminal": "Duct Terminal", f"block.{NS}.tray_terminal": "Tray Terminal",
+        f"{NS}.duct.now": "%s of %s FE per tick, %s%% full, %s blocks", f"{NS}.duct.lacks": "Too little power: %s of %s FE per tick, %s%% full, %s blocks", f"{NS}.terminal.out": "Gives to the wires", f"{NS}.terminal.in": "Takes from the wires"})
+    for b, w in (("duct", "13,800 volts"), ("tray", "480 volts")):
+        for n, t in enumerate((f"Joins a {'Power Duct' if b == 'duct' else 'Cable Tray'} to the wires of Create: Power Grid, at {w}", "Click it to turn round which of them feeds the other"), 1): lang[f"tooltip.{NS}.{b}_terminal.{n}"] = t
 
 
 def write_well_assets(lang):
@@ -1318,6 +1354,7 @@ def gen_assets(fluids):
     write_sounds(lang)
     write_advancements(lang)
     write_unit_assets(lang)
+    write_duct_assets(lang)
     write_well_assets(lang)
     write_site_assets(lang)
     write_ponder_lang(lang)

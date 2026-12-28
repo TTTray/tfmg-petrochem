@@ -122,6 +122,8 @@ public class BatteryBlockEntity extends com.simibubi.create.foundation.blockEnti
         super.tick();
         if (level.isClientSide) return;
         for (Direction d : Direction.values()) {
+            // A tray fetches what it needs and brings what is over.
+            if (level.getBlockState(worldPosition.relative(d)).getBlock() instanceof dev.trey.tfmgpetro.duct.DuctBlock) { dev.trey.tfmgpetro.duct.DuctNet.at(level, worldPosition.relative(d)); continue; }
             var e = Fe.user(level, worldPosition, d);
             if (e == null) continue;
             int offer = take(Integer.MAX_VALUE, true);

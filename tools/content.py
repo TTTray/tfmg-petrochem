@@ -661,6 +661,14 @@ _shaped("drum", ["PPP", "T T", "PPP"], {"T": iin("tfmg:steel_ingot")}, 2)
 _shaped("industrial_fan", [" S ", "SRS", " C "], {"R": iin("create:propeller"), "C": _SH})
 _shaped("burner", ["F", "B", "T"], {"F": iin("minecraft:flint_and_steel"), "B": iin("tfmg:fireproof_bricks"), "T": iin("create:fluid_pipe")}, 3)
 _shaped("control_panel", ["GRG", "PEP"], {"G": iin("minecraft:glass_pane"), "R": iin("minecraft:redstone"), "E": iin("create:electron_tube")}, 2)
+_COIL, _INS = iin("#tfmgpetro:coils"), iin("tfmg:glass_insulator_segment")
+_shaped("stator", ["PCP", "C C", "PCP"], {"C": _COIL})
+_shaped("rotor", [" C ", "SSS", " C "], {"C": _COIL, "S": _SH})
+_shaped("transformer_core", ["PCP", "PCP", "PCP"], {"C": _COIL})
+_shaped("radiator", ["PFP", "PFP"], {"F": iin("create:fluid_pipe")}, 2)
+_shaped("bushings", ["III", "PPP"], {"I": _INS})
+_shaped("power_duct", ["PPP", "CCC", "PPP"], {"C": iin("create:copper_sheet")}, 16)
+_shaped("cable_tray", ["I I", "CCC"], {"I": iin("create:iron_sheet"), "C": iin("create:copper_sheet")}, 12)
 # For Mechanical Crafters: every foundation in the outline of its machine, seen from the front. The shape alone tells them apart, so nothing is in there that the machine would not be built of.
 _KEY = {"T": iin("tfmg:steel_truss"), "P": _PL, "S": _S, "C": _SH, "F": iin("create:fluid_pipe")}
 FOUNDATIONS = {
@@ -675,7 +683,11 @@ FOUNDATIONS = {
     "cabin_furnace": [" P ", " P ", "PPP", "PFP", "PFP", "T T"],                       # stack, box and legs
     "cooling_tower": [" SCS ", "PPPPP", "TFFFT", "TFFFT", "PPPPP"],                    # the fan on top
     "cold_box": ["PPPP", "PFFP", "PFFP", "PFFP", "PFFP", "TCPT"],                      # a tall box full of coils
-    "lng_tank": ["  PPP  ", " PPPPP ", "PP   PP", "P     P", "TTTFTTT"]}                # a dome over nothing
+    "lng_tank": ["  PPP  ", " PPPPP ", "PP   PP", "P     P", "TTTFTTT"],                    # a dome over nothing
+    "generator": ["  PPP  ", " PSSSP ", "PSSCSSP", " PSSSP ", "TTTTTTT"],                    # round, with the shaft in the middle
+    "small_generator": [" PPP ", "PSCSP", " PPP ", "TTTTT"],
+    "unit_transformer": ["S S", "PPP", "PPP", "TTT"],                                      # a box with two bushings
+    "big_transformer": ["S S S", "PPPPP", "PPPPP", "TTTTT"]}                # a dome over nothing
 for _name, _pattern in FOUNDATIONS.items():
     _at = {(x, y) for y, r in enumerate(_pattern) for x, c in enumerate(r) if c != " "}; _seen, _todo = set(), [min(_at)]
     while _todo: _q = _todo.pop(); _seen.add(_q); _todo += [n for n in ((_q[0] + 1, _q[1]), (_q[0] - 1, _q[1]), (_q[0], _q[1] + 1), (_q[0], _q[1] - 1)) if n in _at - _seen]
@@ -719,6 +731,9 @@ RECIPES["crafting/loading_arm"] = {
 RECIPES["crafting/fire_monitor"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" PN", " V ", "SES"], "key": {"P": iin("create:fluid_pipe"), "N": iin("minecraft:hopper"), "V": iin("create:fluid_valve"), "S": iin("tfmg:steel_ingot"), "E": iin("create:electron_tube")}, "result": {"id": P + "fire_monitor", "count": 1}}
 RECIPES["crafting/fire_extinguisher"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" L", "SR", "S "], "key": {"L": iin("minecraft:lever"), "S": iin("tfmg:steel_ingot"), "R": iin("minecraft:red_dye")}, "result": {"id": P + "fire_extinguisher", "count": 1}}
 _shaped("feeder_breaker", ["WVW", "PEP", "SSS"], {"W": iin("powergrid:wire"), "V": iin("minecraft:lever"), "E": iin("create:electron_tube")}, 1, "redstone")
+for _n, _d in (("duct_terminal", "power_duct"), ("tray_terminal", "cable_tray")):
+    _shaped(_n, ["I I", "PDP"], {"I": iin("tfmg:glass_insulator_segment"), "D": iin(_d)}, 1, "redstone")
+    RECIPES["crafting/" + _n] = {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "powergrid"}], **RECIPES["crafting/" + _n]}
 RECIPES["crafting/feeder_breaker"] = {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "powergrid"}], **RECIPES["crafting/feeder_breaker"]}
 for _r in ("mixing/fire_foam", "crafting/fire_monitor", "crafting/fire_extinguisher"): RECIPES[_r] = {"neoforge:conditions": [{"type": "tfmgpetro:fires_on"}], **RECIPES[_r]}
 RECIPES["crafting/control_valve"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" M ", "PVP"], "key": {"P": iin("create:fluid_pipe"), "V": iin("create:fluid_valve"), "M": iin("create:electron_tube")}, "result": {"id": P + "control_valve", "count": 1}}

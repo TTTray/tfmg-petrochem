@@ -60,6 +60,20 @@ def tower(x0, y0, z0, n, inside, block, core, ports=(), every=2):
 save("gas_plant", (21, 14), {(18, 1, 9): P + "gas_separator[facing=north]", (3, 1, 3): P + "turboexpander[facing=north]", **tower(9, 1, 9, 4, 5, "packing", "amine_tower"), **tower(4, 1, 9, 3, 4, "drying_packing", "glycol_tower")})
 save("unit_cracking", (21, 16), {(7, 1, 7): "create:fluid_pipe[east=true,waterlogged=false,south=false,north=false,west=false,up=true,down=false]", (10, 1, 6): "tfmgpetro:heat_exchanger[facing=north]", (13, 1, 7): "create:fluid_pipe[east=false,waterlogged=false,south=false,north=false,west=true,up=true,down=false]", (19, 1, 6): "tfmgpetro:cabin_furnace[facing=north]", (7, 2, 7): "create:fluid_pipe[east=true,waterlogged=false,south=false,north=false,west=false,up=true,down=true]", (13, 2, 7): "create:fluid_pipe[east=false,waterlogged=false,south=false,north=false,west=true,up=true,down=true]", (7, 3, 7): "create:fluid_pipe[east=false,waterlogged=false,south=false,north=false,west=false,up=true,down=true]", (13, 3, 7): "create:fluid_pipe[east=true,waterlogged=false,south=false,north=false,west=false,up=true,down=true]", (7, 4, 7): "create:fluid_pipe[east=false,waterlogged=false,south=false,north=false,west=false,up=true,down=true]", (13, 4, 7): "create:fluid_pipe[east=false,waterlogged=false,south=false,north=false,west=false,up=true,down=true]", (6, 5, 7): "create:fluid_pipe[east=true,waterlogged=false,south=false,north=false,west=true,up=false,down=false]", (7, 5, 7): "create:fluid_pipe[east=false,waterlogged=false,south=false,north=false,west=true,up=false,down=true]", (13, 5, 7): "create:fluid_pipe[east=true,waterlogged=false,south=false,north=false,west=false,up=false,down=true]", **tower(1, 1, 5, 5, 6, "spray_ring", "quench_tower", [(4, 4, 2)])})
 save("lng", (19, 12), {(14, 1, 10): P + "cold_box[facing=north]", (5, 1, 9): P + "lng_tank[facing=north]", (11, 1, 3): P + "lng_vaporizer[facing=north]"})
+def arms(kind, cells, ends={}):
+    """a duct or a tray over these places; ends: arms to something else"""
+    D = {"north": (0, 0, -1), "south": (0, 0, 1), "east": (1, 0, 0), "west": (-1, 0, 0), "up": (0, 1, 0), "down": (0, -1, 0)}; o = {}
+    for c in cells:
+        on = {d for d, v in D.items() if tuple(a + b for a, b in zip(c, v)) in cells or d in ends.get(c, "").split()}
+        node = on not in ({"north", "south"}, {"east", "west"}, {"up", "down"})
+        o[c] = P + kind + "[" + ",".join(f"{d}={str(d in on).lower()}" for d in ("down", "east")) + f",node={str(node).lower()}," + ",".join(f"{d}={str(d in on).lower()}" for d in ("north", "south", "up", "west")) + "]"
+    return o
+
+
+save("plant_power", (17, 9), {(4, 1, 2): P + "small_generator[facing=north]", (4, 3, 1): "create:creative_motor[facing=south]", (11, 1, 13): P + "unit_transformer[facing=south]",
+                              **arms("power_duct", {(4, 2, 8), (4, 2, 9), (4, 2, 10)} | {(x, 2, 10) for x in range(5, 12)}, {(4, 2, 8): "north", (11, 2, 10): "south"}),
+                              **arms("cable_tray", {(x, 1, 12) for x in range(13, 16)}, {(13, 1, 12): "west", (14, 1, 12): "north", (15, 1, 12): "south"}),
+                              (14, 1, 11): P + "battery_cabinet[charge=3,color=0,facing=north]", (15, 1, 13): P + "small_motor[color=0,facing=south]"})
 save("wires", (13, 6), {(11, 1, 3): "powergrid:creative_voltage_source[facing=north]", (8, 1, 3): P + "feeder_breaker[facing=north,on=true,tripped=false]", (5, 1, 3): P + "small_motor[color=0,facing=north]", (5, 1, 2): "create:cogwheel[axis=z,waterlogged=false]",
                         (2, 1, 3): P + "battery_cabinet[charge=3,color=0,facing=north]", (6, 1, 8): P + "electrolyzer[facing=north]"})
 

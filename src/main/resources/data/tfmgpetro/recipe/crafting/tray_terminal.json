@@ -1,0 +1,29 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "powergrid"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "pattern": [
+    "I I",
+    "PDP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "I": {
+      "item": "tfmg:glass_insulator_segment"
+    },
+    "D": {
+      "item": "tfmgpetro:cable_tray"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:tray_terminal",
+    "count": 1
+  }
+}

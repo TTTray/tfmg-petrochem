@@ -1,0 +1,31 @@
+{
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": true,
+  "category": "misc",
+  "key": {
+    "T": {
+      "item": "tfmg:steel_truss"
+    },
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "S": {
+      "item": "tfmg:steel_ingot"
+    },
+    "C": {
+      "item": "create:shaft"
+    }
+  },
+  "pattern": [
+    "  PPP  ",
+    " PSSSP ",
+    "PSSCSSP",
+    " PSSSP ",
+    "TTTTTTT"
+  ],
+  "result": {
+    "id": "tfmgpetro:generator",
+    "count": 1
+  },
+  "show_notification": false
+}

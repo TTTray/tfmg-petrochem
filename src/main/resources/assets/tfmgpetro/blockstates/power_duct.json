@@ -1,0 +1,73 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "node": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_duct_core"
+      }
+    },
+    {
+      "when": {
+        "node": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_duct_node"
+      }
+    },
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_duct_arm"
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_duct_arm",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_duct_arm",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_duct_arm",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "up": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_duct_arm",
+        "x": 270
+      }
+    },
+    {
+      "when": {
+        "down": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/power_duct_arm",
+        "x": 90
+      }
+    }
+  ]
+}

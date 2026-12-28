@@ -23,6 +23,10 @@ public final class WireContent {
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.NETHERITE_BLOCK).noOcclusion());
     public static final DeferredItem<BlockItem> FEEDER_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(FEEDER);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FeederBlockEntity>> FEEDER_ENTITY = ENTITIES.register("feeder_breaker", () -> BlockEntityType.Builder.of(FeederBlockEntity::new, FEEDER.get()).build(null));
+    public static final DeferredBlock<TerminalBlock> HIGH = PetroRegistry.BLOCKS.registerBlock("duct_terminal", p -> new TerminalBlock(p, true), BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.NETHERITE_BLOCK).noOcclusion()),
+            LOW = PetroRegistry.BLOCKS.registerBlock("tray_terminal", p -> new TerminalBlock(p, false), BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.NETHERITE_BLOCK).noOcclusion());
+    public static final DeferredItem<BlockItem> HIGH_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(HIGH), LOW_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(LOW);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TerminalBlockEntity>> TERMINAL_ENTITY = ENTITIES.register("duct_terminal", () -> BlockEntityType.Builder.of(TerminalBlockEntity::new, HIGH.get(), LOW.get()).build(null));
     /** In at the left, out at the right as you stand in front of it: plus at the back, minus at the front. */
     static final Studs FEEDER_STUDS = Studs.of(stud(3.5, 4), stud(3.5, 10), stud(12.5, 4), stud(12.5, 10));
 

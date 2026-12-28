@@ -55,7 +55,7 @@ final class SiteSelfTest {
             p.getInventory().clearContent();
             l.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
         }
-        check.accept("site: all " + kinds + " units go up layer by layer with clicks, want a door and what goes inside, are bolted, pour out and trip when opened, and give everything back " + bad, kinds == 12 && bad.isEmpty());
+        check.accept("site: all " + kinds + " units go up layer by layer with clicks, want a door and what goes inside, are bolted, pour out and trip when opened, and give everything back " + bad, kinds == 16 && bad.isEmpty());
 
         // the foundations come out of Create's Mechanical Crafters and not out of a table; each has a shape of its own
         StringBuilder grids = new StringBuilder();
@@ -88,7 +88,7 @@ final class SiteSelfTest {
                 chest.set(i % chest.size(), net.neoforged.neoforge.items.ItemHandlerHelper.insertItem(in, next, false));
                 x.feedLayer();
             }
-            if (x.sections() != 1 || x.lacks() != null || x.door() != 2) alone.append(k).append(' ').append(x.sections()).append(' ').append(x.lacks() == null ? "" : x.lacks().getString()).append("  ");
+            if (x.sections() != 1 || x.lacks() != null || x.door() != (Site.way(k) == null ? 0 : 2)) alone.append(k).append(' ').append(x.sections()).append(' ').append(x.lacks() == null ? "" : x.lacks().getString()).append("  ");
             for (BlockPos q : BlockPos.betweenClosed(o.offset(-12, 0, -12), o.offset(12, 16, 12))) if (!l.getBlockState(q).isAir()) l.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
             l.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
         }
@@ -202,6 +202,16 @@ final class SiteSelfTest {
         }
         if (u.sections() != 1 || u.layers() != 0 || u.pieces() != 0 || solid(o) != k.wide * k.deep * k.high) return "not whole: " + u.sections() + " " + solid(o);
         u.seconds(1);
+        if (Site.way(k) == null) { // a generator has no inside
+            hold(new ItemStack(hatch));
+            click(o, Direction.NORTH);
+            if (held() != 1 || u.door() != 0 || u.lacks() != null) return "takes a door it has no use for";
+            for (int i = 0; i < 40 && u.sections() + u.pieces() > 0; i++) u.giveBack(p);
+            for (var x : parts.entrySet()) if (has(x.getKey()) + lies(o, x.getKey()) != x.getValue()) return "gave back " + (has(x.getKey()) + lies(o, x.getKey())) + " " + x.getKey();
+            if (solid(o) != skid) return "left standing: " + solid(o);
+            u.giveBack(p);
+            return solid(o) == 0 && has(Units.of(k).item().get().asItem()) + lies(o, Units.of(k).item().get().asItem()) == 1 ? null : "the foundation stays";
+        }
         if (!u.look().contains("Hatch")) return "does not ask for a door: " + u.look();
         hold(new ItemStack(hatch));
         click(o, Direction.NORTH);

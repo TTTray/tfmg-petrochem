@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " C ",
+    "SSS",
+    " C "
+  ],
+  "key": {
+    "S": {
+      "item": "create:shaft"
+    },
+    "C": {
+      "tag": "tfmgpetro:coils"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:rotor",
+    "count": 1
+  }
+}

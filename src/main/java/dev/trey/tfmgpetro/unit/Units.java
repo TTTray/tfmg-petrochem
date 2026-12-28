@@ -43,7 +43,7 @@ public final class Units {
     public static final DeferredItem<Item> TUBES = PetroRegistry.ITEMS.registerSimpleItem("tube_bundle", new Item.Properties());
     /** What the machines are put together from. */
     private static final Map<String, DeferredItem<Item>> MACHINE = new java.util.LinkedHashMap<>();
-    static { for (String s : new String[]{"compressor", "drum", "industrial_fan", "burner", "control_panel"}) MACHINE.put(s, PetroRegistry.ITEMS.registerSimpleItem(s, new Item.Properties())); }
+    static { for (String s : new String[]{"compressor", "drum", "industrial_fan", "burner", "control_panel", "stator", "rotor", "transformer_core", "radiator", "bushings"}) MACHINE.put(s, PetroRegistry.ITEMS.registerSimpleItem(s, new Item.Properties())); }
     static Item part(String name) { return name.equals("tube_bundle") ? TUBES.get() : MACHINE.get(name).get(); }
     public static final DeferredBlock<TowerBlock.Head> HEAD = PetroRegistry.BLOCKS.registerBlock("tower_head", TowerBlock.Head::new, steel());
     private static final DeferredItem<BlockItem> BASE_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(BASE);
@@ -57,6 +57,8 @@ public final class Units {
         }
     }
     public static final DeferredBlock<UnitPartBlock> PART = PetroRegistry.BLOCKS.registerBlock("unit_part", UnitPartBlock::new, steel().noLootTable().dynamicShape());
+    public static final DeferredBlock<ShaftBlock> SHAFT = PetroRegistry.BLOCKS.registerBlock("generator_shaft", ShaftBlock::new, steel().noLootTable().dynamicShape());
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShaftBlockEntity>> SHAFT_ENTITY = ENTITIES.register("generator_shaft", () -> BlockEntityType.Builder.of(ShaftBlockEntity::new, SHAFT.get()).build(null));
     public static final DeferredBlock<MainBlock> MAIN = PetroRegistry.BLOCKS.registerBlock("water_main", MainBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(2, 6).sound(SoundType.COPPER).noOcclusion().noLootTable().dynamicShape());
     public static final DeferredBlock<MainBlock> STEEL_MAIN = PetroRegistry.BLOCKS.registerBlock("steel_main", MainBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 9).sound(SoundType.NETHERITE_BLOCK).noOcclusion().noLootTable().dynamicShape());
     /** The seven blocks of a piece that only fill its room. */
@@ -75,7 +77,7 @@ public final class Units {
 
     private static BlockBehaviour.Properties steel() { return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(4, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false); }
 
-    public static UnitBlockEntity make(net.minecraft.core.BlockPos p, net.minecraft.world.level.block.state.BlockState s) { return s.getBlock() instanceof TowerBlock.Core ? new TowerBlockEntity(p, s) : new UnitBlockEntity(p, s); }
+    public static UnitBlockEntity make(net.minecraft.core.BlockPos p, net.minecraft.world.level.block.state.BlockState s) { return s.getBlock() instanceof TowerBlock.Core ? new TowerBlockEntity(p, s) : ElectricBlockEntity.electric(((UnitBlock) s.getBlock()).kind) ? new ElectricBlockEntity(p, s) : new UnitBlockEntity(p, s); }
 
     public static Set of(UnitKind k) { return KINDS.get(k); }
 
@@ -93,7 +95,7 @@ public final class Units {
         ENTITIES.register(modBus);
         modBus.addListener((RegisterCapabilitiesEvent e) -> {
             e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> TowerBlockEntity.flange(l, p, s, side), SHELL.get(), HEAD.get());
-            Block[] all = java.util.stream.Stream.concat(KINDS.values().stream().map(s -> (Block) s.block.get()), java.util.stream.Stream.of(PART.get())).toArray(Block[]::new);
+            Block[] all = java.util.stream.Stream.concat(KINDS.values().stream().map(s -> (Block) s.block.get()), java.util.stream.Stream.of(PART.get(), SHAFT.get())).toArray(Block[]::new);
             e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && u.port(p, side) instanceof UnitPort x ? new UnitBlockEntity.Access(u, x) : null, all);
             e.registerBlock(Capabilities.ItemHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && !(u instanceof TowerBlockEntity) ? new UnitBlockEntity.Hatch(u) : null, all);
             e.registerBlock(Capabilities.EnergyStorage.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && u.kind == UnitKind.ELECTROLYZER ? new UnitBlockEntity.Socket(u) : null, of(UnitKind.ELECTROLYZER).block.get(), PART.get());

@@ -205,6 +205,21 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 | `volts` | 240 | Volts a new battery cabinet or pylon gives. Each can be set at its front. |
 | `motorEfficiency` | 0.9 | How much rotation our motors make of what they take from wires, compared to Power Grid's own motors. |
 
+### [plantPower]
+
+| Setting | Default | |
+|---|---|---|
+| `fePerSu` | 0.026 | FE a generator makes of one SU for one tick. With 30.72 SU for one FE in our motors, 0.026 gives back 80%. Never makes more than the motors take. |
+| `transformerLoss` | 1.0 | Percent a transformer loses. |
+| `generatorStress` | 34560 | SU per RPM a generator takes at full load: 34560 is all a 5 x 5 turbine of Massive Turbines gives. |
+| `smallGeneratorStress` | 13686 | The same for the small one: a 3 x 3 turbine. |
+| `ductRate` | 200000 | FE per tick a power duct carries, all of it together. |
+| `trayRate` | 25000 | FE per tick a cable tray carries. |
+| `transformerRate` | 5000 | FE per tick a unit transformer passes on. |
+| `bigTransformerRate` | 25000 | FE per tick a big transformer passes on. |
+| `highVolts` | 13800 | Volts between a power duct and the wires of Power Grid. |
+| `lowVolts` | 480 | Volts between a cable tray and the wires of Power Grid. |
+
 ### [electrolyzer]
 
 | Setting | Default | |

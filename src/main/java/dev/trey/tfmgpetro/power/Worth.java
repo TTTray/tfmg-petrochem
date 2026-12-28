@@ -48,6 +48,7 @@ public final class Worth {
         double ca = other("createaddition", "general.fe_at_max_rpm", 480) / Math.max(1, other("createaddition", "general.max_stress", 16384)), na = other("create_new_age", "suToEnergy", 0.029296875);
         add(l, item("createaddition:alternator"), Kind.SU, Kind.FE, ca * other("createaddition", "alternator.generator_efficiency", 0.75));
         add(l, item("create_massive_turbines:industrial_alternator_core"), Kind.SU, Kind.FE, other("create_massive_turbines", "alternator.fePerSu", 1));
+        for (UnitKind k : new UnitKind[]{UnitKind.GENERATOR, UnitKind.SMALL_GENERATOR}) add(l, Units.of(k).item().toStack(), Kind.SU, Kind.FE, Config.generatorFePerSu());
         add(l, item("create_new_age:generator_coil"), Kind.SU, Kind.FE, na);
         for (MotorKind k : MotorKind.values()) add(l, new ItemStack(Motors.of(k).item().get()), Kind.FE, Kind.SU, Config.motorSuPerFe());
         add(l, item("createaddition:electric_motor"), Kind.FE, Kind.SU, 1 / ca);
@@ -94,6 +95,10 @@ public final class Worth {
         List<String> in = new ArrayList<>(List.of(show(Config.electrolyzerPower()) + " FE/t"));
         if (Wires.ON) in.add("or " + show(Config.electrolyzerPower() / dev.trey.tfmgpetro.wire.Wiring.feWorth()) + " W");
         l.add(new Machine(Units.of(UnitKind.ELECTROLYZER).item().toStack(), in, List.of("hydrogen", "and oxygen"), "Splits water"));
+        for (UnitKind k : new UnitKind[]{UnitKind.GENERATOR, UnitKind.SMALL_GENERATOR}) {
+            double s = 192.0 * (k == UnitKind.GENERATOR ? Config.generatorStress() : Config.smallGeneratorStress());
+            l.add(new Machine(Units.of(k).item().toStack(), List.of(show(s) + " SU"), List.of(show(s * Config.generatorFePerSu()) + " FE/t"), "At 192 RPM and full load"));
+        }
         for (Way w : ways()) {
             if (BuiltInRegistries.ITEM.getKey(w.machine.getItem()).getNamespace().equals("tfmgpetro")) continue;
             double much = w.from == Kind.SU ? 16384 : w.to == Kind.SU ? 16384 / w.rate : w.from == Kind.WATT ? 1000 : 100;

@@ -1,0 +1,27 @@
+{
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": true,
+  "category": "misc",
+  "key": {
+    "T": {
+      "item": "tfmg:steel_truss"
+    },
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "S": {
+      "item": "tfmg:steel_ingot"
+    }
+  },
+  "pattern": [
+    "S S S",
+    "PPPPP",
+    "PPPPP",
+    "TTTTT"
+  ],
+  "result": {
+    "id": "tfmgpetro:big_transformer",
+    "count": 1
+  },
+  "show_notification": false
+}

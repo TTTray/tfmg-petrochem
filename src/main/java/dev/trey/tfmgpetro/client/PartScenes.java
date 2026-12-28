@@ -57,6 +57,8 @@ final class PartScenes {
                 .addStoryBoard("dcs_link", PartScenes::dcsLink).addStoryBoard("dcs_screens", PartScenes::dcsScreens).addStoryBoard("tank_farm", PartScenes::tankFarm);
         helper.forComponents(id("pipeline_terminal")).addStoryBoard("tank_farm", PartScenes::tankFarm);
         helper.forComponents(id("power_pylon"), id("power_cable")).addStoryBoard("pylons", PartScenes::pylons).addStoryBoard("power", PartScenes::power);
+        helper.forComponents(java.util.stream.Stream.concat(java.util.stream.Stream.of("generator", "small_generator", "unit_transformer", "big_transformer", "power_duct", "cable_tray", "stator", "rotor", "transformer_core", "radiator", "bushings"), dev.trey.tfmgpetro.power.Wires.ON ? java.util.stream.Stream.of("duct_terminal", "tray_terminal") : java.util.stream.Stream.empty()).map(PartScenes::id).toArray(ResourceLocation[]::new))
+                .addStoryBoard("plant_power", PartScenes::plantPower).addStoryBoard("power", PartScenes::power);
         helper.forComponents(id("loading_arm")).addStoryBoard("loading_arm", PartScenes::loadingArm);
         helper.forComponents(id("light_post"), id("solar_light_post"), id("battery_cabinet"), id("breaker_panel")).addStoryBoard("power", PartScenes::power).addStoryBoard("pylons", PartScenes::pylons);
         helper.forComponents(id("steel_catwalk"), id("dyeable_steel_ladder")).addStoryBoard("walkways", PartScenes::walkways);
@@ -369,6 +371,34 @@ final class PartScenes {
         s.world().moveSection(ship, new Vec3(-6, 0, 0), 60);
         s.idle(30);
         say(s, "It lets go the moment they set off", u.vector().centerOf(8, 3, 6));
+        s.markAsFinished();
+    }
+
+    private static void plantPower(SceneBuilder b, SceneBuildingUtil u) {
+        b.title("plant_power", "Power for a whole plant");
+        CreateSceneBuilder s = open(b, 17, 0.5F, 0);
+        BlockPos gen = u.grid().at(4, 1, 2), tr = u.grid().at(11, 1, 13), shaft = u.grid().at(4, 3, 1);
+        s.world().modifyBlockEntity(gen, dev.trey.tfmgpetro.unit.UnitBlockEntity.class, x -> x.show(0, 0, false, 0, 1));
+        show(s, u.select().fromTo(2, 1, 2, 6, 5, 7), Direction.DOWN);
+        say(s, "A generator turns rotation into power. The foundation comes out of Mechanical Crafters, the rest is put on by hand", u.vector().topOf(4, 1, 4));
+        for (int i = 1; i <= 5; i++) { int n = i; s.world().modifyBlockEntity(gen, dev.trey.tfmgpetro.unit.UnitBlockEntity.class, x -> x.show(0, n, false, 0, 1)); s.idle(12); }
+        s.world().modifyBlockEntity(gen, dev.trey.tfmgpetro.unit.UnitBlockEntity.class, x -> x.show(1, 0, true, 0, 1));
+        say(s, "Stators, a rotor, a fan and a control panel. Hold one of them and outlines show where it goes", u.vector().centerOf(4, 3, 4));
+        show(s, u.select().position(shaft), Direction.SOUTH);
+        s.world().setKineticSpeed(u.select().position(shaft), 64);
+        say(s, "The shaft goes in at the middle of the front: this one fits a 3 x 3 turbine, the big one a 5 x 5 turbine", u.vector().centerOf(shaft));
+        say(s, "It takes only the stress for the power that is used, and never more than the shaft has left. It cannot stall it", u.vector().centerOf(shaft));
+        show(s, u.select().fromTo(4, 2, 8, 11, 2, 10), Direction.DOWN);
+        say(s, "Power Ducts take the power away. They are laid like pipes and carry 200,000 FE per tick at 13,800 volts", u.vector().centerOf(7, 2, 10));
+        s.world().modifyBlockEntity(tr, dev.trey.tfmgpetro.unit.UnitBlockEntity.class, x -> x.show(1, 0, true, 0, 1));
+        show(s, u.select().fromTo(10, 1, 11, 12, 3, 13), Direction.DOWN);
+        say(s, "That is too much for a motor. A transformer for each unit of the plant takes it down: duct on top or at the back, Cable Trays at the front and the sides", u.vector().centerOf(11, 2, 12));
+        show(s, u.select().fromTo(13, 1, 12, 15, 1, 12), Direction.WEST);
+        show(s, u.select().position(15, 1, 13).add(u.select().position(14, 1, 11)), Direction.DOWN);
+        s.world().setKineticSpeed(u.select().position(15, 1, 13), 128);
+        say(s, "Cable Trays feed everything they touch that takes FE. When there is too little, all get their share", u.vector().centerOf(15, 1, 13));
+        say(s, "Batteries on a tray fill up with what is over. They can also start the whole plant again when nothing turns", u.vector().centerOf(14, 1, 11));
+        say(s, "A wrench takes an arm off a duct or tray, for two lines side by side. Duct and Tray Terminals join them to the wires of Power Grid", u.vector().centerOf(9, 2, 10));
         s.markAsFinished();
     }
 

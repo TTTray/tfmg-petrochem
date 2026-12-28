@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=south,out=true": {
+      "model": "tfmgpetro:block/duct_terminal_out"
+    },
+    "facing=south,out=false": {
+      "model": "tfmgpetro:block/duct_terminal_in"
+    },
+    "facing=west,out=true": {
+      "model": "tfmgpetro:block/duct_terminal_out",
+      "y": 90
+    },
+    "facing=west,out=false": {
+      "model": "tfmgpetro:block/duct_terminal_in",
+      "y": 90
+    },
+    "facing=north,out=true": {
+      "model": "tfmgpetro:block/duct_terminal_out",
+      "y": 180
+    },
+    "facing=north,out=false": {
+      "model": "tfmgpetro:block/duct_terminal_in",
+      "y": 180
+    },
+    "facing=east,out=true": {
+      "model": "tfmgpetro:block/duct_terminal_out",
+      "y": 270
+    },
+    "facing=east,out=false": {
+      "model": "tfmgpetro:block/duct_terminal_in",
+      "y": 270
+    }
+  }
+}

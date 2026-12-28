@@ -9,7 +9,7 @@ import org.patryk3211.powergrid.electricity.base.TerminalBoundingBox;
 record Studs(TerminalBoundingBox[][] all) {
     /** The motors' and the pylon's are in tools/plant_models.py; the bigger motors have theirs one block back, the large one on its roof. */
     static final Studs SMALL_MOTOR = top(5.9, 10.1, 8.2, 14, 17.2), MEDIUM_MOTOR = top(5.5, 10.5, 11, 14, 17.5), LARGE_MOTOR = top(1.6, 14.4, 11, 14, 15),
-            BATTERY = top(4.6, 11.4, 8, 16, 16.8), POST = top(4.3, 11.7, 8, 5, 7), PYLON = top(4.6, 11.4, 8, 16, 17.4), UNIT = of(new double[]{3.6, 6.6, 15.5, 6.4, 9.4, 18}, new double[]{9.6, 6.6, 15.5, 12.4, 9.4, 18});
+            BATTERY = top(4.6, 11.4, 8, 16, 16.8), POST = top(4.3, 11.7, 8, 5, 7), PYLON = top(4.6, 11.4, 8, 16, 17.4), TERMINAL = top(4.6, 11.4, 8, 14, 15.4), UNIT = of(new double[]{3.6, 6.6, 15.5, 6.4, 9.4, 18}, new double[]{9.6, 6.6, 15.5, 12.4, 9.4, 18});
 
     /** On top of a face at this height, wires at the tip. */
     private static Studs top(double plus, double minus, double z, double face, double tip) {

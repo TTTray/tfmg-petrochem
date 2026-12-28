@@ -18,8 +18,8 @@ import java.util.List;
  * Changes nothing in the circuit while nothing changes, because every change makes Power Grid solve it anew.
  */
 final class Plug {
-    /** Ohms of something that is off. */
-    private static final double OFF = 1e6;
+    /** Ohms of something that is off. A million would let 190 W through at 13.8 kV. */
+    private static final double OFF = 1e9;
     private ElectricWire load;
     private VoltageSourceCoupling store;
     /** The other side of the terminals: their voltage last tick, and the power, into the machine positive. */

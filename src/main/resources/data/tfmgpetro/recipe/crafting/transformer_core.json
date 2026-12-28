@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PCP",
+    "PCP",
+    "PCP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "C": {
+      "tag": "tfmgpetro:coils"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:transformer_core",
+    "count": 1
+  }
+}

@@ -82,6 +82,23 @@ def models():
                                el((0, 2, 16), (3, 7, 32), IRON, ends=IRON), el((13, 2, 16), (16, 7, 32), IRON, ends=IRON), el((3, 2, 29), (13, 7, 32), IRON, ends=IRON)], "andesite_casing")
     ring = [el(a, b, "brass_casing", ends="brass_casing") for a, b in (((3, 6, 3), (13, 10, 5)), ((3, 6, 11), (13, 10, 13)), ((3, 6, 5), (5, 10, 11)), ((11, 6, 5), (13, 10, 11)))]
     m["rotary_ring"] = model(ring + [el((x, 9.9, z), (x + 2, 11, z + 2), IRON, ends=IRON) for x, z in ((3, 3), (11, 3), (3, 11), (11, 11))], "brass_casing")
+    # power duct: a square steel duct with a copper band, a flange at every joint; cable tray: rails, rungs and three cables
+    DUCT, BAND = "tfmgpetro:block/duct", "tfmgpetro:block/duct_band"  # painted by gen_data.py
+    m["power_duct_core"] = model([el((4, 4, 4), (12, 12, 12), DUCT, ends=DUCT)], "industrial_iron_block")
+    m["power_duct_node"] = model([el((3, 3, 3), (13, 13, 13), "industrial_iron_block", ends="industrial_iron_block")], "industrial_iron_block")
+    m["power_duct_arm"] = model([el((4, 4, 1), (12, 12, 4), DUCT, ends=DUCT), el((3, 3, 0), (13, 13, 1), "industrial_iron_block", ends="industrial_iron_block"), el((3.6, 3.6, 2.4), (12.4, 12.4, 3.6), BAND, ends=BAND)], "industrial_iron_block")
+    m["power_duct_item"] = model([el((4, 4, 0), (12, 12, 16), DUCT, ends=DUCT)] + [el((3, 3, z), (13, 13, z + 1), "industrial_iron_block", ends="industrial_iron_block") for z in (0, 15)] + [el((3.6, 3.6, z), (12.4, 12.4, z + 1.2), BAND, ends=BAND) for z in (2.4, 12.4)], "industrial_iron_block")
+    cable = [(4.5, BAND), (7, "minecraft:block/black_concrete"), (9.5, RED)]
+    m["cable_tray_core"] = model([el((3, 5, 3), (13, 5.8, 13), IRON, ends=IRON)] + [el((x, 5.8, 3), (x + 2, 7, 13), t, ends=t) for x, t in cable], "industrial_iron_block")
+    m["cable_tray_arm"] = model([el((3, 5, 0), (4, 8, 4), IRON, ends=IRON), el((12, 5, 0), (13, 8, 4), IRON, ends=IRON), el((4, 5, 1), (12, 5.8, 2), IRON, ends=IRON)] + [el((x, 5.8, 0), (x + 2, 7, 3), t, ends=t) for x, t in cable], "industrial_iron_block")
+    m["cable_tray_rail"] = model([el((3, 5, 3), (13, 8, 4), IRON, ends=IRON)], "industrial_iron_block")
+    for n, y0, y1 in (("up", 7, 16), ("down", 0, 5)): m["cable_tray_" + n] = model([el((5 + 2 * i, y0, 7), (7 + 2 * i, y1, 9), t, ends=t) for i, (_, t) in enumerate(cable)] + [el((4.5, (y0 + y1) / 2 - 1, 6.5), (11.5, (y0 + y1) / 2 + .5, 9.5), IRON, ends=IRON)], "industrial_iron_block")
+    m["cable_tray_item"] = model([el((3, 5, 0), (4, 8, 16), IRON, ends=IRON), el((12, 5, 0), (13, 8, 16), IRON, ends=IRON)] + [el((4, 5, z), (12, 5.8, z + 1), IRON, ends=IRON) for z in (1, 5, 9, 13)] + [el((x, 5.8, 0), (x + 2, 7, 16), t, ends=t) for x, t in cable], "industrial_iron_block")
+    # terminals: two bushings on a box; the lamp in front says which way
+    for n, w, hood in (("duct", "copper_casing", 11), ("tray", "brass_casing", 9)):
+        for way, lamp in (("out", RED), ("in", BLUE)):
+            m[f"{n}_terminal_{way}"] = model([el((2, 0, 2), (14, 2, 14), IRON, ends="industrial_iron_block_top"), el((3, 2, 3), (13, hood, 13), "andesite_casing", south=w, ends=w), el((6.5, 4, 12.9), (9.5, 6, 13.6), lamp, ends=lamp)]
+                                             + [e for x, c in ((4.6, RED), (11.4, BLUE)) for e in (el((x - 1.3, hood, 6.7), (x + 1.3, 14, 9.3), CLAY, ends=CLAY), el((x - .8, 14, 7.2), (x + .8, 15.4, 8.8), c, ends=c))], "andesite_casing")
     m["drill_tip"] = {"parent": C + "mechanical_drill/head"}
     m["drill_collar"] = model([el((4, 4, 0), (12, 12, 3), IRON, ends=IRON, north="industrial_iron_block_top", south=IRON), el((3, 3, 3), (13, 13, 9), IRON, ends=IRON, north="industrial_iron_block_top", south="industrial_iron_block_top")], "industrial_iron_block")
     # Pump head: gearbox sides, copper at the front, three plungers that go up and down.

@@ -854,6 +854,146 @@ Cost: 0.5 steel
 
 Cost: 0.62 steel, 0.5 dye
 
+## Plant power
+
+### Turbine Generator
+
+In 27 Mechanical Crafters:
+
+| | | | | | | |
+|---|---|---|---|---|---|---|
+|   |   | Heavy Plate | Heavy Plate | Heavy Plate |   |   |
+|   | Heavy Plate | Steel Ingot | Steel Ingot | Steel Ingot | Heavy Plate |   |
+| Heavy Plate | Steel Ingot | Steel Ingot | Shaft | Steel Ingot | Steel Ingot | Heavy Plate |
+|   | Heavy Plate | Steel Ingot | Steel Ingot | Steel Ingot | Heavy Plate |   |
+| Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
+
+Cost: 20 steel, 0.11 iron
+
+### Small Turbine Generator
+
+In 16 Mechanical Crafters:
+
+| | | | | |
+|---|---|---|---|---|
+|   | Heavy Plate | Heavy Plate | Heavy Plate |   |
+| Heavy Plate | Steel Ingot | Shaft | Steel Ingot | Heavy Plate |
+|   | Heavy Plate | Heavy Plate | Heavy Plate |   |
+| Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
+
+Cost: 11 steel, 0.11 iron
+
+### Unit Transformer
+
+In 11 Mechanical Crafters:
+
+| | | |
+|---|---|---|
+| Steel Ingot |   | Steel Ingot |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+| Steel Truss | Steel Truss | Steel Truss |
+
+Cost: 8.6 steel
+
+### Big Transformer
+
+In 18 Mechanical Crafters:
+
+| | | | | |
+|---|---|---|---|---|
+| Steel Ingot |   | Steel Ingot |   | Steel Ingot |
+| Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |
+| Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |
+| Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
+
+Cost: 14 steel
+
+### Power Duct (makes 16)
+
+| | | |
+|---|---|---|
+| Heavy Plate | Heavy Plate | Heavy Plate |
+| Copper Sheet | Copper Sheet | Copper Sheet |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+
+Cost: 0.38 steel, 0.19 copper
+
+### Cable Tray (makes 12)
+
+| | | |
+|---|---|---|
+| Iron Sheet |   | Iron Sheet |
+| Copper Sheet | Copper Sheet | Copper Sheet |
+
+Cost: 0.25 copper, 0.17 iron
+
+### Duct Terminal
+
+| | | |
+|---|---|---|
+| Glass Insulator Segment |   | Glass Insulator Segment |
+| Heavy Plate | Power Duct | Heavy Plate |
+
+Cost: 2.6 steel, 2 glass, 0.41 copper
+
+### Tray Terminal
+
+| | | |
+|---|---|---|
+| Glass Insulator Segment |   | Glass Insulator Segment |
+| Heavy Plate | Cable Tray | Heavy Plate |
+
+Cost: 2.2 steel, 2 glass, 0.47 copper, 0.17 iron
+
+### Stator
+
+| | | |
+|---|---|---|
+| Heavy Plate | Coil of TFMG or Power Grid | Heavy Plate |
+| Coil of TFMG or Power Grid |   | Coil of TFMG or Power Grid |
+| Heavy Plate | Coil of TFMG or Power Grid | Heavy Plate |
+
+Cost: 8 copper, 7 steel, 2 nickel
+
+### Generator Rotor
+
+| | | |
+|---|---|---|
+|   | Coil of TFMG or Power Grid |   |
+| Shaft | Shaft | Shaft |
+|   | Coil of TFMG or Power Grid |   |
+
+Cost: 4 copper, 1.5 steel, 1 nickel, 0.33 iron
+
+### Transformer Core
+
+| | | |
+|---|---|---|
+| Heavy Plate | Coil of TFMG or Power Grid | Heavy Plate |
+| Heavy Plate | Coil of TFMG or Power Grid | Heavy Plate |
+| Heavy Plate | Coil of TFMG or Power Grid | Heavy Plate |
+
+Cost: 8.2 steel, 6 copper, 1.5 nickel
+
+### Radiator (makes 2)
+
+| | | |
+|---|---|---|
+| Heavy Plate | Fluid Pipe | Heavy Plate |
+| Heavy Plate | Fluid Pipe | Heavy Plate |
+
+Cost: 2 steel, 1 copper
+
+### High Voltage Bushings
+
+| | | |
+|---|---|---|
+| Glass Insulator Segment | Glass Insulator Segment | Glass Insulator Segment |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+
+Cost: 3.3 steel, 3 glass, 0.33 copper
+
 ## Light and power
 
 ### Light Post

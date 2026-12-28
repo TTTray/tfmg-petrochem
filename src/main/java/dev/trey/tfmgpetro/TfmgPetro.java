@@ -49,6 +49,7 @@ public final class TfmgPetro {
         dev.trey.tfmgpetro.dcs.Dcs.register(modBus);
         if (net.neoforged.fml.ModList.get().isLoaded("computercraft")) dev.trey.tfmgpetro.code.Computers.register(modBus);
         dev.trey.tfmgpetro.power.Power.register(modBus);
+        dev.trey.tfmgpetro.duct.Ducts.register(modBus);
         dev.trey.tfmgpetro.arm.Arms.register(modBus);
         dev.trey.tfmgpetro.valve.Valves.register(modBus);
         dev.trey.tfmgpetro.unit.Units.register(modBus);

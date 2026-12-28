@@ -42,6 +42,7 @@ public final class SelfTestTanks {
         dev.trey.tfmgpetro.well.WellSelfTest.run(level, SelfTestTanks::check);
         dev.trey.tfmgpetro.trade.TradeSelfTest.run(level, SelfTestTanks::check);
         dev.trey.tfmgpetro.power.PowerSelfTest.run(level, SelfTestTanks::check);
+        dev.trey.tfmgpetro.duct.DuctSelfTest.run(level, SelfTestTanks::check);
         dev.trey.tfmgpetro.power.GridSelfTest.run(level, SelfTestTanks::check);
         if (dev.trey.tfmgpetro.power.Wires.ON) dev.trey.tfmgpetro.wire.WireSelfTest.run(level, SelfTestTanks::check);
         else check("wires SKIPPED, Power Grid not loaded", true);
