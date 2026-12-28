@@ -135,6 +135,9 @@ public final class Plant implements Expr.Env, Script.Tags {
     String why = "";
     final Saver saver = new Saver();
     final Farm farm = new Farm();
+    /** Whether files outside the game may look and steer, see LiveLink. */
+    boolean linked;
+    @Nullable private LiveLink link;
     private final List<Run> runs = new ArrayList<>();
     final Set<String> automatic = new HashSet<>();
     @Nullable private MinecraftServer server;
@@ -240,6 +243,11 @@ public final class Plant implements Expr.Env, Script.Tags {
         }
         for (Device d : devices.values()) if (!d.blocked.isEmpty() && d.kind.sets.contains("on") && d.values.getOrDefault("on", 0.0) != 0) tell(d, "on", 0);
         horns();
+        if (!linked) link = null;
+        else if (s != null) {
+            if (link == null) link = new LiveLink(s, code);
+            link.second(this, s);
+        }
     }
 
     /** Sirens sound for alarms that are on and that nobody has acknowledged. */
@@ -883,6 +891,7 @@ public final class Plant implements Expr.Env, Script.Tags {
         }
         t.putString("Text", text);
         t.putBoolean("Enabled", enabled);
+        t.putBoolean("Linked", linked);
         t.putInt("Tripped", tripped);
         t.putString("Why", why);
         t.put("Log", strings(log));
@@ -956,6 +965,7 @@ public final class Plant implements Expr.Env, Script.Tags {
         }
         for (String k : t.getCompound("Memory").getAllKeys()) p.memory.put(k, t.getCompound("Memory").getDouble(k));
         p.saver.load(t.getCompound("Saver"));
+        p.linked = t.getBoolean("Linked");
         p.farm.load(p, t.getCompound("Farm"));
         p.load(t.getString("Text"), t.getBoolean("Enabled"), "");
         p.tripped = t.contains("Tripped") ? t.getInt("Tripped") : -1;

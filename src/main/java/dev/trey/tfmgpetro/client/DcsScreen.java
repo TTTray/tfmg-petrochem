@@ -230,6 +230,8 @@ final class DcsScreen extends Screen {
                 field.setMaxLength(24);
                 button("Rename plant", x + 164, y + 60, 90, () -> send("name", field.getValue())).active = may();
                 button("Add / take off player", x + 258, y + 60, Math.min(120, w - 264), () -> send("member", field.getValue())).active = may();
+                boolean on = view.data().getBoolean("Linked");
+                button(on ? "Live link: ON" : "Live link: OFF", x + 8, y + 82, 100, () -> { send("linked", on ? "0" : "1"); later(); }).active = may();
             }
             default -> {}
         }
@@ -1003,9 +1005,11 @@ final class DcsScreen extends Screen {
         String[] s = {"Plant code " + d.getInt("Code") + ", owner " + (d.getString("Owner").isEmpty() ? "nobody" : d.getString("Owner")), "Anyone can look. Only the owner and the players below can change things:",
                 members.isEmpty() ? "nobody added yet" : String.join(", ", members)};
         for (int i = 0; i < 3; i++) g.drawString(font, Lcd.cut(c, s[i], w - 16), x + 8, y + 24 + i * 11, i == 1 ? Lcd.DIM : Lcd.TEXT, false);
+        String[] link = view.data().getBoolean("Linked") ? new String[] {"Files in tfmgpetro/live/" + d.getInt("Code") + " of the world show this plant and", "may steer it like you do. Whoever can write there can."} : new String[] {"Lets a program or an assistant outside the game see", "and steer this plant through files in the world folder."};
+        for (int i = 0; i < 2; i++) g.drawString(font, Lcd.cut(c, link[i], w - 122), x + 114, y + 82 + i * 10, view.data().getBoolean("Linked") ? Lcd.AMBER : Lcd.DIM, false);
         String[] how = {"Linking: sneak + click a pump, motor, tank, gauge, tap, flare or terminal with empty hands.", "A device that is not loaded shows its last value in grey. Orders wait until it is back.",
                 "Pipelines always answer, loaded or not.", "", "Admins: /tfmgpetro dcs export " + d.getInt("Code") + " writes the program to a file in the world folder, import reads it back. A file with a mistake changes nothing."};
-        int at = y + 92;
+        int at = y + 108;
         for (String line : how) {
             for (var part : font.split(Component.literal(line.isEmpty() ? " " : line), w - 16)) {
                 if (at > y + h - 24) return;

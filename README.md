@@ -630,6 +630,23 @@ end
 
 Code works like the plant's own program: it cannot touch what is on manual, get past an interlock or start anything after an emergency stop, and only a person can reset that. A **Control Desk** or an **LCD Panel** is a `control_room` as well, but only for looking. Every call takes one game tick, so ask for `devices()` once instead of reading twenty tags.
 
+### Live link: an assistant outside the game
+
+**SETUP > Live link** puts the plant into files, so that something outside the game, an AI assistant like Claude for example, can watch it and steer it while it runs. It is off until somebody who may change the plant switches it on. Whoever can write into the world folder can then do what the owner can do, taking back an emergency stop included.
+
+In `<world>/tfmgpetro/live/<code>/`:
+
+| File | |
+|---|---|
+| `status.json` | written every second: readings, alarms, sequences, log |
+| `program.txt` | the plant's program. Save it, and it runs within a second; with a mistake in it nothing changes, and `status.json` says which line |
+| `do.txt` | orders, one a line. It vanishes when they are done |
+| `done.txt` | what came of each order |
+
+Orders: `set M-1.speed 128`, `on M-1`, `off M-1`, `auto M-1`, `manual M-1`, `start Start up`, `cancel Start up`, `stop why`, `reset`, `ack`, `raise 2 text`, `clear text`, `say text`, `log text`, `share PC-1 5`, `run`, `halt`, `try`, `name New name`, `scan 24` (what stands near the computer and is not linked yet), `link TK-1 100 64 -20`, `unlink TK-1`.
+
+`tools/dcs_live.py` does all of this from a command line: `dcs_live.py <world> <code> show`, `watch`, `do "set M-1 128"`, `load program.txt`, `log`.
+
 The pipe is steel with a bolted joint every four blocks. Dye colours its **bands**, about one in every four blocks, and the pipe itself stays steel.
 
 ## Buried pipes and bridges

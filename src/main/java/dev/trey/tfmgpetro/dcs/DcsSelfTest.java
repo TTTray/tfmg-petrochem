@@ -488,6 +488,13 @@ public final class DcsSelfTest {
         go(p, 1);
         boolean stopped = p.fromCode("M-1", "on", 1, "code") != null && heard.contains("dcs_stop");
         check.accept("dcs: values shared by code start rules, are kept, and code gets past neither manual nor the emergency stop: " + made + rests + acts + kept + manual + stopped + (no == null ? "" : no), made && no == null && rests && acts && kept && manual && stopped);
+        // the live link may do what the owner may: past manual, and take back the emergency stop
+        boolean held = LiveLink.order(p, null, "on M-1") != null;
+        p.devices.get("M-1").auto = false;
+        boolean all = LiveLink.order(p, null, "reset") == null && p.tripped < 0 && LiveLink.order(p, null, "set m-1.speed 40") == null && v(p, "M-1", "speed") == 40
+                && LiveLink.order(p, null, "auto M-1") == null && p.devices.get("M-1").auto && LiveLink.order(p, null, "bla") != null && LiveLink.order(p, null, "set QQ-1 4") != null;
+        p.linked = true;
+        check.accept("dcs: the live link steers like the owner, and is kept: " + held + all, held && all && Plant.load(p.save()).linked);
     }
 
     static void writer(BiConsumer<String, Boolean> check) {

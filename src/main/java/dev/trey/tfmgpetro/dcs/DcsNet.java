@@ -236,6 +236,7 @@ public final class DcsNet {
                     }
                 }
                 case "saver" -> { plant.saver.enabled = a.getFirst().equals("1"); plant.log("Slowing down on low power switched " + (plant.saver.enabled ? "on" : "off") + " by " + who); }
+                case "linked" -> { plant.linked = a.getFirst().equals("1"); plant.log("Live link switched " + (plant.linked ? "on" : "off") + " by " + who); }
                 case "rank" -> { if (d != null) plant.saver.ranks.put(d.tag, Math.clamp(Integer.parseInt(a.get(1)), 0, 3)); }
                 case "drop" -> { if (d != null) plant.unlink(d, who); }
                 case "name" -> { if (!a.getFirst().isBlank()) plant.name = a.getFirst().strip().substring(0, Math.min(24, a.getFirst().strip().length())); }
@@ -316,6 +317,7 @@ public final class DcsNet {
             t.putString("Error", p.error);
             t.put("Farm", p.farm.save(p));
             t.put("Saver", p.saver.save());
+            t.putBoolean("Linked", p.linked);
         }
         return t;
     }
