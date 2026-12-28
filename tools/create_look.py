@@ -89,10 +89,12 @@ def models():
     m["power_duct_arm"] = model([el((4, 4, 1), (12, 12, 4), DUCT, ends=DUCT), el((3, 3, 0), (13, 13, 1), "industrial_iron_block", ends="industrial_iron_block"), el((3.6, 3.6, 2.4), (12.4, 12.4, 3.6), BAND, ends=BAND)], "industrial_iron_block")
     m["power_duct_item"] = model([el((4, 4, 0), (12, 12, 16), DUCT, ends=DUCT)] + [el((3, 3, z), (13, 13, z + 1), "industrial_iron_block", ends="industrial_iron_block") for z in (0, 15)] + [el((3.6, 3.6, z), (12.4, 12.4, z + 1.2), BAND, ends=BAND) for z in (2.4, 12.4)], "industrial_iron_block")
     cable = [(4.5, BAND), (7, "minecraft:block/black_concrete"), (9.5, RED)]
-    m["cable_tray_core"] = model([el((3, 5, 3), (13, 5.8, 13), IRON, ends=IRON)] + [el((x, 5.8, 3), (x + 2, 7, 13), t, ends=t) for x, t in cable], "industrial_iron_block")
-    m["cable_tray_arm"] = model([el((3, 5, 0), (4, 8, 4), IRON, ends=IRON), el((12, 5, 0), (13, 8, 4), IRON, ends=IRON), el((4, 5, 1), (12, 5.8, 2), IRON, ends=IRON)] + [el((x, 5.8, 0), (x + 2, 7, 3), t, ends=t) for x, t in cable], "industrial_iron_block")
-    m["cable_tray_rail"] = model([el((3, 5, 3), (13, 8, 4), IRON, ends=IRON)], "industrial_iron_block")
-    for n, y0, y1 in (("up", 7, 16), ("down", 0, 5)): m["cable_tray_" + n] = model([el((5 + 2 * i, y0, 7), (7 + 2 * i, y1, 9), t, ends=t) for i, (_, t) in enumerate(cable)] + [el((4.5, (y0 + y1) / 2 - 1, 6.5), (11.5, (y0 + y1) / 2 + .5, 9.5), IRON, ends=IRON)], "industrial_iron_block")
+    LOW = "minecraft:block/gray_concrete"  # lies on the ground
+    m["cable_tray_core"] = model([el((3, 0, 3), (13, .8, 13), IRON, ends=LOW)] + [el((x, .8, 3), (x + 2, 2, 13), t, ends=t) for x, t in cable], "industrial_iron_block")
+    m["cable_tray_arm"] = model([el((3, 0, 0), (4, 3, 4), IRON, ends=LOW), el((12, 0, 0), (13, 3, 4), IRON, ends=LOW), el((4, 0, 1), (12, .8, 2), IRON, ends=LOW)] + [el((x, .8, 0), (x + 2, 2, 3), t, ends=t) for x, t in cable], "industrial_iron_block")
+    m["cable_tray_rail"] = model([el((3, 0, 3), (13, 3, 4), IRON, ends=LOW)], "industrial_iron_block")
+    m["cable_tray_up"] = model([el((5 + 2 * i, 2, 7), (7 + 2 * i, 16, 9), t, ends=t) for i, (_, t) in enumerate(cable)] + [el((4.5, y, 6.5), (11.5, y + 1.5, 9.5), IRON, ends=LOW) for y in (5, 12)], "industrial_iron_block")
+    m["cable_tray_down"] = model([el((4.5, 0, 6.5), (11.5, 1, 9.5), IRON, ends=LOW)], "industrial_iron_block")
     m["cable_tray_item"] = model([el((3, 5, 0), (4, 8, 16), IRON, ends=IRON), el((12, 5, 0), (13, 8, 16), IRON, ends=IRON)] + [el((4, 5, z), (12, 5.8, z + 1), IRON, ends=IRON) for z in (1, 5, 9, 13)] + [el((x, 5.8, 0), (x + 2, 7, 16), t, ends=t) for x, t in cable], "industrial_iron_block")
     # terminals: two bushings on a box; the lamp in front says which way
     for n, w, hood in (("duct", "copper_casing", 11), ("tray", "brass_casing", 9)):
@@ -145,6 +147,8 @@ def models():
         for s in (("east", "west") if along == "ew" else ("north", "south")): k[s] = EDGE
         cross.append(el(a, b, None, **k))
     for x, z in ((3, 3), (11, 3), (3, 11), (11, 11)): cross.append(el((x, 13, z), (x + 2, 14.4, z + 2), "minecraft:block/red_concrete", up="minecraft:block/red_concrete"))
+    # where the shaft goes into a machine: a brass frame with a dark hole, at the front of its foundation
+    m["shaft_bearing"] = model([el(a, b, "brass_casing", ends="brass_casing") for a, b in (((2.5, 2.5, 14.6), (13.5, 5, 16.6)), ((2.5, 11, 14.6), (13.5, 13.5, 16.6)), ((2.5, 5, 14.6), (5, 11, 16.6)), ((11, 5, 14.6), (13.5, 11, 16.6)))] + [el((5, 5, 14.4), (11, 11, 15.2), "minecraft:block/black_concrete", ends="minecraft:block/black_concrete")], "brass_casing")
     m["wellhead"] = model(cross, "copper_casing")
     m["well_casing"] = model([el((4, 0, 4), (12, 16, 12), "girder_pole_side", ends=IRON), el((3, 13, 3), (13, 16, 13), IRON, ends="industrial_iron_block_top")], "industrial_iron_block")
     return m

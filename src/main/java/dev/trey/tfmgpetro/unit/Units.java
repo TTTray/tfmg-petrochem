@@ -59,18 +59,15 @@ public final class Units {
     public static final DeferredBlock<UnitPartBlock> PART = PetroRegistry.BLOCKS.registerBlock("unit_part", UnitPartBlock::new, steel().noLootTable().dynamicShape());
     public static final DeferredBlock<ShaftBlock> SHAFT = PetroRegistry.BLOCKS.registerBlock("generator_shaft", ShaftBlock::new, steel().noLootTable().dynamicShape());
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShaftBlockEntity>> SHAFT_ENTITY = ENTITIES.register("generator_shaft", () -> BlockEntityType.Builder.of(ShaftBlockEntity::new, SHAFT.get()).build(null));
-    public static final DeferredBlock<MainBlock> MAIN = PetroRegistry.BLOCKS.registerBlock("water_main", MainBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(2, 6).sound(SoundType.COPPER).noOcclusion().noLootTable().dynamicShape());
-    public static final DeferredBlock<MainBlock> STEEL_MAIN = PetroRegistry.BLOCKS.registerBlock("steel_main", MainBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 9).sound(SoundType.NETHERITE_BLOCK).noOcclusion().noLootTable().dynamicShape());
-    /** The seven blocks of a piece that only fill its room. */
-    public static final DeferredBlock<MainBlock.Rest> MAIN_REST = PetroRegistry.BLOCKS.registerBlock("main_part", MainBlock.Rest::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.COPPER).noOcclusion().noLootTable().dynamicShape());
-    public static final DeferredItem<MainItem> STEEL_MAIN_ITEM = PetroRegistry.ITEMS.register("steel_main", () -> new MainItem(STEEL_MAIN.get(), new Item.Properties()));
-    public static final DeferredItem<MainItem> MAIN_ITEM = PetroRegistry.ITEMS.register("water_main", () -> new MainItem(MAIN.get(), new Item.Properties()));
+    private static BlockBehaviour.Properties pipe() { return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.COPPER).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false); }
+    public static final DeferredBlock<BigPipeBlock> PIPE = PetroRegistry.BLOCKS.registerBlock("water_main", BigPipeBlock::new, pipe()), STEEL_PIPE = PetroRegistry.BLOCKS.registerBlock("steel_main", BigPipeBlock::new, pipe().strength(3, 9).sound(SoundType.NETHERITE_BLOCK));
+    public static final DeferredItem<BlockItem> PIPE_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(PIPE), STEEL_PIPE_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(STEEL_PIPE);
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<UnitBlockEntity>> ENTITY = ENTITIES.register("unit",
             () -> BlockEntityType.Builder.of(dev.trey.tfmgpetro.power.Wires.<BlockEntityType.BlockEntitySupplier<UnitBlockEntity>>or(() -> dev.trey.tfmgpetro.wire.Wiring::unit, () -> Units::make), KINDS.values().stream().map(s -> s.block.get()).toArray(Block[]::new)).build(null));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MainBlockEntity>> MAIN_ENTITY = ENTITIES.register("water_main", () -> BlockEntityType.Builder.of(MainBlockEntity::new, MAIN.get(), STEEL_MAIN.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BigPipeBlockEntity>> PIPE_ENTITY = ENTITIES.register("water_main", () -> BlockEntityType.Builder.of(BigPipeBlockEntity::new, PIPE.get(), STEEL_PIPE.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DoorBlockEntity>> DOOR_ENTITY = ENTITIES.register("door", () -> BlockEntityType.Builder.of(DoorBlockEntity::new, PART.get(), MAIN_REST.get(), SHELL.get(), HEAD.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DoorBlockEntity>> DOOR_ENTITY = ENTITIES.register("door", () -> BlockEntityType.Builder.of(DoorBlockEntity::new, PART.get(), SHELL.get(), HEAD.get()).build(null));
 
     /** Steam and smoke, set by the client. */
     public static Consumer<UnitBlockEntity> puff = u -> {};
@@ -86,8 +83,8 @@ public final class Units {
         for (Set s : KINDS.values()) { if (s.item == BASE_ITEM) { l.add(BASE_ITEM.get()); for (var i : TOWER) l.add(i.get()); continue; } l.add(s.item.get()); }
         l.add(TUBES.get());
         for (var m : MACHINE.values()) l.add(m.get());
-        l.add(MAIN_ITEM.get());
-        l.add(STEEL_MAIN_ITEM.get());
+        l.add(PIPE_ITEM.get());
+        l.add(STEEL_PIPE_ITEM.get());
         return l;
     }
 
@@ -99,8 +96,11 @@ public final class Units {
             e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && u.port(p, side) instanceof UnitPort x ? new UnitBlockEntity.Access(u, x) : null, all);
             e.registerBlock(Capabilities.ItemHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && !(u instanceof TowerBlockEntity) ? new UnitBlockEntity.Hatch(u) : null, all);
             e.registerBlock(Capabilities.EnergyStorage.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && u.kind == UnitKind.ELECTROLYZER ? new UnitBlockEntity.Socket(u) : null, of(UnitKind.ELECTROLYZER).block.get(), PART.get());
-            e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> MainBlock.is(s) ? new Mains.Tap(l, p.immutable()) : null, MAIN.get(), STEEL_MAIN.get(), MAIN_REST.get());
+            e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> BigPipes.tap(l, p, side), PIPE.get(), STEEL_PIPE.get());
         });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> BigPipes.chunk(e));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Unload e) -> BigPipes.chunk(e));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(BigPipes::unload);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> { if (e.getLevel() instanceof net.minecraft.world.level.Level l) UnitIndex.forget(l); });
     }
 

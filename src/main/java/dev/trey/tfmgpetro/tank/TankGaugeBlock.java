@@ -55,7 +55,8 @@ public class TankGaugeBlock extends Block implements EntityBlock, IWrenchable {
 
     @Override
     protected boolean canSurvive(BlockState s, LevelReader level, BlockPos pos) {
-        return LargeTanks.isTank(level.getBlockState(pos.relative(s.getValue(FACING).getOpposite())));
+        BlockState t = level.getBlockState(on(s, pos));
+        return LargeTanks.isTank(t) || t.is(dev.trey.tfmgpetro.dcs.Kind.TANKS);
     }
 
     @Override
@@ -63,17 +64,30 @@ public class TankGaugeBlock extends Block implements EntityBlock, IWrenchable {
         return d == s.getValue(FACING).getOpposite() && !s.canSurvive(l, p) ? Blocks.AIR.defaultBlockState() : s;
     }
 
-    /** Empty hand: raise the switching point by 10. Sneaking: switch between "at or above" and "below". */
+    /** Empty hand: raise the switching point by 10. A wrench switches between "at or above" and "below", sneak and click links it to a control system. */
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (dev.trey.tfmgpetro.Hands.busy(player)) return InteractionResult.PASS; // whatever is in the hand gets its turn: a pipe, a cable, a wrench
         if (!player.mayBuild() || !(level.getBlockEntity(pos) instanceof TankGaugeBlockEntity g)) return InteractionResult.PASS;
         if (!level.isClientSide) {
-            if (player.isShiftKeyDown()) g.flip(); else g.raise();
+            g.raise();
             player.displayClientMessage(g.describe(), true);
             level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.4F, 0.9F + g.threshold() / 400F);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** The block it hangs on. */
+    public static BlockPos on(BlockState s, BlockPos p) { return p.relative(s.getValue(FACING).getOpposite()); }
+
+    @Override
+    public net.minecraft.world.InteractionResult onWrenched(BlockState s, net.minecraft.world.item.context.UseOnContext c) {
+        if (!c.getLevel().isClientSide && c.getLevel().getBlockEntity(c.getClickedPos()) instanceof TankGaugeBlockEntity g) {
+            g.flip();
+            if (c.getPlayer() != null) c.getPlayer().displayClientMessage(g.describe(), true);
+            IWrenchable.playRotateSound(c.getLevel(), c.getClickedPos());
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(c.getLevel().isClientSide);
     }
 
     @Override protected boolean isSignalSource(BlockState s) { return true; }
@@ -82,7 +96,7 @@ public class TankGaugeBlock extends Block implements EntityBlock, IWrenchable {
 
     @Override
     protected int getAnalogOutputSignal(BlockState s, Level level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof TankGaugeBlockEntity g && g.tank() != null ? g.tank().signal() : 0;
+        return level.getBlockEntity(pos) instanceof TankGaugeBlockEntity g && g.tank() != null ? g.tank().signal() : level.getBlockEntity(pos) instanceof TankGaugeBlockEntity q ? (int) Math.ceil(q.filled() * 15) : 0;
     }
 
     @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new TankGaugeBlockEntity(p, s); }

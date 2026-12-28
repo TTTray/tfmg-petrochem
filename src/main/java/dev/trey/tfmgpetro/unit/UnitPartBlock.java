@@ -32,7 +32,7 @@ public class UnitPartBlock extends Block implements net.minecraft.world.level.bl
 
     public UnitPartBlock(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(DOOR, false).setValue(LOW, false)); }
 
-    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(LOW) ? SKID : Shapes.block(); }
+    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(LOW) ? SKID : l instanceof Level w && UnitIndex.of(w).get(p) instanceof UnitBlockEntity u && u.sections() > 0 ? Hull.of(u, p) : Shapes.block(); }
     @Override protected VoxelShape getOcclusionShape(BlockState s, BlockGetter l, BlockPos p) { return s.getValue(LOW) ? Shapes.empty() : super.getOcclusionShape(s, l, p); }
 
     @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) { b.add(DOOR, LOW); }

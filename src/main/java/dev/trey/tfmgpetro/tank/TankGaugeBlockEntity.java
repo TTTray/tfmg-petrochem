@@ -27,6 +27,14 @@ public class TankGaugeBlockEntity extends BlockEntity {
         return level == null ? null : TankIndex.of(level).get(worldPosition.relative(getBlockState().getValue(TankGaugeBlock.FACING).getOpposite()));
     }
 
+    /** 0 to 1, of whatever tank it hangs on; below zero without one. */
+    public double filled() {
+        if (tank() instanceof LargeTankBlockEntity t) return t.fillFraction();
+        if (level == null || !(level.getBlockEntity(TankGaugeBlock.on(getBlockState(), worldPosition)) instanceof com.simibubi.create.content.fluids.tank.FluidTankBlockEntity f) || !(f.getControllerBE() instanceof com.simibubi.create.content.fluids.tank.FluidTankBlockEntity c)) return -1;
+        var t = c.getTankInventory();
+        return t.getCapacity() <= 0 ? 0 : (double) t.getFluidAmount() / t.getCapacity();
+    }
+
     public int threshold() { return threshold; }
     public boolean below() { return below; }
     void raise() { threshold = threshold >= 100 ? 10 : threshold + 10; update(); }
@@ -44,15 +52,15 @@ public class TankGaugeBlockEntity extends BlockEntity {
     }
 
     void check() {
-        LargeTankBlockEntity t = tank();
+        double in = filled();
         BlockState s = getBlockState();
         boolean was = s.getValue(TankGaugeBlock.POWERED);
-        double percent = t == null ? 0 : t.fillFraction() * 100.0;
+        double percent = Math.max(0, in) * 100;
         // 100% of a large tank can be a few mB short of exact.
         double at = Math.min(threshold, 99.99);
-        boolean now = t != null && (below ? percent < (was ? at + SLACK : at) : percent >= (was ? at - SLACK : at));
+        boolean now = in >= 0 && (below ? percent < (was ? at + SLACK : at) : percent >= (was ? at - SLACK : at));
         if (was != now) level.setBlock(worldPosition, s.setValue(TankGaugeBlock.POWERED, now), Block.UPDATE_ALL);
-        int signal = t == null ? 0 : t.signal();
+        int signal = tank() instanceof LargeTankBlockEntity t ? t.signal() : (int) Math.ceil(Math.max(0, in) * 15);
         if (signal != lastSignal) {
             lastSignal = signal;
             level.updateNeighbourForOutputSignal(worldPosition, s.getBlock());

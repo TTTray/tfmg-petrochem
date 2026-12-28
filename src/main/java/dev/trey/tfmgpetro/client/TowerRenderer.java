@@ -24,6 +24,7 @@ final class TowerRenderer {
     static void draw(TowerBlockEntity t, PoseStack pose, MultiBufferSource buffers) {
         Minecraft mc = Minecraft.getInstance();
         spill(t, pose, buffers);
+        signs(t, pose, buffers);
         if (t.windows() == 0 || t.trays() == 0 || t.getLevel() == null) return;
         var eye = mc.gameRenderer.getMainCamera().getPosition();
         boolean here = t.getLevel() == mc.level;
@@ -47,6 +48,34 @@ final class TowerRenderer {
             for (var piece : pieces) for (int i = 1; i + 1 < piece.size(); i++)
                 for (double[] q : new double[][]{piece.getFirst(), piece.getFirst(), piece.get(i + 1), piece.get(i)})
                     to.addVertex(p, (float) (m + q[0]), h, (float) (m + q[1])).setColor(c >> 16 & 255, c >> 8 & 255, c & 255, 225).setUv(s.getU((float) (0.5 + q[0] / n)), s.getV((float) (0.5 + q[1] / n))).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0, 1, 0);
+        }
+    }
+
+    /** Over every flange what comes out there. */
+    private static void signs(TowerBlockEntity t, PoseStack pose, MultiBufferSource buffers) {
+        Minecraft mc = Minecraft.getInstance();
+        if (t.signs.isEmpty() || t.getLevel() == null) return;
+        boolean here = t.getLevel() == mc.level;
+        var eye = here ? dev.trey.tfmgpetro.arm.Ports.local(t.getLevel(), t.getBlockPos(), mc.gameRenderer.getMainCamera().getPosition()) : null;
+        var font = mc.font;
+        double off = dev.trey.tfmgpetro.unit.Round.flat(t.size()), m = t.size() / 2.0;
+        for (var s : t.signs) {
+            if (eye != null && s.at().getCenter().distanceToSqr(eye) > 28 * 28) continue;
+            boolean top = s.out() == Direction.UP; // that one is told at the edge of the roof, over the others
+            Direction d = top ? Direction.EAST : s.out();
+            var text = t.text(s).getVisualOrderText();
+            int w = font.width(text);
+            boolean ns = d.getAxis() == Direction.Axis.Z;
+            pose.pushPose();
+            BlockPos r = s.at().subtract(t.getBlockPos());
+            pose.translate(ns ? r.getX() + 0.5 : m + d.getStepX() * (off + 0.24), r.getY() + (top ? 0.3 : s.gives() == 0 && r.getY() == 1 ? -0.06 : 1.17), ns ? m + d.getStepZ() * (off + 0.24) : (top ? (t.size() - 1) / 2 : r.getZ()) + 0.5);
+            pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-d.toYRot()));
+            float k = Math.min(0.026F, 1.7F / Math.max(1, w));
+            pose.scale(k, -k, k);
+            font.drawInBatch(text, -w / 2F, -4, 0x05FFFFFF, false, pose.last().pose(), buffers, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0xF0101418, 0xF000F0); // the plate
+            pose.translate(0, 0, 0.6);
+            font.drawInBatch(text, -w / 2F, -4, s.gives() == 0 ? 0xFFFFD36B : 0xFFFFFFFF, false, pose.last().pose(), buffers, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, 0xF000F0);
+            pose.popPose();
         }
     }
 

@@ -21,13 +21,14 @@ final class TankGaugeRenderer implements BlockEntityRenderer<TankGaugeBlockEntit
             var behind = gauge.getBlockPos().relative(gauge.getBlockState().getValue(TankGaugeBlock.FACING).getOpposite());
             if (gauge.getLevel().getBlockEntity(LargeTankModel.scan(gauge.getLevel(), behind).corner()) instanceof LargeTankBlockEntity t) tank = t;
         }
-        int percent = tank == null ? 0 : Mth.floor(tank.fillFraction() * 100 + 0.5F);
-        int color = tank == null ? 0xFF777777 : percent >= 90 ? 0xFFFF5548 : percent >= 70 ? 0xFFFFC23C : 0xFF5CE27A;
+        double in = tank != null ? tank.fillFraction() : gauge.filled();
+        int percent = Mth.floor(Math.max(0, in) * 100 + 0.5F);
+        int color = in < 0 ? 0xFF777777 : percent >= 90 ? 0xFFFF5548 : percent >= 70 ? 0xFFFFC23C : 0xFF5CE27A;
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-gauge.getBlockState().getValue(TankGaugeBlock.FACING).toYRot()));
         pose.translate(0, 0, -0.5 + 3 / 16.0 + 0.004);
-        text(tank == null ? "--" : percent + "%", 0.17F, 0.036F, color, pose, buffers);
+        text(in < 0 ? "--" : percent + "%", 0.17F, 0.036F, color, pose, buffers);
         int full = Mth.clamp((percent + 5) / 10, 0, 10);
         text("|".repeat(full), -0.14F, 0.022F, color, pose, buffers);
         text((gauge.below() ? "< " : "\u2265 ") + gauge.threshold(), -0.3F, 0.02F, 0xFFB9C4C8, pose, buffers);

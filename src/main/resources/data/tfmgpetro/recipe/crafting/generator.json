@@ -3,6 +3,9 @@
   "accept_mirrored": true,
   "category": "misc",
   "key": {
+    "W": {
+      "item": "minecraft:copper_block"
+    },
     "T": {
       "item": "tfmg:steel_truss"
     },
@@ -18,9 +21,9 @@
   },
   "pattern": [
     "  PPP  ",
-    " PSSSP ",
-    "PSSCSSP",
-    " PSSSP ",
+    " PWSWP ",
+    "PWSCSWP",
+    " PWSWP ",
     "TTTTTTT"
   ],
   "result": {

@@ -37,6 +37,40 @@ final class TowerSelfTest {
     private static TowerBlockEntity at(ServerLevel l, BlockPos o) { return UnitIndex.of(l).get(o) instanceof TowerBlockEntity t ? t : null; }
     static int fill(ServerLevel l, TowerBlockEntity t, String fluid, int n) { return t.tankFor(Job.of(fluid, 1), false) instanceof net.neoforged.neoforge.fluids.capability.templates.FluidTank x ? x.fill(Job.of(fluid, n), IFluidHandler.FluidAction.EXECUTE) : 0; }
 
+    /** What the owner ran into: every product has a flange of its own, leftovers of another feed do not stop it, few trays make a simple split. */
+    private static void outlets(ServerLevel l, BlockPos o, BiConsumer<String, Boolean> check) {
+        StringBuilder no = new StringBuilder(), cuts = new StringBuilder();
+        for (Job j : Job.all(l, UnitKind.COLUMN)) {
+            if (j.like().isEmpty()) continue;
+            int trays = Math.min(24, Math.max(2, j.blocks() / 3));
+            TowerBlockEntity t = TowerBlockEntity.raise(l, o, 3, trays * 2 + 1, 2, false);
+            t.feed.setFluid(j.like().getFirst().copyWithAmount(16_000));
+            t.cool.setFluid(Job.of(j.cold() ? "chilled_coolant" : "minecraft:water", 16_000));
+            t.seconds(3);
+            java.util.Set<Integer> found = new java.util.HashSet<>();
+            for (UnitPort p : t.ports()) if (p.role() == UnitPort.Role.OUT && (p.face() == UnitPort.Face.RIGHT || p.face() == UnitPort.Face.TOP)) found.add(p.out());
+            if (found.size() < t.made().size()) no.append(j.like().getFirst().getHoverName().getString()).append(' ').append(found.size()).append(" of ").append(t.made().size()).append(" with ").append(t.trays()).append(" trays, ");
+            wipe(l, o);
+        }
+        check.accept("tower: with the trays it needs every product has a flange of its own " + no, no.isEmpty());
+
+        TowerBlockEntity t = TowerBlockEntity.raise(l, o, 3, 8, 3, false);
+        t.feed.setFluid(Job.of("tfmg:crude_oil", 8000));
+        t.cool.setFluid(new FluidStack(net.minecraft.world.level.material.Fluids.WATER, 16_000));
+        t.seconds(3);
+        int made = 0; for (var x : t.out) made += x.getFluidAmount();
+        int kinds = t.made().size(), used = 8000 - t.feed.getFluidAmount();
+        cuts.append(t.trays()).append(" trays make ").append(kinds).append(" cuts, ").append(made).append(" of ").append(used);
+        for (var x : t.out) x.setFluid(Job.of("tfmg:propane", 57));
+        t.seconds(2);
+        boolean on = t.runs() && t.out[0].getFluid().getFluid() != Job.fluid("tfmg:propane");
+        for (var x : t.out) x.setFluid(Job.of("tfmg:propane", 9000));
+        t.seconds(1);
+        boolean waits = !t.runs();
+        wipe(l, o);
+        check.accept("tower: a short one makes a simple split, 57 mB of something else are flushed out, 9 buckets are not: " + cuts + " " + on + waits, kinds >= 2 && kinds <= 3 && made > used / 2 && made <= used && on && waits);
+    }
+
     static void run(ServerLevel l, BiConsumer<String, Boolean> check) {
         UnitBlockEntity.testing = true;
         BlockPos o = new BlockPos(1000, 90, 700);
@@ -45,6 +79,7 @@ final class TowerSelfTest {
         p.setGameMode(GameType.SURVIVAL);
         p.moveTo(o.getX() - 3.5, 90, o.getZ() + 0.5, 0, 0);
 
+        outlets(l, o.offset(0, 40, 0), check);
         // the base: 3 x 3 closes, and grows to 4 x 4 as long as there is no wall on it
         for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) l.setBlock(o.offset(x, 0, z), Units.BASE.get().defaultBlockState(), 3);
         TowerBlockEntity.found(l, o.offset(1, 0, 1));
@@ -150,7 +185,7 @@ final class TowerSelfTest {
         for (BlockPos q : new BlockPos[]{low, high, top}) joined &= l.getBlockState(q.east()).getBlock() instanceof com.simibubi.create.content.fluids.pipes.FluidPipeBlock && l.getBlockState(q.east()).getValue(net.minecraft.world.level.block.PipeBlock.WEST) && com.simibubi.create.content.fluids.FluidPropagator.hasFluidCapability(l, q, Direction.EAST);
         FluidStack heavy = give(l, low), light = give(l, high), ret = give(l, top), dome = l.getCapability(Capabilities.FluidHandler.BLOCK, o.offset(2, 13, 2), Direction.UP).getFluidInTank(0);
         int last = job.out().size() - 1;
-        boolean right = heavy.is(job.out().getFirst().getFluid()) && light.is(job.out().get(last).getFluid()) && dome.is(job.out().get(last).getFluid()) && ret.is(Job.fluid("warm_water"));
+        boolean right = heavy.is(job.out().getFirst().getFluid()) && (light.is(job.out().get(last).getFluid()) || light.is(job.out().get(last - 1).getFluid())) && dome.is(job.out().get(last).getFluid()) && ret.is(Job.fluid("warm_water"));
         int in = l.getCapability(Capabilities.FluidHandler.BLOCK, low, Direction.EAST).fill(crude.copyWithAmount(100), IFluidHandler.FluidAction.SIMULATE);
         hold(ItemStack.EMPTY);
         t.turn(low);

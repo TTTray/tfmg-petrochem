@@ -9,9 +9,9 @@ game under Mods > TFMG: Petrochemical Works > Config.
 
 - A large tank is one block with data, however big it is. The rest are plain blocks.
 - A pipeline is a few numbers saved with the world. A 3,000 block line takes about 4 microseconds per second.
-- A whole refinery (4 pipelines, 12 tanks, 12 motors, 20 meters, 4 loading arms, lights and a big flare) adds about 0.2 to 0.35 ms to a server tick of 50 ms, and about
+- A whole refinery (4 pipelines, 12 tanks, 12 motors, 20 meters, lights and a big flare) adds about 0.2 to 0.35 ms to a server tick of 50 ms, and about
   0.13 ms to a frame on a fast graphics card.
-- With a shader pack, or with Flywheel switched off, loading arms and glass pumps cost more, because the processor draws them: about 0.03 ms for each arm in view, 0.1 ms close up.
+- With a shader pack, or with Flywheel switched off, glass pumps cost more, because the processor draws them.
 - Flares are drawn by the players' own computers. The server only counts the fuel.
 - Chunk loading is limited: 8 pipelines and 16 light posts per dimension by default. Both can be switched off.
 
@@ -97,6 +97,7 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 | `coolingRate` | 100 | mB of warm water one cooling cell cools per tick at 256 RPM. |
 | `chillerRate` | 40 | mB of cooling fluid a chiller chills per tick at 256 RPM. |
 | `trainRate` | 100 | The same for each section of a chiller train. |
+| `bigPipeRate` | 16000 | mB per tick a line of big pipes passes at most. |
 | `shipReach` | 4 | How far a unit on a ship may be off its foundation, in blocks, to be lowered onto it. |
 | `chillerSuPerRpm` | 64.0 | Stress a chiller skid needs, in SU per RPM. |
 | `trainSuPerRpm` | 120.0 | Stress each section of a chiller train needs, in SU per RPM. |

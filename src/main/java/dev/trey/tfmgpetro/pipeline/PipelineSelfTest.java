@@ -52,6 +52,7 @@ public final class PipelineSelfTest {
         for (int i = 0; i < fluids.length; i++) if (!fluids[i].isEmpty()) ((SorterBlockEntity) level.getBlockEntity(p)).filter(i, new FluidStack(BuiltInRegistries.FLUID.get(ResourceLocation.parse(fluids[i])), 1));
     }
 
+    public static LargeTankBlockEntity testTank(ServerLevel level, BlockPos corner) { return tank(level, corner, "minecraft:water", 0); }
     public static void sceneTank(ServerLevel level, BlockPos corner, String fluid, int percent) { tank(level, corner, fluid, percent); }
 
     private static LargeTankBlockEntity tank(ServerLevel level, BlockPos corner, String fluid, int percent) {

@@ -218,7 +218,7 @@ def simple_drop(block):
 def write_steel_assets(lang):
     """Level gauge, dyeable ladder, catwalk."""
     lang.update({
-        f"block.{NS}.tank_level_gauge": "Tank Level Gauge", f"block.{NS}.dyeable_steel_ladder": "Dyeable Steel Ladder",
+        f"block.{NS}.tank_level_gauge": "Tank Transmitter", f"block.{NS}.dyeable_steel_ladder": "Dyeable Steel Ladder",
         f"block.{NS}.steel_catwalk": "Steel Catwalk",
         f"{NS}.gauge.above": "Redstone on at %s%% or more", f"{NS}.gauge.below": "Redstone on below %s%%",
         f"{NS}.large_tank.empty": "Empty", f"{NS}.large_tank.locked": "Only takes %s", f"{NS}.large_tank.unlocked": "Takes any fluid again",
@@ -789,7 +789,7 @@ def write_tooltips(lang):
         "flare_base": ["Bottom of a flare: fuel goes in at the flanges", "Redstone at the control box turns it down: 0 full blast, 15 shut", "Wrench: turn the control box to another side"],
         "flare_stack": ["Pipe fuel into any piece, it burns at the cap on top", "Dye: whole stack. Sneak + dye: one piece"],
         "flare_hull": ["Pipe fuel into any piece, it burns at the cap on top", "Dye: whole stack. Sneak + dye: one piece"],
-        "tank_level_gauge": ["Goes on the side of a large steel tank", "Click: redstone level up by 10. Sneak + click: above or below"],
+        "tank_level_gauge": ["Goes on the side of any tank: shows how full it is and links it to a control system", "Sneak + click with an empty hand: link. Click: redstone level up by 10. Wrench: above or below"],
         "dyeable_steel_ladder": ["Takes dye, one dye for everything connected"],
         "steel_catwalk": ["Puts up its own railings. Wrench: open or close a side", "Takes dye, one dye for everything connected"],
         "pipeline_terminal": ["Start against a tank, then sneak + click it with pipeline in hand", "Click the end of the line with a second one to finish", "The sending end keeps a pumpjack next to it running", "Click with an empty hand to read the line", "Wrench: reverse the whole line", "Redstone signal: stops the line", "Sneak + click with empty hands: chunk loading on or off"],
@@ -828,11 +828,10 @@ def write_tooltips(lang):
 
 
 def write_mains():
-    """Big pipes: Create's and TFMG's own fluid pipe at double size. Painted ones keep the flanges and get a body that takes the dye."""
+    """Big pipes: Create's and TFMG's own fluid pipe, as thick as a block. Painted ones keep the flanges and get a body that takes the dye."""
     side = {d[0]: d for d in ("north", "south", "east", "west", "up", "down")}; axis = {"n": 2, "s": 2, "e": 0, "w": 0, "u": 1, "d": 1}
     # Which of the pipe's middles goes with which open sides (all sides it looks at, by first letter).
     middles = "lu_x:su:dnsu ru_x:nu:dnsu ld_x:ds:dnsu rd_x:dn:dnsu ud_x:du:dnsu u_x:u:dnsu d_x:d:dnsu lr_x:ns:dnsu l_x:s:dnsu r_x:n:dnsu lu_y:es:ensw ru_y:sw:ensw ld_y:en:ensw rd_y:nw:ensw ud_y:ns:ensw u_y:s:ensw d_y:n:ensw lr_y:ew:ensw l_y:e:ensw r_y:w:ensw lu_z:eu:deuw ru_z:uw:deuw ld_z:de:deuw rd_z:dw:deuw ud_z:du:deuw u_z:u:deuw d_z:d:deuw lr_z:ew:deuw l_z:e:deuw r_z:w:deuw"
-    is_ = lambda c, open_: {side[c]: "arm|rim" if open_ else {"d": "none|foot|port", "n": "none|port", "w": "none|port"}.get(c, "none")}
     # the coat: chunky like the pipes, lit along the middle; left the straight pipe, right the plate at a bend
     img = Image.new("RGBA", (16, 16)); rnd = random.Random(7); row = (128, 184, 222, 246, 240, 218, 184, 122)
     for y in range(8):
@@ -850,44 +849,26 @@ def write_mains():
             faces[f] = {"texture": "#0", "tintindex": 0, "uv": [8, 0, 16, 8] if ax is None else [0, 0, (b[ax] - a[ax]) / 2, 8]} | ({} if along else {"rotation": 90})
         return {"from": a, "to": b, "faces": faces}
     paint = lambda n, els: write_json(ASSETS / f"models/block/main_paint/{n}.json", {"textures": {"0": f"{NS}:block/main_paint", "particle": f"{NS}:block/main_paint"}, "elements": els}) or f"{NS}:block/main_paint/{n}"
-    plain = {"from": [0, 0, 0], "to": [16, 16, 16]}
-    foot = lambda t: [{"from": a, "to": b, "faces": {f: {"texture": "#0", "uv": [0, 0, 16, min(16, max(3, b[1] - a[1]))] if f not in ("up", "down") else [0, 0, 16, 16]} for f in side.values()}} for a, b in (([7, 0, 7], [25, 2, 25]), ([10, 2, 10], [22, 9, 22]))]
-    write_json(ASSETS / "models/block/main_paint/foot.json", {"textures": {"0": "create:block/andesite_casing", "particle": "create:block/andesite_casing"}, "elements": foot(0)})
-    painted = [({}, paint("bend", [box([8] * 3, [24] * 3, None)]))]
+    painted = [({}, paint("bend", [box([1] * 3, [15] * 3, None)]))]
     for ax, (p, q) in enumerate(("ew", "ud", "ns")):
-        a, b = [7.98] * 3, [24.02] * 3; a[ax], b[ax] = 8, 24
-        painted.append(({k: v for c in "nsewud" for k, v in is_(c, c in (p, q)).items()}, paint("xyz"[ax], [box(a, b, ax)])))
+        a, b = [.98] * 3, [15.02] * 3; a[ax], b[ax] = 1, 15
+        painted.append(({side[c]: str(c in (p, q)).lower() for c in "nsewud"}, paint("xyz"[ax], [box(a, b, ax)])))
     for c, d in side.items():
-        a, b = [8] * 3, [24] * 3; k = axis[c]; a[k], b[k] = (0, 8) if c in "nwd" else (24, 32); painted.append((is_(c, True), paint(d, [box(a, b, k)])))
-    # A small pipe gets a nozzle of its own size: flange, neck, and a pad where it is welded onto the big one. Blind flange: the closed end of a line.
-    turn = {"north": {}, "east": {"y": 90}, "south": {"y": 180}, "west": {"y": 270}, "up": {"x": 270}, "down": {"x": 90}}; rest = []
-    def disc(a, b, face=(11, 11, 16, 16)):
-        return {"from": a, "to": b, "faces": {f: {"texture": "#0", "uv": list(face)} if f in ("north", "south") else {"texture": "#0", "uv": [9.5, 11, 10.5, 16]} | ({"rotation": 90} if f in ("up", "down") else {}) for f in side.values()}}
-    def neck(a, b):
-        return {"from": a, "to": b, "faces": {f: {"texture": "#0", "uv": [0, 0, 4, 2], "rotation": 90 if f in ("east", "west") else 180} for f in ("east", "west", "up", "down")}}
+        a, b = [1] * 3, [15] * 3; k = axis[c]; a[k], b[k] = (0, 1) if c in "nwd" else (15, 16); painted.append(({d: "true"}, paint(d, [box(a, b, k)])))
+    # One block: the body is 14 pixels thick, the last pixel to every side is the arm, and the flange is wider than both.
+    T = 1.75
     for block, src in (("water_main", "create:block/fluid_pipe"), ("steel_main", "tfmg:block/steel_pipe")):
-        def big(m, **t): return write_json(ASSETS / f"models/block/{block}/{m.replace('/', '_')}.json", {"parent": f"{src}/{m}", "transform": {"origin": "corner", "scale": [2, 2, 2]} | t}) or f"{NS}:block/{block}/{m.replace('/', '_')}"
+        def big(m, scale, move): return write_json(ASSETS / f"models/block/{block}/{m.replace('/', '_')}.json", {"parent": f"{src}/{m}", "transform": {"origin": "corner", "scale": scale, "translation": move}}) or f"{NS}:block/{block}/{m.replace('/', '_')}"
         many = []
         for r in middles.split():
-            m, on, looks = r.split(":"); many.append({"when": {"paint": "false"} | {k: v for c in looks for k, v in is_(c, c in on).items()}, "apply": {"model": big(m)}})
+            m, on, looks = r.split(":"); many.append({"when": {"paint": "false"} | {side[c]: str(c in on).lower() for c in looks}, "apply": {"model": big(m, [T] * 3, [(1 - T) / 2] * 3)}})
         for c, d in side.items():
-            many.append({"when": {"paint": "false"} | is_(c, True), "apply": {"model": big("connection/" + d)}})
-            # The rim is a bit wider than Create's, so that a small pipe on one of the four blocks still sits on it.
-            many.append({"when": {d: "rim"}, "apply": {"model": big("rim/" + d, scale=[2 if i == axis[c] else 2.6 for i in range(3)], translation=[0 if i == axis[c] else -.3 for i in range(3)])}})
-        many += [{"when": {"paint": "true"} | w, "apply": {"model": m}} for w, m in painted] + [{"when": {"down": "foot"}, "apply": {"model": f"{NS}:block/main_paint/foot"}}]
-        tex = {"water_main": "create:block/pipes", "steel_main": "tfmg:block/steel_pipes"}[block]
-        def own(n, els): return write_json(ASSETS / f"models/block/{block}/{n}.json", {"textures": {"0": tex, "particle": tex}, "elements": els}) or f"{NS}:block/{block}/{n}"
-        port = own("port", [disc([3, 3, 0], [13, 13, 2]), neck([4, 4, 2], [12, 12, 5.5]), disc([2.5, 2.5, 5.5], [13.5, 13.5, 11], (4, 8, 8, 12))])
-        for d in ("north", "west", "down"): many.append({"when": {d: "port"}, "apply": {"model": port} | turn[d]})
-        for i in range(1, 8):
-            for k, ax in enumerate("xyz"):
-                rest.append({"when": {"part": str(i), "steel": str(block == "steel_main").lower(), ax: "true"}, "apply": {"model": port} | turn[(("west", "east"), ("down", "up"), ("north", "south"))[k][i >> k & 1]]})
-        for c, d in side.items():
-            a, b = [6] * 3, [26] * 3; k = axis[c]; a[k], b[k] = (6.5, 9) if c in "nwd" else (23, 25.5)
-            cap = {"from": a, "to": b, "faces": {f: {"texture": "#0", "uv": [4, 8, 8, 12]} if axis[f[0]] == k else {"texture": "#0", "uv": [9.5, 11, 10.5, 16]} | ({} if {0: 1, 1: 2, 2: 1}[k] != axis[f[0]] and k != 1 else {"rotation": 90}) for f in side.values()}}
-            many.append({"when": {x: y for o in "nsewud" if axis[o] != k or o == c for x, y in is_(o, False).items()}, "apply": {"model": own("cap_" + d, [cap])}})
-        write_json(ASSETS / f"blockstates/{block}.json", {"multipart": many}); big("item")
-    write_json(ASSETS / "blockstates/main_part.json", {"multipart": rest})
+            k = axis[c]; far = c not in "nwd"
+            across = lambda t, along, end: ([along if i == k else t for i in range(3)], [(end if far else 0) if i == k else (1 - t) / 2 for i in range(3)])
+            many.append({"when": {"paint": "false", d: "true"}, "apply": {"model": big("connection/" + d, *across(T, .25, .75))}})
+            many.append({"when": {"node": "true", d: "true"}, "apply": {"model": big("rim/" + d, *across(2.15, 1.25, -.25))}})
+        many += [{"when": {"paint": "true"} | w, "apply": {"model": m}} for w, m in painted]
+        write_json(ASSETS / f"blockstates/{block}.json", {"multipart": many}); big("item", [1.6] * 3, [-.3] * 3); simple_drop(block)
 
 
 def write_wire_assets(lang):
@@ -933,13 +914,13 @@ def write_unit_assets(lang):
     lang.update({u + k: v for k, v in {
         "short": "Needs more sections: %s of at least %s", "few_trays": "Too few trays for this feed: needs %s, has %s", "no_feed": "Waiting for something to work on", "no_water": "Needs cooling: pipe water in", "wants_water": "Slow: water would cool it",
         "wants_cold": "Slow: wants Chilled Coolant from a chiller", "wants_oil": "Wants 2,000 mB of Pyrolysis Fuel Oil as quench oil, loses a fifth without", "no_fuel": "Needs fuel: %s%% warm. Any firebox fuel, from the back if it could also be a feed", "warming": "Warming up: %s%%",
-        "no_rotation": "Needs rotation at the front", "no_power": "Needs power: FE, or wires at the front", "no_refrigerant": "Needs %s mB of refrigerant once: propane or ethane to start with, propylene or ethylene for full power", "full": "Full of %s", "return_full": "The return at the back is full",
+        "no_rotation": "Needs rotation: a shaft goes into the brass bearing low at its front", "no_power": "Needs power: FE, or wires at the front", "no_refrigerant": "Needs %s mB of refrigerant once: propane or ethane to start with, propylene or ethylene for full power", "full": "Full of %s: lead it away at its flange", "full_old": "Still full of %s from before: lead it away first", "return_full": "The return at the back is full",
         "runs": "Runs, %s mB per tick", "tall": "%s of %s sections, %s blocks high", "long": "%s of %s sections, %s blocks long",
         "wants_filling": "Needs %s mB of %s once", "wants_helper": "Needs %s", "level": "Full to %s%%", "heat": "Heat: %s%%", "in": "In: ", "cooling": "Cooling: ", "fuel": "Fuel: ", "charge": "Inside for good: ", "out": "Out: ", "return": "Back: ", "here": "Comes out here: ", "held": "Stopped by the control system", "tripped": "TRIPPED: %s. Click with an empty hand to start again", "trip_cooling": "ran out of cooling water", "trip_door": "the door was opened", "reset": "Started again", "limit": "Turned down to %s%%", "ready": "Starting up: %s%%"}.items()})
     lang.update({f"{NS}.port.{k}": v for k, v in {"feed": "Inlet: feed  ", "cool": "Inlet: cooling  ", "fuel": "Inlet: fuel  ", "charge": "Inlet: first filling  ", "out": "Outlet: product  ", "back": "Outlet: coolant back  "}.items()})
-    lang.update({f"{NS}.main.empty": "Big pipe of %s pieces, empty", f"{NS}.main.holds": "%s, %s of %s mB in %s pieces"})
+    lang.update({f"{NS}.pipe.flows": "%s, %s mB per tick through %s pieces", f"{NS}.pipe.still": "Nothing flows. %s pieces, %s things at the ends. A pump has to push, or a machine that makes something", f"{NS}.pipe.loose": "Leads nowhere yet: %s pieces, %s thing at the ends"})
     lang.update({f"{NS}.tower.{k}": v for k, v in {"built": "%s x %s, rings: %s, trays: %s", "no_shell": "Build a wall of Tower Shell on the base", "gap": "A gap in the wall at %s", "no_head": "Needs a Tower Head on top", "open": "A hatch is open", "few": "Needs at least %s trays, has %s",
-        "heat": "Slow: %s blaze burners under the base would heat it", "coolant": "the coolant on its way back", "product": "product %s", "chosen": "Gives, chosen by hand: %s", "by_height": "Gives at this height: %s", "has_head": "The head is on already", "too_high": "No more than %s rings",
+        "heat": "Slow: %s blaze burners under the base would heat it", "coolant": "the coolant on its way back", "product": "Product %s", "chosen": "Gives, chosen by hand: %s", "by_height": "Gives at this height: %s", "in": "IN: feed", "in_water": "IN: cooling water", "out_water": "OUT: warm water", "on_top": "On top: %s", "simple": "Simple split: %s trays would give all products, it has %s", "has_head": "The head is on already", "too_high": "No more than %s rings",
         "climb": "Go up to the top of the wall to build on it", "in_the_way": "Something is in the way at %s", "left": "%s more for this ring", "no_wall": "There is no wall at this height yet", "ring_first": "Close the ring first", "has_tray": "There is a tray here",
         "too_close": "Too close to the next tray, nobody could get between them", "more_trays": "Needs %s trays in one go for this width", "hatch_where": "Doors fit in the flat sides of a finished wall, not behind the ladder", "is_bolted": "Bolted. A wrench takes the bar off", "bolted": "Bolted", "unbolted": "Not bolted: anybody can open it", "loose": "The door is not bolted",
         "mixed": "There are different things inside. All trays, spray rings or packing have to be of one kind", "few_in": "Needs at least %s layers of %s, has %s", "built_in": "%s x %s, rings: %s, layers: %s of %s", "whole": "It is as large as it gets", "door_later": "Finish the walls and put in the door first",
@@ -990,7 +971,7 @@ def write_unit_assets(lang):
                      "power_duct": ["Laid like a pipe, carries 200,000 FE per tick at 13,800 volts. However long, it counts as one thing", "Only generators, transformers and Duct Terminals fit on it. A wrench takes an arm off, so that two lines can run side by side"],
                      "cable_tray": ["Laid like a pipe, carries 25,000 FE per tick at 480 volts to anything that takes FE. When there is too little, all get their share", "Batteries on it fill up with what is over and help out when it runs low. A wrench takes an arm off"],
                      "electrolyzer": ["Splits water into hydrogen and half as much oxygen, with electricity alone", "10 mB of water per tick for 400 FE per tick, from any FE cable or from the wires of Power Grid at its front"],
-                     "water_main": ["A pipe of 2 x 2 blocks. All joined pieces are one tank, however long", "Click a big flange of a machine or another piece to go on from there. Dye colours the whole line, a wet sponge takes it off"], "steel_main": ["The same in steel, harder to blow up. A pipe of 2 x 2 blocks, all joined pieces are one tank", "Click a big flange of a machine or another piece to go on from there. Dye colours the whole line, a wet sponge takes it off"]}.items():
+                     "water_main": ["Joins tanks, towers, machines, pumps and small pipes. Passes 16,000 mB per tick, however long it is, and holds nothing", "Machines let their products run out into it by themselves, everything else wants a pump. Click it to see what flows", "Dye colours the whole line, a wet sponge takes it off"], "steel_main": ["The same in steel, harder to blow up. A pipe of 2 x 2 blocks, all joined pieces are one tank", "Click a big flange of a machine or another piece to go on from there. Dye colours the whole line, a wet sponge takes it off"]}.items():
         if i in KIT_OF: lines = lines + [kit_line(KIT_OF[i])]
         for n, text in enumerate(lines, 1): lang[f"tooltip.{NS}.{i}.{n}"] = text
 

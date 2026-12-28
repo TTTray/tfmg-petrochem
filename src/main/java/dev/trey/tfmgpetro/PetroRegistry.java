@@ -76,7 +76,7 @@ public final class PetroRegistry {
                             dev.trey.tfmgpetro.tank.LargeTanks.LADDER_ITEM, dev.trey.tfmgpetro.tank.LargeTanks.CATWALK_ITEM,
                             dev.trey.tfmgpetro.flare.Flares.CAP_ITEM, dev.trey.tfmgpetro.flare.Flares.HULL_ITEM, dev.trey.tfmgpetro.flare.Flares.STACK_ITEM, dev.trey.tfmgpetro.flare.Flares.BASE_ITEM,
                             pump("UTILITY"), pump("FEED"), pump("STANDARD"), pump("LARGE"),
-                            dev.trey.tfmgpetro.pipeline.Pipelines.PIPE_ITEM, dev.trey.tfmgpetro.pipeline.Pipelines.TERMINAL_ITEM, dev.trey.tfmgpetro.pipeline.Pipelines.TAP_ITEM, dev.trey.tfmgpetro.pipeline.Pipelines.SORTER_ITEM, dev.trey.tfmgpetro.pipeline.Pipelines.TRESTLE_ITEM, dev.trey.tfmgpetro.pipeline.Pipelines.BRIDGE_ITEM, dev.trey.tfmgpetro.arm.Arms.ITEM, dev.trey.tfmgpetro.valve.Valves.VALVE_ITEM, dev.trey.tfmgpetro.valve.Valves.MANIFOLD_ITEM)) out.accept(i.get());
+                            dev.trey.tfmgpetro.pipeline.Pipelines.PIPE_ITEM, dev.trey.tfmgpetro.pipeline.Pipelines.TERMINAL_ITEM, dev.trey.tfmgpetro.pipeline.Pipelines.TAP_ITEM, dev.trey.tfmgpetro.pipeline.Pipelines.SORTER_ITEM, dev.trey.tfmgpetro.pipeline.Pipelines.TRESTLE_ITEM, dev.trey.tfmgpetro.pipeline.Pipelines.BRIDGE_ITEM, dev.trey.tfmgpetro.valve.Valves.VALVE_ITEM, dev.trey.tfmgpetro.valve.Valves.MANIFOLD_ITEM)) out.accept(i.get());
                     for (Item i : dev.trey.tfmgpetro.motor.Motors.items()) out.accept(i);
                     for (Item i : dev.trey.tfmgpetro.plant.Instruments.items()) out.accept(i);
                     for (Item i : dev.trey.tfmgpetro.dcs.Dcs.items()) out.accept(i);

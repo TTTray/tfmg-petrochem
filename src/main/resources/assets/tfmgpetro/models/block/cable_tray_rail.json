@@ -3,54 +3,55 @@
   "render_type": "minecraft:cutout",
   "textures": {
     "t0": "create:block/industrial_iron_block",
+    "t1": "minecraft:block/gray_concrete",
     "particle": "create:block/industrial_iron_block"
   },
   "elements": [
     {
       "from": [
         3,
-        5,
+        0,
         3
       ],
       "to": [
         13,
-        8,
+        3,
         4
       ],
       "faces": {
         "north": {
           "uv": [
             3,
-            8,
             13,
-            11
+            13,
+            16
           ],
           "texture": "#t0"
         },
         "south": {
           "uv": [
             3,
-            8,
             13,
-            11
+            13,
+            16
           ],
           "texture": "#t0"
         },
         "west": {
           "uv": [
             3,
-            8,
+            13,
             4,
-            11
+            16
           ],
           "texture": "#t0"
         },
         "east": {
           "uv": [
             12,
-            8,
             13,
-            11
+            13,
+            16
           ],
           "texture": "#t0"
         },
@@ -61,7 +62,7 @@
             13,
             4
           ],
-          "texture": "#t0"
+          "texture": "#t1"
         },
         "down": {
           "uv": [
@@ -70,7 +71,7 @@
             13,
             13
           ],
-          "texture": "#t0"
+          "texture": "#t1"
         }
       }
     }

@@ -629,7 +629,7 @@ for _name, _pattern in (("flow_meter", ["PGP", "PRP", " S "]), ("pressure_gauge"
 _S, _I, _PL = iin("tfmg:steel_ingot"), iin("tfmg:steel_mechanism"), iin("tfmg:heavy_plate")
 for _name, _pattern, _key, _count in (
         ("tower_base", ["PPP", "SPS"], {}, 9), ("tower_shell", ["PPP", "P P", "PPP"], {}, 32), ("tower_hatch", ["T", "H"], {"T": iin("tower_shell"), "H": iin("minecraft:iron_trapdoor")}, 1),
-        ("tower_tray", ["BCB", "CCC"], {"C": iin("create:copper_sheet"), "B": iin("create:brass_nugget")}, 4), ("tower_head", [" F ", "PMP", "SSS"], {"F": iin("create:fluid_pipe"), "M": _I}, 1), ("water_main", ["CCC", "C C", "CCC"], {"C": iin("minecraft:copper_ingot")}, 8), ("steel_main", ["CCC", "C C", "CCC"], {"C": iin("tfmg:steel_ingot")}, 8)):
+        ("tower_tray", ["BCB", "CCC"], {"C": iin("create:copper_sheet"), "B": iin("create:brass_nugget")}, 4), ("tower_head", [" F ", "PMP", "SSS"], {"F": iin("create:fluid_pipe"), "M": _I}, 1), ("water_main", ["CCC", "C C", "CCC"], {"C": iin("minecraft:copper_ingot")}, 16), ("steel_main", ["CCC", "C C", "CCC"], {"C": iin("tfmg:steel_ingot")}, 16)):
     _all = {"P": _PL, "S": _S, **_key}
     RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": _pattern, "key": {k: v for k, v in _all.items() if any(k in row for row in _pattern)}, "result": {"id": P + _name, "count": _count}}
 # Selling, roads, plastic, plant dressing. What you place by the dozen stays cheap.
@@ -676,7 +676,7 @@ _shaped("service_pole", ["ISI", " P ", " P "], {"I": iin("create:andesite_alloy"
 _shaped("pole_lamp", ["PPP", " L "], {"L": iin("minecraft:glowstone")}, 2)
 _shaped("cable_tray", ["I I", "CCC"], {"I": iin("create:iron_sheet"), "C": iin("create:copper_sheet")}, 12)
 # For Mechanical Crafters: every foundation in the outline of its machine, seen from the front. The shape alone tells them apart, so nothing is in there that the machine would not be built of.
-_KEY = {"T": iin("tfmg:steel_truss"), "P": _PL, "S": _S, "C": _SH, "F": iin("create:fluid_pipe")}
+_KEY = {"W": iin("minecraft:copper_block"), "T": iin("tfmg:steel_truss"), "P": _PL, "S": _S, "C": _SH, "F": iin("create:fluid_pipe")}
 FOUNDATIONS = {
     "chiller": ["FPPPF", "PPCPP", "TTTTT"],                                            # two drums on a skid, the drive in front
     "chiller_train": ["  FPF  ", "FPPPPPF", "CPPPPPP", "TTTTTTT"],                     # the long one, with its shaft at the end
@@ -689,11 +689,11 @@ FOUNDATIONS = {
     "cabin_furnace": [" P ", " P ", "PPP", "PFP", "PFP", "T T"],                       # stack, box and legs
     "cooling_tower": [" SCS ", "PPPPP", "TFFFT", "TFFFT", "PPPPP"],                    # the fan on top
     "cold_box": ["PPPP", "PFFP", "PFFP", "PFFP", "PFFP", "TCPT"],                      # a tall box full of coils
-    "generator": ["  PPP  ", " PSSSP ", "PSSCSSP", " PSSSP ", "TTTTTTT"],                    # round, with the shaft in the middle
-    "small_generator": [" PPP ", "PSCSP", " PPP ", "TTTTT"],
-    "unit_transformer": ["S S", "PPP", "PPP", "TTT"],                                      # a box with two bushings
-    "big_transformer": ["S S S", "PPPPP", "PPPPP", "TTTTT"],
-    "line_transformer": ["S S S", "S S S", "PPPPP", "PPPPP", "TTTTT"]}                    # the same with tall ones                # a dome over nothing
+    "generator": ["  PPP  ", " PWSWP ", "PWSCSWP", " PWSWP ", "TTTTTTT"],                    # round, with the shaft in the middle
+    "small_generator": [" PPP ", "PWCWP", " PWP ", "TTTTT"],
+    "unit_transformer": ["S S", "PWP", "PWP", "TTT"],                                      # a box with two bushings
+    "big_transformer": ["S S S", "PWPWP", "PWPWP", "TTTTT"],
+    "line_transformer": ["S S S", "S S S", "PWPWP", "PWPWP", "TTTTT"]}                    # the same with tall ones                # a dome over nothing
 for _name, _pattern in FOUNDATIONS.items():
     _at = {(x, y) for y, r in enumerate(_pattern) for x, c in enumerate(r) if c != " "}; _seen, _todo = set(), [min(_at)]
     while _todo: _q = _todo.pop(); _seen.add(_q); _todo += [n for n in ((_q[0] + 1, _q[1]), (_q[0] - 1, _q[1]), (_q[0], _q[1] + 1), (_q[0], _q[1] - 1)) if n in _at - _seen]
@@ -731,9 +731,6 @@ for _name, _pattern, _count in (("control_computer", ["PGP", "RMR", "PEP"], 1), 
     _key = {"P": iin("tfmg:heavy_plate"), "G": iin("minecraft:glass_pane"), "R": iin("minecraft:redstone"), "M": iin("tfmg:steel_mechanism"), "E": iin("create:electron_tube"), "L": iin("lcd_panel"), "B": iin("minecraft:stone_button")}
     RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "redstone", "pattern": _pattern,
                                     "key": {k: v for k, v in _key.items() if any(k in row for row in _pattern)}, "result": {"id": P + _name, "count": _count}}
-RECIPES["crafting/loading_arm"] = {
-    "type": "minecraft:crafting_shaped", "category": "misc", "pattern": ["LLL", "MCV", "PBP"],
-    "key": {"C": iin("create:cogwheel"), "B": iin("create:brass_casing"), "P": iin("tfmg:heavy_plate"), "L": iin("pipeline"), "V": iin("create:fluid_valve"), "M": iin("tfmg:steel_mechanism")}, "result": {"id": P + "loading_arm", "count": 1}}
 RECIPES["crafting/fire_monitor"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" PN", " V ", "SES"], "key": {"P": iin("create:fluid_pipe"), "N": iin("minecraft:hopper"), "V": iin("create:fluid_valve"), "S": iin("tfmg:steel_ingot"), "E": iin("create:electron_tube")}, "result": {"id": P + "fire_monitor", "count": 1}}
 RECIPES["crafting/fire_extinguisher"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" L", "SR", "S "], "key": {"L": iin("minecraft:lever"), "S": iin("tfmg:steel_ingot"), "R": iin("minecraft:red_dye")}, "result": {"id": P + "fire_extinguisher", "count": 1}}
 _shaped("feeder_breaker", ["WVW", "PEP", "SSS"], {"W": iin("powergrid:wire"), "V": iin("minecraft:lever"), "E": iin("create:electron_tube")}, 1, "redstone")
@@ -805,7 +802,6 @@ ADVANCEMENTS = [
     ("motor", "pipeline", "large_motor", "Plugged In", "Build an electric motor to drive your pumps", ["small_motor", "medium_motor", "large_motor"]),
     ("sorting", "pipeline", "sorting_valve", "One Pipe, Many Things", "Build a sorting valve and send different fluids down the same line", "sorting_valve"),
     ("bridge", "pipeline", "pipe_bridge", "Over Troubled Water", "Build a bridge for your pipeline", "pipe_bridge"),
-    ("arm", "tank", "loading_arm", "All Aboard", "Build a loading arm and fill a train", "loading_arm"),
     ("control_room", "tank", "control_computer", "Nobody Touch Anything", "Build a control computer and run the plant from a chair", "control_computer"),
     ("night_shift", "control_room", "light_post", "Night Shift", "Light up the plant. Nothing spawns on your watch", ["light_post", "solar_light_post"]),
     ("battery", "control_room", "battery_cabinet", "Rainy Day Fund", "Put some power aside in a battery cabinet", "battery_cabinet"),

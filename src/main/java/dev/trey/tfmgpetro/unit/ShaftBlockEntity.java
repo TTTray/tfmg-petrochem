@@ -13,6 +13,25 @@ public class ShaftBlockEntity extends KineticBlockEntity {
 
     @Override public float calculateStressApplied() { return lastStressApplied = load; }
 
+    /** The other end of the shaft, right through the machine. */
+    @javax.annotation.Nullable
+    private BlockPos other() {
+        if (level == null || !(UnitIndex.of(level).get(worldPosition) instanceof ElectricBlockEntity e) || e.shaftAt() == null) return null;
+        return worldPosition.equals(e.shaftAt()) ? e.shaftEnd() : e.shaftAt();
+    }
+    @Override
+    public java.util.List<BlockPos> addPropagationLocations(com.simibubi.create.content.kinetics.base.IRotate block, BlockState s, java.util.List<BlockPos> l) {
+        super.addPropagationLocations(block, s, l);
+        if (other() instanceof BlockPos p && !l.contains(p)) l.add(p);
+        return l;
+    }
+    @Override
+    public float propagateRotationTo(KineticBlockEntity to, BlockState from, BlockState at, BlockPos diff, boolean axes, boolean cogs) {
+        return to instanceof ShaftBlockEntity && to.getBlockPos().equals(other()) ? 1 : super.propagateRotationTo(to, from, at, diff, axes, cogs);
+    }
+    @Override
+    public boolean isCustomConnection(KineticBlockEntity o, BlockState s, BlockState t) { return o instanceof ShaftBlockEntity && o.getBlockPos().equals(other()) || super.isCustomConnection(o, s, t); }
+
     float load() { return load; }
     void load(float perRpm) {
         if (load == perRpm) return;

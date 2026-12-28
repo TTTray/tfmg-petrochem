@@ -1,6 +1,6 @@
 # Large steel tanks
 
-![A dyed tank with a level gauge](img/tank.webp)
+![A dyed tank with a transmitter](img/tank.webp)
 
 A premium storage tank for tank farms, in steel only. Holds 8 buckets per block like a normal tank, but forms tanks up to
 **48 x 48 x 48** (884,736 buckets) instead of 3 x 3. Any box shape works, square or not. The limits are in
@@ -27,7 +27,7 @@ Two tanks side by side join if they line up exactly. Dye them differently, or le
 
 **Add-ons**
 
-- **Tank Level Gauge:** goes on the side of a tank. Shows the percentage and gives redstone at a level you pick. Empty hand
+- **Tank Transmitter:** goes on the side of a tank. Shows the percentage and gives redstone at a level you pick. Empty hand
   raises the level by 10, sneaking switches between "at or above" and "below". Comparators read it too.
 - **Flare overflow:** stand a TFMG **flarestack** on the lid and it burns off whatever goes over 95 % (`flareOverflowPercent`),
   as long as the fluid burns.

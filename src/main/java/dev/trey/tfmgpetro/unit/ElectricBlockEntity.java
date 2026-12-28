@@ -60,6 +60,16 @@ public class ElectricBlockEntity extends UnitBlockEntity {
 
     /** Where the shaft of a generator goes in: the middle of its front. */
     @Nullable BlockPos shaftAt() { return generator() ? worldPosition.above(kind.high / 2) : null; }
+    /** Where it comes out again: the middle of its back. */
+    @Nullable BlockPos shaftEnd() { return generator() ? shaftAt().relative(facing().getOpposite(), kind.deep - 1) : null; }
+    /** Which side of a block a cable or a shaft goes to, null for none. */
+    @Nullable
+    UnitPort.Face pads(BlockPos p) {
+        if (p.equals(shaftAt())) return UnitPort.Face.FRONT;
+        if (p.equals(shaftEnd())) return UnitPort.Face.BEHIND;
+        for (Port x : plugs(kind)) if (at(x).equals(p)) return x.face;
+        return null;
+    }
     @Nullable private ShaftBlockEntity shaft() { return shaftAt() instanceof BlockPos p && level.getBlockEntity(p) instanceof ShaftBlockEntity s ? s : null; }
 
     private List<DuctNet> nets(int kind) {

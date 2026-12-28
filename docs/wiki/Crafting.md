@@ -356,7 +356,7 @@ In 14 Mechanical Crafters:
 
 Cost: 10 steel, 2 copper
 
-### Big Copper Pipe (makes 8)
+### Big Copper Pipe (makes 16)
 
 | | | |
 |---|---|---|
@@ -364,9 +364,9 @@ Cost: 10 steel, 2 copper
 | Copper Ingot |   | Copper Ingot |
 | Copper Ingot | Copper Ingot | Copper Ingot |
 
-Cost: 1 copper
+Cost: 0.5 copper
 
-### Big Steel Pipe (makes 8)
+### Big Steel Pipe (makes 16)
 
 | | | |
 |---|---|---|
@@ -374,7 +374,7 @@ Cost: 1 copper
 | Steel Ingot |   | Steel Ingot |
 | Steel Ingot | Steel Ingot | Steel Ingot |
 
-Cost: 1 steel
+Cost: 0.5 steel
 
 ## Tanks
 
@@ -388,7 +388,7 @@ Cost: 1 steel
 
 Cost: 2 wood, 1 steel
 
-### Tank Level Gauge (makes 2)
+### Tank Transmitter (makes 2)
 
 | | | |
 |---|---|---|
@@ -589,7 +589,7 @@ Cost: 0.31 steel
 
 Cost: 0.44 steel
 
-## Valves, instruments and loading
+## Valves and instruments
 
 ### Control Valve
 
@@ -658,16 +658,6 @@ Cost: 0.12 steel
 |   | Heavy Plate |   |
 
 Cost: 2 redstone, 0.5 glowstone, 0.5 steel, 0.19 glass
-
-### Loading Arm
-
-| | | |
-|---|---|---|
-| Pipeline | Pipeline | Pipeline |
-| Steel Mechanism \* | Cogwheel | Fluid Valve |
-| Heavy Plate | Brass Casing | Heavy Plate |
-
-Cost: 5.6 steel, 4 wood, 2.1 iron, 2 nickel, 2 lead, 1 copper, 1 brass
 
 ## Control system
 
@@ -849,12 +839,12 @@ In 27 Mechanical Crafters:
 | | | | | | | |
 |---|---|---|---|---|---|---|
 |   |   | Heavy Plate | Heavy Plate | Heavy Plate |   |   |
-|   | Heavy Plate | Steel Ingot | Steel Ingot | Steel Ingot | Heavy Plate |   |
-| Heavy Plate | Steel Ingot | Steel Ingot | Shaft | Steel Ingot | Steel Ingot | Heavy Plate |
-|   | Heavy Plate | Steel Ingot | Steel Ingot | Steel Ingot | Heavy Plate |   |
+|   | Heavy Plate | Copper Block | Steel Ingot | Copper Block | Heavy Plate |   |
+| Heavy Plate | Copper Block | Steel Ingot | Shaft | Steel Ingot | Copper Block | Heavy Plate |
+|   | Heavy Plate | Copper Block | Steel Ingot | Copper Block | Heavy Plate |   |
 | Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
 
-Cost: 20 steel, 0.11 iron
+Cost: 54 copper, 14 steel, 0.11 iron
 
 ### Small Turbine Generator
 
@@ -863,11 +853,11 @@ In 16 Mechanical Crafters:
 | | | | | |
 |---|---|---|---|---|
 |   | Heavy Plate | Heavy Plate | Heavy Plate |   |
-| Heavy Plate | Steel Ingot | Shaft | Steel Ingot | Heavy Plate |
-|   | Heavy Plate | Heavy Plate | Heavy Plate |   |
+| Heavy Plate | Copper Block | Shaft | Copper Block | Heavy Plate |
+|   | Heavy Plate | Copper Block | Heavy Plate |   |
 | Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
 
-Cost: 11 steel, 0.11 iron
+Cost: 27 copper, 8 steel, 0.11 iron
 
 ### Unit Transformer
 
@@ -876,11 +866,11 @@ In 11 Mechanical Crafters:
 | | | |
 |---|---|---|
 | Steel Ingot |   | Steel Ingot |
-| Heavy Plate | Heavy Plate | Heavy Plate |
-| Heavy Plate | Heavy Plate | Heavy Plate |
+| Heavy Plate | Copper Block | Heavy Plate |
+| Heavy Plate | Copper Block | Heavy Plate |
 | Steel Truss | Steel Truss | Steel Truss |
 
-Cost: 8.6 steel
+Cost: 18 copper, 6.6 steel
 
 ### Big Transformer
 
@@ -889,11 +879,11 @@ In 18 Mechanical Crafters:
 | | | | | |
 |---|---|---|---|---|
 | Steel Ingot |   | Steel Ingot |   | Steel Ingot |
-| Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |
-| Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |
+| Heavy Plate | Copper Block | Heavy Plate | Copper Block | Heavy Plate |
+| Heavy Plate | Copper Block | Heavy Plate | Copper Block | Heavy Plate |
 | Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
 
-Cost: 14 steel
+Cost: 36 copper, 10 steel
 
 ### Line Transformer
 
@@ -903,11 +893,11 @@ In 21 Mechanical Crafters:
 |---|---|---|---|---|
 | Steel Ingot |   | Steel Ingot |   | Steel Ingot |
 | Steel Ingot |   | Steel Ingot |   | Steel Ingot |
-| Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |
-| Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |
+| Heavy Plate | Copper Block | Heavy Plate | Copper Block | Heavy Plate |
+| Heavy Plate | Copper Block | Heavy Plate | Copper Block | Heavy Plate |
 | Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
 
-Cost: 17 steel
+Cost: 36 copper, 13 steel
 
 ### Switchgear
 

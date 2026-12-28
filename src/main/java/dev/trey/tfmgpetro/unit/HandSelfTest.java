@@ -53,10 +53,10 @@ final class HandSelfTest {
             }
             clear(l, o);
         }
-        MainItem.lay(l, o);
-        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Units.MAIN_ITEM.get(), 2));
+        BigPipeBlock.lay(l, o, Units.PIPE.get(), Direction.NORTH, 0);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Units.PIPE_ITEM.get(), 2));
         p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(o).relative(Direction.NORTH, 0.5), Direction.NORTH, o, false));
-        if (!(l.getBlockState(o.north(2)).getBlock() instanceof MainBlock)) no.append("big pipe on a big pipe");
+        if (!BigPipeBlock.is(l.getBlockState(o.north())) || BigPipes.at(l, o) == null || BigPipes.at(l, o).size() != 2) no.append("big pipe on a big pipe");
         clear(l, o);
         check.accept("hand: a pipe in the hand is placed against every machine and valve without sneaking " + no, no.isEmpty());
 
@@ -74,32 +74,21 @@ final class HandSelfTest {
         check.accept("hand: a pipeline terminal put onto a tank looks away from it: " + end, end.toString().contains("facing=south"));
         clear(l, o);
 
-        // a big pipe against a tank levels out with it, both ways, and nothing is lost
+        // by hand: a big pipe on a tank, on along the ground, and onto the wall of a tower, which gets its flange
         l.setBlock(o, block("create:fluid_tank").defaultBlockState(), 3);
-        MainItem.lay(l, o.offset(1, 0, 0));
-        MainItem.lay(l, o.offset(3, 0, 0));
-        var vessel = l.getCapability(Capabilities.FluidHandler.BLOCK, o, Direction.EAST);
-        vessel.fill(Job.of("tfmg:crude_oil", 8000), IFluidHandler.FluidAction.EXECUTE);
-        boolean beside = Mains.level(l, o.offset(1, 0, 0), l.getBlockState(o.offset(1, 0, 0))), apart = !Mains.level(l, o.offset(3, 0, 0), l.getBlockState(o.offset(3, 0, 0)));
-        var main = Mains.at(l, o.offset(3, 0, 0));
-        int went = main.getFluidInTank(0).getAmount(), stays = vessel.getFluidInTank(0).getAmount();
-        main.fill(Job.of("tfmg:crude_oil", 60000), IFluidHandler.FluidAction.EXECUTE);
-        Mains.level(l, o.offset(1, 0, 0), l.getBlockState(o.offset(1, 0, 0)));
-        int back = vessel.getFluidInTank(0).getAmount();
-        check.accept("hand: a big pipe and a tank level out: " + went + " + " + stays + ", then " + back + " in the tank", beside && apart && went > 7000 && went + stays == 8000 && back > 3000 && back + main.getFluidInTank(0).getAmount() == 68000);
-        for (int x = 0; x < 5; x++) for (int y = 0; y < 2; y++) for (int z = 0; z < 2; z++) l.setBlock(o.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
-        clear(l, o);
-
-        // a big pipe laid against a window of a tower gets its flange too, and the tower drinks from it
-        TowerBlockEntity glass = TowerBlockEntity.raise(l, o, 4, 14, 3, false);
-        BlockPos pane = o.offset(1, 2, 0);
-        TowerBlock.Shell.look(l, pane, l.getBlockState(pane), TowerBlock.Shell.Look.WINDOW);
-        MainItem.lay(l, o.offset(1, 2, -2), Units.STEEL_MAIN.get(), Direction.NORTH, 0);
-        if (Mains.at(l, o.offset(1, 2, -2)) instanceof Mains.Net n) n.fill(Job.of("tfmg:crude_oil", 20000), IFluidHandler.FluidAction.EXECUTE);
+        TowerBlockEntity glass = TowerBlockEntity.raise(l, o.offset(5, 0, -1), 4, 14, 3, false);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Units.STEEL_PIPE_ITEM.get(), 8));
+        for (int i = 0; i < 4; i++) p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(o.east(i)).relative(Direction.EAST, 0.5), Direction.EAST, o.east(i), false));
+        var line = BigPipes.at(l, o.east());
+        check.accept("hand: big pipes go onto a tank and on from there to a machine: " + (line == null ? 0 : line.size()) + " pieces, " + (line == null ? 0 : line.ends()) + " ends", line != null && line.size() == 4 && line.ends() >= 1);
         glass.scan();
-        glass.seconds(1);
-        check.accept("hand: a big pipe against a window of a tower feeds it: " + glass.feed.getFluidAmount(), glass.feed.getFluidAmount() > 5000);
-        l.setBlock(o.offset(1, 2, -2), Blocks.AIR.defaultBlockState(), 3);
+        boolean flange = l.getCapability(Capabilities.FluidHandler.BLOCK, o.offset(5 + 1, 1, -1), Direction.NORTH) != null;
+        BigPipeBlock.lay(l, o.offset(6, 1, -2), Units.STEEL_PIPE.get(), Direction.SOUTH, 0);
+        int fed = l.getCapability(Capabilities.FluidHandler.BLOCK, o.offset(6, 1, -2), Direction.NORTH) instanceof IFluidHandler h ? h.fill(Job.of("tfmg:crude_oil", 7000), IFluidHandler.FluidAction.EXECUTE) : -1;
+        check.accept("hand: a big pipe on the way in of a tower feeds it: " + fed + " " + flange, flange && fed == 7000 && glass.feed.getFluidAmount() == 7000);
+        for (BlockPos q : BlockPos.betweenClosed(o, o.offset(6, 2, 0))) if (BigPipeBlock.is(l.getBlockState(q))) l.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
+        l.setBlock(o.offset(6, 1, -2), Blocks.AIR.defaultBlockState(), 3);
+        TowerSelfTest.wipe(l, o.offset(5, 0, -1));
         clear(l, o);
 
         // what has no use on a block does not keep the window shut, what has one does

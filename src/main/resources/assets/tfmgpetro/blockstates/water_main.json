@@ -3,10 +3,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "none|foot|port",
-        "north": "none|port",
-        "south": "arm|rim",
-        "up": "arm|rim"
+        "down": "false",
+        "north": "false",
+        "south": "true",
+        "up": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/lu_x"
@@ -15,10 +15,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "none|foot|port",
-        "north": "arm|rim",
-        "south": "none",
-        "up": "arm|rim"
+        "down": "false",
+        "north": "true",
+        "south": "false",
+        "up": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/ru_x"
@@ -27,10 +27,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "arm|rim",
-        "north": "none|port",
-        "south": "arm|rim",
-        "up": "none"
+        "down": "true",
+        "north": "false",
+        "south": "true",
+        "up": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/ld_x"
@@ -39,10 +39,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "arm|rim",
-        "north": "arm|rim",
-        "south": "none",
-        "up": "none"
+        "down": "true",
+        "north": "true",
+        "south": "false",
+        "up": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/rd_x"
@@ -51,10 +51,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "arm|rim",
-        "north": "none|port",
-        "south": "none",
-        "up": "arm|rim"
+        "down": "true",
+        "north": "false",
+        "south": "false",
+        "up": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/ud_x"
@@ -63,10 +63,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "none|foot|port",
-        "north": "none|port",
-        "south": "none",
-        "up": "arm|rim"
+        "down": "false",
+        "north": "false",
+        "south": "false",
+        "up": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/u_x"
@@ -75,10 +75,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "arm|rim",
-        "north": "none|port",
-        "south": "none",
-        "up": "none"
+        "down": "true",
+        "north": "false",
+        "south": "false",
+        "up": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/d_x"
@@ -87,10 +87,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "none|foot|port",
-        "north": "arm|rim",
-        "south": "arm|rim",
-        "up": "none"
+        "down": "false",
+        "north": "true",
+        "south": "true",
+        "up": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/lr_x"
@@ -99,10 +99,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "none|foot|port",
-        "north": "none|port",
-        "south": "arm|rim",
-        "up": "none"
+        "down": "false",
+        "north": "false",
+        "south": "true",
+        "up": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/l_x"
@@ -111,10 +111,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "none|foot|port",
-        "north": "arm|rim",
-        "south": "none",
-        "up": "none"
+        "down": "false",
+        "north": "true",
+        "south": "false",
+        "up": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/r_x"
@@ -123,10 +123,10 @@
     {
       "when": {
         "paint": "false",
-        "east": "arm|rim",
-        "north": "none|port",
-        "south": "arm|rim",
-        "west": "none|port"
+        "east": "true",
+        "north": "false",
+        "south": "true",
+        "west": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/lu_y"
@@ -135,10 +135,10 @@
     {
       "when": {
         "paint": "false",
-        "east": "none",
-        "north": "none|port",
-        "south": "arm|rim",
-        "west": "arm|rim"
+        "east": "false",
+        "north": "false",
+        "south": "true",
+        "west": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/ru_y"
@@ -147,10 +147,10 @@
     {
       "when": {
         "paint": "false",
-        "east": "arm|rim",
-        "north": "arm|rim",
-        "south": "none",
-        "west": "none|port"
+        "east": "true",
+        "north": "true",
+        "south": "false",
+        "west": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/ld_y"
@@ -159,10 +159,10 @@
     {
       "when": {
         "paint": "false",
-        "east": "none",
-        "north": "arm|rim",
-        "south": "none",
-        "west": "arm|rim"
+        "east": "false",
+        "north": "true",
+        "south": "false",
+        "west": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/rd_y"
@@ -171,10 +171,10 @@
     {
       "when": {
         "paint": "false",
-        "east": "none",
-        "north": "arm|rim",
-        "south": "arm|rim",
-        "west": "none|port"
+        "east": "false",
+        "north": "true",
+        "south": "true",
+        "west": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/ud_y"
@@ -183,10 +183,10 @@
     {
       "when": {
         "paint": "false",
-        "east": "none",
-        "north": "none|port",
-        "south": "arm|rim",
-        "west": "none|port"
+        "east": "false",
+        "north": "false",
+        "south": "true",
+        "west": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/u_y"
@@ -195,10 +195,10 @@
     {
       "when": {
         "paint": "false",
-        "east": "none",
-        "north": "arm|rim",
-        "south": "none",
-        "west": "none|port"
+        "east": "false",
+        "north": "true",
+        "south": "false",
+        "west": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/d_y"
@@ -207,10 +207,10 @@
     {
       "when": {
         "paint": "false",
-        "east": "arm|rim",
-        "north": "none|port",
-        "south": "none",
-        "west": "arm|rim"
+        "east": "true",
+        "north": "false",
+        "south": "false",
+        "west": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/lr_y"
@@ -219,10 +219,10 @@
     {
       "when": {
         "paint": "false",
-        "east": "arm|rim",
-        "north": "none|port",
-        "south": "none",
-        "west": "none|port"
+        "east": "true",
+        "north": "false",
+        "south": "false",
+        "west": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/l_y"
@@ -231,10 +231,10 @@
     {
       "when": {
         "paint": "false",
-        "east": "none",
-        "north": "none|port",
-        "south": "none",
-        "west": "arm|rim"
+        "east": "false",
+        "north": "false",
+        "south": "false",
+        "west": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/r_y"
@@ -243,10 +243,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "none|foot|port",
-        "east": "arm|rim",
-        "up": "arm|rim",
-        "west": "none|port"
+        "down": "false",
+        "east": "true",
+        "up": "true",
+        "west": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/lu_z"
@@ -255,10 +255,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "none|foot|port",
-        "east": "none",
-        "up": "arm|rim",
-        "west": "arm|rim"
+        "down": "false",
+        "east": "false",
+        "up": "true",
+        "west": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/ru_z"
@@ -267,10 +267,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "arm|rim",
-        "east": "arm|rim",
-        "up": "none",
-        "west": "none|port"
+        "down": "true",
+        "east": "true",
+        "up": "false",
+        "west": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/ld_z"
@@ -279,10 +279,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "arm|rim",
-        "east": "none",
-        "up": "none",
-        "west": "arm|rim"
+        "down": "true",
+        "east": "false",
+        "up": "false",
+        "west": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/rd_z"
@@ -291,10 +291,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "arm|rim",
-        "east": "none",
-        "up": "arm|rim",
-        "west": "none|port"
+        "down": "true",
+        "east": "false",
+        "up": "true",
+        "west": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/ud_z"
@@ -303,10 +303,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "none|foot|port",
-        "east": "none",
-        "up": "arm|rim",
-        "west": "none|port"
+        "down": "false",
+        "east": "false",
+        "up": "true",
+        "west": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/u_z"
@@ -315,10 +315,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "arm|rim",
-        "east": "none",
-        "up": "none",
-        "west": "none|port"
+        "down": "true",
+        "east": "false",
+        "up": "false",
+        "west": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/d_z"
@@ -327,10 +327,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "none|foot|port",
-        "east": "arm|rim",
-        "up": "none",
-        "west": "arm|rim"
+        "down": "false",
+        "east": "true",
+        "up": "false",
+        "west": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/lr_z"
@@ -339,10 +339,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "none|foot|port",
-        "east": "arm|rim",
-        "up": "none",
-        "west": "none|port"
+        "down": "false",
+        "east": "true",
+        "up": "false",
+        "west": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/l_z"
@@ -351,10 +351,10 @@
     {
       "when": {
         "paint": "false",
-        "down": "none|foot|port",
-        "east": "none",
-        "up": "none",
-        "west": "arm|rim"
+        "down": "false",
+        "east": "false",
+        "up": "false",
+        "west": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/r_z"
@@ -363,7 +363,7 @@
     {
       "when": {
         "paint": "false",
-        "north": "arm|rim"
+        "north": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/connection_north"
@@ -371,7 +371,8 @@
     },
     {
       "when": {
-        "north": "rim"
+        "node": "true",
+        "north": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/rim_north"
@@ -380,7 +381,7 @@
     {
       "when": {
         "paint": "false",
-        "south": "arm|rim"
+        "south": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/connection_south"
@@ -388,7 +389,8 @@
     },
     {
       "when": {
-        "south": "rim"
+        "node": "true",
+        "south": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/rim_south"
@@ -397,7 +399,7 @@
     {
       "when": {
         "paint": "false",
-        "east": "arm|rim"
+        "east": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/connection_east"
@@ -405,7 +407,8 @@
     },
     {
       "when": {
-        "east": "rim"
+        "node": "true",
+        "east": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/rim_east"
@@ -414,7 +417,7 @@
     {
       "when": {
         "paint": "false",
-        "west": "arm|rim"
+        "west": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/connection_west"
@@ -422,7 +425,8 @@
     },
     {
       "when": {
-        "west": "rim"
+        "node": "true",
+        "west": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/rim_west"
@@ -431,7 +435,7 @@
     {
       "when": {
         "paint": "false",
-        "up": "arm|rim"
+        "up": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/connection_up"
@@ -439,7 +443,8 @@
     },
     {
       "when": {
-        "up": "rim"
+        "node": "true",
+        "up": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/rim_up"
@@ -448,7 +453,7 @@
     {
       "when": {
         "paint": "false",
-        "down": "arm|rim"
+        "down": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/connection_down"
@@ -456,7 +461,8 @@
     },
     {
       "when": {
-        "down": "rim"
+        "node": "true",
+        "down": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/water_main/rim_down"
@@ -473,12 +479,12 @@
     {
       "when": {
         "paint": "true",
-        "north": "none|port",
-        "south": "none",
-        "east": "arm|rim",
-        "west": "arm|rim",
-        "up": "none",
-        "down": "none|foot|port"
+        "north": "false",
+        "south": "false",
+        "east": "true",
+        "west": "true",
+        "up": "false",
+        "down": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/main_paint/x"
@@ -487,12 +493,12 @@
     {
       "when": {
         "paint": "true",
-        "north": "none|port",
-        "south": "none",
-        "east": "none",
-        "west": "none|port",
-        "up": "arm|rim",
-        "down": "arm|rim"
+        "north": "false",
+        "south": "false",
+        "east": "false",
+        "west": "false",
+        "up": "true",
+        "down": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/main_paint/y"
@@ -501,12 +507,12 @@
     {
       "when": {
         "paint": "true",
-        "north": "arm|rim",
-        "south": "arm|rim",
-        "east": "none",
-        "west": "none|port",
-        "up": "none",
-        "down": "none|foot|port"
+        "north": "true",
+        "south": "true",
+        "east": "false",
+        "west": "false",
+        "up": "false",
+        "down": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/main_paint/z"
@@ -515,7 +521,7 @@
     {
       "when": {
         "paint": "true",
-        "north": "arm|rim"
+        "north": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/main_paint/north"
@@ -524,7 +530,7 @@
     {
       "when": {
         "paint": "true",
-        "south": "arm|rim"
+        "south": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/main_paint/south"
@@ -533,7 +539,7 @@
     {
       "when": {
         "paint": "true",
-        "east": "arm|rim"
+        "east": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/main_paint/east"
@@ -542,7 +548,7 @@
     {
       "when": {
         "paint": "true",
-        "west": "arm|rim"
+        "west": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/main_paint/west"
@@ -551,7 +557,7 @@
     {
       "when": {
         "paint": "true",
-        "up": "arm|rim"
+        "up": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/main_paint/up"
@@ -560,116 +566,10 @@
     {
       "when": {
         "paint": "true",
-        "down": "arm|rim"
+        "down": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/main_paint/down"
-      }
-    },
-    {
-      "when": {
-        "down": "foot"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/main_paint/foot"
-      }
-    },
-    {
-      "when": {
-        "north": "port"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/water_main/port"
-      }
-    },
-    {
-      "when": {
-        "west": "port"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/water_main/port",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "down": "port"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/water_main/port",
-        "x": 90
-      }
-    },
-    {
-      "when": {
-        "north": "none|port",
-        "east": "none",
-        "west": "none|port",
-        "up": "none",
-        "down": "none|foot|port"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/water_main/cap_north"
-      }
-    },
-    {
-      "when": {
-        "south": "none",
-        "east": "none",
-        "west": "none|port",
-        "up": "none",
-        "down": "none|foot|port"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/water_main/cap_south"
-      }
-    },
-    {
-      "when": {
-        "north": "none|port",
-        "south": "none",
-        "east": "none",
-        "up": "none",
-        "down": "none|foot|port"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/water_main/cap_east"
-      }
-    },
-    {
-      "when": {
-        "north": "none|port",
-        "south": "none",
-        "west": "none|port",
-        "up": "none",
-        "down": "none|foot|port"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/water_main/cap_west"
-      }
-    },
-    {
-      "when": {
-        "north": "none|port",
-        "south": "none",
-        "east": "none",
-        "west": "none|port",
-        "up": "none"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/water_main/cap_up"
-      }
-    },
-    {
-      "when": {
-        "north": "none|port",
-        "south": "none",
-        "east": "none",
-        "west": "none|port",
-        "down": "none|foot|port"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/water_main/cap_down"
       }
     }
   ]

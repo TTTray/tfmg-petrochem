@@ -56,7 +56,7 @@ GROUPS = [
     ("Flares", ["flare_cap", "flare_base", "flare_stack", "flare_hull"]),
     ("Pumps and motors", ["utility_pump", "feed_pump", "big_pump", "large_pump", "small_motor", "medium_motor", "large_motor"]),
     ("Pipelines", ["pipeline", "pipeline_terminal", "pipeline_tap", "sorting_valve", "pipe_trestle", "pipe_bridge"]),
-    ("Valves, instruments and loading", ["control_valve", "metering_pump", "manifold", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "loading_arm"]),
+    ("Valves and instruments", ["control_valve", "metering_pump", "manifold", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp"]),
     ("Control system", ["control_computer", "lcd_panel", "control_desk", "control_box", "control_tablet", "siren"]),
     ("Selling", ["metering_valve"]),
     ("Firefighting", ["fire_monitor", "fire_extinguisher"]),
@@ -138,9 +138,9 @@ game under Mods > TFMG: Petrochemical Works > Config.
 
 - A large tank is one block with data, however big it is. The rest are plain blocks.
 - A pipeline is a few numbers saved with the world. A 3,000 block line takes about 4 microseconds per second.
-- A whole refinery (4 pipelines, 12 tanks, 12 motors, 20 meters, 4 loading arms, lights and a big flare) adds about 0.2 to 0.35 ms to a server tick of 50 ms, and about
+- A whole refinery (4 pipelines, 12 tanks, 12 motors, 20 meters, lights and a big flare) adds about 0.2 to 0.35 ms to a server tick of 50 ms, and about
   0.13 ms to a frame on a fast graphics card.
-- With a shader pack, or with Flywheel switched off, loading arms and glass pumps cost more, because the processor draws them: about 0.03 ms for each arm in view, 0.1 ms close up.
+- With a shader pack, or with Flywheel switched off, glass pumps cost more, because the processor draws them.
 - Flares are drawn by the players' own computers. The server only counts the fuel.
 - Chunk loading is limited: 8 pipelines and 16 light posts per dimension by default. Both can be switched off.
 
@@ -186,7 +186,7 @@ def pages():
         ("Oil and gas", "Wells", "Wells and fracking", "# Oil and gas wells\n\n" + pic("well_rig", "A rig on a ship drills through the bedrock from above") + "\n" + section("Oil and gas wells") + "\n\n## Pictures\n\n" + pic("well_scan", "The map of the Seismic Scanner: orange is oil, blue is gas, striped is shale") + "\n" + pic("well_rig_near", "The rig itself, with a shaft from the motor and mud from the tank") + "\n" + pic("well_frac", "A frac skid on a ship, locked on to a well") + "\n" + pic("well_frac_near", "Five pump heads and a mixer in a row. Everything else is ordinary Create")),
         ("Oil and gas", "Gas-plant", "Gas plant and LNG", "# Gas plant and LNG\n\n" + pic("gas_plant", "Separator, amine tower, glycol tower, turboexpander, cold box, a tank for LNG and vaporizer") + "\n" + section("Gas plant and LNG") + "\n\n## Pictures\n\n" + pic("gas_lng", "Cold box and a tank for LNG, from the Ponder scene")),
         ("Refinery", "Fuels", "Fuels", "# Fuels\n\n" + fuels),
-        ("Refinery", "Tanks", "Tanks", "# Large steel tanks\n\n" + pic("tank", "A dyed tank with a level gauge") + "\n" + section("Large steel tank") + "\n\n## TFMG's own steel tanks\n\n" + section("TFMG's own steel tanks")),
+        ("Refinery", "Tanks", "Tanks", "# Large steel tanks\n\n" + pic("tank", "A dyed tank with a transmitter") + "\n" + section("Large steel tank") + "\n\n## TFMG's own steel tanks\n\n" + section("TFMG's own steel tanks")),
         ("Refinery", "Flares", "Flares", "# Flares\n\n" + pic("flare", "A flare burning on a red and white stack") + "\n" + section("The big flare").split("The fire is made of")[0].strip()),
         ("Moving things", "Pumps-and-motors", "Pumps and motors", "# Pumps and motors\n\n## Pumps\n\n" + pic("pumps", "A Utility Pump and a Boiler Feed Pump") + "\n" + pic("large_pump", "The Large Between-Bearings Pump")
          + "\n" + pumps + "\n\n## Electric motors\n\n" + pic("motors", "Small, medium and large motor") + "\n" + section("Electric motors")),
@@ -194,7 +194,6 @@ def pages():
          + "\n\n## Buried pipes and bridges\n\n" + pic("supports", "A pipe on a trestle and a bridge") + "\n" + section("Buried pipes and bridges")),
         ("Moving things", "Valves-and-instruments", "Valves and instruments", "# Valves and instruments\n\n## Control valve and manifold\n\n" + pic("valves", "A manifold sharing out one fluid") + "\n" + section("Control valve and manifold") + "\n\n## Metering valve\n\n" + pic("meter_batch", "Set the buckets, then every redstone pulse lets that much through") + "\n" + section("Metering valve")
          + "\n\n## Instruments\n\n" + pic("instruments", "Flow meter, pressure gauge and alarm lamp") + "\n" + pic("labels", "Pipe labels on a pipeline and a Create pipe") + "\n" + section("Instruments")),
-        ("Moving things", "Loading-arm", "Loading arm", "# Loading arm\n\n" + pic("arm", "The arm connected to a ship") + "\n" + section("Loading arm")),
         ("Moving things", "Selling", "Selling", "# Selling\n\n" + pic("trade", "A metering valve in a pipe") + "\n" + section("Selling") + "\n\n## Pictures\n\n" + pic("trade_meter", "The window of a metering valve, as its owner sees it")),
         ("Moving things", "Roads-and-dressing", "Roads and dressing", "# Fertilizer, roads, plastic and dressing\n\n" + pic("road", "A road with painted lines") + "\n" + section("Fertilizer, roads and plastic") + "\n\n" + pic("plastic", "Coloured plastic") + "\n## Plant dressing\n\n" + section("Plant dressing") + "\n\n" + pic("dressing", "Signs, lights, a caged ladder, stairs and a pipe rack")),
         ("Running it", "Control-system", "Control system", "# Control system (DCS)\n\n" + pic("plant", "The plant page") + "\n" + section("Control system (DCS)").split("The pipe is steel with")[0].strip()

@@ -51,7 +51,7 @@ A distillation tower is made of real blocks, inside and out:
 | Packing | Amine Tower | 5 | 120 mB per tick at 4 x 4, twice that at 5 x 5, half at 3 x 3 |
 | Drying Packing | Glycol Tower | 4 | 120 mB per tick at 4 x 4, twice that at 5 x 5, half at 3 x 3 |
 
-A big pipe laid against the wall of a tower gets its flanges by itself.
+A tower brings its own flanges: one at the bottom and one at every tray for what comes out there, with its name over it, and two on the north side for feed and cooling water. The lightest product leaves on top. A pipe put anywhere else on the wall gets a flange too. With fewer trays than the feed needs a tower makes a simple split: fewer products and some loss. Leftovers up to 2 buckets are flushed out when the feed changes.
 
 **Everything else** is put together from the parts one sees on it:
 
@@ -93,11 +93,10 @@ Furnace, cooling tower and chiller train grow: go on with the same parts for the
 
 - **Cooling.** A cooled tower works two and a half times as fast. Ordinary ones take water, those for charge gas, ethylene and propylene take chilled coolant.
 - **Flanges.** Pipes go only on the flanges you see. The ring behind one tells what it is for: yellow takes feed, fuel or a first filling, blue takes cooling, green gives a product, red gives the coolant back.
-  Goggles name the flange you look at. Small flanges are for ordinary pipes, large ones for big pipes; an ordinary pipe works there too and gets a small nozzle on a cover plate.
+  Goggles name the flange you look at. Every flange takes ordinary and big pipes.
 - **Power for chilling**, at 256 RPM: the skid 16,384 SU (a medium motor), each section of a train 30,720 SU (one section a medium motor, three a large one). Each cooling cell takes 2,048 SU.
 - **The chiller loop.** Yellow flange: coolant back from the columns. Green: chilled coolant to them. Red: warm water to the cooling tower. Blue: cold water from it. Fill in cooling fluid and water once; the cooling tower loses 2 % of the water.
-- **Which pipe?** Ordinary pipes up to about 100 mB per tick: columns, the furnace, the skid. Big pipes for main lines: cooling water, the quench tower, a chiller train. A big flange passes up to 1,600 mB per tick and needs no pump. Branch off a
-  big pipe with an ordinary one and a pump. Where it touches, the big pipe gets a small nozzle; it stays closed otherwise.
+- **Which pipe?** Ordinary pipes up to about 100 mB per tick, **Big Pipes** for everything larger. A Big Pipe is one block thick and joins tanks, towers, machines, pumps and small pipes. It holds nothing: what goes in at one end comes out at the others in the same tick, up to 16,000 mB per tick for a line of any length. Machines let their products run out into it by themselves, up to two blocks above the flange; everything else wants a pump. Click it with an empty hand to see what flows.
 - **Saving heat, if you like.** A Heat Exchanger goes between the furnace and the quench tower. It boils water with the hot gas on its way through and needs no rotation. The quench tower then needs only as much water as gas, and no quench
   oil. Pipe the steam to the furnace in place of its water: it burns a fifth less fuel. Everything works without one.
 - **From the control room.** Sneak + click any block of a unit with empty hands to link it. Readings: `flow`, `on`, `limit`, `heat`, `ready`, `feed`, `cooling`, `fuel`, `full` (its fullest outlet), `speed`, `trip`. It can be stopped, and turned down with

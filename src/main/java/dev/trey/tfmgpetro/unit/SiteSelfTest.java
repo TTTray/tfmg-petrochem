@@ -127,8 +127,9 @@ final class SiteSelfTest {
         TowerBlockEntity t = TowerBlockEntity.raise(l, o, 5, 14, 2, false, Units.SPRAY.get());
         boolean quench = t.kind == UnitKind.QUENCH && t.size() == 5 && t.trays() >= 6 && t.complete();
         BlockPos main = o.offset(5, 2, 2);
-        MainItem.lay(l, main);
-        l.getCapability(Capabilities.FluidHandler.BLOCK, main, null).fill(Job.of("minecraft:water", 60_000), IFluidHandler.FluidAction.EXECUTE);
+        BigPipeBlock.lay(l, main, Units.PIPE.get(), Direction.EAST, 0);
+        t.scan();
+        l.getCapability(Capabilities.FluidHandler.BLOCK, main, Direction.EAST).fill(Job.of("minecraft:water", 60_000), IFluidHandler.FluidAction.EXECUTE);
         t.scan();
         t.seconds(3);
         int water = t.cool.getFluidAmount();
@@ -140,7 +141,7 @@ final class SiteSelfTest {
         boolean odd = false;
         if (g != null) { for (int x = 1; x < 4; x++) for (int z = 1; z < 4; z++) l.setBlock(o.offset(x, 4, z), Units.PACKING.get().defaultBlockState(), 3); g.scan(); if (UnitIndex.of(l).get(o) instanceof TowerBlockEntity y) { y.seconds(1); odd = y.look().contains("different"); } }
         check.accept("tower: spray rings make it a quench tower that takes " + water + " mB from a big pipe on its wall, drying packing a glycol tower, both at once nothing: " + quench + glycol + odd, quench && glycol && odd && water == 16_000);
-        for (BlockPos q : BlockPos.betweenClosed(o.offset(4, 0, 0), o.offset(9, 8, 8))) if (MainBlock.is(l.getBlockState(q))) l.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
+        for (BlockPos q : BlockPos.betweenClosed(o.offset(4, 0, 0), o.offset(9, 8, 8))) if (BigPipeBlock.is(l.getBlockState(q))) l.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
         TowerSelfTest.wipe(l, o);
         l.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
         UnitBlockEntity.testing = false;

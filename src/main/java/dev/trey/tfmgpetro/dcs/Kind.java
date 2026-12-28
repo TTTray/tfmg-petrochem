@@ -82,7 +82,7 @@ public enum Kind {
     CABINET("SG", "A", 100, List.of("amps", "volts", "power", "on", "trip", "limit", "energy"), List.of("on", "limit"));
 
     /** Tanks of other mods that may be linked. */
-    static final TagKey<Block> TANKS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "linkable_tanks"));
+    public static final TagKey<Block> TANKS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "linkable_tanks"));
 
     public final String prefix, unit;
     /** A usual full reading, to judge how far off a value is and to draw it. */
@@ -147,9 +147,18 @@ public enum Kind {
         if (Wires.ON && dev.trey.tfmgpetro.wire.Links.kind(level, p) instanceof Kind k) return new At(k, p.immutable());
         BlockPos cap = FlareRemote.cap(level, p);
         if (cap != null) return new At(FLARE, cap);
+        // Not the tank itself: sneaking up to one with an empty hand belongs to whoever made it. A transmitter on it speaks for it.
+        if (b instanceof dev.trey.tfmgpetro.tank.TankGaugeBlock) return tank(level, dev.trey.tfmgpetro.tank.TankGaugeBlock.on(s, p));
+        return null;
+    }
+
+    /** Any tank, by the block a transmitter hangs on. */
+    @Nullable
+    static At tank(Level level, BlockPos p) {
         BlockPos tank = dev.trey.tfmgpetro.tank.TankRemote.tank(level, p);
         if (tank != null) return new At(TANK, tank);
-        return s.is(TANKS) ? new At(TANK, p.immutable()) : null;
+        if (level.getBlockEntity(p) instanceof com.simibubi.create.content.fluids.tank.FluidTankBlockEntity f) return new At(TANK, f.getController().immutable()); // so two on one tank are one
+        return level.getBlockState(p).is(TANKS) ? new At(TANK, p.immutable()) : null;
     }
 
     /** The docks of Ports & Freight. */

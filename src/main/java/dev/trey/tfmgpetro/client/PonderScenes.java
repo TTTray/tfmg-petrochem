@@ -90,7 +90,7 @@ final class PonderScenes implements PonderPlugin {
                 .pointAt(util.vector().blockSurface(util.grid().at(5, 3, 2), Direction.NORTH)).placeNearTarget().attachKeyFrame();
         scene.idle(80);
         scene.world().showSection(util.select().position(4, 2, 1), Direction.SOUTH);
-        scene.overlay().showText(80).text("A Level Gauge shows how full it is and gives redstone at a level you pick")
+        scene.overlay().showText(80).text("A Tank Transmitter shows how full it is, links it to a control system and gives redstone at a level you pick")
                 .pointAt(util.vector().blockSurface(util.grid().at(4, 2, 1), Direction.NORTH)).placeNearTarget().attachKeyFrame();
         scene.idle(90);
         scene.world().showSection(util.select().position(4, 5, 4), Direction.DOWN);

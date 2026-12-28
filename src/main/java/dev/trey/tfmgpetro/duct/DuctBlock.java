@@ -43,17 +43,17 @@ public class DuctBlock extends Block implements IWrenchable {
         for (var a : ARM.values()) s = s.setValue(a, false);
         registerDefaultState(s);
         for (int i = 0; i < 64; i++) {
-            VoxelShape v = high ? box(3.5, 3.5, 3.5, 12.5, 12.5, 12.5) : box(3, 5, 3, 13, 8, 13);
+            VoxelShape v = high ? box(3.5, 3.5, 3.5, 12.5, 12.5, 12.5) : box(3, 0, 3, 13, 3, 13);
             for (Direction d : Direction.values()) if ((i >> d.ordinal() & 1) != 0) v = Shapes.or(v, arm(d));
             shapes[i] = v.optimize();
         }
     }
 
     private VoxelShape arm(Direction d) {
-        double a = high ? 4 : 3, b = 16 - a, lo = high ? 4 : d.getAxis().isVertical() ? 5 : 5, hi = high ? 12 : 8;
+        double a = high ? 4 : 3, b = 16 - a, lo = high ? 4 : 0, hi = high ? 12 : 3;
         return switch (d) {
-            case DOWN -> high ? box(a, 0, a, b, a, b) : box(5, 0, 5, 11, 5, 11);
-            case UP -> high ? box(a, b, a, b, 16, b) : box(5, 8, 5, 11, 16, 11);
+            case DOWN -> high ? box(a, 0, a, b, a, b) : box(4, 0, 6, 12, 1, 10);
+            case UP -> high ? box(a, b, a, b, 16, b) : box(4, 0, 6, 12, 16, 10);
             case NORTH -> box(a, lo, 0, b, hi, a);
             case SOUTH -> box(a, lo, b, b, hi, 16);
             case WEST -> box(0, lo, a, a, hi, b);

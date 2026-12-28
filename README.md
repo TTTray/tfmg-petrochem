@@ -212,7 +212,7 @@ A distillation tower is made of real blocks, inside and out:
 | Packing | Amine Tower | 5 | 120 mB per tick at 4 x 4, twice that at 5 x 5, half at 3 x 3 |
 | Drying Packing | Glycol Tower | 4 | 120 mB per tick at 4 x 4, twice that at 5 x 5, half at 3 x 3 |
 
-A big pipe laid against the wall of a tower gets its flanges by itself.
+A tower brings its own flanges: one at the bottom and one at every tray for what comes out there, with its name over it, and two on the north side for feed and cooling water. The lightest product leaves on top. A pipe put anywhere else on the wall gets a flange too. With fewer trays than the feed needs a tower makes a simple split: fewer products and some loss. Leftovers up to 2 buckets are flushed out when the feed changes.
 
 **Everything else** is put together from the parts one sees on it:
 
@@ -254,11 +254,10 @@ Furnace, cooling tower and chiller train grow: go on with the same parts for the
 
 - **Cooling.** A cooled tower works two and a half times as fast. Ordinary ones take water, those for charge gas, ethylene and propylene take chilled coolant.
 - **Flanges.** Pipes go only on the flanges you see. The ring behind one tells what it is for: yellow takes feed, fuel or a first filling, blue takes cooling, green gives a product, red gives the coolant back.
-  Goggles name the flange you look at. Small flanges are for ordinary pipes, large ones for big pipes; an ordinary pipe works there too and gets a small nozzle on a cover plate.
+  Goggles name the flange you look at. Every flange takes ordinary and big pipes.
 - **Power for chilling**, at 256 RPM: the skid 16,384 SU (a medium motor), each section of a train 30,720 SU (one section a medium motor, three a large one). Each cooling cell takes 2,048 SU.
 - **The chiller loop.** Yellow flange: coolant back from the columns. Green: chilled coolant to them. Red: warm water to the cooling tower. Blue: cold water from it. Fill in cooling fluid and water once; the cooling tower loses 2 % of the water.
-- **Which pipe?** Ordinary pipes up to about 100 mB per tick: columns, the furnace, the skid. Big pipes for main lines: cooling water, the quench tower, a chiller train. A big flange passes up to 1,600 mB per tick and needs no pump. Branch off a
-  big pipe with an ordinary one and a pump. Where it touches, the big pipe gets a small nozzle; it stays closed otherwise.
+- **Which pipe?** Ordinary pipes up to about 100 mB per tick, **Big Pipes** for everything larger. A Big Pipe is one block thick and joins tanks, towers, machines, pumps and small pipes. It holds nothing: what goes in at one end comes out at the others in the same tick, up to 16,000 mB per tick for a line of any length. Machines let their products run out into it by themselves, up to two blocks above the flange; everything else wants a pump. Click it with an empty hand to see what flows.
 - **Saving heat, if you like.** A Heat Exchanger goes between the furnace and the quench tower. It boils water with the hot gas on its way through and needs no rotation. The quench tower then needs only as much water as gas, and no quench
   oil. Pipe the steam to the furnace in place of its water: it burns a fifth less fuel. Everything works without one.
 - **From the control room.** Sneak + click any block of a unit with empty hands to link it. Readings: `flow`, `on`, `limit`, `heat`, `ready`, `feed`, `cooling`, `fuel`, `full` (its fullest outlet), `speed`, `trip`. It can be stopped, and turned down with
@@ -365,7 +364,7 @@ Two tanks side by side join if they line up exactly. Dye them differently, or le
 
 **Add-ons**
 
-- **Tank Level Gauge:** goes on the side of a tank. Shows the percentage and gives redstone at a level you pick. Empty hand
+- **Tank Transmitter:** goes on the side of a tank. Shows the percentage and gives redstone at a level you pick. Empty hand
   raises the level by 10, sneaking switches between "at or above" and "below". Comparators read it too.
 - **Flare overflow:** stand a TFMG **flarestack** on the lid and it burns off whatever goes over 95 % (`flareOverflowPercent`),
   as long as the fluid burns.
@@ -501,7 +500,7 @@ New Age, so running their generators from it gains nothing.
 ## Control system (DCS)
 
 1. Place a **Control Computer**. It gives you a 4-digit **plant code**.
-2. **Sneak + click** a motor, pump, tap, tank, flare, flow meter, pressure gauge, valve, loading arm, big unit, rotary table, wellhead, dock of Ports & Freight, power pylon, feeder breaker, gauge or switch of Power Grid, control redstone box or pipeline terminal **with empty hands**.
+2. **Sneak + click** a motor, pump, tap, Tank Transmitter, flare, flow meter, pressure gauge, valve, big unit, rotary table, wellhead, dock of Ports & Freight, power pylon, feeder breaker, gauge or switch of Power Grid, control redstone box or pipeline terminal **with empty hands**.
    Type the code and a tag such as `TK-1`. No transmitters, any distance, any dimension. Create's and TFMG's fluid tanks work too.
 3. Click the computer, a **Control Desk** or a wall of **LCD Panels** (they join up like display boards; wrench = next page).
 
@@ -714,7 +713,7 @@ The **POWER** page shows what the motors use, how full batteries and power lines
 - *Stop selling, use redstone* gives you what is in the till and turns it back into a plain metering valve.
 
 **Selling to ships.** Boat docks and air docks, with buyers' ships, freight between docks, contracts and ports, are a mod of their own: **Ports & Freight**, in the folder `ports-freight` of this repository. It buys everything this
-mod makes. Its docks can be linked to a control system here (`XD-1.orders`, `.left`, `.flow`, `.filled`), and the loading arm unloads ships into them.
+mod makes. Its docks can be linked to a control system here (`XD-1.orders`, `.left`, `.flow`, `.filled`).
 
 ## Fertilizer, roads and plastic
 
@@ -726,19 +725,6 @@ mod makes. Its docks can be linked to a control system here (`XD-1.orders`, `.le
 ## Plant dressing
 
 Caged ladders, catwalk stairs, pipe racks that join up to one wide frame, safety signs (click for the next one), bulkhead lights and hazard striped steel. They are plain blocks and cost nothing while they stand there. Stairs, ladders and racks take dye.
-
-## Loading arm
-
-It stands on the foot of Create's Mechanical Arm and needs **rotation**: put a cogwheel beside it. It takes 8 SU per RPM, moves fluid at full rate from 64 RPM on
-(slower below that) and swings faster the faster it turns. Config: `[loadingArm] stress`.
-
-Put it next to a track. When a train (or any other contraption) with a fluid tank stands still within about five blocks, the arm swings over and fills
-the tank, or empties it (click to change). It lets go the moment the tank moves. Pipes, tanks and a Pipeline Terminal connect to its foot, redstone
-pauses it, and it can be linked to a control system. Config: `[loadingArm] rate`, 1,000 mB per tick.
-
-**Ships (Sable / Create Aeronautics):** the arm connects to a port on the hull: a Docking Connector, a Portable Fluid Interface (Create, Create Encased),
-a Portable Fuel Interface (Steam 'n' Rails) or a Nozzle Socket (Loconautics); other blocks can be added to the block tag `tfmgpetro:loading_ports`. It fills or
-empties the tanks that touch the port or hang on pipes from it, no pump needed. It follows a ship that drifts slowly and lets go when it leaves.
 
 ## Light and power
 

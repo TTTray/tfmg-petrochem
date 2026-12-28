@@ -35,6 +35,8 @@ import java.util.Set;
 
 /** A whole unit: its sections, what is in it and what it does, once a second. All its other blocks are only there to be bumped into. */
 public class UnitBlockEntity extends GeneratingKineticBlockEntity {
+    /** Leftovers a unit gets rid of by itself when it is given something else to do. */
+    private static final int FLUSH = 2_000;
     static final int ROOM = 16_000, CHARGE = 4_000, OUTS = 6;
     public final UnitKind kind;
     private int sections, store;
@@ -104,7 +106,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     }
 
     /** Right, up and back from the lower left front corner. */
-    private int[] inside(BlockPos p) {
+    int[] inside(BlockPos p) {
         Direction right = facing().getCounterClockWise(), behind = facing().getOpposite();
         BlockPos d = p.subtract(worldPosition);
         return new int[]{d.getX() * right.getStepX() + d.getZ() * right.getStepZ() - kind.left(), d.getY(), d.getX() * behind.getStepX() + d.getZ() * behind.getStepZ()};
@@ -146,7 +148,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
 
     private static boolean mine(BlockState s) { return s.is(Units.PART.get()) || s.is(Units.SHAFT.get()); }
     /** What stands at a place of it: nearly always a plain part. */
-    private BlockState cell(BlockPos p) { return this instanceof ElectricBlockEntity e && p.equals(e.shaftAt()) ? Units.SHAFT.get().defaultBlockState().setValue(ShaftBlock.FACING, facing()) : Units.PART.get().defaultBlockState(); }
+    private BlockState cell(BlockPos p) { return this instanceof ElectricBlockEntity e && (p.equals(e.shaftAt()) || p.equals(e.shaftEnd())) ? Units.SHAFT.get().defaultBlockState().setValue(ShaftBlock.FACING, p.equals(e.shaftAt()) ? facing() : facing().getOpposite()) : Units.PART.get().defaultBlockState(); }
 
     /** Puts the blocks of the section that is being built where its parts are. */
     private void refit() {
@@ -398,7 +400,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         Site.Way w = Site.way(kind);
         if (w == null || sections == 0) return List.of();
         List<BlockPos> l = new ArrayList<>();
-        for (int i = 0; i < w.tall(); i++) l.add(at(new UnitPort(UnitPort.Role.OUT, false, w.r(), w.u() + i, w.face() == UnitPort.Face.BEHIND ? kind.deep - 1 : 0, w.face(), 0)));
+        for (int i = 0; i < w.tall(); i++) l.add(at(new UnitPort(UnitPort.Role.OUT, w.r(), w.u() + i, w.face() == UnitPort.Face.BEHIND ? kind.deep - 1 : 0, w.face(), 0)));
         return l;
     }
     boolean isDoor(BlockPos p) { return door > 0 && doorCells().contains(p); }
@@ -626,7 +628,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (portsFor == doorsFor) return;
         doorsFor = portsFor;
         Set<BlockPos> now = new java.util.HashSet<>();
-        for (UnitPort p : all) java.util.Collections.addAll(now, cells(p));
+        for (UnitPort p : all) now.add(at(p));
         BlockState part = Units.PART.get().defaultBlockState();
         for (BlockPos p : places(kind, worldPosition, facing(), 0, sections)) {
             BlockState s = level.getBlockState(p);
@@ -648,8 +650,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (fresh && !(this instanceof TowerBlockEntity)) for (BlockPos p : places(kind, worldPosition, facing(), 0, Math.min(kind.most, sections + 1))) if (level.isLoaded(p) && mine(level.getBlockState(p))) level.invalidateCapabilities(p); // whoever still holds on to this machine as it was before its chunk was loaded again
         fresh = false;
         doors(all);
-        smallPipes(all);
-        Mains.serve(this, all);
+        BigPipes.serve(this, all);
         boolean was = runs;
         rate = 0;
         why = Component.empty();
@@ -772,7 +773,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     }
 
     @Nullable
-    private Job job() {
+    Job job() {
         FluidStack f = feed.getFluid();
         if (f.isEmpty()) return null;
         for (Job j : Job.all(level, kind)) if (j.feed().test(f) && j.blocks() <= tall()) return j;
@@ -873,14 +874,20 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             if (gear == null && (cool.isEmpty() || j.cold() != cool.getFluid().is(Job.fluid("chilled_coolant")))) return stop("no_water");
             n = Math.min(n, cool.getFluidAmount() / water);
             if (!returns.isEmpty()) {
-                if (!back.isEmpty() && !FluidStack.isSameFluidSameComponents(back.getFluid(), returns)) return stop("return_full");
+                if (!back.isEmpty() && !FluidStack.isSameFluidSameComponents(back.getFluid(), returns)) { if (back.getFluidAmount() > FLUSH) return stop("return_full"); back.setFluid(FluidStack.EMPTY); }
+                if (this instanceof TowerBlockEntity) { if (back.getSpace() < 4000) back.drain(4000, IFluidHandler.FluidAction.EXECUTE); } // what nobody leads away boils off
                 n = Math.min(n, back.getSpace() / water);
                 if (back.getSpace() < 1) return stop("return_full");
             }
         }
         for (int i = 0; i < j.out().size() && i < OUTS; i++) {
             FluidStack o = j.out().get(i);
-            if (!out[i].isEmpty() && !FluidStack.isSameFluidSameComponents(out[i].getFluid(), o)) return stop("full", out[i].getFluid().getHoverName());
+            if (!out[i].isEmpty() && !FluidStack.isSameFluidSameComponents(out[i].getFluid(), o)) {
+                // What is left of another feed is flushed out, or a few drops would stop it for good.
+                if (out[i].getFluidAmount() > FLUSH) return stop("full_old", out[i].getFluid().getHoverName());
+                out[i].setFluid(FluidStack.EMPTY);
+                owed[i] = 0;
+            }
             n = Math.min(n, (out[i].getSpace() - owed[i]) * j.amount() / (o.getAmount() * part));
         }
         if (kind == UnitKind.ELECTROLYZER) {
@@ -994,26 +1001,9 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
 
     BlockPos at(UnitPort p) { return worldPosition.relative(facing().getCounterClockWise(), kind.left() + p.r()).relative(facing().getOpposite(), p.b()).above(p.u()); }
 
-    /** The blocks a flange lies on: one, or four of a big one. */
-    BlockPos[] cells(UnitPort p) {
-        BlockPos a = at(p);
-        if (!p.big()) return new BlockPos[]{a};
-        BlockPos b = p.face() == UnitPort.Face.LEFT || p.face() == UnitPort.Face.RIGHT ? a.relative(facing().getOpposite()) : a.relative(facing().getCounterClockWise());
-        return new BlockPos[]{a, b, a.above(), b.above()};
-    }
-
-    /** Where a big pipe goes that fits this flange: its corner with the lowest numbers. */
-    BlockPos mainAt(UnitPort p) {
-        BlockPos[] c = cells(p);
-        BlockPos low = c[0];
-        for (BlockPos q : c) low = BlockPos.min(low, q);
-        Direction d = side(p.face());
-        return low.relative(d, d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 : 2);
-    }
-
     @Nullable
     UnitPort port(BlockPos p, @Nullable Direction side) {
-        for (UnitPort x : ports()) if (side == null || side(x.face()) == side) for (BlockPos c : cells(x)) if (c.equals(p)) return x;
+        for (UnitPort x : ports()) if (side == null || side(x.face()) == side) if (at(x).equals(p)) return x;
         return null;
     }
 
@@ -1149,7 +1139,6 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             t.putInt("Drop", drop);
             if (!spill.isEmpty()) t.put("Spill", spill.save(r));
             t.putInt("Products", products());
-            t.putInt("Small", smallPipes);
             t.putString("Why", Component.Serializer.toJson(why, r));
         }
     }
@@ -1187,7 +1176,6 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             drop = t.getInt("Drop");
             spill = t.contains("Spill") ? FluidStack.parseOptional(r, t.getCompound("Spill")) : FluidStack.EMPTY;
             shownProducts = Math.max(1, t.getInt("Products"));
-            smallPipes = t.getInt("Small");
             var c = Component.Serializer.fromJson(t.getString("Why"), r);
             why = c == null ? Component.empty() : c;
             if (had != (sections * 100 + layers) * 64 + pieces && level != null) { UnitIndex.of(level).put(this); invalidateRenderBoundingBox(); }
@@ -1195,29 +1183,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     }
 
     /** For the renderer: changes when a flange comes or goes. */
-    public int portsKey() { return ((((sections * 16 + shownProducts) * 31 + smallPipes) * 12 + layers) * 8 + door * 2 + (insides > 0 ? 1 : 0)) * 64 + pieces; }
-    /** Whether a small pipe ends at this block of a big flange, counted by big flange and by cells(). */
-    public boolean smallPipe(int flange, int cell) { return (smallPipes >> flange * 4 + cell & 1) != 0; }
-    private int smallPipes;
-
-    /** A small pipe on a big flange gets a small nozzle on a blind plate. */
-    private void smallPipes(List<UnitPort> all) {
-        int now = 0, n = 0;
-        for (UnitPort p : all) if (p.big()) {
-            BlockPos[] c = cells(p);
-            for (int i = 0; i < 4; i++) {
-                BlockPos q = c[i].relative(side(p.face()));
-                if (!level.isLoaded(q)) continue;
-                BlockState s = level.getBlockState(q);
-                if (!s.isAir() && !MainBlock.is(s) && com.simibubi.create.content.fluids.FluidPropagator.getPipe(level, q) != null) now |= 1 << n * 4 + i;
-            }
-            n++;
-        }
-        if (now == smallPipes) return;
-        smallPipes = now;
-        sendData();
-    }
-    boolean anySmall() { return smallPipes != 0; }
+    public int portsKey() { return (((sections * 16 + shownProducts) * 12 + layers) * 8 + door * 2 + (insides > 0 ? 1 : 0)) * 64 + pieces; }
     static boolean testing;
 
     /** Ponder only: so many sections, layers (or parts, where there are no walls) of the next one, and what is in it. */
@@ -1232,7 +1198,6 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         sliding = false;
         runs = works;
         heat = warmth;
-        smallPipes = 0;
         UnitIndex.of(level).put(this);
         invalidateRenderBoundingBox();
     }
@@ -1240,7 +1205,6 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     public void piece(int mask) { pieces = mask; }
     public void door(int now) { door = now; }
     public void inside(int now) { insides = now; }
-    public void small(int mask) { smallPipes = mask; }
 
     void seconds(int n) { for (int i = 0; i < n; i++) second(); }
     String look() { return status().getString() + " " + feed.getFluidAmount() + " in, " + java.util.Arrays.stream(out).map(FluidTank::getFluidAmount).toList() + " out, " + back.getFluidAmount() + " back"; }

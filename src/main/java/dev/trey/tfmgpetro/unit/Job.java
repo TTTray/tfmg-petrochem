@@ -24,6 +24,20 @@ import java.util.function.Predicate;
  */
 public record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, int blocks, boolean cold, List<FluidStack> like) {
     static final TagKey<Fluid> FUEL = tag("tfmg", "firebox_fuel"), GAS = tag("tfmg", "gas"), WATER = net.minecraft.tags.FluidTags.WATER;
+    /** What a tower with too few trays makes of it: fewer cuts, and four tenths of what it cannot tell apart are lost. */
+    Job fewer(int cuts) {
+        int n = out.size();
+        if (cuts >= n) return this;
+        List<FluidStack> l = new java.util.ArrayList<>();
+        for (int i = 0; i < cuts; i++) {
+            FluidStack best = FluidStack.EMPTY;
+            int all = 0;
+            for (int k = i * n / cuts; k < (i + 1) * n / cuts; k++) { all += out.get(k).getAmount(); if (out.get(k).getAmount() > best.getAmount()) best = out.get(k); }
+            l.add(best.copyWithAmount(Math.max(1, (int) Math.round(best.getAmount() + 0.6 * (all - best.getAmount())))));
+        }
+        return new Job(feed, amount, List.copyOf(l), blocks, cold, like);
+    }
+
     private static TagKey<Fluid> tag(String ns, String path) { return TagKey.create(net.minecraft.core.registries.Registries.FLUID, ResourceLocation.fromNamespaceAndPath(ns, path)); }
 
     private static List<FluidStack> seen(FluidIngredient what, int n) { return java.util.Arrays.stream(what.getStacks()).filter(s -> s.getFluid().isSource(s.getFluid().defaultFluidState())).map(s -> s.copyWithAmount(n)).toList(); }

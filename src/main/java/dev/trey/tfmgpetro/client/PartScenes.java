@@ -62,7 +62,6 @@ final class PartScenes {
         helper.forComponents(java.util.stream.Stream.concat(java.util.stream.Stream.of("generator", "small_generator", "unit_transformer", "big_transformer", "power_duct", "cable_tray", "stator", "rotor", "transformer_core", "radiator", "bushings"), dev.trey.tfmgpetro.power.Wires.ON ? java.util.stream.Stream.of("duct_terminal", "tray_terminal") : java.util.stream.Stream.empty()).map(PartScenes::id).toArray(ResourceLocation[]::new))
                 .addStoryBoard("plant_power", PartScenes::plantPower).addStoryBoard("power_lines", PartScenes::powerLines).addStoryBoard("power", PartScenes::power);
         helper.forComponents(id("switchgear"), id("motor_cabinet"), id("high_pole"), id("service_pole"), id("pole_lamp"), id("line_transformer")).addStoryBoard("power_lines", PartScenes::powerLines).addStoryBoard("plant_power", PartScenes::plantPower).addStoryBoard("pylons", PartScenes::pylons);
-        helper.forComponents(id("loading_arm")).addStoryBoard("loading_arm", PartScenes::loadingArm);
         helper.forComponents(id("light_post"), id("solar_light_post"), id("battery_cabinet"), id("breaker_panel")).addStoryBoard("power", PartScenes::power).addStoryBoard("pylons", PartScenes::pylons);
         helper.forComponents(id("steel_catwalk"), id("dyeable_steel_ladder")).addStoryBoard("walkways", PartScenes::walkways);
     }

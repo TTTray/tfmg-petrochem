@@ -3,9 +3,14 @@
   "transform": {
     "origin": "corner",
     "scale": [
-      2,
-      2,
-      2
+      1.6,
+      1.6,
+      1.6
+    ],
+    "translation": [
+      -0.3,
+      -0.3,
+      -0.3
     ]
   }
 }
