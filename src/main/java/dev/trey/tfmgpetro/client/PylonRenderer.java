@@ -65,6 +65,14 @@ final class PylonRenderer implements BlockEntityRenderer<PylonBlockEntity> {
             double t = 0.5 * i / steps;
             Vec3 now = a.lerp(b, t).subtract(0, 4 * sag * t * (1 - t), 0);
             Vec3 u = new Vec3(0, r, 0), v = side.scale(r);
+            if (steps <= 2) { // a pixel wide from there: two flat bands, seen from both sides
+                for (Vec3 w : new Vec3[]{u.add(v), u.subtract(v)}) { // crossed, or it would vanish seen from its edge
+                    quad(out, pose, was, now, w.scale(-1), w, 0, 1, light);
+                    quad(out, pose, was, now, w, w.scale(-1), 0, 1, light);
+                }
+                was = now;
+                continue;
+            }
             quad(out, pose, was, now, u.add(v), u.subtract(v), 0, 1, light);
             quad(out, pose, was, now, u.scale(-1).subtract(v), v.subtract(u), 0, -1, light);
             quad(out, pose, was, now, v.subtract(u), u.add(v), side.x, 0, light);

@@ -32,6 +32,8 @@ final class PoleRenderer implements BlockEntityRenderer<PoleBlockEntity> {
         BlockPos p = b.getBlockPos();
         int l = LevelRenderer.getLightColor(b.getLevel(), p.above(6));
         Vec3 eye = b.getLevel() != Minecraft.getInstance().level ? Vec3.atCenterOf(p) : Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        double far = eye.distanceToSqr(Vec3.atCenterOf(p));
+        int steps = far < 24 * 24 ? 8 : far < 64 * 64 ? 4 : 2;
         float r = 0.02F * (float) Math.max(1, Math.sqrt(eye.distanceToSqr(Vec3.atCenterOf(p))) / 45);
         Vec3 mine = side(b.getBlockState());
         for (BlockPos q : b.wires()) {
@@ -39,7 +41,7 @@ final class PoleRenderer implements BlockEntityRenderer<PoleBlockEntity> {
             BlockState o = b.getLevel().getBlockState(q);
             Vec3 other = o.getBlock() instanceof PoleBlock ? side(o) : mine, flat = new Vec3(-d.getZ(), 0, d.getX()).normalize();
             double a = Math.signum(mine.dot(flat)), c = Math.signum(other.dot(flat)); // left stays left
-            for (double[] e : ENDS) PylonRenderer.wire(out, pose, new Vec3(0.5, e[1], 0.5).add(mine.scale(e[0] * (a == 0 ? 1 : a))), new Vec3(d.getX() + 0.5, d.getY() + e[1], d.getZ() + 0.5).add(other.scale(e[0] * (c == 0 ? 1 : c))), r, 8, l);
+            for (double[] e : ENDS) PylonRenderer.wire(out, pose, new Vec3(0.5, e[1], 0.5).add(mine.scale(e[0] * (a == 0 ? 1 : a))), new Vec3(d.getX() + 0.5, d.getY() + e[1], d.getZ() + 0.5).add(other.scale(e[0] * (c == 0 ? 1 : c))), r, steps, l);
         }
     }
 

@@ -19,3 +19,7 @@ Ducts that run side by side stay apart when laid (DuctBlock.beside), or two feed
 Poles only join through loaded chunks (a pole line is one net; its far part is simply not there while unloaded). For unloaded ground: Line Transformer and pylons.
 Checked: self-tests, live circuits, whole pack, played by hand on camera (poles strung, lamp clicked on, six devices linked, POWER page). Station 17 of the test world. Not tested: a real Massive Turbines turbine, two real clients, poles on Sable ships.
 0.8.51: TerminalBlockEntity follows the load (keeps the line at 85%), DuctNet.beside is the one lookup for whatever touches a line. Live tests: tw live power2|hunt|mixed|terminals N. Next to hunt: poles on a Sable ship, goggles text of a 69 kV pylon seen in the game.
+0.8.52: poles tested on a Sable ship (packlive.sh 20 "tw live aboard 140"); wires to poles left behind are dropped (moved flag). The few FE in a line are lost when it is assembled. Left: goggles text of a 69 kV pylon in the game, a real turbine, two clients.
+Dec 28 04:55: the morning world opens with 0.8.52, station 17 runs, 69 kV pylon texts seen in the game. Only a real turbine and two clients are untested.
+Dec 28 05:20: tw live gusts 150: two generators on one weak shaft whose speed jumps between 0 and 256 like a turbine's: 0 of 1200 ticks stalled, exactly 0.026 FE per SU. A real turbine with its boiler is still unbuilt.
+Dec 28 05:46: tw live plag 170: 200 cabinets 19 us, 400 poles with 100 lamps 10 us a tick, worst tick 0.17 ms, a line of 400 poles is found again in 0.55 ms.
