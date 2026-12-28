@@ -14,7 +14,6 @@ public enum UnitKind {
     GLYCOL("glycol_tower", null, 3, 3, 3, true, 0, 0),
     EXPANDER("turboexpander", null, 4, 2, 3, false, 1, 1),
     COLDBOX("cold_box", null, 5, 5, 8, false, 1, 1),
-    LNGTANK("lng_tank", "row", 7, 7, 3, true, 1, 8),
     VAPORIZER("lng_vaporizer", null, 4, 2, 3, false, 1, 1),
     TREATMENT("water_treatment", null, 4, 2, 3, false, 1, 1),
     ELECTROLYZER("electrolyzer", null, 4, 2, 3, false, 1, 1),
@@ -51,7 +50,7 @@ public enum UnitKind {
     int layers() { return this == QUENCH ? 6 : this == AMINE ? 5 : 4; }
 
     /** What its tag starts with in a control system. */
-    public String prefix() { return switch (this) { case COLUMN -> "C"; case QUENCH -> "QT"; case FURNACE -> "CF"; case COOLING -> "CT"; case CHILLER, TRAIN -> "CH"; case EXCHANGER -> "HX"; case SEPARATOR -> "SEP"; case AMINE -> "AM"; case GLYCOL -> "GD"; case EXPANDER -> "EX"; case COLDBOX -> "CB"; case LNGTANK -> "LT"; case VAPORIZER -> "LV"; case TREATMENT -> "WT"; case ELECTROLYZER -> "EL"; case GENERATOR, SMALL_GENERATOR -> "G"; case TRANSFORMER, BIG_TRANSFORMER, LINE_TRANSFORMER -> "TR"; }; }
+    public String prefix() { return switch (this) { case COLUMN -> "C"; case QUENCH -> "QT"; case FURNACE -> "CF"; case COOLING -> "CT"; case CHILLER, TRAIN -> "CH"; case EXCHANGER -> "HX"; case SEPARATOR -> "SEP"; case AMINE -> "AM"; case GLYCOL -> "GD"; case EXPANDER -> "EX"; case COLDBOX -> "CB"; case VAPORIZER -> "LV"; case TREATMENT -> "WT"; case ELECTROLYZER -> "EL"; case GENERATOR, SMALL_GENERATOR -> "G"; case TRANSFORMER, BIG_TRANSFORMER, LINE_TRANSFORMER -> "TR"; }; }
 
     /** Leftmost block of the footprint, counted from the foundation block. Towers have that in the middle of the front, rows at the left end. */
     public int left() { return tower || section == null ? -(wide / 2) : 0; }

@@ -813,7 +813,7 @@ def pack(size):
 
 
 PLAIN = ["furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "train_mid", "train_left", "train_right", "chiller", "exchanger", "separator", "expander", "coldbox", "vaporizer",
-         "treatment", "electrolyzer", "generator", "small_generator", "transformer", "big_transformer", "line_transformer", "lngtank_base", "lngtank_top", "lngtank_mid", "lngtank_plat", "nozzle_small", "nozzle_big", "nozzle_blind", "tw3_leaf-none_1", "tw3_leaf-up_1", "tw3_leaf-down_1"]  # machines from afar, without bolts and small edges
+         "treatment", "electrolyzer", "generator", "small_generator", "transformer", "big_transformer", "line_transformer", "nozzle_small", "nozzle_big", "nozzle_blind", "tw3_leaf-none_1", "tw3_leaf-up_1", "tw3_leaf-down_1"]  # machines from afar, without bolts and small edges
 FAR = ["loading_arm_steel", "loading_arm_plain", "loading_arm_paint", "loading_arm_boom", "loading_arm_reach", "loading_arm_drop", "pump_impeller", "large_pump_impeller"]
 
 
@@ -914,7 +914,6 @@ KITS = {
     "furnace": ("furnace_mid", 11, [("burner", 0), ("burner", 0), ("burner", 0)]),
     "cooling": ("cooling_mid", 7, [("industrial_fan", 7)]),
     "coldbox": ("coldbox", 8, [("compressor", 1)]),
-    "lngtank": ("lngtank_mid", 3, []),
     "generator": ("generator", 0, [("stator", 0)] * 3 + [("rotor", 0), ("industrial_fan", 0), ("control_panel", 0)]),
     "small_generator": ("small_generator", 0, [("stator", 0)] * 2 + [("rotor", 0), ("industrial_fan", 0), ("control_panel", 0)]),
     "transformer": ("transformer", 0, [("transformer_core", 0)] + [("radiator", 0)] * 2 + [("bushings", 0), ("control_panel", 0)]),

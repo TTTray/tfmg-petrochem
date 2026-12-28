@@ -74,11 +74,10 @@ A big pipe laid against the wall of a tower gets its flanges by itself.
 | Cabin Furnace, each section | Stacks of Tower Shell for the walls and 3 Furnace Burners | 2 Tube Bundles |
 | Cooling Tower, each cell | Stacks of Tower Shell for the walls and Industrial Fan | 4 Packing |
 | Cold Box | Stacks of Tower Shell for the walls and Compressor | 3 Tube Bundles |
-| LNG Tank, each section | Stacks of Tower Shell for the walls | nothing |
 
 Hoppers and belts can bring all of it, the hatch and what goes inside too: the door bolts itself then. So one can go from its foundation to ready with nobody there.
 
-Furnace, cooling tower, chiller train and LNG tank grow: go on with the same parts for the next section. What stands goes on working until the new section is closed; then click the unit with what the new section needs inside. The door can stay bolted for that. Sneak + wrench takes the last part or layer off. Breaking any piece takes the whole unit down and gives everything back.
+Furnace, cooling tower and chiller train grow: go on with the same parts for the next section. What stands goes on working until the new section is closed; then click the unit with what the new section needs inside. The door can stay bolted for that. Sneak + wrench takes the last part or layer off. Breaking any piece takes the whole unit down and gives everything back.
 
 **By ship.** A unit can be built on a Sable ship and flown in, whole, with what is in it. Hover within 4 blocks over an empty foundation of the same kind that has rotation: it is lowered onto it.
 
@@ -140,8 +139,6 @@ Config: `[units]`.
 ![Holding a drum: green outlines show its places on a chiller train](img/unit_build.webp)
 
 ![Building a chiller train, from the Ponder scene](img/unit_build_ponder.webp)
-
-![Doors opened at work: an LNG tank and a heat exchanger pour out](img/unit_spill.webp)
 
 ![A tower at work on a flying ship](img/unit_ship.webp)
 

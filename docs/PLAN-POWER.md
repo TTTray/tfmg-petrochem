@@ -23,3 +23,4 @@ Checked: self-tests, live circuits, whole pack, played by hand on camera (poles 
 Dec 28 04:55: the morning world opens with 0.8.52, station 17 runs, 69 kV pylon texts seen in the game. Only a real turbine and two clients are untested.
 Dec 28 05:20: tw live gusts 150: two generators on one weak shaft whose speed jumps between 0 and 256 like a turbine's: 0 of 1200 ticks stalled, exactly 0.026 FE per SU. A real turbine with its boiler is still unbuilt.
 Dec 28 05:46: tw live plag 170: 200 cabinets 19 us, 400 poles with 100 lamps 10 us a tick, worst tick 0.17 ms, a line of 400 poles is found again in 0.55 ms.
+0.8.53: PoleRenderer draws 8, 4 or 2 steps by distance, crossed bands far away; 400 poles in the hidden window went from 13 fps to 20-60 (noisy).

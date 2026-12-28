@@ -1,4 +1,4 @@
-"""Shapes of the oil field and the gas plant: separator, amine and glycol towers, turboexpander, cold box, LNG tank, vaporizer, water treatment.
+"""Shapes of the oil field and the gas plant: separator, amine and glycol towers, turboexpander, cold box, vaporizer, water treatment.
 Sizes as in unit_models.py: y up from the ground, front to +z. Called by plant_models.py."""
 import math
 
@@ -86,22 +86,6 @@ def add(out, P):
     for h in (6, 12):
         for s in (-33.5, 33.5): p.box((-34, 122 + h * .45, s - .4), (34, 122.7 + h * .45, s + .4), "yellow", "worn"); p.box((s - .4, 122 + h * .45, -34), (s + .4, 122.7 + h * .45, 34), "yellow", "worn")
     p.at("p0"); p.box((-12, 4, 34), (12, 15, 39), "iron", "frame"); cyl(p, "z", 38, 40, 3, (0, 8), "iron", 8); p.at(); board(p, -26, 14, 37, 10, 13)
-
-    # ---- LNG tank, 7 x 7, sections of three: white, round, on a thick floor
-    n, r = 16, 51; wall = lambda p, y0, y1, r0=r, r1=r: P.shell(p, ng(n, r0), y0, ng(n, r1), y1)
-    for nm in ("mid", "plat"):
-        p = out["unit_lngtank_" + nm] = Part(); q0 = ng(n, r); loft(p, q0, 0, q0, 48, "y", "white", ends=False)
-        for y in (0, 45.6): ring(p, "y", y, y + 2.4, r, r + 1.4, "rim", n=n)
-        ladder(p, 0, r + 1.2, 0, 48)
-        for i in range(0, n, 4): c = ng(n, r + 1.5)[i]; p.box((c[0] - 1, 0, c[1] - 1), (c[0] + 1, 48, c[1] + 1), "rim", "worn")
-        if nm == "plat": ring(p, "y", 22, 25, r, r + 1.2, "blue", n=n)
-    p = out["unit_lngtank_base"] = Part(); p.box((-55, 0, -55), (55, 5, 55), "andesite", "frame"); ring(p, "y", 5, 9, r - 4, r + 3, "andesite", n=n)
-    for x in (-1, 1):
-        for z in (-1, 1): p.box((x * 51 - 3, 5, z * 51 - 3), (x * 51 + 3, 22, z * 51 + 3), "yellow", "worn")
-    p = out["unit_lngtank_top"] = Part(); q = ng(n, r); loft(p, q, 0, ng(n, r * .86), 9, "y", "white", ends=False); loft(p, ng(n, r * .86), 9, ng(n, r * .5), 19, "y", "white", ends=False); loft(p, ng(n, r * .5), 19, ng(n, 6), 23, "y", "white", ends=False); cyl(p, "y", 22, 30, 6, (0, 0), "rim", 8); fl(p, "y", 29, 31, 8, (0, 0), 8, 8)
-    for h in (6, 12): ring(p, "y", h, h + .8, r, r + .9, "yellow", n=n)
-    for c in ng(n, r + .4): p.box((c[0] - .5, 0, c[1] - .5), (c[0] + .5, 12.8, c[1] + .5), "yellow", "worn")
-    tube(p, [(0, 28, 0), (0, 28, -50), (0, 0, -54)], 2.6, "copper"); [cyl(p, "y", 14, 24, 2.4, (x, 20), "red", 8) for x in (-8, 8)]
 
     # ---- vaporizer, 4 x 2 x 3: panels of finned tubes the water runs down on
     p = out["unit_vaporizer"] = Part(); skid(p, 30, 15); p.box((-26, 4, -12), (26, 10, 12), "blue", "coat")

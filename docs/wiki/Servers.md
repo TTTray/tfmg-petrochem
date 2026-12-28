@@ -113,9 +113,7 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 |---|---|---|
 | `gasRate` | 120 | mB of gas an amine tower, a glycol tower or a turboexpander takes per tick. A separator takes twice as much. |
 | `lngRate` | 100 | mB of methane a cold box turns into a tenth as much liquid per tick at 256 RPM. |
-| `lngTankSection` | 4000000 | mB a section of an LNG tank holds. |
 | `coldBoxSuPerRpm` | 192.0 | Stress a cold box needs, in SU per RPM. |
-| `boilOffPerMinute` | 0.02 | Percent of an LNG tank that turns back into methane every minute. It waits in the tank until something takes it, nothing is ever lost. |
 | `expanderSu` | 8192.0 | SU a turboexpander gives while it works. |
 
 ### [wells]

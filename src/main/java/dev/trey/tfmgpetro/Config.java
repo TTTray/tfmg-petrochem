@@ -194,17 +194,13 @@ public final class Config {
 
     static { B.comment("The gas plant and liquid gas.").push("gas"); }
     private static final ModConfigSpec.IntValue GAS_RATE = B.comment("mB of gas an amine tower, a glycol tower or a turboexpander takes per tick. A separator takes twice as much.").defineInRange("gasRate", 120, 1, 10_000),
-            LNG_RATE = B.comment("mB of methane a cold box turns into a tenth as much liquid per tick at 256 RPM.").defineInRange("lngRate", 100, 1, 10_000),
-            LNG_ROOM = B.comment("mB a section of an LNG tank holds.").defineInRange("lngTankSection", 4_000_000, 1000, 200_000_000);
+            LNG_RATE = B.comment("mB of methane a cold box turns into a tenth as much liquid per tick at 256 RPM.").defineInRange("lngRate", 100, 1, 10_000);
     private static final ModConfigSpec.DoubleValue LNG_STRESS = B.comment("Stress a cold box needs, in SU per RPM.").defineInRange("coldBoxSuPerRpm", 192.0, 0, 65536),
-            BOIL_OFF = B.comment("Percent of an LNG tank that turns back into methane every minute. It waits in the tank until something takes it, nothing is ever lost.").defineInRange("boilOffPerMinute", 0.02, 0, 100),
             EXPANDER_POWER = B.comment("SU a turboexpander gives while it works.").defineInRange("expanderSu", 8192.0, 0, 1_000_000);
     static { B.pop(); }
     public static int gasRate() { return GAS_RATE.get(); }
     public static int lngRate() { return LNG_RATE.get(); }
-    public static int lngTankRoom() { return LNG_ROOM.get(); }
     public static double lngStress() { return LNG_STRESS.get(); }
-    public static double lngBoilOff() { return BOIL_OFF.get(); }
     public static double expanderPower() { return EXPANDER_POWER.get(); }
 
     static { B.comment("Drilling, wells and fracking. What is in the ground is worked out from the seed of the world; nothing is generated.").push("wells"); }

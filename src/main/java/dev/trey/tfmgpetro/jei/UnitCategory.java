@@ -130,7 +130,6 @@ final class UnitCategory implements IRecipeCategory<Job> {
             case QUENCH -> "6 layers, " + Config.unitQuenchRate() + " mB/t at 5 x 5";
             case COOLING -> Config.unitCoolingRate() + " mB per tick for each cell";
             case EXCHANGER -> Config.unitExchangerRate() + " mB per tick";
-            case LNGTANK -> "Keeps " + Config.lngTankRoom() / 1000 + " B a section, a little boils off";
             case CHILLER, TRAIN -> "Train section " + Config.unitTrainRate() + ", skid " + Config.unitChillerRate() + " mB/t";
             default -> dev.trey.tfmgpetro.unit.Gear.of(kind).rate() + (dev.trey.tfmgpetro.unit.Gear.of(kind).stress() > 0 ? " mB/t" : " mB per tick") + (dev.trey.tfmgpetro.unit.Gear.of(kind).stress() > 0 ? ", " + String.format(java.util.Locale.ROOT, "%,d", (int) (256 * dev.trey.tfmgpetro.unit.Gear.of(kind).stress())) + " SU" : "");
         };

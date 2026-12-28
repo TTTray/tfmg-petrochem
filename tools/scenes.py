@@ -9,7 +9,11 @@ def tag(v):
     if isinstance(v, dict): return 10, b"".join(struct.pack(">BH", tag(x)[0], len(k)) + k.encode() + tag(x)[1] for k, x in v.items()) + b"\0"
     if isinstance(v, list): return 9, struct.pack(">Bi", tag(v[0])[0] if v else 0, len(v)) + b"".join(tag(x)[1] for x in v)
     if isinstance(v, str): return 8, struct.pack(">H", len(v.encode())) + v.encode()
+    if isinstance(v, tuple): return 11, struct.pack(">i", len(v)) + b"".join(struct.pack(">i", x) for x in v)
     return 3, struct.pack(">i", v)
+
+
+NBT = {}  # block entities: (block, place) -> data
 
 
 def save(name, size, blocks):
@@ -17,7 +21,7 @@ def save(name, size, blocks):
     for p in sorted(at, key=lambda p: (p[1], p[2], p[0])):
         b, _, props = at[p].partition("["); e = {"Name": b if ":" in b else "minecraft:" + b, **({"Properties": dict(q.split("=") for q in props[:-1].split(","))} if props else {})}
         if e not in pal: pal.append(e)
-        l.append({"pos": list(p), "state": pal.index(e)})
+        l.append({"pos": list(p), "state": pal.index(e), **({"nbt": NBT[b, p]} if (b, p) in NBT else {})})
     (OUT / f"{name}.nbt").write_bytes(gzip.compress(b"\x0a\0\0" + tag({"DataVersion": 3955, "size": [n, high, n], "palette": pal, "blocks": l, "entities": []})[1], mtime=0)); print(name, len(l))
 
 
@@ -59,7 +63,8 @@ def tower(x0, y0, z0, n, inside, block, core, ports=(), every=2):
 
 save("gas_plant", (21, 14), {(18, 1, 9): P + "gas_separator[facing=north]", (3, 1, 3): P + "turboexpander[facing=north]", **tower(9, 1, 9, 4, 5, "packing", "amine_tower"), **tower(4, 1, 9, 3, 4, "drying_packing", "glycol_tower")})
 save("unit_cracking", (21, 16), {(7, 1, 7): "create:fluid_pipe[east=true,waterlogged=false,south=false,north=false,west=false,up=true,down=false]", (10, 1, 6): "tfmgpetro:heat_exchanger[facing=north]", (13, 1, 7): "create:fluid_pipe[east=false,waterlogged=false,south=false,north=false,west=true,up=true,down=false]", (19, 1, 6): "tfmgpetro:cabin_furnace[facing=north]", (7, 2, 7): "create:fluid_pipe[east=true,waterlogged=false,south=false,north=false,west=false,up=true,down=true]", (13, 2, 7): "create:fluid_pipe[east=false,waterlogged=false,south=false,north=false,west=true,up=true,down=true]", (7, 3, 7): "create:fluid_pipe[east=false,waterlogged=false,south=false,north=false,west=false,up=true,down=true]", (13, 3, 7): "create:fluid_pipe[east=true,waterlogged=false,south=false,north=false,west=false,up=true,down=true]", (7, 4, 7): "create:fluid_pipe[east=false,waterlogged=false,south=false,north=false,west=false,up=true,down=true]", (13, 4, 7): "create:fluid_pipe[east=false,waterlogged=false,south=false,north=false,west=false,up=true,down=true]", (6, 5, 7): "create:fluid_pipe[east=true,waterlogged=false,south=false,north=false,west=true,up=false,down=false]", (7, 5, 7): "create:fluid_pipe[east=false,waterlogged=false,south=false,north=false,west=true,up=false,down=true]", (13, 5, 7): "create:fluid_pipe[east=true,waterlogged=false,south=false,north=false,west=false,up=false,down=true]", **tower(1, 1, 5, 5, 6, "spray_ring", "quench_tower", [(4, 4, 2)])})
-save("lng", (19, 12), {(14, 1, 10): P + "cold_box[facing=north]", (5, 1, 9): P + "lng_tank[facing=north]", (11, 1, 3): P + "lng_vaporizer[facing=north]"})
+NBT["tfmgpetro:large_steel_tank_controller", (3, 1, 10)] = {"Size": (5, 4, 5), "Accent": -1, "Body": -1, "Fluid": {}, "Windows": 1, "id": "tfmgpetro:large_steel_tank"}
+save("lng", (19, 12), {(14, 1, 10): P + "cold_box[facing=north]", **{(x, y, z): P + "large_steel_tank" for x in range(3, 8) for y in range(1, 5) for z in range(10, 15)}, (3, 1, 10): P + "large_steel_tank_controller", (11, 1, 3): P + "lng_vaporizer[facing=north]"})
 def arms(kind, cells, ends={}):
     """a duct or a tray over these places; ends: arms to something else"""
     D = {"north": (0, 0, -1), "south": (0, 0, 1), "east": (1, 0, 0), "west": (-1, 0, 0), "up": (0, 1, 0), "down": (0, -1, 0)}; o = {}

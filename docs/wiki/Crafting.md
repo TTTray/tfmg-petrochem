@@ -160,20 +160,6 @@ In 24 Mechanical Crafters:
 
 Cost: 13 steel, 8 copper, 0.11 iron
 
-### LNG Tank
-
-In 21 Mechanical Crafters:
-
-| | | | | | | |
-|---|---|---|---|---|---|---|
-|   |   | Heavy Plate | Heavy Plate | Heavy Plate |   |   |
-|   | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |   |
-| Heavy Plate | Heavy Plate |   |   |   | Heavy Plate | Heavy Plate |
-| Heavy Plate |   |   |   |   |   | Heavy Plate |
-| Steel Truss | Steel Truss | Steel Truss | Fluid Pipe | Steel Truss | Steel Truss | Steel Truss |
-
-Cost: 15 steel, 1 copper
-
 ### LNG Vaporizer
 
 In 20 Mechanical Crafters:

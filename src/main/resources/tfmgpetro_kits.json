@@ -402,10 +402,6 @@
    }
   ]
  },
- "lngtank": {
-  "walls": 3,
-  "parts": []
- },
  "generator": {
   "walls": 0,
   "parts": [

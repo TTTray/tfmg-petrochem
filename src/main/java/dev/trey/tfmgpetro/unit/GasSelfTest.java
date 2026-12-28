@@ -87,16 +87,6 @@ public final class GasSelfTest {
         FluidStack lng = out(box, UnitPort.Role.OUT, 0), warm = out(box, UnitPort.Role.BACK, 0);
         check.accept("lng: a cold box wants chilled coolant, not water, and makes a tenth as much liquid: " + lng + ", back " + warm, waits && is(lng, "lng", 600) && is(warm, "tfmg:cooling_fluid", 6000) && box.charge.getFluidAmount() == 8000 && box.calculateStressApplied() * 256 == 49152);
 
-        UnitBlockEntity tank = put(l, UnitKind.LNGTANK, o.offset(26, 0, 20), 2);
-        tank.seconds(1);
-        int room = 0;
-        for (int i = 0; i < 10; i++) room += fill(tank, "lng", 1_000_000);
-        for (int i = 0; i < 120; i++) tank.seconds(1);
-        FluidStack boil = out(tank, UnitPort.Role.OUT, 1);
-        FluidStack kept = out(tank, UnitPort.Role.OUT, 0);
-        TfmgPetro.LOG.info("[tfmgpetro selftest] lng tank: took {}, boiled off {}, kept {}", room, boil, tank.feed.getFluidAmount());
-        check.accept("lng: a tank of two sections holds 8,000 buckets, a little boils off and is not lost: " + room + ", " + boil, room == 8_000_000 && boil.is(Job.fluid("methane")) && boil.getAmount() > 10_000 && boil.getAmount() <= 40_000 && kept.getAmount() == 1_000_000 && Math.abs(8_000_000 - 1_000_000 - tank.feed.getFluidAmount() - boil.getAmount() / 10) <= UnitBlockEntity.ROOM / 10);
-
         UnitBlockEntity vap = put(l, UnitKind.VAPORIZER, o.offset(38, 0, 0), 1);
         fill(vap, "lng", 600);
         fill(vap, "warm_water", 5000);
@@ -110,10 +100,14 @@ public final class GasSelfTest {
         FluidStack clean = out(wt, UnitPort.Role.OUT, 0);
         check.accept("frack: dirty water can be used again: " + clean, is(clean, "minecraft:water", 3600));
 
-        var tag = tank.saveWithoutMetadata(l.registryAccess());
-        UnitBlockEntity again = new UnitBlockEntity(tank.getBlockPos(), tank.getBlockState());
-        again.loadWithComponents(tag, l.registryAccess());
-        check.accept("lng: a full tank is saved whole: " + again.feed.getFluidAmount(), again.feed.getFluidAmount() == tank.feed.getFluidAmount() && again.feed.getFluidAmount() > 6_000_000);
+        BlockPos lt = o.offset(26, 0, 20);
+        for (BlockPos p : BlockPos.betweenClosed(lt, lt.offset(4, 4, 4))) l.setBlock(p, dev.trey.tfmgpetro.tank.LargeTanks.TANK.get().defaultBlockState(), 18);
+        dev.trey.tfmgpetro.tank.TankBuilder.of(l).endOfTick();
+        var big = dev.trey.tfmgpetro.tank.TankBuilder.find(l, lt);
+        int took = big == null ? 0 : big.fill(new FluidStack(Job.fluid("lng"), 1_000_000), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+        check.accept("lng: goes into a normal large tank and all of it comes out again: " + took, took > 0 && big.drain(took, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE).getAmount() == took);
+        for (BlockPos p : BlockPos.betweenClosed(lt, lt.offset(4, 4, 4))) l.setBlock(p, Blocks.AIR.defaultBlockState(), 18);
+        dev.trey.tfmgpetro.tank.TankBuilder.of(l).endOfTick();
         for (BlockPos p : new BlockPos[]{o, o.offset(12, 0, 0), o.offset(22, 0, 0), o.offset(30, 0, 0), o.offset(0, 0, 20), o.offset(12, 0, 20), o.offset(26, 0, 20), o.offset(38, 0, 0), o.offset(20, 0, -12)}) l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
         for (BlockPos p : new BlockPos[]{o.offset(0, 0, 20), o.offset(12, 0, 0), o.offset(22, 0, 0)}) TowerSelfTest.wipe(l, p);
         int bits = 0;

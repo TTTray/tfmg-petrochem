@@ -49,7 +49,6 @@ public final class Site {
             case EXPANDER -> new Way(1, 1, UnitPort.Face.FRONT, 1, 2, 0.72, -3, 3);
             case VAPORIZER -> new Way(1, 1, UnitPort.Face.FRONT, 1, 2, 0.8, -5, 2);
             case COLDBOX -> new Way(3, 0, UnitPort.Face.FRONT, 2, 4);
-            case LNGTANK -> new Way(4, 1, UnitPort.Face.FRONT, 2, 6);
             case TREATMENT -> new Way(1, 1, UnitPort.Face.FRONT, 1, 3, 0.8, -7, 0);
             case ELECTROLYZER -> new Way(3, 1, UnitPort.Face.FRONT, 1, 3, 0.72, -3.5, 0);
             default -> null;

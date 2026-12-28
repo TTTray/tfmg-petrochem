@@ -52,7 +52,6 @@
     "tfmgpetro:glycol_tower",
     "tfmgpetro:turboexpander",
     "tfmgpetro:cold_box",
-    "tfmgpetro:lng_tank",
     "tfmgpetro:lng_vaporizer",
     "tfmgpetro:water_treatment",
     "tfmgpetro:electrolyzer",

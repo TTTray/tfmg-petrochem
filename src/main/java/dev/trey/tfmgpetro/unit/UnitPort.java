@@ -92,12 +92,6 @@ public record UnitPort(Role role, boolean big, int r, int u, int b, Face face, i
                 l.add(small(Role.BACK, 4, 1, 4, Face.BEHIND, 0));
                 l.add(small(Role.CHARGE, 4, 1, 0, Face.FRONT, 0));
             }
-            case LNGTANK -> {
-                if (sections == 0) break;
-                l.add(small(Role.FEED, 0, 1, 3, Face.LEFT, 0));
-                l.add(small(Role.OUT, 6, 1, 3, Face.RIGHT, 0));
-                l.add(small(Role.OUT, 3, 1, 6, Face.BEHIND, 1)); // boil-off
-            }
             case EXPANDER, TREATMENT -> {
                 l.add(small(Role.FEED, 0, 1, 1, Face.LEFT, 0));
                 l.add(small(Role.OUT, 3, 1, 1, Face.RIGHT, 0));

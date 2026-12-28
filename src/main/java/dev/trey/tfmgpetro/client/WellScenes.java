@@ -20,7 +20,7 @@ final class WellScenes {
         helper.forComponents(id("drill_head"), id("drill_stem"), id("rotary_table"), id("wellhead"), id("seismic_scanner")).addStoryBoard("drilling", WellScenes::drilling).addStoryBoard("fracking", WellScenes::fracking);
         helper.forComponents(id("frac_pump"), id("frac_mixer"), id("frac_interface"), id("water_treatment")).addStoryBoard("fracking", WellScenes::fracking).addStoryBoard("drilling", WellScenes::drilling);
         helper.forComponents(id("gas_separator"), id("packing"), id("drying_packing"), id("turboexpander")).addStoryBoard("gas_plant", WellScenes::gas).addStoryBoard("lng", WellScenes::lng);
-        helper.forComponents(id("cold_box"), id("lng_tank"), id("lng_vaporizer")).addStoryBoard("lng", WellScenes::lng).addStoryBoard("gas_plant", WellScenes::gas);
+        helper.forComponents(id("cold_box"), id("lng_vaporizer")).addStoryBoard("lng", WellScenes::lng).addStoryBoard("gas_plant", WellScenes::gas);
     }
 
     private static void unit(CreateSceneBuilder s, BlockPos at, int n, boolean works) { s.world().modifyBlockEntity(at, UnitBlockEntity.class, u -> u.show(n, 0, works, 0, 3)); }
@@ -136,15 +136,15 @@ final class WellScenes {
     private static void lng(SceneBuilder b, SceneBuildingUtil u) {
         b.title("lng", "Liquid gas");
         CreateSceneBuilder s = open(b, 19, 0.36F, 0);
-        BlockPos box = u.grid().at(14, 1, 10), tank = u.grid().at(5, 1, 9), vap = u.grid().at(11, 1, 3);
+        BlockPos box = u.grid().at(14, 1, 10), tank = u.grid().at(3, 1, 10), vap = u.grid().at(11, 1, 3);
         unit(s, box, 1, true);
         show(s, u.select().fromTo(12, 1, 10, 16, 8, 14), Direction.DOWN);
         say(s, "A Cold Box turns methane into LNG at minus 162 degrees. Ten buckets of gas become one of liquid", u.vector().centerOf(14, 5, 12));
         say(s, "The cold is made in two steps: a chiller gives it Chilled Coolant, and the Mixed Refrigerant inside does the rest. Fill in 8,000 mB of that once", u.vector().centerOf(14, 3, 12));
-        unit(s, tank, 3, false);
-        show(s, u.select().fromTo(2, 1, 9, 8, 10, 15), Direction.DOWN);
-        say(s, "An LNG Tank is built up with Tower Shell, layer by layer, up to 8 sections. Each keeps 4,000 buckets, as much gas as 40,000", u.vector().centerOf(5, 6, 12));
-        say(s, "A little boils off all the time and comes out at the back as methane. It waits there, nothing is lost", u.vector().centerOf(5, 2, 12));
+        show(s, u.select().fromTo(3, 1, 10, 7, 4, 14), Direction.DOWN);
+        s.world().modifyBlockEntity(tank, dev.trey.tfmgpetro.tank.LargeTankBlockEntity.class, t -> t.show(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.core.registries.BuiltInRegistries.FLUID.get(id("lng")), 1000), 0.7F, -1, -1));
+        s.world().modifyBlocks(u.select().fromTo(3, 1, 10, 7, 4, 14), x -> x, false);
+        say(s, "LNG goes into a normal Large Steel Tank, like everything else. It takes a tenth of the room the gas would need, and nothing is lost", u.vector().centerOf(5, 3, 12));
         unit(s, vap, 1, true);
         show(s, u.select().fromTo(9, 1, 3, 12, 3, 4), Direction.DOWN);
         say(s, "An LNG Vaporizer makes gas of it again with the warmth of water. Give it Warm Water and it cools your plant for free", u.vector().centerOf(11, 2, 3));

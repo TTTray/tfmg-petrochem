@@ -59,7 +59,6 @@ public record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, 
             case GLYCOL -> jobs.add(fixed("sweet_gas", 1000, of("natural_gas", 980), new FluidStack(Fluids.WATER, 5)));
             case EXPANDER -> jobs.add(fixed("natural_gas", 1000, of("cold_gas", 1000)));
             case COLDBOX -> { Job j = fixed("methane", 1000, of("lng", 100)); jobs.add(new Job(j.feed, j.amount, j.out, 0, true, j.like)); }
-            case LNGTANK -> jobs.add(fixed("lng", 1000, of("lng", 1000), of("methane", 10)));
             case VAPORIZER -> jobs.add(fixed("lng", 100, of("methane", 1000)));
             case TREATMENT -> jobs.add(fixed("produced_water", 1000, new FluidStack(Fluids.WATER, 900)));
             case ELECTROLYZER -> jobs.add(fixed("minecraft:water", 1000, of("tfmg:hydrogen", 1000), of("oxygen", 500)));

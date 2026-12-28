@@ -93,7 +93,7 @@ final class UnitScenes {
             if (i < kit.size() - 1) unit(s, at, 0, i + 1, false, 0, 1); else { unit(s, at, 1, 0, false, 0, 1); s.world().modifyBlockEntity(at, UnitBlockEntity.class, x -> x.door(0)); }
             s.idle(12);
         }
-        say(s, "Furnaces, cooling towers, cold boxes and LNG tanks have walls as well: click them with stacks of Tower Shell, a layer each time", u.vector().topOf(9, 4, 6));
+        say(s, "Furnaces, cooling towers and cold boxes have walls as well: click them with stacks of Tower Shell, a layer each time", u.vector().topOf(9, 4, 6));
         click(s, u.vector().centerOf(8, 1, 4), new ItemStack(Units.HATCH.get()));
         s.world().modifyBlockEntity(at, UnitBlockEntity.class, x -> x.door(3));
         s.idle(10);

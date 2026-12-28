@@ -689,7 +689,6 @@ FOUNDATIONS = {
     "cabin_furnace": [" P ", " P ", "PPP", "PFP", "PFP", "T T"],                       # stack, box and legs
     "cooling_tower": [" SCS ", "PPPPP", "TFFFT", "TFFFT", "PPPPP"],                    # the fan on top
     "cold_box": ["PPPP", "PFFP", "PFFP", "PFFP", "PFFP", "TCPT"],                      # a tall box full of coils
-    "lng_tank": ["  PPP  ", " PPPPP ", "PP   PP", "P     P", "TTTFTTT"],                    # a dome over nothing
     "generator": ["  PPP  ", " PSSSP ", "PSSCSSP", " PSSSP ", "TTTTTTT"],                    # round, with the shaft in the middle
     "small_generator": [" PPP ", "PSCSP", " PPP ", "TTTTT"],
     "unit_transformer": ["S S", "PPP", "PPP", "TTT"],                                      # a box with two bushings
