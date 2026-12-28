@@ -99,6 +99,21 @@ def models():
         for way, lamp in (("out", RED), ("in", BLUE)):
             m[f"{n}_terminal_{way}"] = model([el((2, 0, 2), (14, 2, 14), IRON, ends="industrial_iron_block_top"), el((3, 2, 3), (13, hood, 13), "andesite_casing", south=w, ends=w), el((6.5, 4, 12.9), (9.5, 6, 13.6), lamp, ends=lamp)]
                                              + [e for x, c in ((4.6, RED), (11.4, BLUE)) for e in (el((x - 1.3, hood, 6.7), (x + 1.3, 14, 9.3), CLAY, ends=CLAY), el((x - .8, 14, 7.2), (x + .8, 15.4, 8.8), c, ends=c))], "andesite_casing")
+    # cabinets, two blocks high: the front is painted, with a screen, a handle and a lamp that says how the breaker stands
+    BLACK = "minecraft:block/black_concrete"
+    for n, door in (("switchgear", DUCT), ("motor_cabinet", IRON)):
+        low = lambda dy=0: [el((0, dy, 0), (16, dy + 16, 16), "industrial_iron_block", ends="industrial_iron_block"), el((1, dy + 1.5, 16), (15, dy + 15.5, 16.4), door, ends=door), el((3, dy + 3, 16.4), (13, dy + 7, 16.7), BLACK, ends=BLACK), el((5.5, dy + 8.4, 16.4), (10.5, dy + 11.6, 16.6), "brass_casing", ends="brass_casing")]
+        def up(lamp, dy=0, shut=True): return [el((0, dy, 0), (16, dy + 16, 16), "industrial_iron_block", ends="industrial_iron_block"), el((1, dy + .5, 16), (15, dy + 14.5, 16.4), door, ends=door), el((1.6, dy + 7, 16.4), (14.4, dy + 14, 16.6), "brass_casing", ends="brass_casing"), el((2.2, dy + 7.6, 16.6), (13.8, dy + 13.4, 16.7), BLACK, ends=BLACK),
+                                                    el((3, dy + 1.4, 16.4), (8, dy + 5.6, 16.7), BLACK, ends=BLACK), el((4.6, dy + (3.4 if shut else 1.6), 16.7), (6.4, dy + (5.4 if shut else 3.6), 18.4), RED, ends=RED), el((10.4, dy + 2.4, 16.4), (12.8, dy + 4.8, 17), lamp, ends=lamp)]
+        G, Y = "minecraft:block/lime_concrete", "minecraft:block/orange_concrete"
+        m[n + "_lower"] = model(low(), "industrial_iron_block"); m[n + "_on"] = model(up(G), "industrial_iron_block"); m[n + "_off"] = model(up(RED, 0, False), "industrial_iron_block"); m[n + "_trip"] = model(up(Y, 0, False), "industrial_iron_block"); m[n + "_item"] = model(low() + up(G, 16), "industrial_iron_block")
+    # poles: six blocks; the crossarm goes to the left and right of its front
+    m["pole_foot"] = model([el((4, 0, 4), (12, 4, 12), IRON, ends="industrial_iron_block_top"), el((6, 4, 6), (10, 16, 10), "axis", ends="axis_top")], "industrial_iron_block")
+    m["pole_stem"] = model([el((6, 0, 6), (10, 16, 10), "axis", ends="axis_top"), el((5.6, 7, 5.6), (10.4, 9, 10.4), IRON, ends=IRON)], "industrial_iron_block")
+    for n, body, n_ in (("high_pole", CLAY, 3), ("service_pole", "minecraft:block/brown_terracotta", 2)):
+        tips = [e for x in (1.3, 8, 14.7) for i in range(n_) for e in (el((x - 1.3, (13 if x == 8 else 9) + i * 1.6, 6.7), (x + 1.3, (13 if x == 8 else 9) + i * 1.6 + 1, 9.3), body, ends=body), el((x - .8, (13 if x == 8 else 9) + i * 1.6 + 1, 7.2), (x + .8, (13 if x == 8 else 9) + i * 1.6 + 1.6, 8.8), body, ends=body))]
+        m[n + "_top"] = model([el((6, 0, 6), (10, 13, 10), "axis", ends="axis_top"), el((0, 6, 7), (16, 9, 9), IRON, ends=IRON)] + tips, "industrial_iron_block")
+    for w, glow in (("on", "minecraft:block/glowstone"), ("off", "minecraft:block/white_concrete")): m["pole_lamp_" + w] = model([el((7.2, 3, 9), (8.8, 4.4, 17), IRON, ends=IRON), el((5.5, 1.6, 15), (10.5, 4.6, 24), IRON, ends=IRON), el((6, 1, 15.6), (10, 1.6, 23.4), glow, ends=glow)], "industrial_iron_block")
     m["drill_tip"] = {"parent": C + "mechanical_drill/head"}
     m["drill_collar"] = model([el((4, 4, 0), (12, 12, 3), IRON, ends=IRON, north="industrial_iron_block_top", south=IRON), el((3, 3, 3), (13, 13, 9), IRON, ends=IRON, north="industrial_iron_block_top", south="industrial_iron_block_top")], "industrial_iron_block")
     # Pump head: gearbox sides, copper at the front, three plungers that go up and down.

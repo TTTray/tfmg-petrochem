@@ -9,6 +9,8 @@ import dev.trey.tfmgpetro.motor.MotorBlockEntity;
 import dev.trey.tfmgpetro.plant.InstrumentBlockEntity;
 import dev.trey.tfmgpetro.plant.LampBlock;
 import dev.trey.tfmgpetro.power.BreakerBlock;
+import dev.trey.tfmgpetro.power.PoleBlock;
+import dev.trey.tfmgpetro.power.PoleBlockEntity;
 import dev.trey.tfmgpetro.power.PostBlock;
 import dev.trey.tfmgpetro.power.PylonBlockEntity;
 import dev.trey.tfmgpetro.steel.Dyeable;
@@ -58,7 +60,8 @@ final class PartScenes {
         helper.forComponents(id("pipeline_terminal")).addStoryBoard("tank_farm", PartScenes::tankFarm);
         helper.forComponents(id("power_pylon"), id("power_cable")).addStoryBoard("pylons", PartScenes::pylons).addStoryBoard("power", PartScenes::power);
         helper.forComponents(java.util.stream.Stream.concat(java.util.stream.Stream.of("generator", "small_generator", "unit_transformer", "big_transformer", "power_duct", "cable_tray", "stator", "rotor", "transformer_core", "radiator", "bushings"), dev.trey.tfmgpetro.power.Wires.ON ? java.util.stream.Stream.of("duct_terminal", "tray_terminal") : java.util.stream.Stream.empty()).map(PartScenes::id).toArray(ResourceLocation[]::new))
-                .addStoryBoard("plant_power", PartScenes::plantPower).addStoryBoard("power", PartScenes::power);
+                .addStoryBoard("plant_power", PartScenes::plantPower).addStoryBoard("power_lines", PartScenes::powerLines).addStoryBoard("power", PartScenes::power);
+        helper.forComponents(id("switchgear"), id("motor_cabinet"), id("high_pole"), id("service_pole"), id("pole_lamp"), id("line_transformer")).addStoryBoard("power_lines", PartScenes::powerLines).addStoryBoard("plant_power", PartScenes::plantPower).addStoryBoard("pylons", PartScenes::pylons);
         helper.forComponents(id("loading_arm")).addStoryBoard("loading_arm", PartScenes::loadingArm);
         helper.forComponents(id("light_post"), id("solar_light_post"), id("battery_cabinet"), id("breaker_panel")).addStoryBoard("power", PartScenes::power).addStoryBoard("pylons", PartScenes::pylons);
         helper.forComponents(id("steel_catwalk"), id("dyeable_steel_ladder")).addStoryBoard("walkways", PartScenes::walkways);
@@ -399,6 +402,32 @@ final class PartScenes {
         say(s, "Cable Trays feed everything they touch that takes FE. When there is too little, all get their share", u.vector().centerOf(15, 1, 13));
         say(s, "Batteries on a tray fill up with what is over. They can also start the whole plant again when nothing turns", u.vector().centerOf(14, 1, 11));
         say(s, "A wrench takes an arm off a duct or tray, for two lines side by side. Duct and Tray Terminals join them to the wires of Power Grid", u.vector().centerOf(9, 2, 10));
+        s.markAsFinished();
+    }
+
+    private static void powerLines(SceneBuilder b, SceneBuildingUtil u) {
+        b.title("power_lines", "Switchgear and poles");
+        CreateSceneBuilder s = open(b, 17, 0.55F, 1.5F);
+        BlockPos one = u.grid().at(4, 1, 4), two = one.east(), three = two.east(), p = u.grid().at(3, 1, 12), q = u.grid().at(14, 1, 12);
+        for (BlockPos x : new BlockPos[]{one, two, three}) s.world().modifyBlockEntity(x, dev.trey.tfmgpetro.duct.CabinetBlockEntity.class, e -> e.show(13_800, x.equals(two) ? 0 : 24, false));
+        show(s, u.select().fromTo(1, 1, 4, 3, 1, 4), Direction.DOWN);
+        show(s, u.select().fromTo(4, 1, 4, 6, 2, 4), Direction.DOWN);
+        say(s, "Switchgear stands in a row. All cabinets share the bus in their lower half, so one duct feeds the whole row", u.vector().centerOf(two));
+        show(s, u.select().fromTo(4, 3, 4, 6, 4, 4), Direction.DOWN);
+        say(s, "Each has a feeder of its own at the top or the back, for one part of the plant. Ducts that run side by side stay apart by themselves", u.vector().centerOf(4, 2, 4));
+        s.world().modifyBlockEntity(three, dev.trey.tfmgpetro.duct.CabinetBlockEntity.class, e -> e.show(13_800, 0, true));
+        s.world().modifyBlocks(u.select().fromTo(6, 1, 4, 6, 2, 4), x -> x.trySetValue(dev.trey.tfmgpetro.duct.CabinetBlock.ON, false).trySetValue(dev.trey.tfmgpetro.duct.CabinetBlock.TRIPPED, true), false);
+        warn(s, "Above the amps you set it trips, and only that feeder goes dark. Click it to close it again, or do it from the control room", u.vector().centerOf(6, 2, 4));
+        say(s, "Motor Cabinets do the same for Cable Trays and motors", u.vector().centerOf(5, 2, 4));
+        show(s, u.select().fromTo(3, 1, 12, 3, 6, 12).add(u.select().fromTo(3, 1, 11, 3, 1, 9)), Direction.DOWN);
+        say(s, "A High Voltage Pole takes a duct at its foot and carries it overhead", u.vector().centerOf(3, 3, 12));
+        show(s, u.select().fromTo(14, 1, 12, 14, 6, 12).add(u.select().fromTo(14, 1, 11, 14, 1, 9)), Direction.DOWN);
+        s.world().modifyBlockEntity(p, PoleBlockEntity.class, e -> e.show(q));
+        s.world().modifyBlockEntity(q, PoleBlockEntity.class, e -> e.show(p));
+        say(s, "Set up the next one within 48 blocks and the wires hang themselves. Sneak to place one alone", u.vector().centerOf(9, 6, 12));
+        s.world().modifyBlocks(u.select().fromTo(3, 1, 12, 3, 6, 12), x -> x.trySetValue(PoleBlock.LAMP, true).trySetValue(PostBlock.LIT, true), false);
+        say(s, "A Pole Lamp makes it a Light Post too, fed by the line. Service Poles do all this for Cable Trays", u.vector().centerOf(3, 6, 12));
+        say(s, "For the long way, put a Line Transformer with a Power Pylon right behind it at both ends: 69,000 volts, and next to nothing is lost", u.vector().centerOf(9, 6, 12));
         s.markAsFinished();
     }
 

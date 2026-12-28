@@ -73,7 +73,13 @@ public enum Kind {
     ENERGY("EM", "kWh", 100, List.of("energy"), List.of()),
     SWITCH("SW", "", 1, List.of("on"), List.of("on")),
     /** A number that code on a computer of CC: Tweaked shares with the control room. It has no block; it can be set from both ends. */
-    CODE("PC", "", 100, List.of("value"), List.of("value"));
+    CODE("PC", "", 100, List.of("value"), List.of("value")),
+    /** power in watts, load in percent of what it can; rpm of its shaft. */
+    GENERATOR("G", "W", 940_000, List.of("power", "load", "volts", "rpm", "on", "limit"), List.of("limit", "on")),
+    /** volts of the duct, low of the tray. */
+    TRANSFORMER("TR", "W", 27_000, List.of("power", "load", "volts", "low", "on", "limit"), List.of("limit", "on")),
+    /** Switchgear and motor cabinets. limit: amps it trips at, 0 never; on again takes back a trip. */
+    CABINET("SG", "A", 100, List.of("amps", "volts", "power", "on", "trip", "limit", "energy"), List.of("on", "limit"));
 
     /** Tanks of other mods that may be linked. */
     static final TagKey<Block> TANKS = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "linkable_tanks"));
@@ -126,6 +132,7 @@ public enum Kind {
         if (b instanceof dev.trey.tfmgpetro.trade.MeterBlock || b instanceof dev.trey.tfmgpetro.valve.DosingPumpBlock) return new At(METER, p.immutable());
         if (dock(s)) return new At(DOCK, p.immutable());
         if (b instanceof dev.trey.tfmgpetro.valve.ManifoldBlock) return new At(MANIFOLD, p.immutable());
+        if (b instanceof dev.trey.tfmgpetro.power.PoleBlock && !s.getValue(dev.trey.tfmgpetro.power.PoleBlock.LAMP)) return null;
         if (b instanceof PostBlock) return new At(LIGHT, PostBlock.foot(s, p).immutable());
         if (b instanceof BatteryBlock) return new At(BATTERY, p.immutable());
         if (b instanceof BreakerBlock) return new At(BREAKER, p.immutable());
@@ -134,6 +141,8 @@ public enum Kind {
         if (b instanceof dev.trey.tfmgpetro.well.WellheadBlock) return new At(WELL, p.immutable());
         if (b instanceof dev.trey.tfmgpetro.well.RigBlock || b instanceof dev.trey.tfmgpetro.well.RotaryTableBlock) return new At(RIG, p.immutable());
         if (b instanceof SirenBlock) return new At(SIREN, p.immutable());
+        if (b instanceof dev.trey.tfmgpetro.duct.CabinetBlock c) return new At(CABINET, dev.trey.tfmgpetro.duct.CabinetBlock.foot(s, p).immutable(), c.high ? "SG" : "MC");
+        if (dev.trey.tfmgpetro.unit.UnitBlockEntity.of(level, p) instanceof dev.trey.tfmgpetro.unit.ElectricBlockEntity e) return new At(e.generator() ? GENERATOR : TRANSFORMER, e.getBlockPos());
         if (b instanceof dev.trey.tfmgpetro.unit.UnitBlock || b instanceof dev.trey.tfmgpetro.unit.UnitPartBlock || b instanceof dev.trey.tfmgpetro.unit.TowerBlock) return dev.trey.tfmgpetro.unit.UnitBlockEntity.of(level, p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u ? new At(UNIT, u.getBlockPos().immutable(), u.kind.prefix()) : null;
         if (Wires.ON && dev.trey.tfmgpetro.wire.Links.kind(level, p) instanceof Kind k) return new At(k, p.immutable());
         BlockPos cap = FlareRemote.cap(level, p);
@@ -267,6 +276,14 @@ public enum Kind {
                 put(to, a.flow(), a.on() ? 1 : 0, a.joined() ? 1 : 0);
             }
             case CODE -> { to.putIfAbsent("value", 0.0); return true; }
+            case GENERATOR, TRANSFORMER -> {
+                if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.unit.ElectricBlockEntity e)) return false;
+                put(to, e.watts(), e.load(), e.volts(true), this == GENERATOR ? e.rpm() : e.volts(false), e.held() ? 0 : 1, e.limit());
+            }
+            case CABINET -> {
+                if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.duct.CabinetBlockEntity c)) return false;
+                put(to, c.amps(), c.volts(), c.watts(), c.on() ? 1 : 0, c.tripped() ? 1 : 0, c.limit(), c.used());
+            }
             case FEEDER, VOLTS, AMPS, WATTS, ENERGY, SWITCH -> {
                 double[] v = Wires.ON ? dev.trey.tfmgpetro.wire.Links.read(level, p, this) : null;
                 if (v == null) return false;
@@ -321,7 +338,8 @@ public enum Kind {
             case WELL -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.well.WellheadBlockEntity w) w.set(on); }
             case RIG -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.well.RigBlockEntity r) r.set(on); else if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.well.RotaryTableBlockEntity r) r.set(on); }
             case MONITOR -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.fire.FireMonitorBlockEntity m) m.set(on); }
-            case UNIT -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u) if (prop.equals("on")) u.hold(!on); else u.limit(n); }
+            case CABINET -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.duct.CabinetBlockEntity c) if (prop.equals("on")) c.set(on); else c.limit(n); }
+            case UNIT, GENERATOR, TRANSFORMER -> { if (level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u) if (prop.equals("on")) u.hold(!on); else u.limit(n); }
             case FEEDER, SWITCH -> { if (Wires.ON) dev.trey.tfmgpetro.wire.Links.write(level, p, prop, v); }
             case SIREN -> SirenBlock.from(level, p, n);
             case BOX -> ControlBoxBlock.out(level, p, Math.clamp(n, 0, 15));

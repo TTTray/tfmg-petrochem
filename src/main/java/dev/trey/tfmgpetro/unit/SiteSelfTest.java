@@ -55,7 +55,7 @@ final class SiteSelfTest {
             p.getInventory().clearContent();
             l.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
         }
-        check.accept("site: all " + kinds + " units go up layer by layer with clicks, want a door and what goes inside, are bolted, pour out and trip when opened, and give everything back " + bad, kinds == 16 && bad.isEmpty());
+        check.accept("site: all " + kinds + " units go up layer by layer with clicks, want a door and what goes inside, are bolted, pour out and trip when opened, and give everything back " + bad, kinds == 17 && bad.isEmpty());
 
         // the foundations come out of Create's Mechanical Crafters and not out of a table; each has a shape of its own
         StringBuilder grids = new StringBuilder();

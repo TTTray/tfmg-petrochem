@@ -32,8 +32,10 @@ public class PostBlockEntity extends com.simibubi.create.foundation.blockEntity.
     private boolean loading, refused;
     private final List<BlockPos> lights = new ArrayList<>();
 
-    public PostBlockEntity(BlockPos p, BlockState s) {
-        super(Power.POST.get(), p, s);
+    public PostBlockEntity(BlockPos p, BlockState s) { this(Power.POST.get(), p, s); }
+
+    protected PostBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos p, BlockState s) {
+        super(type, p, s);
         solar = ((PostBlock) s.getBlock()).solar;
     }
 

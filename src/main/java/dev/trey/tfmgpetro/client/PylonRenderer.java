@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Hangs the wires. Each pylon draws them up to the middle, so a line is there as far as its pylons are. */
 final class PylonRenderer implements BlockEntityRenderer<PylonBlockEntity> {
-    private static final RenderType WIRE = RenderType.entitySolid(ResourceLocation.withDefaultNamespace("textures/block/black_concrete.png"));
+    static final RenderType WIRE = RenderType.entitySolid(ResourceLocation.withDefaultNamespace("textures/block/black_concrete.png"));
     /** Where the insulators end, from the middle of the foot: sideways and up. The last one is the bare wire on top. */
     static final float[][] ENDS = {{3.25F, 9.12F}, {2.25F, 12.12F}, {0, 14.45F}};
 
@@ -57,7 +57,7 @@ final class PylonRenderer implements BlockEntityRenderer<PylonBlockEntity> {
     }
 
     /** Half of a hanging wire. */
-    private static void wire(VertexConsumer out, PoseStack pose, Vec3 a, Vec3 b, float r, int steps, int light) {
+    static void wire(VertexConsumer out, PoseStack pose, Vec3 a, Vec3 b, float r, int steps, int light) {
         double span = a.distanceTo(b), sag = Math.min(span * 0.035, 5);
         Vec3 flat = new Vec3(b.x - a.x, 0, b.z - a.z), side = flat.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : new Vec3(-flat.z, 0, flat.x).normalize();
         Vec3 was = a;

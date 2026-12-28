@@ -32,6 +32,8 @@ public final class Grid extends SavedData {
         final Set<Long> to = new LinkedHashSet<>();
         /** Gives power out here instead of taking it in; connected at all; keeps its chunks loaded. */
         boolean out, on = true, keep;
+        /** A Line Transformer stands at it: 69 kV on the whole line. */
+        boolean high;
         long in, gone;
         int lastIn, lastOut;
         Net net;
@@ -54,8 +56,11 @@ public final class Grid extends SavedData {
         int lastIn, lastOut;
 
         /** A second's worth: a line, not a battery. */
-        double room() { return Config.lineRate() * 20.0; }
-        double loss() { return Math.min(0.9, wire / 1000 * Config.lineLoss() / 100); }
+        boolean high() { for (Node n : nodes) if (n.high) return true; return false; }
+        /** Five times the volts: a fifth of the amps, and next to nothing lost. */
+        double rate() { return high() ? Config.highLineRate() : Config.lineRate(); }
+        double room() { return rate() * 20.0; }
+        double loss() { return Math.min(0.9, wire / 1000 * Config.lineLoss() / 100 / (high() ? 10 : 1)); }
         private void now(long t) { if (tick != t) { tick = t; in = out = 0; } }
     }
 
@@ -166,10 +171,10 @@ public final class Grid extends SavedData {
 
     int put(long time, BlockPos p, int most, boolean simulate) {
         Node n = node(p);
-        if (n == null || n.out || !n.on || most <= 0) return 0;
+        if (n == null || n.out || !n.on || most <= 0 || n.net.high()) return 0;
         n.net.now(time);
         double left = 1 - n.net.loss();
-        int x = (int) Math.clamp(Math.min((double) Config.lineRate() - n.net.in, (n.net.room() - n.net.energy) / left), 0, most);
+        int x = (int) Math.clamp(Math.min(n.net.rate() - n.net.in, (n.net.room() - n.net.energy) / left), 0, most);
         if (simulate || x == 0) return x;
         n.net.energy += x * left;
         n.net.in += x;
@@ -180,9 +185,9 @@ public final class Grid extends SavedData {
 
     int take(long time, BlockPos p, int most, boolean simulate) {
         Node n = node(p);
-        if (n == null || !n.out || !n.on || most <= 0) return 0;
+        if (n == null || !n.out || !n.on || most <= 0 || n.net.high()) return 0;
         n.net.now(time);
-        int x = (int) Math.clamp(Math.min((double) Config.lineRate() - n.net.out, n.net.energy), 0, most);
+        int x = (int) Math.clamp(Math.min(n.net.rate() - n.net.out, n.net.energy), 0, most);
         if (simulate || x == 0) return x;
         n.net.energy -= x;
         n.net.out += x;
@@ -190,6 +195,43 @@ public final class Grid extends SavedData {
         setDirty();
         return x;
     }
+
+    // ---- at 69 kV, both ways
+
+    /** 0 to 1, or -1 if no pylon stands there or it is switched off. Marks the line as high voltage. */
+    public double highFill(BlockPos p) {
+        Node n = node(p);
+        if (n == null || !n.on) return -1;
+        if (!n.high) { n.high = true; setDirty(); }
+        return n.net.energy / n.net.room();
+    }
+    public double highRoom(BlockPos p) { return node(p) instanceof Node n ? n.net.room() : 1; }
+    /** @return what went in */
+    public double highPut(long time, BlockPos p, double most) {
+        Node n = node(p);
+        if (n == null || !n.on || !n.high) return 0;
+        n.net.now(time);
+        double left = 1 - n.net.loss(), x = Math.max(0, Math.min(most, Math.min(n.net.rate() - n.net.in, (n.net.room() - n.net.energy) / left)));
+        n.net.energy += x * left;
+        n.net.in += (int) x;
+        n.in += (long) x;
+        n.out = false;
+        setDirty();
+        return x;
+    }
+    public double highTake(long time, BlockPos p, double most) {
+        Node n = node(p);
+        if (n == null || !n.on || !n.high) return 0;
+        n.net.now(time);
+        double x = Math.max(0, Math.min(most, Math.min(n.net.rate() - n.net.out, n.net.energy)));
+        n.net.energy -= x;
+        n.net.out += (int) x;
+        n.gone += (long) x;
+        n.out = true;
+        setDirty();
+        return x;
+    }
+    public void lower(BlockPos p) { if (node(p) instanceof Node n && n.high) { n.high = false; setDirty(); } }
 
     void lacks(long time, BlockPos p) {
         Node n = node(p);
@@ -270,6 +312,7 @@ public final class Grid extends SavedData {
             n.out = c.getBoolean("Out");
             n.on = c.getBoolean("On");
             n.keep = c.getBoolean("Keep");
+            n.high = c.getBoolean("High");
             g.nodes.put(n.pos, n);
             Net alone = new Net(); // solve() adds the shares up again
             alone.nodes.add(n);
@@ -292,6 +335,7 @@ public final class Grid extends SavedData {
             c.putBoolean("Out", n.out);
             c.putBoolean("On", n.on);
             c.putBoolean("Keep", n.keep);
+            c.putBoolean("High", n.high);
             c.putDouble("Energy", n.net.energy / n.net.nodes.size());
             l.add(c);
         }

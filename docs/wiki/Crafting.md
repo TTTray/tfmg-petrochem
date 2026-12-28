@@ -909,6 +909,69 @@ In 18 Mechanical Crafters:
 
 Cost: 14 steel
 
+### Line Transformer
+
+In 21 Mechanical Crafters:
+
+| | | | | |
+|---|---|---|---|---|
+| Steel Ingot |   | Steel Ingot |   | Steel Ingot |
+| Steel Ingot |   | Steel Ingot |   | Steel Ingot |
+| Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |
+| Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |
+| Steel Truss | Steel Truss | Steel Truss | Steel Truss | Steel Truss |
+
+Cost: 17 steel
+
+### Switchgear
+
+| | | |
+|---|---|---|
+| Heavy Plate | Electron Tube | Heavy Plate |
+| Power Duct | Lever | Power Duct |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+
+Cost: 8 redstone, 5.8 steel, 1 iron, 1 quartz, 1 wood, 0.38 copper
+
+### Motor Cabinet (makes 2)
+
+| | | |
+|---|---|---|
+| Heavy Plate | Electron Tube | Heavy Plate |
+| Cable Tray | Lever | Cable Tray |
+| Heavy Plate | Heavy Plate | Heavy Plate |
+
+Cost: 4 redstone, 2.5 steel, 0.67 iron, 0.5 quartz, 0.5 wood, 0.25 copper
+
+### High Voltage Pole (makes 2)
+
+| | | |
+|---|---|---|
+| Glass Insulator Segment | Metal Girder | Glass Insulator Segment |
+|   | Metal Girder |   |
+|   | Metal Girder |   |
+
+Cost: 1.1 andesite, 1 glass, 0.69 iron, 0.11 steel, 0.11 copper
+
+### Service Pole (makes 4)
+
+| | | |
+|---|---|---|
+| Andesite Alloy | Metal Girder | Andesite Alloy |
+|   | Metal Girder |   |
+|   | Metal Girder |   |
+
+Cost: 1.6 andesite, 0.45 iron
+
+### Pole Lamp (makes 2)
+
+| | | |
+|---|---|---|
+| Heavy Plate | Heavy Plate | Heavy Plate |
+|   | Glowstone |   |
+
+Cost: 1.5 steel, 0.5 glowstone
+
 ### Power Duct (makes 16)
 
 | | | |

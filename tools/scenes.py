@@ -74,6 +74,10 @@ save("plant_power", (17, 9), {(4, 1, 2): P + "small_generator[facing=north]", (4
                               **arms("power_duct", {(4, 2, 8), (4, 2, 9), (4, 2, 10)} | {(x, 2, 10) for x in range(5, 12)}, {(4, 2, 8): "north", (11, 2, 10): "south"}),
                               **arms("cable_tray", {(x, 1, 12) for x in range(13, 16)}, {(13, 1, 12): "west", (14, 1, 12): "north", (15, 1, 12): "south"}),
                               (14, 1, 11): P + "battery_cabinet[charge=3,color=0,facing=north]", (15, 1, 13): P + "small_motor[color=0,facing=south]"})
+_cab = {(x, 1 + h, 4): P + f"switchgear[facing=north,half={'upper' if h else 'lower'},on=true,tripped=false]" for x in (4, 5, 6) for h in (0, 1)}
+_pole = {(x, 1 + i, 12): P + f"high_pole[color=0,facing=east,lamp=false,lit=false,part={i}]" for x in (3, 14) for i in range(6)}
+save("power_lines", (17, 8), {**_cab, **_pole, **arms("power_duct", {(x, 1, 4) for x in (1, 2, 3)}, {(3, 1, 4): "east"}), **{k: v for x in (4, 5, 6) for k, v in arms("power_duct", {(x, 3, 4), (x, 4, 4)}, {(x, 3, 4): "down"}).items()},
+                              **{k: v for x in (3, 14) for k, v in arms("power_duct", {(x, 1, z) for z in (9, 10, 11)}, {(x, 1, 11): "south"}).items()}})
 save("wires", (13, 6), {(11, 1, 3): "powergrid:creative_voltage_source[facing=north]", (8, 1, 3): P + "feeder_breaker[facing=north,on=true,tripped=false]", (5, 1, 3): P + "small_motor[color=0,facing=north]", (5, 1, 2): "create:cogwheel[axis=z,waterlogged=false]",
                         (2, 1, 3): P + "battery_cabinet[charge=3,color=0,facing=north]", (6, 1, 8): P + "electrolyzer[facing=north]"})
 

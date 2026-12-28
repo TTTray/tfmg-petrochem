@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ISI",
+    " P ",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "create:metal_girder"
+    },
+    "S": {
+      "item": "create:metal_girder"
+    },
+    "I": {
+      "item": "create:andesite_alloy"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:service_pole",
+    "count": 4
+  }
+}

@@ -106,11 +106,63 @@ public final class DuctSelfTest {
         ticks(l, 100, () -> {});
         boolean black = high.energy() > 1000 && low.energy() > 10_000 && bat.storedAll() + high.energy() + low.energy() <= all + 1;
         check.accept("generator: held from the control room, and a battery wakes the lines without making power: " + stops + black, stops && black);
+        cabinets(l, check);
         l.setBlock(O, Blocks.AIR.defaultBlockState(), 3);
         check.accept("generator: comes down whole, its shaft too", l.getBlockState(O.above(2)).isAir() && l.getBlockEntity(O.above(2)) == null);
         ALL.clear();
         for (BlockPos p : BlockPos.betweenClosed(O.offset(-6, 0, -6), O.offset(20, 8, 34))) if (!l.getBlockState(p).isAir()) l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
         for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(O).inflate(40))) e.discard();
+    }
+
+    /** A row of switchgear on one bus, then two poles with a lamp; all of it from the control room. */
+    private static void cabinets(ServerLevel l, BiConsumer<String, Boolean> check) {
+        BlockPos c = O.offset(12, 0, 0), p = O.offset(12, 0, 8), q = p.offset(8, 0, 0);
+        Block sg = Ducts.SWITCHGEAR.get();
+        CabinetBlockEntity[] b = new CabinetBlockEntity[2];
+        for (int i = 0; i < 2; i++) {
+            BlockState s = sg.defaultBlockState().setValue(CabinetBlock.FACING, Direction.SOUTH);
+            b[i] = add(l, c.east(i), s);
+            sg.setPlacedBy(l, c.east(i), s, null, net.minecraft.world.item.ItemStack.EMPTY);
+            for (int y = 2; y < 4; y++) l.setBlock(c.east(i).above(y), Ducts.DUCT.get().laid(l, c.east(i).above(y), Direction.DOWN), 3); // side by side, and still two
+        }
+        lay(l, c.west(3), c.west(), Ducts.DUCT.get());
+        DuctNet bus = DuctNet.at(l, c.west(3)), one = DuctNet.at(l, c.above(2)), two = DuctNet.at(l, c.east().above(2));
+        boolean apart = bus != one && one != two && bus != null && one != null && two != null;
+        java.util.Map<String, Double> r = new java.util.HashMap<>();
+        double[] got = {0};
+        double before = bus.energy() + one.energy() + two.energy(), put = bus.put(150_000);
+        ticks(l, 40, () -> {});
+        boolean fed = one.energy() > 1000 && two.energy() > 1000 && Math.abs(before + put - bus.energy() - one.energy() - two.energy()) < 1;
+        var at = dev.trey.tfmgpetro.dcs.Kind.at(l, c.above());
+        boolean known = at != null && at.pos().equals(c) && at.prefix().equals("SG");
+        if (known) at.kind().write(l, c, "on", 0);
+        one.take(1e9);
+        ticks(l, 20, () -> bus.put(1e9));
+        if (known) at.kind().testRead(l, c, r);
+        boolean open = one.energy() < 1 && two.energy() > 1000 && r.getOrDefault("on", 1.0) == 0 && r.getOrDefault("volts", 0.0) > 13_000;
+        b[1].limit(1);
+        ticks(l, 60, () -> { bus.put(1e9); two.take(1e9); });
+        boolean trips = b[1].tripped();
+        b[1].limit(300);
+        b[1].set(true);
+        ticks(l, 40, () -> bus.put(1e9));
+        boolean back = !b[1].tripped() && two.energy() > 1000;
+        check.accept("switchgear: one bus through the row, a feeder each, opens from the control room, trips and resets, makes no power: " + apart + fed + known + open + trips + back, apart && fed && known && open && trips && back);
+
+        Block pole = Ducts.HIGH_POLE.get();
+        for (BlockPos x : new BlockPos[]{p, q}) { add(l, x, pole.defaultBlockState()); pole.setPlacedBy(l, x, pole.defaultBlockState(), null, net.minecraft.world.item.ItemStack.EMPTY); }
+        boolean alone = DuctNet.at(l, p) != DuctNet.at(l, q);
+        dev.trey.tfmgpetro.power.PoleBlock.testLink(l, p, q);
+        boolean joined = DuctNet.at(l, p) == DuctNet.at(l, q) && l.getBlockState(p.above(5)).getValue(dev.trey.tfmgpetro.power.PostBlock.FACING).getAxis() == Direction.Axis.X;
+        boolean dark = dev.trey.tfmgpetro.dcs.Kind.at(l, p) == null;
+        dev.trey.tfmgpetro.power.PoleBlock.testLamp(l, p);
+        ticks(l, 100, () -> DuctNet.at(l, q).put(1e9));
+        boolean lit = l.getBlockState(p.above(5)).getLightEmission() == 15 && dev.trey.tfmgpetro.dcs.Kind.at(l, p.above(3)) instanceof dev.trey.tfmgpetro.dcs.Kind.At k && k.kind() == dev.trey.tfmgpetro.dcs.Kind.LIGHT;
+        l.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
+        boolean falls = l.getBlockState(q.above(5)).isAir() && DuctNet.at(l, p) != null && DuctNet.at(l, p).size() == 1;
+        l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+        check.accept("poles: strung they are one line, the arm turns across it, a lamp lives off it and is on the control system: " + alone + joined + dark + lit + falls, alone && joined && dark && lit && falls);
+        for (BlockPos x : BlockPos.betweenClosed(c.offset(-3, 0, 0), c.offset(3, 3, 0))) l.setBlock(x, Blocks.AIR.defaultBlockState(), 3);
     }
 
     private DuctSelfTest() {}

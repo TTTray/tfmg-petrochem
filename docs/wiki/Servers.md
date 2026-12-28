@@ -217,6 +217,7 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 | `trayRate` | 25000 | FE per tick a cable tray carries. |
 | `transformerRate` | 5000 | FE per tick a unit transformer passes on. |
 | `bigTransformerRate` | 25000 | FE per tick a big transformer passes on. |
+| `highLineRate` | 200000 | FE per tick a line of power pylons carries with a Line Transformer at both ends, 69,000 volts. |
 | `highVolts` | 13800 | Volts between a power duct and the wires of Power Grid. |
 | `lowVolts` | 480 | Volts between a cable tray and the wires of Power Grid. |
 

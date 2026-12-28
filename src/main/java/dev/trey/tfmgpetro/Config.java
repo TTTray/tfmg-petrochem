@@ -308,6 +308,7 @@ public final class Config {
             GEN_SMALL = B.comment("The same for the small one: a 3 x 3 turbine.").defineInRange("smallGeneratorStress", 13_686, 1, 1_000_000),
             DUCT = B.comment("FE per tick a power duct carries, all of it together.").defineInRange("ductRate", 200_000, 100, 100_000_000), TRAY = B.comment("FE per tick a cable tray carries.").defineInRange("trayRate", 25_000, 100, 100_000_000),
             TR_SMALL = B.comment("FE per tick a unit transformer passes on.").defineInRange("transformerRate", 5_000, 1, 100_000_000), TR_BIG = B.comment("FE per tick a big transformer passes on.").defineInRange("bigTransformerRate", 25_000, 1, 100_000_000),
+            HIGH_LINE = B.comment("FE per tick a line of power pylons carries with a Line Transformer at both ends, 69,000 volts.").defineInRange("highLineRate", 200_000, 100, 100_000_000),
             HIGH = B.comment("Volts between a power duct and the wires of Power Grid.").defineInRange("highVolts", 13_800, 10, 100_000), LOW = B.comment("Volts between a cable tray and the wires of Power Grid.").defineInRange("lowVolts", 480, 10, 100_000);
     static { B.pop(); }
     /** Whatever is set there: rotation never comes back whole. */
@@ -319,6 +320,7 @@ public final class Config {
     public static int trayRate() { return TRAY.get(); }
     public static int transformerRate() { return TR_SMALL.get(); }
     public static int bigTransformerRate() { return TR_BIG.get(); }
+    public static int highLineRate() { return HIGH_LINE.get(); }
     public static int highVolts() { return HIGH.get(); }
     public static int lowVolts() { return LOW.get(); }
     static { B.comment("Splits water with electricity, from wires or as FE.").push("electrolyzer"); }

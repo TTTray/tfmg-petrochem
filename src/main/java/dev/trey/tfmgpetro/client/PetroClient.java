@@ -109,6 +109,8 @@ public final class PetroClient {
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.RIG_ENTITY.get(), c -> new RigRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.INTERFACE_ENTITY.get(), c -> new InterfaceRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.FRAC_ENTITY.get(), c -> new FracRenderer());
+        event.registerBlockEntityRenderer(dev.trey.tfmgpetro.duct.Ducts.POLE_ENTITY.get(), c -> new PoleRenderer());
+        event.registerBlockEntityRenderer(dev.trey.tfmgpetro.duct.Ducts.CABINET_ENTITY.get(), c -> new CabinetRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.unit.Units.SHAFT_ENTITY.get(), c -> (b, partial, pose, buffers, light, overlay) -> RigRenderer.shaft(b, b.getBlockState().getValue(dev.trey.tfmgpetro.unit.ShaftBlock.FACING), pose, buffers, net.minecraft.client.renderer.LevelRenderer.getLightColor(b.getLevel(), b.getBlockPos().relative(b.getBlockState().getValue(dev.trey.tfmgpetro.unit.ShaftBlock.FACING)))));
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.TABLE_ENTITY.get(), c -> new DrillStringRenderer());
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.valve.Valves.DOSER_ENTITY.get(), c -> new DosingPumpRenderer());

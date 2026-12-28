@@ -1,0 +1,153 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "part": "0"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pole_foot"
+      }
+    },
+    {
+      "when": {
+        "part": "1|2|3|4"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pole_stem"
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/service_pole_top"
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/service_pole_top",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/service_pole_top",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/service_pole_top",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "south",
+        "lamp": "true",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pole_lamp_on"
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "south",
+        "lamp": "true",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pole_lamp_off"
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "west",
+        "lamp": "true",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pole_lamp_on",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "west",
+        "lamp": "true",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pole_lamp_off",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "north",
+        "lamp": "true",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pole_lamp_on",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "north",
+        "lamp": "true",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pole_lamp_off",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "east",
+        "lamp": "true",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pole_lamp_on",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "5",
+        "facing": "east",
+        "lamp": "true",
+        "lit": "false"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/pole_lamp_off",
+        "y": 270
+      }
+    }
+  ]
+}

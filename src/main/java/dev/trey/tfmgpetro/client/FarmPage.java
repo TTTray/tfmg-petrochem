@@ -121,15 +121,25 @@ final class FarmPage {
         at += 32;
         List<String[]> rows = new ArrayList<>();
         for (Live.Dev d : live.devices.values()) {
-            if (at > y + 32 + 5 * 13) break;
+            if (at > y + 32 + 9 * 13 || at > end - 70) break;
             double full = d.kind() == Kind.BATTERY ? d.main() : d.kind() == Kind.PYLON ? d.get("level") : -1;
-            if (d.kind() == Kind.FEEDER) {
+            if (d.kind() == Kind.GENERATOR || d.kind() == Kind.TRANSFORMER) {
+                double load = d.get("load");
+                g.drawString(font, d.tag(), x, at, d.old() ? Lcd.DIM : Lcd.TEXT, false);
+                g.fill(x + 50, at, x + 150, at + 8, Lcd.LINE);
+                g.fill(x + 50, at, x + 50 + (int) Math.clamp(load, 0, 100), at + 8, d.old() ? Lcd.DIM : load > 95 ? Lcd.RED : load > 80 ? Lcd.AMBER : Lcd.GREEN);
+                String v = dev.trey.tfmgpetro.duct.DuctNet.show(d.get("volts"), "V"), p = dev.trey.tfmgpetro.duct.DuctNet.show(d.get("power"), "W");
+                g.drawString(font, Lcd.cut(c, d.get("on") == 0 ? "HELD" : p + "   " + v + (d.kind() == Kind.TRANSFORMER ? " > " + dev.trey.tfmgpetro.duct.DuctNet.show(d.get("low"), "V") : "   " + Live.show(d.get("rpm")) + " RPM"), w - 164), x + 156, at, load > 95 ? Lcd.RED : Lcd.DIM, false);
+                at += 13;
+                continue;
+            }
+            if (d.kind() == Kind.FEEDER || d.kind() == Kind.CABINET) {
                 double part = d.get("limit") > 0 ? d.get("amps") * 100 / d.get("limit") : 0;
                 boolean shut = d.get("on") != 0;
                 g.drawString(font, d.tag(), x, at, d.old() ? Lcd.DIM : Lcd.TEXT, false);
                 g.fill(x + 50, at, x + 150, at + 8, Lcd.LINE);
                 g.fill(x + 50, at, x + 50 + (int) Math.clamp(part, 0, 100), at + 8, d.old() ? Lcd.DIM : part > 90 ? Lcd.RED : part > 70 ? Lcd.AMBER : Lcd.GREEN);
-                g.drawString(font, Lcd.cut(c, d.get("trip") != 0 ? "TRIPPED" : !shut ? "OPEN   " + Live.show(d.get("volts")) + " V" : Live.show(d.get("power")) + " W   " + Live.show(d.get("volts")) + " V   " + Live.show(d.get("amps")) + " A", w - 164), x + 156, at, d.get("trip") != 0 || !shut ? Lcd.RED : Lcd.DIM, false);
+                g.drawString(font, Lcd.cut(c, d.get("trip") != 0 ? "TRIPPED" : !shut ? "OPEN   " + dev.trey.tfmgpetro.duct.DuctNet.show(d.get("volts"), "V") : dev.trey.tfmgpetro.duct.DuctNet.show(d.get("power"), "W") + "   " + dev.trey.tfmgpetro.duct.DuctNet.show(d.get("volts"), "V") + "   " + String.format("%.1f A", d.get("amps")), w - 164), x + 156, at, d.get("trip") != 0 || !shut ? Lcd.RED : Lcd.DIM, false);
                 at += 13;
                 continue;
             }

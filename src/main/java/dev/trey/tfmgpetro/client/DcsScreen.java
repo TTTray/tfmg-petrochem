@@ -877,7 +877,8 @@ final class DcsScreen extends Screen {
             case POWER -> {
                 listAt = FarmPage.power(g, font, c, live, view.data().getCompound("Saver"), x + 6, y + 21, w - SIDE - 8, y + h - 6, scroll = Math.clamp(scroll, 0, Math.max(0, FarmPage.motors(live).size() * FarmPage.MOTOR - 40)));
                 double use = FarmPage.motors(live).stream().filter(d -> !d.old()).mapToDouble(d -> d.get("power")).sum();
-                String[] s = {"Motors use", Live.show(use) + " FE/t", "", "Click a motor to", "choose when it is", "slowed: first, in the", "middle, last, never.", "", "Never below a quarter", "of its speed."};
+                double made = live.devices.values().stream().filter(d -> d.kind() == dev.trey.tfmgpetro.dcs.Kind.GENERATOR && !d.old()).mapToDouble(d -> d.get("power")).sum();
+                String[] s = {"Motors use", Live.show(use) + " FE/t", made > 0 ? "Made: " + dev.trey.tfmgpetro.duct.DuctNet.show(made, "W") : "", "Click a motor to", "choose when it is", "slowed: first, in the", "middle, last, never.", "", "Never below a quarter", "of its speed."};
                 for (int i = 0; i < s.length; i++) g.drawString(font, s[i], sx + 5, y + 22 + i * 11, i == 1 ? Lcd.AMBER : Lcd.DIM, false);
             }
             case ALARMS -> {

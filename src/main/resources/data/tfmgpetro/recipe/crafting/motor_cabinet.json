@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PEP",
+    "DLD",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "E": {
+      "item": "create:electron_tube"
+    },
+    "L": {
+      "item": "minecraft:lever"
+    },
+    "D": {
+      "item": "tfmgpetro:cable_tray"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:motor_cabinet",
+    "count": 2
+  }
+}

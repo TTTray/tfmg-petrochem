@@ -61,7 +61,7 @@ GROUPS = [
     ("Selling", ["metering_valve"]),
     ("Firefighting", ["fire_monitor", "fire_extinguisher"]),
     ("Roads, plastic and dressing", ["road", "road_slab", "caged_ladder", "catwalk_stairs", "pipe_rack", "safety_sign", "bulkhead_light", "striped_steel"]),
-    ("Plant power", ["generator", "small_generator", "unit_transformer", "big_transformer", "power_duct", "cable_tray", "duct_terminal", "tray_terminal", "stator", "rotor", "transformer_core", "radiator", "bushings"]),
+    ("Plant power", ["generator", "small_generator", "unit_transformer", "big_transformer", "line_transformer", "switchgear", "motor_cabinet", "high_pole", "service_pole", "pole_lamp", "power_duct", "cable_tray", "duct_terminal", "tray_terminal", "stator", "rotor", "transformer_core", "radiator", "bushings"]),
     ("Light and power", ["light_post", "solar_light_post", "battery_cabinet", "breaker_panel", "power_pylon", "power_cable", "feeder_breaker", "electrolyzer"]),
 ]
 

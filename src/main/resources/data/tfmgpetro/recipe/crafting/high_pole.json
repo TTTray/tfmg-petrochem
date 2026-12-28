@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IPI",
+    " P ",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "create:metal_girder"
+    },
+    "I": {
+      "item": "tfmg:glass_insulator_segment"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:high_pole",
+    "count": 2
+  }
+}

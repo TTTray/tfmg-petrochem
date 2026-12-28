@@ -4,6 +4,8 @@ What a real refinery does: one big generator, high voltage to every unit, a tran
 
 ```
 turbine -> generator -> Power Duct (13.8 kV) -> transformer -> Cable Tray (480 V) -> motors
+                                     |
+                                     +-> Line Transformer -> Power Pylons (69 kV) -> Line Transformer -> Power Duct
 ```
 
 | | Size | Power |
@@ -20,6 +22,9 @@ turbine -> generator -> Power Duct (13.8 kV) -> transformer -> Cable Tray (480 V
 - **Transformer.** The only way from a duct to a motor. Duct on top or at the back, trays at the front and at both sides. Loses 1%. It also goes the other way when the duct is dead: **batteries on any tray can start a plant that stands still**.
 - **Cable Trays** feed whatever takes FE: motors, lamps, electrolyzers, machines and cables of other mods. When there is too little, all get their share. Battery Cabinets fill up with what is over and help out when it runs low.
 - **Wires of Power Grid:** a **Duct Terminal** (13,800 V) or **Tray Terminal** (480 V) joins them to a line. A click turns round which of them feeds the other.
+- **Switchgear** and **Motor Cabinets** are breakers, for ducts and for trays. Cabinets side by side share one bus in their lower half; a duct behind, below or at the end of the row feeds all of them. The feeder of each leaves at the top or the back of its upper half. They show volts, amps and watts, trip at the amps you set, and open by hand, redstone or from the control room.
+- **Poles.** A **High Voltage Pole** carries a duct overhead, a **Service Pole** a tray. Set up the next one and **the wires hang themselves** (48 and 32 blocks at most, sneak to place one alone). Duct or tray join at the foot. Power Line Cable strings two poles by hand, shears cut the wires. A **Pole Lamp** makes any of them a light post as well: light, no monsters, a chunk kept loaded with a wrench, all fed by the line.
+- **69 kV for the long way.** A **Line Transformer** (5 wide, 4 long, 5 high) takes a duct in front or at the sides and has a Power Pylon right behind it. With one at both ends the line carries 200,000 FE per tick instead of 32,000 and loses a tenth as much, also through unloaded chunks. It works both ways by itself.
 - From rotation to power and back to rotation about 79% are left.
 
-Built like the other machines: the foundation comes out of Mechanical Crafters, then stators, rotor, fan and control panel, or core, radiators, bushings and control panel. All of them can be linked to a control system. Config: `[plantPower]`.
+Built like the other machines: the foundation comes out of Mechanical Crafters, then stators, rotor, fan and control panel, or core, radiators, bushings and control panel. All of them can be linked to a control system: generators and transformers give power, load, volts and RPM and can be held or limited, cabinets give amps, volts and power and can be switched, reset and set. The POWER page shows them all. Config: `[plantPower]`.

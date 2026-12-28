@@ -668,6 +668,12 @@ _shaped("transformer_core", ["PCP", "PCP", "PCP"], {"C": _COIL})
 _shaped("radiator", ["PFP", "PFP"], {"F": iin("create:fluid_pipe")}, 2)
 _shaped("bushings", ["III", "PPP"], {"I": _INS})
 _shaped("power_duct", ["PPP", "CCC", "PPP"], {"C": iin("create:copper_sheet")}, 16)
+_LV, _TU = iin("minecraft:lever"), iin("create:electron_tube")
+_shaped("switchgear", ["PEP", "DLD", "PPP"], {"E": _TU, "L": _LV, "D": iin("power_duct")})
+_shaped("motor_cabinet", ["PEP", "DLD", "PPP"], {"E": _TU, "L": _LV, "D": iin("cable_tray")}, 2)
+_shaped("high_pole", ["IPI", " P ", " P "], {"I": _INS, "P": iin("create:metal_girder")}, 2)
+_shaped("service_pole", ["ISI", " P ", " P "], {"I": iin("create:andesite_alloy"), "S": iin("create:metal_girder"), "P": iin("create:metal_girder")}, 4)
+_shaped("pole_lamp", ["PPP", " L "], {"L": iin("minecraft:glowstone")}, 2)
 _shaped("cable_tray", ["I I", "CCC"], {"I": iin("create:iron_sheet"), "C": iin("create:copper_sheet")}, 12)
 # For Mechanical Crafters: every foundation in the outline of its machine, seen from the front. The shape alone tells them apart, so nothing is in there that the machine would not be built of.
 _KEY = {"T": iin("tfmg:steel_truss"), "P": _PL, "S": _S, "C": _SH, "F": iin("create:fluid_pipe")}
@@ -687,7 +693,8 @@ FOUNDATIONS = {
     "generator": ["  PPP  ", " PSSSP ", "PSSCSSP", " PSSSP ", "TTTTTTT"],                    # round, with the shaft in the middle
     "small_generator": [" PPP ", "PSCSP", " PPP ", "TTTTT"],
     "unit_transformer": ["S S", "PPP", "PPP", "TTT"],                                      # a box with two bushings
-    "big_transformer": ["S S S", "PPPPP", "PPPPP", "TTTTT"]}                # a dome over nothing
+    "big_transformer": ["S S S", "PPPPP", "PPPPP", "TTTTT"],
+    "line_transformer": ["S S S", "S S S", "PPPPP", "PPPPP", "TTTTT"]}                    # the same with tall ones                # a dome over nothing
 for _name, _pattern in FOUNDATIONS.items():
     _at = {(x, y) for y, r in enumerate(_pattern) for x, c in enumerate(r) if c != " "}; _seen, _todo = set(), [min(_at)]
     while _todo: _q = _todo.pop(); _seen.add(_q); _todo += [n for n in ((_q[0] + 1, _q[1]), (_q[0] - 1, _q[1]), (_q[0], _q[1] + 1), (_q[0], _q[1] - 1)) if n in _at - _seen]

@@ -25,7 +25,7 @@ import java.util.List;
 public class ElectricBlockEntity extends UnitBlockEntity {
     /** A flange for a duct (1) or a tray (2): block counted as in {@link UnitPort}. */
     public record Port(int kind, int r, int u, int b, UnitPort.Face face) {}
-    private static final int DUCT = 1, TRAY = 2;
+    private static final int DUCT = 1, TRAY = 2, LINE = 3;
 
     /** FE per tick it makes or passes: now, and averaged over a second. */
     private double now, sum;
@@ -37,7 +37,7 @@ public class ElectricBlockEntity extends UnitBlockEntity {
 
     public ElectricBlockEntity(BlockPos p, BlockState s) { super(p, s); }
 
-    static boolean electric(UnitKind k) { return k == UnitKind.GENERATOR || k == UnitKind.SMALL_GENERATOR || k == UnitKind.TRANSFORMER || k == UnitKind.BIG_TRANSFORMER; }
+    static boolean electric(UnitKind k) { return k == UnitKind.GENERATOR || k == UnitKind.SMALL_GENERATOR || k == UnitKind.TRANSFORMER || k == UnitKind.BIG_TRANSFORMER || k == UnitKind.LINE_TRANSFORMER; }
     public static boolean generates(UnitKind k) { return k == UnitKind.GENERATOR || k == UnitKind.SMALL_GENERATOR; }
     public boolean generator() { return generates(kind); }
 
@@ -45,7 +45,8 @@ public class ElectricBlockEntity extends UnitBlockEntity {
             UnitKind.GENERATOR, List.of(new Port(DUCT, 3, 1, 8, UnitPort.Face.BEHIND), new Port(DUCT, 0, 1, 8, UnitPort.Face.LEFT), new Port(DUCT, 6, 1, 8, UnitPort.Face.RIGHT)),
             UnitKind.SMALL_GENERATOR, List.of(new Port(DUCT, 2, 1, 5, UnitPort.Face.BEHIND), new Port(DUCT, 0, 1, 5, UnitPort.Face.LEFT), new Port(DUCT, 4, 1, 5, UnitPort.Face.RIGHT)),
             UnitKind.TRANSFORMER, List.of(new Port(DUCT, 1, 2, 1, UnitPort.Face.TOP), new Port(DUCT, 1, 1, 2, UnitPort.Face.BEHIND), new Port(TRAY, 1, 1, 0, UnitPort.Face.FRONT), new Port(TRAY, 0, 0, 1, UnitPort.Face.LEFT), new Port(TRAY, 2, 0, 1, UnitPort.Face.RIGHT)),
-            UnitKind.BIG_TRANSFORMER, List.of(new Port(DUCT, 2, 3, 1, UnitPort.Face.TOP), new Port(DUCT, 2, 1, 3, UnitPort.Face.BEHIND), new Port(TRAY, 2, 1, 0, UnitPort.Face.FRONT), new Port(TRAY, 0, 0, 1, UnitPort.Face.LEFT), new Port(TRAY, 4, 0, 1, UnitPort.Face.RIGHT))));
+            UnitKind.BIG_TRANSFORMER, List.of(new Port(DUCT, 2, 3, 1, UnitPort.Face.TOP), new Port(DUCT, 2, 1, 3, UnitPort.Face.BEHIND), new Port(TRAY, 2, 1, 0, UnitPort.Face.FRONT), new Port(TRAY, 0, 0, 1, UnitPort.Face.LEFT), new Port(TRAY, 4, 0, 1, UnitPort.Face.RIGHT)),
+            UnitKind.LINE_TRANSFORMER, List.of(new Port(DUCT, 2, 1, 0, UnitPort.Face.FRONT), new Port(DUCT, 0, 0, 1, UnitPort.Face.LEFT), new Port(DUCT, 4, 0, 1, UnitPort.Face.RIGHT), new Port(LINE, 2, 0, 3, UnitPort.Face.BEHIND))));
     public static List<Port> plugs(UnitKind k) { return PORTS.getOrDefault(k, List.of()); }
 
     private BlockPos at(Port p) { return worldPosition.relative(facing().getCounterClockWise(), kind.left() + p.r).relative(facing().getOpposite(), p.b).above(p.u); }
@@ -78,7 +79,7 @@ public class ElectricBlockEntity extends UnitBlockEntity {
         if (level.isClientSide) return;
         now = 0;
         boolean may = sections() > 0 && !held() && !tripped() && limit() > 0;
-        if (generator()) generate(may); else if (may) level();
+        if (generator()) generate(may); else if (may) if (kind == UnitKind.LINE_TRANSFORMER) line(); else level();
         sum += now;
         if (++count >= 20) { shown = (int) Math.round(sum / count); sum = count = 0; }
     }
@@ -141,6 +142,34 @@ public class ElectricBlockEntity extends UnitBlockEntity {
     /** Self-test only: something else on the shaft. */
     public static void testLoad(Level l, BlockPos p, float perRpm) { if (l.getBlockEntity(p) instanceof ShaftBlockEntity s) s.load(perRpm); }
 
+    /** Between the duct and a pylon that stands behind it: up to 69 kV there, down again at the other end. */
+    private void line() {
+        List<DuctNet> l = nets(DUCT);
+        BlockPos q = pylon();
+        says = l.isEmpty() ? "no_duct" : q == null ? "no_pylon" : "";
+        if (!says.isEmpty()) return;
+        var g = dev.trey.tfmgpetro.power.Grid.of((net.minecraft.server.level.ServerLevel) level);
+        double b = g.highFill(q), room = g.highRoom(q), left = Config.highLineRate() * limit() / 100.0, keep = 1 - Config.transformerLoss() / 100;
+        if (b < 0) { says = "no_pylon"; return; }
+        for (DuctNet n : l) {
+            double a = n.fill(), x = Math.min(left, Math.abs(a - b) / (1 / n.room() + 1 / room));
+            // A line is a second's worth of power and a duct a fifth of that, so both ends settle in the middle and the power goes where it is used.
+            if (a > b + 0.02) { double t = g.highPut(level.getGameTime(), q, Math.min(x, n.spare()) * keep) / keep; n.take(t); now += t * keep; }
+            else if (b > a + 0.02) { double t = g.highTake(level.getGameTime(), q, Math.min(x, n.space() / keep)); n.put(t * keep); now += t * keep; }
+        }
+    }
+    @Nullable private BlockPos pylon() {
+        for (Port p : plugs(kind)) if (p.kind == LINE) {
+            BlockPos q = at(p).relative(side(p.face));
+            if (level.isLoaded(q) && level.getBlockState(q).getBlock() instanceof dev.trey.tfmgpetro.power.PylonBlock) return dev.trey.tfmgpetro.power.PylonBlock.foot(level.getBlockState(q), q);
+        }
+        return null;
+    }
+    @Override void fallApart() {
+        if (kind == UnitKind.LINE_TRANSFORMER && sections() > 0 && level instanceof net.minecraft.server.level.ServerLevel s && pylon() instanceof BlockPos q) dev.trey.tfmgpetro.power.Grid.of(s).lower(q);
+        super.fallApart();
+    }
+
     // ---- as a unit
 
     /** Told once a second. */
@@ -155,15 +184,26 @@ public class ElectricBlockEntity extends UnitBlockEntity {
     }
 
     @Override public MutableComponent status() {
-        return rate() > 0 ? Component.translatable(generator() ? "tfmgpetro.electric.makes" : "tfmgpetro.electric.passes", String.format("%,d", rate())).withStyle(ChatFormatting.GREEN)
+        return rate() > 0 ? Component.translatable(generator() ? "tfmgpetro.electric.makes" : "tfmgpetro.electric.passes", DuctNet.show(DuctNet.watts(rate()), "W"), String.format("%,d", rate())).withStyle(ChatFormatting.GREEN)
                 : sections() > 0 && says.isEmpty() && !held() && !tripped() && !burns() ? Component.translatable("tfmgpetro.electric.idle").withStyle(ChatFormatting.AQUA) : super.status();
     }
 
     /** How much of its work it does, for the control room. */
     public int load() {
-        double m = generator() ? shaft() instanceof ShaftBlockEntity s ? most() * s.turns() * Config.generatorFePerSu() : 0 : kind == UnitKind.TRANSFORMER ? Config.transformerRate() : Config.bigTransformerRate();
+        double m = generator() ? shaft() instanceof ShaftBlockEntity s ? most() * s.turns() * Config.generatorFePerSu() : 0 : kind == UnitKind.LINE_TRANSFORMER ? Config.highLineRate() : kind == UnitKind.TRANSFORMER ? Config.transformerRate() : Config.bigTransformerRate();
         return m <= 0 ? 0 : (int) Math.round(shown * 100 / m);
     }
+    /** For the control room: watts, volts of the duct and of the tray, RPM of the shaft. */
+    public double watts() { return DuctNet.watts(shown); }
+    public double volts(boolean high) { if (!high && kind == UnitKind.LINE_TRANSFORMER) return pylon() instanceof BlockPos q && level instanceof net.minecraft.server.level.ServerLevel s && dev.trey.tfmgpetro.power.Grid.of(s).highFill(q) > 0.002 ? 69_000 : 0; return nets(high ? DUCT : TRAY).stream().mapToDouble(DuctNet::volts).max().orElse(0); }
+    public double rpm() { return shaft() instanceof ShaftBlockEntity s ? Math.abs(s.getSpeed()) : 0; }
+    @Override
+    public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
+        super.addToGoggleTooltip(t, sneaking);
+        if (sections() > 0) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.electric.volts", DuctNet.show(told[0], "V"), DuctNet.show(told[1], "V"), Math.round(told[2])).withStyle(ChatFormatting.AQUA)));
+        return true;
+    }
+    private final double[] told = new double[3];
     @Override public int percent(String what) { return what.equals("feed") ? load() : 0; }
 
     @Override
@@ -171,7 +211,7 @@ public class ElectricBlockEntity extends UnitBlockEntity {
         super.write(t, r, client);
         t.putDouble("Debt", debt);
         t.putBoolean("Greeted", greeted);
-        if (client) t.putString("Says", says);
+        if (client) { t.putString("Says", says); t.putDouble("HV", level == null ? 0 : volts(true)); t.putDouble("LV", level == null ? 0 : volts(false)); t.putDouble("Load", load()); }
     }
 
     @Override
@@ -179,6 +219,6 @@ public class ElectricBlockEntity extends UnitBlockEntity {
         super.read(t, r, client);
         debt = t.getDouble("Debt");
         greeted = t.getBoolean("Greeted");
-        if (client) says = t.getString("Says");
+        if (client) { says = t.getString("Says"); told[0] = t.getDouble("HV"); told[1] = t.getDouble("LV"); told[2] = t.getDouble("Load"); }
     }
 }

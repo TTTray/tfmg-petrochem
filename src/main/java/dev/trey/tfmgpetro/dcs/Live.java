@@ -15,7 +15,7 @@ public final class Live implements Expr.Env, Script.Tags {
         public boolean stops() { return kind.sets.contains("on"); }
         public boolean on() { return !stops() || get("on") != 0; }
         /** "72%", "1024 mB/t" */
-        public String text() { return stops() && !on() ? "STOP" : show(main()) + (kind.unit.equals("%") ? "%" : kind.unit.isEmpty() ? "" : " " + kind.unit); }
+        public String text() { return stops() && !on() ? "STOP" : kind.unit.equals("W") ? dev.trey.tfmgpetro.duct.DuctNet.show(main(), "W") : show(main()) + (kind.unit.equals("%") ? "%" : kind.unit.isEmpty() ? "" : " " + kind.unit); }
     }
 
     public final Map<String, Dev> devices = new TreeMap<>();

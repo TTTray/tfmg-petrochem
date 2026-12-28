@@ -90,9 +90,22 @@ public class DuctBlock extends Block implements IWrenchable {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext c) {
+        return laid(c.getLevel(), c.getClickedPos(), c.getClickedFace().getOpposite());
+    }
+
+    /** @param on the side of the block that was clicked: that one it joins in any case */
+    BlockState laid(Level l, BlockPos p, Direction on) {
         BlockState s = defaultBlockState();
-        for (Direction d : Direction.values()) s = s.setValue(ARM.get(d), c.getLevel().getBlockState(c.getClickedPos().relative(d)).is(this) || fits(c.getLevel(), c.getClickedPos(), d));
+        for (Direction d : Direction.values()) s = s.setValue(ARM.get(d), l.getBlockState(p.relative(d)).is(this) ? d == on || !beside(l, p, d) : fits(l, p, d));
         return fix(s);
+    }
+
+    /** Two lines that run side by side, such as the feeders over a row of cabinets, stay two. */
+    private boolean beside(Level l, BlockPos p, Direction d) {
+        BlockState n = l.getBlockState(p.relative(d));
+        if (l.getBlockState(p.relative(d, -1)).is(this)) return false;
+        for (Direction a : Direction.values()) if (a.getAxis() != d.getAxis() && (l.getBlockState(p.relative(a)).is(this) || fits(l, p, a)) && (n.getValue(ARM.get(a)) || n.getValue(ARM.get(a.getOpposite())))) return true;
+        return false;
     }
 
     @Override
@@ -148,8 +161,8 @@ public class DuctBlock extends Block implements IWrenchable {
         return InteractionResult.sidedSuccess(l.isClientSide);
     }
 
-    static Component status(DuctNet n) {
-        return Component.translatable(n.lacks() ? "tfmgpetro.duct.lacks" : "tfmgpetro.duct.now", String.format("%,d", Math.round(n.flow())), String.format("%,d", Math.round(n.rate())), Math.round(n.fill() * 100), n.size())
+    public static Component status(DuctNet n) {
+        return Component.translatable(n.lacks() ? "tfmgpetro.duct.lacks" : "tfmgpetro.duct.now", DuctNet.show(n.volts(), "V"), DuctNet.show(DuctNet.watts(n.flow()), "W"), String.format("%,d", Math.round(n.flow())), String.format("%,d", Math.round(n.rate())), Math.round(n.fill() * 100), n.size())
                 .withStyle(n.lacks() ? ChatFormatting.YELLOW : ChatFormatting.AQUA);
     }
 }

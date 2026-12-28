@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import dev.trey.tfmgpetro.power.PoleBlock;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -54,6 +55,13 @@ public final class DuctNet {
     private double in, out, sumOut;
     private double flow;
     private long lacking = Long.MIN_VALUE / 2;
+
+    /** What a voltmeter would show: sags as the line runs empty. */
+    public double volts() { double f = fill(); return f < 0.002 ? 0 : (high ? Config.highVolts() : Config.lowVolts()) * Math.min(1, 0.9 + f / 6); }
+    /** FE per tick as watts, as Power Grid is set, or as this pack has it without Power Grid. */
+    public static double watts(double fe) { return fe / (dev.trey.tfmgpetro.power.Wires.ON ? dev.trey.tfmgpetro.power.Worth.fePerWatt() : 0.184); }
+    /** 13.8 kV, 480 V */
+    public static String show(double v, String unit) { return v >= 1e6 ? String.format("%.2f M%s", v / 1e6, unit) : v >= 1e4 ? String.format("%.1f k%s", v / 1e3, unit) : v >= 1e3 ? String.format("%.2f k%s", v / 1e3, unit) : Math.round(v) + " " + unit; }
 
     private DuctNet(ServerLevel level, boolean high) {
         this.level = level;
@@ -142,12 +150,19 @@ public final class DuctNet {
         if (!(l instanceof ServerLevel s) || !s.isLoaded(p)) return null;
         DuctNet n = here(l).at.get(p.asLong());
         if (n != null) return n;
-        return s.getBlockState(p).getBlock() instanceof DuctBlock b ? join(s, p.immutable(), b) : null;
+        BlockState b = s.getBlockState(p);
+        if (b.getBlock() instanceof PoleBlock x && b.getValue(PoleBlock.PART) == 0) return join(s, p.immutable(), x.high);
+        return b.getBlock() instanceof DuctBlock d ? join(s, p.immutable(), d.high) : b.getBlock() instanceof CabinetBlock c && CabinetBlock.lower(b) ? join(s, p.immutable(), c.high) : null;
     }
 
-    private static DuctNet join(ServerLevel l, BlockPos first, DuctBlock kind) {
+    /** Whether the line goes out of this block there: along an arm, or through the bus of a cabinet. */
+    private static boolean open(BlockState s, Direction d, boolean high) {
+        return s.getBlock() instanceof DuctBlock b ? b.high == high && s.getValue(DuctBlock.ARM.get(d)) : s.getBlock() instanceof CabinetBlock c ? c.high == high && CabinetBlock.bus(s, d) : s.getBlock() instanceof PoleBlock x && x.high == high && x.fits(s, d);
+    }
+
+    private static DuctNet join(ServerLevel l, BlockPos first, boolean kind) {
         Here h = here(l);
-        DuctNet n = new DuctNet(l, kind.high);
+        DuctNet n = new DuctNet(l, kind);
         List<BlockPos> found = new ArrayList<>(List.of(first));
         Set<Long> seen = new HashSet<>(Set.of(first.asLong()));
         for (int i = 0; i < found.size(); i++) {
@@ -156,11 +171,18 @@ public final class DuctNet {
             n.cells.add(p.asLong());
             if (h.at.put(p.asLong(), n) instanceof DuctNet old && old != n) h.all.remove(old);
             if (h.left.remove(p.asLong()) instanceof Double e) n.energy += e;
-            for (Direction d : Direction.values()) if (s.getValue(DuctBlock.ARM.get(d))) {
+            boolean pole = s.getBlock() instanceof PoleBlock;
+            if (pole && l.getBlockEntity(p) instanceof dev.trey.tfmgpetro.power.PoleBlockEntity b) for (BlockPos q : b.wires()) {
+                if (!l.isLoaded(q)) n.edges.add(ChunkPos.asLong(q));
+                else if (l.getBlockState(q).getBlock() instanceof PoleBlock x && x.high == kind && found.size() < LONGEST && seen.add(q.asLong())) found.add(q);
+            }
+            for (Direction d : Direction.values()) if (open(s, d, kind)) {
                 BlockPos q = p.relative(d);
                 if (!l.isLoaded(q)) { n.edges.add(ChunkPos.asLong(q)); continue; }
-                if (l.getBlockState(q).is(kind)) { if (found.size() < LONGEST && seen.add(q.asLong())) found.add(q); }
-                else if (!kind.high) n.ends.add(BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, l, q, d.getOpposite()));
+                BlockState o = l.getBlockState(q);
+                // Two rows of cabinets that do not look the same way are not one row.
+                if (open(o, d.getOpposite(), kind) && !(pole && !(o.getBlock() instanceof DuctBlock)) && !(s.getBlock() instanceof CabinetBlock && o.getBlock() instanceof CabinetBlock && s.getValue(CabinetBlock.FACING) != o.getValue(CabinetBlock.FACING))) { if (found.size() < LONGEST && seen.add(q.asLong())) found.add(q); }
+                else if (!kind && s.getBlock() instanceof DuctBlock && !(o.getBlock() instanceof DuctBlock.Plugged)) n.ends.add(BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, l, q, d.getOpposite()));
             }
         }
         n.energy = Math.min(n.energy, n.room());
@@ -169,7 +191,7 @@ public final class DuctNet {
     }
 
     /** A block of it came, went or turned an arm. */
-    static void touch(Level l, BlockPos p) {
+    public static void touch(Level l, BlockPos p) {
         if (!(l instanceof ServerLevel)) return;
         apart(l, p);
         for (Direction d : Direction.values()) apart(l, p.relative(d));
@@ -189,7 +211,7 @@ public final class DuctNet {
         energy = 0;
     }
 
-    static void gone(Level l, BlockPos p) { here(l).left.remove(p.asLong()); }
+    public static void gone(Level l, BlockPos p) { here(l).left.remove(p.asLong()); }
 
     /** What FE cables and other machines find at the end of a tray. They may only push into it; it hands out by itself. */
     record Socket(ServerLevel level, BlockPos pos) implements IEnergyStorage {

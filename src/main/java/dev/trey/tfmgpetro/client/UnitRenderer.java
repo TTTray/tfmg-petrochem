@@ -24,7 +24,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
     static final Map<UnitKind, List<PartialModel>> PARTS = new EnumMap<>(UnitKind.class);
     /** Those tools/plant_models.py makes a plain one of, see PLAIN there. */
     private static final java.util.Set<String> SIMPLE = java.util.Set.of("furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "train_mid", "train_left", "train_right", "chiller", "exchanger", "separator",
-            "expander", "coldbox", "vaporizer", "treatment", "electrolyzer", "generator", "small_generator", "transformer", "big_transformer", "lngtank_base", "lngtank_top", "lngtank_mid", "lngtank_plat", "nozzle_small", "nozzle_big", "nozzle_blind", "tw3_leaf-none_1", "tw3_leaf-up_1", "tw3_leaf-down_1");
+            "expander", "coldbox", "vaporizer", "treatment", "electrolyzer", "generator", "small_generator", "transformer", "big_transformer", "line_transformer", "lngtank_base", "lngtank_top", "lngtank_mid", "lngtank_plat", "nozzle_small", "nozzle_big", "nozzle_blind", "tw3_leaf-none_1", "tw3_leaf-up_1", "tw3_leaf-down_1");
     /** The same without bolts and small edges. */
     static final Map<UnitKind, List<PartialModel>> FAR = new EnumMap<>(UnitKind.class);
     private static final Map<PartialModel, PartialModel> PLAIN = new java.util.HashMap<>();

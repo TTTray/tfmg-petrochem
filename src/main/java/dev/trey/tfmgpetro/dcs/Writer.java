@@ -92,6 +92,8 @@ public final class Writer {
         }
         for (String t : pump) part("rule", t + " dry", List.of("when " + t + ".dry for 10s", "alarm high \"" + t + " pumps nothing\""));
         for (String t : of(d, Kind.BATTERY)) part("rule", t + " low", List.of("when " + t + " < 15", "alarm high \"" + t + " at {" + t + ".charge}%\""));
+        for (String t : of(d, Kind.CABINET)) part("rule", t + " tripped", List.of("when " + t + ".trip > 0", "alarm high \"" + t + " has tripped, more than {" + t + ".limit} A\""));
+        for (String t : of(d, Kind.GENERATOR)) part("rule", t + " overloaded", List.of("when " + t + ".load > 95 for 10s", "alarm high \"" + t + " gives all it can: {" + t + ".power} W\""));
         for (String t : of(d, Kind.FEEDER)) part("rule", t + " tripped", List.of("when " + t + ".trip > 0", "alarm high \"" + t + " has tripped, more than {" + t + ".limit} A\""));
         for (String t : of(d, Kind.DOCK)) part("rule", t + " orders", List.of("when " + t + ".orders > 0 and hour > 6 and hour < 7", "log \"" + t + ": {" + t + ".orders} orders, {" + t + ".left} buckets\""));
     }

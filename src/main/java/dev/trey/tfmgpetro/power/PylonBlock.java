@@ -159,4 +159,10 @@ public class PylonBlock extends Block implements EntityBlock, IWrenchable, IProx
         if (s.getValue(PART) > 1 || !(level.getBlockEntity(foot(s, p)) instanceof PylonBlockEntity b)) return null;
         return new Fe.Access(b, !b.out(), b.out());
     }
+
+    /** Self-test only: two pylons with a wire between them. */
+    public static void testLine(net.minecraft.server.level.ServerLevel l, BlockPos a, BlockPos b) {
+        for (BlockPos p : new BlockPos[]{a, b}) { BlockState s = Power.PYLON.get().defaultBlockState(); l.setBlock(p, s, 3); s.getBlock().setPlacedBy(l, p, s, null, net.minecraft.world.item.ItemStack.EMPTY); }
+        Grid.of(l).join(l, a, b);
+    }
 }

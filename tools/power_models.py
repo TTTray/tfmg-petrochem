@@ -48,7 +48,7 @@ def add(out, P):
     generator("generator", 56, 72, 56, 47, 3, 24)
     generator("small_generator", 40, 48, 40, 31, 2, 24)
 
-    def transformer(name, W, D, H, cores, ribs, top):
+    def transformer(name, W, D, H, cores, ribs, top, line=False):
         """W, D: half the footprint; H: height of the tank; top: blocks high"""
         p = out["unit_" + name] = Part(); p.box((-W + 1, 0, -D + 1), (W - 1, 4, D - 1), "iron", "bolt")
         for x in (-W + 6, W - 6): p.box((x - 2, 4, -D + 3), (x + 2, 5.4, D - 3), "yellow", "worn")
@@ -62,6 +62,13 @@ def add(out, P):
                 p.at(f"p{n}"); n += 1; m = 5; z0, z1 = (-d, d) if ribs == 2 else ((-d, -1) if half == 0 else (1, d))
                 for j in range(m): q = z0 + (z1 - z0) * (j + .5) / m; p.box((s * w if s > 0 else -W + 2, 16, q - 1), (W - 2 if s > 0 else -w, H - 2, q + 1), "works", "flat")
                 for y in (18, H - 5): p.box((s * w if s > 0 else -W + 3, y, z0 + 1), (W - 3 if s > 0 else -w, y + 1.6, z1 - 1), "iron", "flat")
+        if line:  # 69 kV: three tall bushings towards the pylon behind it, ducts in front and at the sides
+            p.at(f"p{n}"); y = H + 2.5
+            for x in (-w * .66, 0, w * .66): p.box((x - 4.5, y, -d + 2), (x + 4.5, y + 2, -d + 11), "iron", "bolt"); bushing(p, x, y + 2, -d + 6.5, 1.35, top * 16 - y - 6)
+            cyl(p, "x", -w * .8, w * .8, 4.4, (d * .45, y + 6), "works", 12); p.box((-2, y, d * .45 - 2), (2, y + 3, d * .45 + 2), "iron", "flat"); p.box((-7, 4, -D + 2), (7, 13, -d), "rim", "frame"); p.box((-5, 5, -D), (5, 12, -D + 2), "copper", "flat")
+            p.at(f"p{n + 1}"); p.box((-8, 4, d), (8, 34, D - 6), "rim", "frame"); lcd(p, 0, 31 - 2, D - 6, 9, 3.4); flange(p, (0, D - 6), "z", 1, D, 24)
+            for q in (-1, 1): flange(p, (q * w, 8), "x", q, q * W, 8, 4.4)
+            return
         p.at(f"p{n}"); y = H + 2.5  # bushings, and the throat the duct comes down on
         zt = (-8 if top == 4 else 0); r = 5
         p.box((-7.5, y, zt - 7.5), (7.5, y + 2, zt + 7.5), "iron", "bolt"); p.box((-r, y + 2, zt - r), (r, top * 16 - 1.4, zt + r), "works", "flat"); p.box((-r - 1.4, top * 16 - 1.4, zt - r - 1.4), (r + 1.4, top * 16, zt + r + 1.4), "iron", "bolt")
@@ -75,3 +82,4 @@ def add(out, P):
 
     transformer("transformer", 24, 24, 33, 1, 2, 3)
     transformer("big_transformer", 40, 32, 46, 2, 4, 4)
+    transformer("line_transformer", 40, 32, 46, 2, 4, 5, True)

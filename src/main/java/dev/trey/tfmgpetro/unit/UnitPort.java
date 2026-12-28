@@ -26,7 +26,7 @@ public record UnitPort(Role role, boolean big, int r, int u, int b, Face face, i
         List<UnitPort> l = new ArrayList<>();
         int high = sections * k.high, n = Math.max(1, outs);
         switch (k) {
-            case GENERATOR, SMALL_GENERATOR, TRANSFORMER, BIG_TRANSFORMER -> {} // nothing liquid, see ElectricBlockEntity
+            case GENERATOR, SMALL_GENERATOR, TRANSFORMER, BIG_TRANSFORMER, LINE_TRANSFORMER -> {} // nothing liquid, see ElectricBlockEntity
             case COLUMN -> {} // has them where pipes are put
             case QUENCH -> {
                 if (sections < 3) break;
