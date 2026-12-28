@@ -18,3 +18,4 @@ duct/CabinetBlock(Entity) (switchgear, motor_cabinet: breaker between the bus in
 Ducts that run side by side stay apart when laid (DuctBlock.beside), or two feeders would bypass their breakers.
 Poles only join through loaded chunks (a pole line is one net; its far part is simply not there while unloaded). For unloaded ground: Line Transformer and pylons.
 Checked: self-tests, live circuits, whole pack, played by hand on camera (poles strung, lamp clicked on, six devices linked, POWER page). Station 17 of the test world. Not tested: a real Massive Turbines turbine, two real clients, poles on Sable ships.
+0.8.51: TerminalBlockEntity follows the load (keeps the line at 85%), DuctNet.beside is the one lookup for whatever touches a line. Live tests: tw live power2|hunt|mixed|terminals N. Next to hunt: poles on a Sable ship, goggles text of a 69 kV pylon seen in the game.

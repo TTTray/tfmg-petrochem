@@ -17,6 +17,8 @@ import java.util.List;
 public class PoleBlockEntity extends PostBlockEntity {
     private static final int MOST = 6;
     private final List<BlockPos> to = new ArrayList<>();
+    /** It went aboard a ship or came out of a schematic: what is not there now does not come any more. */
+    private boolean moved;
     private double[] told = new double[3];
 
     public PoleBlockEntity(BlockPos p, BlockState s) { super(Ducts.POLE_ENTITY.get(), p, s); }
@@ -60,7 +62,8 @@ public class PoleBlockEntity extends PostBlockEntity {
     @Override
     void second(ServerLevel l) {
         // One whose other end is gone.
-        if (to.removeIf(q -> l.isLoaded(q) && !(l.getBlockEntity(q) instanceof PoleBlockEntity))) { DuctNet.touch(l, worldPosition); sendData(); }
+        if (to.removeIf(q -> l.isLoaded(q) ? !(l.getBlockEntity(q) instanceof PoleBlockEntity) : moved)) { DuctNet.touch(l, worldPosition); sendData(); }
+        if (moved) { moved = false; setChanged(); }
         DuctNet n = DuctNet.at(l, worldPosition);
         if (n != null) told = new double[]{n.volts(), DuctNet.watts(n.flow()), n.lacks() ? 1 : 0};
         if (!lamp()) { if (dev.trey.tfmgpetro.Near.anybody(l, worldPosition) && l.getGameTime() % 60 < 20) sendData(); return; }
@@ -81,12 +84,14 @@ public class PoleBlockEntity extends PostBlockEntity {
     @Override protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) {
         super.write(t, r, client);
         t.putLongArray("To", to.stream().mapToLong(q -> q.subtract(worldPosition).asLong()).toArray());
+        if (!client) { t.putLong("At", worldPosition.asLong()); t.putBoolean("Moved", moved); }
         if (client) for (int i = 0; i < 3; i++) t.putDouble("T" + i, told[i]);
     }
     @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) {
         super.read(t, r, client);
         to.clear();
         for (long q : t.getLongArray("To")) to.add(worldPosition.offset(BlockPos.of(q)));
+        if (!client) moved = t.getBoolean("Moved") || t.contains("At") && t.getLong("At") != worldPosition.asLong();
         if (client) for (int i = 0; i < 3; i++) told[i] = t.getDouble("T" + i);
     }
 }
