@@ -291,7 +291,7 @@ public final class Grid extends SavedData {
     public double[] read(ServerLevel level, BlockPos p) {
         Node n = node(p);
         if (n == null) return null;
-        return new double[]{n.out ? n.lastOut : n.lastIn, n.net.lastIn, n.net.lastOut, Math.round(n.net.energy * 100 / n.net.room()), level.getGameTime() - n.net.lacking < 60 ? 1 : 0, n.on ? 1 : 0};
+        return new double[]{n.out ? n.lastOut : n.lastIn, n.net.lastIn, n.net.lastOut, Math.round(n.net.energy * 100 / n.net.room()), level.getGameTime() - n.net.lacking < 60 ? 1 : 0, n.on ? 1 : 0, n.high ? 1 : n.net.high() ? 2 : 0};
     }
 
     public void on(BlockPos p, boolean on) {

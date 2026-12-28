@@ -115,6 +115,7 @@ public class PylonBlockEntity extends com.simibubi.create.foundation.blockEntity
         t.add(Component.literal("    ").append(status()));
         if (shown.length < 6) return true;
         t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.pylon.line", String.format("%,d", (int) shown[1]), String.format("%,d", (int) shown[2]), (int) shown[3]).withStyle(ChatFormatting.GRAY)));
+        if (shown.length > 6 && shown[6] > 0) t.add(Component.literal("    ").append(Component.translatable(shown[6] == 1 ? "tfmgpetro.pylon.high" : "tfmgpetro.pylon.high_only").withStyle(shown[6] == 1 ? ChatFormatting.AQUA : ChatFormatting.YELLOW)));
         if (shown[5] == 0) t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.dcs.held").withStyle(ChatFormatting.RED)));
         else if (shown[4] != 0) t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.pylon.short").withStyle(ChatFormatting.YELLOW)));
         return true;
@@ -137,8 +138,8 @@ public class PylonBlockEntity extends com.simibubi.create.foundation.blockEntity
         to = t.getLongArray("To");
         alongX = t.getByteArray("X");
         out = t.getBoolean("Out");
-        shown = new double[6];
-        for (int i = 0; i < 6; i++) shown[i] = t.getDouble("S" + i);
+        shown = new double[7];
+        for (int i = 0; i < 7; i++) shown[i] = t.getDouble("S" + i);
     }
 
 }

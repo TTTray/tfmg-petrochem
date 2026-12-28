@@ -265,7 +265,7 @@ public enum Kind {
                 double[] v = Grid.of(level).read(level, p);
                 if (v == null) return false;
                 put(to, v);
-                to.put("volts", level.isLoaded(p) ? volts(level.getBlockEntity(p)) : 0);
+                to.put("volts", v[6] > 0 ? 69_000 : level.isLoaded(p) ? volts(level.getBlockEntity(p)) : 0);
             }
             case UNIT -> {
                 if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u)) return false;

@@ -73,7 +73,8 @@ public class PoleBlock extends PostBlock implements DuctBlock.Plugged {
         var last = LAST.get(pl.getUUID());
         String no = last == null || !last.dimension().equals(l.dimension()) || last.pos().equals(p) || !l.isLoaded(last.pos()) || !l.getBlockState(last.pos()).is(this) ? "none" : last.pos().distSqr(p) > span() * span() ? "far" : null;
         if (no == null && l.getBlockEntity(last.pos()) instanceof PoleBlockEntity a && l.getBlockEntity(p) instanceof PoleBlockEntity b) {
-            if (a.link(b)) l.playSound(null, p, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1, 1);
+            if (!a.link(b)) { if (!a.wires().contains(p)) pl.displayClientMessage(Component.translatable("tfmgpetro.pole.many").withStyle(ChatFormatting.YELLOW), true); }
+            else l.playSound(null, p, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1, 1);
         } else if (!quiet || "far".equals(no)) pl.displayClientMessage(Component.translatable("tfmgpetro.pole." + no, span()).withStyle(ChatFormatting.YELLOW), true);
     }
 

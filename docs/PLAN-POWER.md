@@ -13,7 +13,7 @@ duct/ (DuctNet: numbers, DuctBlock: 6 arms and `node`, DuctSelfTest), unit/Elect
 Measured: 79% of the rotation comes back; 0 stalled ticks, also when something else joins the shaft; battery wakes a dead plant; a duct of 4,039 blocks is found in 5 ms and costs 1 us a tick; over Power Grid wires nothing gained.
 Still to do. Step 2: switchgear cabinets (a breaker per feeder, between two ducts), motor cabinets, DCS readings (Kind for generator, transformer, breaker) and the POWER page. Step 3: poles that string themselves, step-up transformer and 200,000 FE/t for the pylon line.
 
-## Steps 2 and 3 are built: 0.8.49 (Dec 28)
+## Steps 2 and 3 are built: 0.8.49 and 0.8.50 (Dec 28)
 duct/CabinetBlock(Entity) (switchgear, motor_cabinet: breaker between the bus in the lower half and the feeder above), client/CabinetRenderer; power/PoleBlock(Entity) extends PostBlock (high_pole, service_pole, pole_lamp item; links in the entity, DuctNet.join follows them), client/PoleRenderer; UnitKind.LINE_TRANSFORMER + Grid.highFill/highPut/highTake (a pylon behind it, 69 kV, highLineRate); Kind GENERATOR, TRANSFORMER, CABINET, rows on FarmPage.power, Saver, Writer.
 Ducts that run side by side stay apart when laid (DuctBlock.beside), or two feeders would bypass their breakers.
 Poles only join through loaded chunks (a pole line is one net; its far part is simply not there while unloaded). For unloaded ground: Line Transformer and pylons.
