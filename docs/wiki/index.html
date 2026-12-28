@@ -29,7 +29,7 @@ blockquote{margin:18px 0;padding:4px 18px;border-left:3px solid #fff}img{display
 @media(max-width:820px){.wrap{display:block;padding:16px 12px 48px}#menu{display:block}nav{display:none;position:static;max-height:none;margin-bottom:16px;padding:16px;border:1px solid var(--line);background:rgba(16,52,102,.82)}nav.open{display:block}
 main{padding:24px 18px 36px}h1{font-size:33px}header{padding:0 12px;gap:10px}header .tag,header b{display:none}header input{flex:1;margin:0;font-size:16px}table.grid{width:100%}table.grid td{width:33%}}
 </style></head><body>
-<header><button id="menu" type="button">Pages</button><b>TFMG: Petrochemical Works</b><span class="tag">REV 0.8.55</span><input id="q" type="search" placeholder="Search the wiki" aria-label="Search the wiki"></header>
+<header><button id="menu" type="button">Pages</button><b>TFMG: Petrochemical Works</b><span class="tag">REV 0.8.56</span><input id="q" type="search" placeholder="Search the wiki" aria-label="Search the wiki"></header>
 <div class="wrap"><nav aria-label="Pages"><p>Start</p><a href="#Home">Overview</a><a href="#Getting-started">Getting started</a><a href="#Crafting">Crafting</a><a href="#Troubleshooting">Troubleshooting</a><p>Refinery</p><a href="#Refining">Refining</a><a href="#Big-units">Big units</a><p>Oil and gas</p><a href="#Wells">Wells and fracking</a><a href="#Gas-plant">Gas plant and LNG</a><p>Refinery</p><a href="#Fuels">Fuels</a><a href="#Tanks">Tanks</a><a href="#Flares">Flares</a><p>Moving things</p><a href="#Pumps-and-motors">Pumps and motors</a><a href="#Pipelines">Pipelines</a><a href="#Valves-and-instruments">Valves and instruments</a><a href="#Selling">Selling</a><a href="#Roads-and-dressing">Roads and dressing</a><p>Running it</p><a href="#Control-system">Control system</a><a href="#Tank-farm">Tank farm and low power</a><a href="#Power">Light and power</a><a href="#Plant-Power">Power for a plant</a><a href="#Power-Grid">Power Grid</a><a href="#Fires">Fires and firefighting</a><a href="#Servers">Servers and config</a></nav><main><article id="p-Home"><h1>TFMG: Petrochemical Works</h1>
 <p>Turn the crude oil your pumpjacks already pump into fuels, plastics, rubber, fertiliser and power. This add-on for <strong>Create: The Factory Must Grow</strong> adds a full refinery, the tanks and pipelines to feed it, and a control room to run it.</p>
 <ul>
@@ -1015,6 +1015,71 @@ main{padding:24px 18px 36px}h1{font-size:33px}header{padding:0 12px;gap:10px}hea
 </tbody>
 </table></div>
 <p>Cost: 9.4 steel, 2 copper</p>
+<h3 id="s-Crafting-big-cabin-furnace" data-k="big-cabin-furnace">Big Cabin Furnace</h3>
+<p>In 22 Mechanical Crafters:</p>
+<div class="t"><table class="grid">
+<thead>
+<tr>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+<td>Heavy Plate</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td>Heavy Plate</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td></td>
+<td>Heavy Plate</td>
+<td>Heavy Plate</td>
+<td>Heavy Plate</td>
+<td></td>
+</tr>
+<tr>
+<td>Heavy Plate</td>
+<td>Fluid Pipe</td>
+<td>Heavy Plate</td>
+<td>Fluid Pipe</td>
+<td>Heavy Plate</td>
+</tr>
+<tr>
+<td>Heavy Plate</td>
+<td>Fluid Pipe</td>
+<td>Heavy Plate</td>
+<td>Fluid Pipe</td>
+<td>Heavy Plate</td>
+</tr>
+<tr>
+<td>Heavy Plate</td>
+<td>Fluid Pipe</td>
+<td>Heavy Plate</td>
+<td>Fluid Pipe</td>
+<td>Heavy Plate</td>
+</tr>
+<tr>
+<td>Steel Truss</td>
+<td></td>
+<td></td>
+<td></td>
+<td>Steel Truss</td>
+</tr>
+</tbody>
+</table></div>
+<p>Cost: 14 steel, 6 copper</p>
 <h3 id="s-Crafting-cooling-tower" data-k="cooling-tower">Cooling Tower</h3>
 <p>In 23 Mechanical Crafters:</p>
 <div class="t"><table class="grid">
@@ -4016,7 +4081,7 @@ gas tower give pure ethylene and propylene.</p>
 <tr>
 <td>Heat Exchanger</td>
 <td>2 Steel Drums</td>
-<td>2 Tube Bundles</td>
+<td>2 Tube Bundles, clicked right into its ends: it has no door</td>
 </tr>
 <tr>
 <td>Gas Separator</td>
@@ -4047,6 +4112,11 @@ gas tower give pure ethylene and propylene.</p>
 <td>Cabin Furnace, each section</td>
 <td>Stacks of Tower Shell for the walls and 3 Furnace Burners</td>
 <td>2 Tube Bundles</td>
+</tr>
+<tr>
+<td>Big Cabin Furnace, each section of 5 x 5</td>
+<td>Stacks of Tower Shell for the walls and 5 Furnace Burners</td>
+<td>5 Tube Bundles</td>
 </tr>
 <tr>
 <td>Cooling Tower, each cell</td>
@@ -4202,7 +4272,7 @@ first seen, which saves some 1.5 GB of memory against the ordinary way.</p>
 <p>What is in the ground is worked out from the seed of the world. <strong>Nothing is generated</strong>, so land that has long been explored has it too. TFMG's own deposits and pumpjacks stay as they are.</p>
 <ol>
 <li><strong>Look.</strong> A <strong>Seismic Scanner</strong> shows a map of 512 by 512 blocks round you: orange is oil, blue is gas, the brighter the richer. Striped is <strong>shale</strong>: wide, mostly gas, but it has to be fracked. Dark is nothing.</li>
-<li><strong>Drill.</strong> Put a <strong>Drill Head</strong> over the spot and stack <strong>Drill Stems</strong> on it. They hang together as one string. Something has to push the string down: a <strong>Mechanical Piston</strong> with extension poles, a rope pulley, a gantry, whatever moves blocks in Create. At the end of a stroke pull the piston back, put more stems on, push again.
+<li><strong>Drill.</strong> Put a <strong>Drill Head</strong> over the spot and stack <strong>Drill Stems</strong> on it. They hang together as one string. Something has to push the string down: a <strong>Mechanical Piston</strong> with extension poles, a rope pulley, a gantry, whatever moves blocks in Create. At the end of a stroke pull the piston back, put more stems on, push again. Set the piston one whole stroke and two blocks above the table: ten extension poles, piston twelve blocks above the head. Then there is room for ten new stems above the ground each time. Click the string with a stack of stems, each goes on top.
    A <strong>Rotary Table</strong> beside the string turns it, with a shaft from behind (12,288 SU at 256 RPM). A string that does not turn does not cut. Pipe <strong>Drilling Mud</strong> (water and clay in a mixer) into the table and it goes twice as fast. What is cut goes into a chest, vault or hopper that touches the table, or drops on top of it. A comparator on it gives a full signal when the well is through.
    Nothing wears out, but head and stems stay in the ground: a well takes a stem for every block. TFMG's <strong>industrial pipe</strong> can be used in the string as well.</li>
 <li><strong>Through the bedrock.</strong> The string cuts the bedrock too, except for the last layer. That one it opens and taps what is there, so there is no hole into the void. It stops at anything that somebody has built, and the table says what and where.
@@ -4718,7 +4788,10 @@ mod makes. Its docks can be linked to a control system here (<code>XD-1.orders</
 <ol>
 <li>Place a <strong>Control Computer</strong>. It gives you a 4-digit <strong>plant code</strong>.</li>
 <li><strong>Sneak + click</strong> a motor, pump, tap, Tank Transmitter, flare, flow meter, pressure gauge, valve, big unit, rotary table, wellhead, dock of Ports &amp; Freight, power pylon, feeder breaker, gauge or switch of Power Grid, control redstone box or pipeline terminal <strong>with empty hands</strong>.
-   Type the code and a tag such as <code>TK-1</code>. No transmitters, any distance, any dimension. Create's and TFMG's fluid tanks work too.</li>
+   Type the code and a tag such as <code>TK-1</code>. No transmitters, any distance, any dimension. Create's and TFMG's fluid tanks work too.
+   A tank is linked through a <strong>Tank Transmitter</strong> on its side; sneaking up to a tank itself does nothing. A <strong>Control Box</strong> gives and reads redstone: put it next to a Clutch or Gearshift of Create to switch those.
+   <strong>A rule without writing:</strong> on the PLANT page click a device, <strong>Make a rule</strong>, then click what should be switched. A card shows the rule as a sentence: when TK-1 is above 90, M-2 on, and off again below 75, with an alarm if you like. <em>Add rule and run</em>, done.
+   <strong>Groups:</strong> <em>Group</em> puts a device into a part of the plant, such as Crude or Tank farm. Over the plan there is a button for each, so a large plant can be looked at one part at a time. Devices snap to a grid when they are dragged. NO FLOW means open or running, and still nothing comes through.</li>
 <li>
 <p>Click the computer, a <strong>Control Desk</strong> or a wall of <strong>LCD Panels</strong> (they join up like display boards; wrench = next page).</p>
 </li>

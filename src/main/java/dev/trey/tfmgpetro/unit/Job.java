@@ -88,7 +88,7 @@ public record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, 
                         int space = TowerRules.spacing(like), outs = r.getFluidResults().size();
                         int high = (int) Math.round((3 * TowerRules.height(outs, space) - 24) * Config.columnTallness() / 3.0) * 3;
                         jobs.add(new Job(what::test, in.amount(), r.getFluidResults().stream().map(FluidStack::copy).toList(), Math.clamp(high, 12, 72), space >= 4, seen(what, in.amount())));
-                    } else if (kind == UnitKind.FURNACE && h.id().getPath().contains("cracking/") && h.id().getNamespace().equals("tfmgpetro")) {
+                    } else if (kind.furnace() && h.id().getPath().contains("cracking/") && h.id().getNamespace().equals("tfmgpetro")) {
                         // The vat's own recipe. Its steam the furnace makes itself, and the gas is still hot.
                         Fluid steam = fluid("steam");
                         var feed = r.getFluidIngredients().stream().filter(i -> !i.ingredient().test(new FluidStack(steam, 1))).findFirst().orElse(null);

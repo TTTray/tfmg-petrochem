@@ -25,7 +25,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
     static final net.minecraft.client.resources.model.ModelResourceLocation BEARING = BigPumpRenderer.model("shaft_bearing");
     static final Map<UnitKind, List<PartialModel>> PARTS = new EnumMap<>(UnitKind.class);
     /** Those tools/plant_models.py makes a plain one of, see PLAIN there. */
-    private static final java.util.Set<String> SIMPLE = java.util.Set.of("furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "train_mid", "train_left", "train_right", "chiller", "exchanger", "separator",
+    private static final java.util.Set<String> SIMPLE = java.util.Set.of("furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "big_furnace_mid", "big_furnace_left", "big_furnace_right", "big_furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "train_mid", "train_left", "train_right", "chiller", "exchanger", "separator",
             "expander", "coldbox", "vaporizer", "treatment", "electrolyzer", "generator", "small_generator", "transformer", "big_transformer", "line_transformer", "nozzle_small", "nozzle_big", "nozzle_blind", "tw3_leaf-none_1", "tw3_leaf-up_1", "tw3_leaf-down_1");
     /** The same without bolts and small edges. */
     static final Map<UnitKind, List<PartialModel>> FAR = new EnumMap<>(UnitKind.class);
@@ -54,6 +54,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
                 l.add(part(n + "_right"));
                 for (int i = 0; i < k.most; i++) l.add(part(n + "_mid"));
                 for (int i = 0; i < (k == UnitKind.COOLING ? k.most : k == UnitKind.TRAIN ? 0 : 1); i++) l.add(part(n + (k == UnitKind.COOLING ? "_fan" : "_stack")));
+                if (k == UnitKind.COOLING) l.add(part(n + "_open"));
             }
             var kit = dev.trey.tfmgpetro.unit.Site.kit(k); // of the section that is being built: the slices of its walls, its parts, and what it stands on
             for (int y = 0; y < kit.walls(); y++) l.add(part(n + "_l" + y));
@@ -79,8 +80,9 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         pose.translate(0, 0, -(8 - w.inset() - 2.5 * w.size()) / 16);
         pose.scale((float) w.size(), (float) w.size(), (float) w.size());
         pose.translate(-0.5, 0, -0.5);
-        to.put(first + (two ? 1 : 0), WHITE, pose);
-        if (u.insides() > 0) to.put(first + (two ? 3 : 2), WHITE, pose);
+        boolean through = open && u.kind == UnitKind.COOLING; // one goes in there
+        if (!through) to.put(first + (two ? 1 : 0), WHITE, pose);
+        if (u.insides() > 0 && !through) to.put(first + (two ? 3 : 2), WHITE, pose);
         int d = first + 4 + (two ? 6 : 0);
         to.put(d, WHITE, pose);
         to.put(d + (open ? 2 : 1), WHITE, pose);
@@ -178,7 +180,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
                 boolean fresh = i == n - 1 && u.sliding;
                 pose.pushPose();
                 pose.translate(mid + i * k.wide, u.sliding ? 0 : shift, fresh ? slide : 0);
-                to.put(2 + i, WHITE, pose);
+                to.put(i == 0 && k == UnitKind.COOLING && u.door() == 3 ? 2 + 2 * k.most : 2 + i, WHITE, pose);
                 if (k == UnitKind.COOLING) {
                     pose.translate(0.5, 0, 0.5);
                     pose.mulPose(Axis.YP.rotationDegrees((AnimationTickHolder.getRenderTime(u.getLevel()) * u.getSpeed() * 0.3F + i * 25) % 360));
@@ -195,7 +197,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
             pose.translate(shown * k.wide, 0, 0);
             to.put(1, WHITE, pose);
             pose.popPose();
-            if (k == UnitKind.FURNACE) {
+            if (k.furnace()) {
                 pose.translate((shown * k.wide - 1) / 2.0, 0, 0);
                 to.put(2 + k.most, WHITE, pose);
             }
@@ -281,15 +283,15 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         if (u instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity t) { TowerRenderer.gap(t); return; }
         next(u);
         inlet(u);
-        if (!u.runs() && !(u.kind == UnitKind.FURNACE && u.heat() > 0.1F)) return;
+        if (!u.runs() && !(u.kind.furnace() && u.heat() > 0.1F)) return;
         Minecraft mc = Minecraft.getInstance();
         var level = u.getLevel();
-        if (mc.player == null || level != mc.level || u.kind != UnitKind.COOLING && u.kind != UnitKind.FURNACE || mc.player.distanceToSqr(u.getBlockPos().getCenter()) > 96 * 96) return;
+        if (mc.player == null || level != mc.level || u.kind != UnitKind.COOLING && !u.kind.furnace() || mc.player.distanceToSqr(u.getBlockPos().getCenter()) > 96 * 96) return;
         boolean low = dev.trey.tfmgpetro.ClientConfig.flames() == dev.trey.tfmgpetro.ClientConfig.FlareGraphics.LOW;
         var r = level.random;
         Vec3 right = Vec3.atLowerCornerOf(u.facing().getCounterClockWise().getNormal()), behind = Vec3.atLowerCornerOf(u.facing().getOpposite().getNormal());
         Vec3 o = Vec3.atBottomCenterOf(u.getBlockPos()).add(behind.scale((u.kind.deep - 1) / 2.0));
-        if (u.kind == UnitKind.FURNACE) {
+        if (u.kind.furnace()) {
             if (r.nextInt(low ? 20 : 6) == 0) {
                 Vec3 p = o.add(right.scale((u.sections() * u.kind.wide - 1) / 2.0)).add(0, 20, 0);
                 level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, p.x, p.y, p.z, 0.01, 0.08, 0.01);

@@ -95,6 +95,8 @@ final class Lcd {
             if (a == null || b == null) continue;
             Live.Dev da = live.devices.get(s[0]), db = live.devices.get(s[1]);
             int k = !da.on() || !db.on() ? 0xFF8A3A32 : da.old() || db.old() ? LINE : 0xFF3E8F56, m = (a[0] + b[0]) / 2;
+            if (Math.abs(a[1] - b[1]) < 5) { seg(c, a[0], a[1], b[0], a[1], k); continue; } // as good as in line
+            if (Math.abs(a[0] - b[0]) < 5) { seg(c, a[0], a[1], a[0], b[1], k); continue; }
             seg(c, a[0], a[1], m, a[1], k);
             seg(c, m, a[1], m, b[1], k);
             seg(c, m, b[1], b[0], b[1], k);

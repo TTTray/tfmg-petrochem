@@ -305,6 +305,22 @@ In 13 Mechanical Crafters:
 
 Cost: 9.4 steel, 2 copper
 
+### Big Cabin Furnace
+
+In 22 Mechanical Crafters:
+
+| | | | | |
+|---|---|---|---|---|
+|   |   | Heavy Plate |   |   |
+|   |   | Heavy Plate |   |   |
+|   | Heavy Plate | Heavy Plate | Heavy Plate |   |
+| Heavy Plate | Fluid Pipe | Heavy Plate | Fluid Pipe | Heavy Plate |
+| Heavy Plate | Fluid Pipe | Heavy Plate | Fluid Pipe | Heavy Plate |
+| Heavy Plate | Fluid Pipe | Heavy Plate | Fluid Pipe | Heavy Plate |
+| Steel Truss |   |   |   | Steel Truss |
+
+Cost: 14 steel, 6 copper
+
 ### Cooling Tower
 
 In 23 Mechanical Crafters:

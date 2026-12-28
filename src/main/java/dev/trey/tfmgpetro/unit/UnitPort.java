@@ -36,14 +36,14 @@ public record UnitPort(Role role, int r, int u, int b, Face face, int out) {
                 l.add(at(Role.OUT, 3, 0, 4, Face.BEHIND, 0)); // the same gas, brought down to the ground
                 l.add(at(Role.OUT, 4, 1, 2, Face.RIGHT, 1));
             }
-            case FURNACE -> {
-                int end = sections * k.wide - 1;
-                l.add(at(Role.FEED, 0, 9, 1, Face.LEFT, 0));
-                l.add(at(Role.COOL, 0, 4, 1, Face.LEFT, 0));
-                l.add(at(Role.FUEL, end / 2, 0, 2, Face.BEHIND, 0));
-                l.add(at(Role.OUT, end, 4, 1, Face.RIGHT, 0));
-                if (n > 1) l.add(at(Role.OUT, end, 2, 1, Face.RIGHT, 1));
-                if (n > 2) l.add(at(Role.OUT, end, 9, 1, Face.RIGHT, 2));
+            case FURNACE, BIG_FURNACE -> {
+                int end = sections * k.wide - 1, mid = k.deep / 2;
+                l.add(at(Role.FEED, 0, 9, mid, Face.LEFT, 0));
+                l.add(at(Role.COOL, 0, 4, mid, Face.LEFT, 0));
+                l.add(at(Role.FUEL, end / 2, 0, k.deep - 1, Face.BEHIND, 0));
+                l.add(at(Role.OUT, end, 4, mid, Face.RIGHT, 0));
+                if (n > 1) l.add(at(Role.OUT, end, 2, mid, Face.RIGHT, 1));
+                if (n > 2) l.add(at(Role.OUT, end, 9, mid, Face.RIGHT, 2));
             }
             case COOLING -> {
                 l.add(at(Role.FEED, 2, 0, 0, Face.FRONT, 0));

@@ -55,7 +55,7 @@ final class SiteSelfTest {
             p.getInventory().clearContent();
             l.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
         }
-        check.accept("site: all " + kinds + " units go up layer by layer with clicks, want a door and what goes inside, are bolted, pour out and trip when opened, and give everything back " + bad, kinds == 16 && bad.isEmpty());
+        check.accept("site: all " + kinds + " units go up layer by layer with clicks, want a door and what goes inside, are bolted, pour out and trip when opened, and give everything back " + bad, kinds == 17 && bad.isEmpty());
 
         // the foundations come out of Create's Mechanical Crafters and not out of a table; each has a shape of its own
         StringBuilder grids = new StringBuilder();
@@ -204,6 +204,11 @@ final class SiteSelfTest {
         if (u.sections() != 1 || u.layers() != 0 || u.pieces() != 0 || solid(o) != k.wide * k.deep * k.high) return "not whole: " + u.sections() + " " + solid(o);
         u.seconds(1);
         if (Site.way(k) == null) { // a generator has no inside
+            if (Site.pieces(k) > 0) { // a heat exchanger takes its bundles at the ends
+                hold(new ItemStack(Site.piece(k), Site.pieces(k) + 1));
+                click(o, Direction.NORTH);
+                if (held() != 1 || u.lacks() != null) return "does not take what goes in at its ends";
+            }
             hold(new ItemStack(hatch));
             click(o, Direction.NORTH);
             if (held() != 1 || u.door() != 0 || u.lacks() != null) return "takes a door it has no use for";

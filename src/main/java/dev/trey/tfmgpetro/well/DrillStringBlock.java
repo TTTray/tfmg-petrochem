@@ -40,6 +40,24 @@ public class DrillStringBlock extends Block {
         if (!level.isClientSide && s.getValue(TURNING)) level.setBlock(p, s.setValue(TURNING, false), UPDATE_ALL);
     }
 
+    /** A stem clicked onto a string goes on top of it, wherever it was clicked. Sneak to put one beside it. */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState s, net.minecraft.world.level.Level level, BlockPos p, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        if (!(stack.getItem() instanceof net.minecraft.world.item.BlockItem b) || !(b.getBlock() instanceof DrillStringBlock d) || d.head || !player.mayBuild()) return super.useItemOn(stack, s, level, p, player, hand, hit);
+        BlockPos top = p;
+        while (is(level.getBlockState(top)) && top.getY() - p.getY() < 96) top = top.above();
+        if (!level.getBlockState(top).canBeReplaced() || !level.isInWorldBounds(top)) {
+            if (level.isClientSide) player.displayClientMessage(net.minecraft.network.chat.Component.translatable("tfmgpetro.drill.no_room").withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+            return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (!level.isClientSide) {
+            level.setBlock(top, d.defaultBlockState(), UPDATE_ALL);
+            stack.consume(1, player);
+            level.playSound(null, top, net.minecraft.sounds.SoundEvents.NETHERITE_BLOCK_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1);
+        }
+        return net.minecraft.world.ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     /** Part of a drill string, TFMG's own pipe too. */
     static boolean is(BlockState s) { return s.is(Wells.STRING); }
 }

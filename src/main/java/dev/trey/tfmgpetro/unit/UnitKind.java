@@ -5,6 +5,8 @@ public enum UnitKind {
     COLUMN("distillation_column", null, 3, 3, 3, true, 0, 0),
     QUENCH("quench_tower", null, 5, 5, 3, true, 0, 0),
     FURNACE("cabin_furnace", "row", 3, 3, 11, false, 1, 5),
+    /** One section does the work of three small ones. */
+    BIG_FURNACE("big_cabin_furnace", "row", 5, 5, 11, false, 1, 3),
     COOLING("cooling_tower", "row", 4, 5, 7, false, 1, 10),
     CHILLER("chiller", null, 4, 2, 2, false, 1, 1),
     TRAIN("chiller_train", "row", 5, 5, 5, false, 1, 3),
@@ -48,11 +50,14 @@ public enum UnitKind {
     public boolean walls() { return this == COLUMN || this == QUENCH || this == AMINE || this == GLYCOL; }
     /** Turned by a shaft that goes into the bearing at the front of its foundation, or turning one. */
     public boolean shaft() { return this == COOLING || this == CHILLER || this == TRAIN || this == COLDBOX || this == TREATMENT || this == EXPANDER; }
+    public boolean furnace() { return this == FURNACE || this == BIG_FURNACE; }
+    /** Small sections it is worth. */
+    int fires() { return this == BIG_FURNACE ? 3 : 1; }
     /** Fewest layers inside that it works with. */
     int layers() { return this == QUENCH ? 6 : this == AMINE ? 5 : this == COLUMN ? 2 : 4; }
 
     /** What its tag starts with in a control system. */
-    public String prefix() { return switch (this) { case COLUMN -> "C"; case QUENCH -> "QT"; case FURNACE -> "CF"; case COOLING -> "CT"; case CHILLER, TRAIN -> "CH"; case EXCHANGER -> "HX"; case SEPARATOR -> "SEP"; case AMINE -> "AM"; case GLYCOL -> "GD"; case EXPANDER -> "EX"; case COLDBOX -> "CB"; case VAPORIZER -> "LV"; case TREATMENT -> "WT"; case ELECTROLYZER -> "EL"; case GENERATOR, SMALL_GENERATOR -> "G"; case TRANSFORMER, BIG_TRANSFORMER, LINE_TRANSFORMER -> "TR"; }; }
+    public String prefix() { return switch (this) { case COLUMN -> "C"; case QUENCH -> "QT"; case FURNACE, BIG_FURNACE -> "CF"; case COOLING -> "CT"; case CHILLER, TRAIN -> "CH"; case EXCHANGER -> "HX"; case SEPARATOR -> "SEP"; case AMINE -> "AM"; case GLYCOL -> "GD"; case EXPANDER -> "EX"; case COLDBOX -> "CB"; case VAPORIZER -> "LV"; case TREATMENT -> "WT"; case ELECTROLYZER -> "EL"; case GENERATOR, SMALL_GENERATOR -> "G"; case TRANSFORMER, BIG_TRANSFORMER, LINE_TRANSFORMER -> "TR"; }; }
 
     /** Leftmost block of the footprint, counted from the foundation block. Towers have that in the middle of the front, rows at the left end. */
     public int left() { return tower || section == null ? -(wide / 2) : 0; }

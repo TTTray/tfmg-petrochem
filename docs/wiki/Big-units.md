@@ -65,13 +65,14 @@ A tower brings its own flanges: one at the bottom and one at every tray for what
 |---|---|---|
 | Chiller Skid | 2 Steel Drums, Compressor and Control Panel | nothing |
 | Chiller Train, each section | 3 Steel Drums, Compressor and Control Panel | nothing |
-| Heat Exchanger | 2 Steel Drums | 2 Tube Bundles |
+| Heat Exchanger | 2 Steel Drums | 2 Tube Bundles, clicked right into its ends: it has no door |
 | Gas Separator | Steel Drum | 2 Packing |
 | Water Treatment | 3 Steel Drums | 2 Packing |
 | Turboexpander | 2 Compressors and Control Panel | nothing |
 | Electrolyzer | Tube Bundle, Steel Drum and Control Panel | nothing |
 | LNG Vaporizer | 2 Tube Bundles and Industrial Fan | nothing |
 | Cabin Furnace, each section | Stacks of Tower Shell for the walls and 3 Furnace Burners | 2 Tube Bundles |
+| Big Cabin Furnace, each section of 5 x 5 | Stacks of Tower Shell for the walls and 5 Furnace Burners | 5 Tube Bundles |
 | Cooling Tower, each cell | Stacks of Tower Shell for the walls and Industrial Fan | 4 Packing |
 | Cold Box | Stacks of Tower Shell for the walls and Compressor | 3 Tube Bundles |
 

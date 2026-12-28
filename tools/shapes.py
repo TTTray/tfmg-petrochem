@@ -31,7 +31,7 @@ def cells(p, dx, wide, deep, high):
 
 out = {}
 for k, (_, row, wide, deep, high) in KINDS.items():
-    n = "train" if k == "TRAIN" else k.lower(); left = wide // 2; parts = {}
+    n = k.lower(); left = wide // 2; parts = {}
     if not row: parts["all"] = cells(points(n), left - (.5 if wide % 2 == 0 else 0), wide, deep, high)
     else:
         parts["all"] = cells(points(n + "_mid"), (wide - 1) / 2, wide, deep, high)

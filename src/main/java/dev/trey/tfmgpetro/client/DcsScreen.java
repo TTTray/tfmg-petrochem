@@ -44,6 +44,12 @@ final class DcsScreen extends Screen {
     // plant page
     private String chosen, pipeFrom;
     private boolean drawing, dragging, moved;
+    /** The rule that is being clicked together, which of its devices is being picked on the plan (1 what to watch, 2 what to switch), and whose group is being changed. */
+    private dev.trey.tfmgpetro.dcs.Quick quick;
+    private int picking;
+    private String grouping;
+    /** The part of the plant that is shown, empty for all of it. */
+    private String area = "";
     private EditBox field;
     private String setting = "";
     private final Set<String> pens = new HashSet<>();
@@ -141,6 +147,9 @@ final class DcsScreen extends Screen {
         scroll = sideScroll = 0;
         message = "";
         editing = carried = null;
+        quick = null;
+        grouping = null;
+        picking = 0;
         dry = List.of();
         if (t == Tab.BLOCKS) parse();
         rebuildWidgets();
@@ -167,7 +176,9 @@ final class DcsScreen extends Screen {
         switch (tab) {
             case START -> button("Write a program", side, foot, sw, () -> { go(Tab.BLOCKS); write(); }).active = may() && !live.devices.isEmpty();
             case PLANT -> {
-                if (chosen != null && live.devices.get(chosen) != null) device(side, sw);
+                if (quick != null) quickButtons(side, sw, foot);
+                else if (grouping != null) groupButtons(side, sw, foot);
+                else if (chosen != null && live.devices.get(chosen) != null) device(side, sw);
                 else {
                     ListTag seq = view.data().getList("Sequences", Tag.TAG_COMPOUND);
                     int room = Math.max(0, (foot - 44 - (y + 112)) / 20), n = Math.min(seq.size(), room);
@@ -298,6 +309,9 @@ final class DcsScreen extends Screen {
         button("Unlink", side, foot, b, () -> { send("drop", chosen); choose(null); }).active = may();
         button("Back", side + b + 4, foot, b, () -> choose(null));
         int at = foot - 22;
+        button("Make a rule", side, at, b + 14, () -> { quick = new dev.trey.tfmgpetro.dcs.Quick(d.tag(), d.kind(), d.main()); picking = d.kind() == dev.trey.tfmgpetro.dcs.Kind.SIREN ? 0 : 2; rebuildWidgets(); }).active = may() && !d.kind().reads.isEmpty();
+        button("Group", side + b + 18, at, b - 14, () -> { grouping = chosen; rebuildWidgets(); }).active = may();
+        at -= 22;
         if (d.data().getBoolean("Used")) {
             boolean auto = d.data().getBoolean("Auto");
             button(auto ? "AUTO (to manual)" : "MANUAL (to auto)", side, at, sw, () -> { send("auto", chosen, auto ? "0" : "1"); later(); }).active = may();
@@ -326,6 +340,101 @@ final class DcsScreen extends Screen {
             at -= 22;
         }
     }
+
+    // ---- a rule by clicking
+
+    private int cardX() { return x + 14; }
+    private EditBox box(String v, int bx, int by, int bw, String allowed, java.util.function.Consumer<String> to) {
+        EditBox e = addRenderableWidget(new EditBox(font, bx, by, bw, 16, Component.empty()));
+        e.setMaxLength(16);
+        e.setFilter(s -> s.matches(allowed));
+        e.setValue(v);
+        e.setResponder(to);
+        return e;
+    }
+    private void again(Runnable r) { r.run(); rebuildWidgets(); }
+
+    private void quickButtons(int side, int sw, int foot) {
+        var all = live.kinds();
+        button("Cancel", side, foot, sw, () -> { quick = null; picking = 0; rebuildWidgets(); });
+        if (picking > 0) return;
+        String no = quick.wrong(all);
+        button("Add rule and run", side, foot - 22, sw, () -> {
+            if (draft == null) return;
+            String now = (draft.isBlank() ? "" : draft.stripTrailing() + "\n\n") + quick.text(live.kinds(), draft);
+            undo.push(draft);
+            draft = now;
+            changed = true;
+            save(true);
+            quick = null;
+            rebuildWidgets();
+        }).active = may() && no.isEmpty() && draft != null;
+        int cx = cardX(), cy = y + 40, high = 24;
+        var k = all.get(quick.when);
+        button(quick.when, cx + 34, cy, 60, () -> again(() -> picking = 1));
+        if (k != null) button(quick.prop, cx + 98, cy, 60, () -> again(() -> quick.prop = k.reads.get((k.reads.indexOf(quick.prop) + 1) % k.reads.size())));
+        button(quick.above ? "is above" : "is below", cx + 162, cy, 60, () -> again(() -> { quick.above = !quick.above; String s = quick.value; quick.value = quick.until; quick.until = s; }));
+        box(quick.value, cx + 226, cy + 1, 44, "-?[0-9]*", s -> { quick.value = s; checkQuick(); });
+        box(quick.secs, cx + 34, cy + high + 1, 30, "[0-9]*", s -> quick.secs = s);
+        cy += 2 * high;
+        button(quick.then.isEmpty() ? "choose.." : quick.then, cx + 34, cy, 60, () -> again(() -> picking = 2));
+        if (!quick.way(all).isEmpty()) button(quick.way(all), cx + 98, cy, 60, () -> again(() -> quick.way++));
+        if (quick.number(all)) box(quick.amount, cx + 162, cy + 1, 44, "-?[0-9]*", s -> { quick.amount = s; checkQuick(); });
+        cy += high;
+        button(quick.back ? "[x]" : "[  ]", cx, cy, 26, () -> again(() -> quick.back = !quick.back));
+        if (quick.back) box(quick.until, cx + 226, cy + 1, 44, "-?[0-9]*", s -> { quick.until = s; checkQuick(); });
+        button(quick.alarm ? "[x]" : "[  ]", cx, cy + high, 26, () -> again(() -> quick.alarm = !quick.alarm));
+    }
+    /** The button wakes up as soon as the last number is there. */
+    private void checkQuick() { boolean ok = quick.wrong(live.kinds()).isEmpty() && may() && draft != null; for (var w : children()) if (w instanceof Button b && b.getMessage().getString().equals("Add rule and run")) b.active = ok; }
+
+    private void quickCard(GuiGraphics g, Lcd.Canvas c) {
+        int cx = cardX(), cy = y + 45, high = 24;
+        var all = live.kinds();
+        g.drawString(font, "A new rule", cx, y + 25, Lcd.AMBER, false);
+        g.drawString(font, "When", cx, cy, Lcd.TEXT, false);
+        g.drawString(font, "now " + live.now(quick.when + "." + quick.prop, false), cx + 276, cy, Lcd.DIM, false);
+        g.drawString(font, "for", cx, cy + high, Lcd.TEXT, false);
+        g.drawString(font, "seconds on end (0: at once)", cx + 70, cy + high, Lcd.DIM, false);
+        g.drawString(font, "then", cx, cy + 2 * high, Lcd.TEXT, false);
+        boolean off = quick.number(all) || quick.way(all).equals("on");
+        g.drawString(font, "and " + (quick.then.isEmpty() ? "back" : quick.then + (off ? " off" : " on")) + " again when it is " + (quick.above ? "below" : "above"), cx + 32, cy + 3 * high, quick.back ? Lcd.TEXT : Lcd.DIM, false);
+        g.drawString(font, "and an alarm", cx + 32, cy + 4 * high, quick.alarm ? Lcd.TEXT : Lcd.DIM, false);
+        String no = quick.wrong(all);
+        if (!no.isEmpty()) { g.drawString(font, no, cx, cy + 5 * high, Lcd.AMBER, false); return; }
+        String[] lines = quick.text(all, draft == null ? "" : draft).split("\n");
+        for (int i = 0; i < lines.length && cy + 5 * high + i * 10 < y + h - 10; i++) g.drawString(font, lines[i], cx + 4, cy + 5 * high + i * 10, Lcd.DIM, false);
+    }
+
+    private void groupButtons(int side, int sw, int foot) {
+        button("Cancel", side, foot, sw, () -> { grouping = null; rebuildWidgets(); });
+        java.util.function.Consumer<String> to = s -> { send("area", grouping, s); area = ""; grouping = null; later(); rebuildWidgets(); };
+        EditBox e = box("", cardX(), y + 57, 100, "[A-Za-z0-9 _-]*", s -> {});
+        button("New group", cardX() + 106, y + 56, 74, () -> { if (!e.getValue().isBlank()) to.accept(e.getValue()); });
+        List<String> l = new ArrayList<>(live.areas());
+        l.add("");
+        for (int i = 0; i < l.size() && y + 82 + i / 3 * 22 < y + h - 24; i++) { String s = l.get(i); button(s.isEmpty() ? "no group" : s, cardX() + i % 3 * 104, y + 82 + i / 3 * 22, 100, () -> to.accept(s)); }
+    }
+
+    /** The parts of the plant, over the plan. @return the one under the mouse, null for none */
+    private String areas(GuiGraphics g, double mx, double my) {
+        List<String> l = new ArrayList<>(live.areas());
+        if (l.isEmpty()) return null;
+        l.addFirst("");
+        int cx = x + 5;
+        for (String s : l) {
+            String t = s.isEmpty() ? "ALL" : s;
+            int tw = font.width(t) + 8;
+            if (cx + tw > x + w - SIDE - 2) break;
+            if (g != null) { g.fill(cx, y + 20, cx + tw, y + 32, s.equals(area) ? Lcd.AMBER : Lcd.LINE); g.drawString(font, t, cx + 4, y + 22, s.equals(area) ? Lcd.BG : Lcd.TEXT, false); }
+            if (mx >= cx && mx < cx + tw && my >= y + 20 && my < y + 32) return s;
+            cx += tw + 3;
+        }
+        return null;
+    }
+    private int planY() { return y + 18 + (live.areas().isEmpty() ? 0 : 15); }
+    private int planH() { return y + h - 16 - planY(); }
+    private Live shown() { if (!area.isEmpty() && !live.areas().contains(area)) area = ""; return live.only(area); }
 
     /** The button says something else once the answer is here. */
     private void later() { rebuildAt = age + 6; }
@@ -697,9 +806,22 @@ final class DcsScreen extends Screen {
             return true;
         }
         if (super.mouseClicked(mx, my, button)) return true;
+        if (tab == Tab.PLANT && picking == 2 && mx >= x + w - SIDE && my < y + 80) { picking = 0; quick.then = ""; quick.alarm = true; rebuildWidgets(); return true; }
         if (tab == Tab.PLANT && mx < x + w - SIDE && my > y + 17) {
+            if (quick != null && picking == 0 || grouping != null) return true;
+            if (areas(null, mx, my) instanceof String s) { area = s; choose(null); return true; }
             String hit = null;
-            for (var e : Lcd.places(live, x + 2, y + 18, w - SIDE - 2, h - 34).entrySet()) if (Math.abs(mx - e.getValue()[0]) < 26 && my > e.getValue()[1] - 20 && my < e.getValue()[1] + 23) hit = e.getKey();
+            for (var e : Lcd.places(shown(), x + 2, planY(), w - SIDE - 2, planH()).entrySet()) if (Math.abs(mx - e.getValue()[0]) < 26 && my > e.getValue()[1] - 20 && my < e.getValue()[1] + 23) hit = e.getKey();
+            if (picking > 0) {
+                if (hit == null) return true;
+                if (picking == 1) { quick.when = hit; quick.prop = live.devices.get(hit).kind().reads.getFirst(); }
+                else if (dev.trey.tfmgpetro.dcs.Quick.ways(live.devices.get(hit).kind()).isEmpty()) { say(hit + " can only be read", false); return true; }
+                else { quick.then = hit; quick.way = 0; }
+                picking = 0;
+                message = "";
+                rebuildWidgets();
+                return true;
+            }
             if (drawing && hit != null) {
                 if (pipeFrom == null) pipeFrom = hit;
                 else {
@@ -752,8 +874,9 @@ final class DcsScreen extends Screen {
             return true;
         }
         if (dragging && moved && chosen != null) {
-            int aw = w - SIDE - 2 - 48, ah = h - 34 - 46;
-            send("place", chosen, String.valueOf(Math.clamp((int) (mx - x - 2 - 24) * 1000L / aw, 0, 1000)), String.valueOf(Math.clamp((int) (my - y - 18 - 22) * 1000L / ah, 0, 1000)));
+            // On a grid, so that what belongs in one line gets into one line.
+            int aw = w - SIDE - 2 - 48, ah = planH() - 46;
+            send("place", chosen, String.valueOf(Math.clamp(Math.round((mx - x - 2 - 24) * 40 / aw) * 25, 0, 1000)), String.valueOf(Math.clamp(Math.round((my - planY() - 22) * 20 / ah) * 50, 0, 1000)));
         }
         dragging = moved = false;
         return super.mouseReleased(mx, my, button);
@@ -856,11 +979,15 @@ final class DcsScreen extends Screen {
                 StartPage.side(g, font, live, view.data(), sx + 5, y + 22);
             }
             case PLANT -> {
-                Lcd.plant(c, x + 2, y + 18, w - SIDE - 2, h - 34, live, view.data(), drawing ? pipeFrom : chosen);
+                if (quick != null && picking == 0) { quickCard(g, c); side(g, "Click a name to", "pick another device", "on the plan."); break; }
+                if (grouping != null) { g.drawString(font, "Which part of the plant does " + grouping + " belong to?", cardX(), y + 38, Lcd.AMBER, false); side(g, "The plan can show one", "group at a time: a", "tower, a tank farm,", "the power house."); break; }
+                Lcd.plant(c, x + 2, planY(), w - SIDE - 2, planH(), shown(), view.data(), drawing ? pipeFrom : chosen);
+                areas(g, -1, -1);
+                if (picking > 0) side(g, "Click it on the plan.", "", picking == 2 ? "Only an alarm? Then" : "", picking == 2 ? "click here." : "");
                 if (dragging && moved) g.renderOutline(mx - 14, my - 12, 28, 24, 0xFFFFFFFF);
-                String s = view.data().contains("Tripped") ? "EMERGENCY STOP: " + view.data().getString("Tripped") : !message.isEmpty() ? message : drawing ? pipeFrom == null ? "Click the device the pipe starts at" : "Now the one it goes to. Again to take a pipe away" : "";
+                String s = view.data().contains("Tripped") ? "EMERGENCY STOP: " + view.data().getString("Tripped") : picking > 0 ? picking == 1 ? "Click the device to watch" : "When " + quick.when + " is too " + (quick.above ? "high" : "low") + ": click what should be switched" : !message.isEmpty() ? message : drawing ? pipeFrom == null ? "Click the device the pipe starts at" : "Now the one it goes to. Again to take a pipe away" : "";
                 g.drawString(font, Lcd.cut(c, s, w - SIDE - 10), x + 5, y + h - 12, view.data().contains("Tripped") || !message.isEmpty() ? Lcd.RED : Lcd.AMBER, false);
-                if (chosen != null) details(g, c, sx + 4); else summary(g, c, sx + 4);
+                if (picking > 0) {} else if (chosen != null) details(g, c, sx + 4); else summary(g, c, sx + 4);
             }
             case TRENDS -> {
                 Lcd.trends(c, x, y + 18, w - SIDE, h - 20, live, pens.isEmpty() ? null : pens);
@@ -896,6 +1023,8 @@ final class DcsScreen extends Screen {
         g.disableScissor();
     }
 
+    private void side(GuiGraphics g, String... s) { for (int i = 0; i < s.length; i++) g.drawString(font, s[i], x + w - SIDE + 6, y + 23 + i * 11, Lcd.DIM, false); }
+
     private Lcd.Canvas canvas(GuiGraphics g) {
         return new Lcd.Canvas() {
             @Override public void rect(int x0, int y0, int x1, int y1, int color) { g.fill(x0, y0, x1, y1, color); }
@@ -928,7 +1057,7 @@ final class DcsScreen extends Screen {
             g.drawString(font, v, sx + SIDE - 10 - font.width(v), ly, Lcd.TEXT, false);
         }
         // Names of the boxes; they stand where device() puts them.
-        int at = y + h - 20 - 22 - (d.data().getBoolean("Used") ? 22 : 0) - (d.stops() ? 22 : 0);
+        int at = y + h - 20 - 44 - (d.data().getBoolean("Used") ? 22 : 0) - (d.stops() ? 22 : 0);
         for (String p : d.kind().sets) if (!p.startsWith("on")) {
             g.drawString(font, p, sx, at + 5, Lcd.TEXT, false);
             at -= 22;

@@ -71,7 +71,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         kind = ((UnitBlock) s.getBlock()).kind;
         for (int i = 0; i < OUTS; i++) out[i] = new FluidTank(ROOM);
         if (Gear.of(kind) instanceof Gear g && g.fill() > 0) charge.setCapacity(g.fill());
-        if (kind == UnitKind.COOLING || kind == UnitKind.TRAIN) for (FluidTank t : new FluidTank[]{feed, cool, back, out[0]}) t.setCapacity(2 * ROOM); // a second of a long row has to fit
+        if (kind == UnitKind.COOLING || kind == UnitKind.TRAIN || kind == UnitKind.BIG_FURNACE) for (FluidTank t : new FluidTank[]{feed, cool, back, out[0]}) t.setCapacity(2 * ROOM); // a second of a long row has to fit
     }
 
     // ---- where it stands
@@ -381,11 +381,12 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             if (no == null) { door = 1; stack.consume(1, player); level.playSound(null, doorCells().getFirst(), SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1, 0.9F); changed(); }
         } else {
             int n = Math.min(stack.getCount(), wanted() - insides);
-            no = sections == 0 || door == 0 ? say("door_later") : n <= 0 ? say("inside_full") : door != 3 && insides < Site.pieces(kind) ? say("open_first") /* what a longer unit needs goes in from its new end, nobody has to drain it */ : null;
+            boolean caps = Site.way(kind) == null; // they go in at the ends, there is no door
+            no = sections == 0 || door == 0 && !caps ? say("door_later") : n <= 0 ? say("inside_full") : !caps && door != 3 && insides < Site.pieces(kind) ? say("open_first") /* what a longer unit needs goes in from its new end, nobody has to drain it */ : null;
             if (no == null) {
                 insides += n;
                 stack.consume(n, player);
-                level.playSound(null, doorCells().getFirst(), SoundEvents.COPPER_PLACE, SoundSource.BLOCKS, 1, 0.8F);
+                level.playSound(null, caps ? worldPosition : doorCells().getFirst(), SoundEvents.COPPER_PLACE, SoundSource.BLOCKS, 1, 0.8F);
                 changed();
                 player.displayClientMessage(say("inside", insides, wanted()).withStyle(ChatFormatting.GREEN), true);
             }
@@ -659,7 +660,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (fire.burning()) runs = stop("fire");
         else if (!trip.isEmpty()) { relieve(); runs = stop("tripped", Component.translatable("tfmgpetro.unit.trip_" + trip)); }
         else runs = stopped ? stop("held") : work();
-        if ((stopped || !trip.isEmpty()) && kind == UnitKind.FURNACE) heat = Math.max(0, heat - 1 / 180F);
+        if ((stopped || !trip.isEmpty()) && kind.furnace()) heat = Math.max(0, heat - 1 / 180F);
         warm();
         watch();
         setChanged();
@@ -670,7 +671,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     /** Only with the setting: whatever has stood still comes up to its full rate slowly. */
     private void warm() {
         int s = Config.unitStartup();
-        if (s == 0 || kind == UnitKind.FURNACE || kind == UnitKind.COOLING) ready = 1;
+        if (s == 0 || kind.furnace() || kind == UnitKind.COOLING) ready = 1;
         else ready = Math.clamp(ready + (runs ? 1F / s : -0.2F / s), 0, 1);
     }
 
@@ -786,7 +787,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     @Nullable
     Component lacks() {
         if (sections == 0) return layers < kit().walls() ? say("site", layers, kind.high) : say("part_first", missing());
-        if (Site.way(kind) == null) return null;
+        if (Site.way(kind) == null) return insides < wanted() ? say("no_insides_open", wanted() - insides, new ItemStack(Site.piece(kind)).getHoverName()) : null;
         if (door == 0) return say("no_door");
         if (door == 3) return say("open");
         if (insides < wanted()) return say("no_insides", wanted() - insides, new ItemStack(Site.piece(kind)).getHoverName());
@@ -808,7 +809,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (!(this instanceof TowerBlockEntity) && sections < kind.least) return stop("short", sections, kind.least);
         if (this instanceof ElectricBlockEntity e) return e.works();
         Gear gear = Gear.of(kind);
-        if (kind == UnitKind.FURNACE) burn();
+        if (kind.furnace()) burn();
         if (feed.isEmpty()) return stop("no_feed");
         Job j = job();
         if (j == null) {
@@ -841,9 +842,9 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
                 water = tempered ? 1 : 2; // the exchanger has taken out the other half
                 if (!tempered && charge.getFluidAmount() < CHARGE / 2) { part = 0.8; why = Component.translatable("tfmgpetro.unit.wants_oil"); }
             }
-            case FURNACE -> {
+            case FURNACE, BIG_FURNACE -> {
                 if (heat < 0.9F) return stop(fuel.isEmpty() ? "no_fuel" : "warming", Math.round(heat * 100));
-                most = Config.unitFurnaceRate() * 20 * sections;
+                most = Config.unitFurnaceRate() * 20 * sections * kind.fires();
                 water = cool.getFluid().is(Job.fluid("steam")) ? 0.5 : 0.25;
                 returns = FluidStack.EMPTY; // it leaves with the gas
             }
@@ -930,7 +931,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     /** Warms up in a minute, cools in three. A warm furnace without a feed only idles. */
     private void burn() {
         boolean waiting = feed.isEmpty();
-        int wants = Config.unitFurnaceFuel() * 20 * sections / (waiting && heat >= 1 ? 5 : 1);
+        int wants = Config.unitFurnaceFuel() * 20 * sections * kind.fires() / (waiting && heat >= 1 ? 5 : 1);
         if (limit < 100) wants = Math.max(wants / 5, wants * limit / 100);
         if (cool.getFluid().is(Job.fluid("steam"))) wants = wants * 4 / 5; // it does not have to boil its own
         if (fuel.getFluidAmount() >= wants) {
@@ -962,19 +963,19 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             if (g.fills() != null && f.is(Job.fluid(g.fills()))) return in(charge, f) ? charge : null;
             if (g.helper() != null && plain && (f.is(Job.fluid(g.helper())) || kind == UnitKind.VAPORIZER && f.is(Job.fluid("warm_water")))) return in(cool, f) ? cool : null;
         }
-        if (kind == UnitKind.FURNACE && f.is(Job.fluid("steam"))) return in(cool, f) ? cool : null;
+        if (kind.furnace() && f.is(Job.fluid("steam"))) return in(cool, f) ? cool : null;
         if (kind != UnitKind.COOLING && Gear.of(kind) == null && plain && (f.is(Job.WATER) || kind == UnitKind.COLUMN && f.is(Job.fluid("chilled_coolant")))) return in(cool, f) ? cool : null;
         if (kind == UnitKind.QUENCH && f.is(Job.fluid("pyrolysis_fuel_oil"))) return charge;
         if (kind == UnitKind.TRAIN) charge.setCapacity(filling());
         if (kind == UnitKind.CHILLER || kind == UnitKind.TRAIN) for (String s : new String[]{"tfmg:propane", "tfmg:propylene", "ethane", "tfmg:ethylene"}) if (f.is(Job.fluid(s))) return in(charge, f) ? charge : null;
-        if (kind == UnitKind.FURNACE && behind) return f.is(Job.FUEL) && in(fuel, f) ? fuel : null;
+        if (kind.furnace() && behind) return f.is(Job.FUEL) && in(fuel, f) ? fuel : null;
         for (Job j : Job.all(level, kind)) if (j.feed().test(f)) return in(feed, f) ? feed : null;
-        return kind == UnitKind.FURNACE && f.is(Job.FUEL) && in(fuel, f) ? fuel : null;
+        return kind.furnace() && f.is(Job.FUEL) && in(fuel, f) ? fuel : null;
     }
 
     /** How many products there are ports for: as many as the feed makes, or as there still are. */
     private int products() {
-        int used = kind == UnitKind.SEPARATOR || kind == UnitKind.AMINE ? 3 : kind == UnitKind.GLYCOL || kind == UnitKind.ELECTROLYZER ? 2 : kind == UnitKind.COLUMN ? 2 : kind == UnitKind.QUENCH || kind == UnitKind.FURNACE || kind == UnitKind.EXCHANGER ? 2 : 1;
+        int used = kind == UnitKind.SEPARATOR || kind == UnitKind.AMINE ? 3 : kind == UnitKind.GLYCOL || kind == UnitKind.ELECTROLYZER ? 2 : kind == UnitKind.COLUMN ? 2 : kind == UnitKind.QUENCH || kind.furnace() || kind == UnitKind.EXCHANGER ? 2 : 1;
         for (int i = 0; i < OUTS; i++) if (!out[i].isEmpty()) used = Math.max(used, i + 1);
         Job j = level == null ? null : job();
         return j == null ? used : Math.max(used == 2 && j.out().size() == 1 ? 1 : used, j.out().size());
@@ -1094,7 +1095,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (door == 1) t.add(Component.literal("     ").append(say("loose").withStyle(ChatFormatting.YELLOW)));
         t.add(Component.literal("     ").append(status()));
         if (runs && !why.getString().isEmpty()) t.add(Component.literal("     ").append(why.copy().withStyle(ChatFormatting.YELLOW)));
-        if (kind == UnitKind.FURNACE) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.heat", Math.round(heat * 100)).withStyle(ChatFormatting.GOLD)));
+        if (kind.furnace()) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.heat", Math.round(heat * 100)).withStyle(ChatFormatting.GOLD)));
         if (limit < 100) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.limit", limit).withStyle(ChatFormatting.GRAY)));
         if (ready < 1) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.ready", ready()).withStyle(ChatFormatting.GOLD)));
         line(t, "in", feed);

@@ -293,6 +293,7 @@ public final class DcsSelfTest {
         Plant q = Plant.load(p.save());
         check.accept("dcs: saves and loads", q.devices.keySet().equals(p.devices.keySet()) && q.text.equals(p.text) && q.enabled && q.pipes.equals(p.pipes) && q.owner.equals(p.owner) && q.save().equals(p.save()));
 
+        clicked(check);
         // real blocks
         BlockPos o = new BlockPos(40, 120, 40);
         for (BlockPos b : BlockPos.betweenClosed(o.offset(-3, 0, -3), o.offset(8, 4, 8))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 18);
@@ -569,4 +570,27 @@ public final class DcsSelfTest {
     private static void go2(Plant p, ServerLevel l, int n) { for (int i = 0; i < n; i++) p.second(l.getServer()); }
 
     private DcsSelfTest() {}
+
+    private static void clicked(BiConsumer<String, Boolean> check) {
+        // a rule put together by clicking has to be one the program understands, whatever was clicked
+        StringBuilder odd = new StringBuilder();
+        int rules = 0;
+        for (Kind x : Kind.values()) for (Kind y : Kind.values()) {
+            java.util.Map<String, Kind> two = new java.util.TreeMap<>(java.util.Map.of("A-1", x, "B-1", y));
+            for (int way = 0; way < Math.max(1, Quick.ways(y).size()); way++) for (boolean above : new boolean[]{true, false}) {
+                Quick q = new Quick("A-1", x, x.span / 2);
+                if (!above) { q.above = false; String v = q.value; q.value = q.until; q.until = v; }
+                if (!Quick.ways(y).isEmpty()) q.then = "B-1";
+                q.way = way;
+                q.alarm = q.then.isEmpty() || way == 1;
+                q.amount = "5";
+                q.secs = "3";
+                String no = q.wrong(two);
+                if (!no.isEmpty()) { odd.append(x).append(y).append(": ").append(no).append("  "); continue; }
+                String first = q.text(two, ""), both = first + "\n" + q.text(two, first);
+                try { Script.parse(both).check((tag, prop, write) -> Kind.wrong(tag, two.get(tag), prop, write)); rules++; } catch (Script.Wrong e) { odd.append(x).append(' ').append(y).append(' ').append(q.way(two)).append(" line ").append(e.line).append(": ").append(e.getMessage()).append("  "); }
+            }
+        }
+        check.accept("dcs: " + rules + " rules clicked together are all good programs " + (odd.length() > 600 ? odd.substring(0, 600) : odd), odd.isEmpty() && rules > 1000);
+    }
 }

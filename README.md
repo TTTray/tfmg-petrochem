@@ -226,13 +226,14 @@ A tower brings its own flanges: one at the bottom and one at every tray for what
 |---|---|---|
 | Chiller Skid | 2 Steel Drums, Compressor and Control Panel | nothing |
 | Chiller Train, each section | 3 Steel Drums, Compressor and Control Panel | nothing |
-| Heat Exchanger | 2 Steel Drums | 2 Tube Bundles |
+| Heat Exchanger | 2 Steel Drums | 2 Tube Bundles, clicked right into its ends: it has no door |
 | Gas Separator | Steel Drum | 2 Packing |
 | Water Treatment | 3 Steel Drums | 2 Packing |
 | Turboexpander | 2 Compressors and Control Panel | nothing |
 | Electrolyzer | Tube Bundle, Steel Drum and Control Panel | nothing |
 | LNG Vaporizer | 2 Tube Bundles and Industrial Fan | nothing |
 | Cabin Furnace, each section | Stacks of Tower Shell for the walls and 3 Furnace Burners | 2 Tube Bundles |
+| Big Cabin Furnace, each section of 5 x 5 | Stacks of Tower Shell for the walls and 5 Furnace Burners | 5 Tube Bundles |
 | Cooling Tower, each cell | Stacks of Tower Shell for the walls and Industrial Fan | 4 Packing |
 | Cold Box | Stacks of Tower Shell for the walls and Compressor | 3 Tube Bundles |
 
@@ -291,7 +292,7 @@ Config: `[units]`.
 What is in the ground is worked out from the seed of the world. **Nothing is generated**, so land that has long been explored has it too. TFMG's own deposits and pumpjacks stay as they are.
 
 1. **Look.** A **Seismic Scanner** shows a map of 512 by 512 blocks round you: orange is oil, blue is gas, the brighter the richer. Striped is **shale**: wide, mostly gas, but it has to be fracked. Dark is nothing.
-2. **Drill.** Put a **Drill Head** over the spot and stack **Drill Stems** on it. They hang together as one string. Something has to push the string down: a **Mechanical Piston** with extension poles, a rope pulley, a gantry, whatever moves blocks in Create. At the end of a stroke pull the piston back, put more stems on, push again.
+2. **Drill.** Put a **Drill Head** over the spot and stack **Drill Stems** on it. They hang together as one string. Something has to push the string down: a **Mechanical Piston** with extension poles, a rope pulley, a gantry, whatever moves blocks in Create. At the end of a stroke pull the piston back, put more stems on, push again. Set the piston one whole stroke and two blocks above the table: ten extension poles, piston twelve blocks above the head. Then there is room for ten new stems above the ground each time. Click the string with a stack of stems, each goes on top.
    A **Rotary Table** beside the string turns it, with a shaft from behind (12,288 SU at 256 RPM). A string that does not turn does not cut. Pipe **Drilling Mud** (water and clay in a mixer) into the table and it goes twice as fast. What is cut goes into a chest, vault or hopper that touches the table, or drops on top of it. A comparator on it gives a full signal when the well is through.
    Nothing wears out, but head and stems stay in the ground: a well takes a stem for every block. TFMG's **industrial pipe** can be used in the string as well.
 3. **Through the bedrock.** The string cuts the bedrock too, except for the last layer. That one it opens and taps what is there, so there is no hole into the void. It stops at anything that somebody has built, and the table says what and where.
@@ -502,6 +503,9 @@ New Age, so running their generators from it gains nothing.
 1. Place a **Control Computer**. It gives you a 4-digit **plant code**.
 2. **Sneak + click** a motor, pump, tap, Tank Transmitter, flare, flow meter, pressure gauge, valve, big unit, rotary table, wellhead, dock of Ports & Freight, power pylon, feeder breaker, gauge or switch of Power Grid, control redstone box or pipeline terminal **with empty hands**.
    Type the code and a tag such as `TK-1`. No transmitters, any distance, any dimension. Create's and TFMG's fluid tanks work too.
+   A tank is linked through a **Tank Transmitter** on its side; sneaking up to a tank itself does nothing. A **Control Box** gives and reads redstone: put it next to a Clutch or Gearshift of Create to switch those.
+   **A rule without writing:** on the PLANT page click a device, **Make a rule**, then click what should be switched. A card shows the rule as a sentence: when TK-1 is above 90, M-2 on, and off again below 75, with an alarm if you like. *Add rule and run*, done.
+   **Groups:** *Group* puts a device into a part of the plant, such as Crude or Tank farm. Over the plan there is a button for each, so a large plant can be looked at one part at a time. Devices snap to a grid when they are dragged. NO FLOW means open or running, and still nothing comes through.
 3. Click the computer, a **Control Desk** or a wall of **LCD Panels** (they join up like display boards; wrench = next page).
 
 - A **Control Tablet** is the control room in your hand. Click a computer or screen with it once, then use it anywhere, in any dimension (config `tabletRange`).

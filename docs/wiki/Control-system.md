@@ -5,6 +5,9 @@
 1. Place a **Control Computer**. It gives you a 4-digit **plant code**.
 2. **Sneak + click** a motor, pump, tap, Tank Transmitter, flare, flow meter, pressure gauge, valve, big unit, rotary table, wellhead, dock of Ports & Freight, power pylon, feeder breaker, gauge or switch of Power Grid, control redstone box or pipeline terminal **with empty hands**.
    Type the code and a tag such as `TK-1`. No transmitters, any distance, any dimension. Create's and TFMG's fluid tanks work too.
+   A tank is linked through a **Tank Transmitter** on its side; sneaking up to a tank itself does nothing. A **Control Box** gives and reads redstone: put it next to a Clutch or Gearshift of Create to switch those.
+   **A rule without writing:** on the PLANT page click a device, **Make a rule**, then click what should be switched. A card shows the rule as a sentence: when TK-1 is above 90, M-2 on, and off again below 75, with an alarm if you like. *Add rule and run*, done.
+   **Groups:** *Group* puts a device into a part of the plant, such as Crude or Tank farm. Over the plan there is a button for each, so a large plant can be looked at one part at a time. Devices snap to a grid when they are dragged. NO FLOW means open or running, and still nothing comes through.
 3. Click the computer, a **Control Desk** or a wall of **LCD Panels** (they join up like display boards; wrench = next page).
 
 - A **Control Tablet** is the control room in your hand. Click a computer or screen with it once, then use it anywhere, in any dimension (config `tabletRange`).

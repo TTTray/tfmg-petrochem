@@ -51,6 +51,8 @@ public final class Plant implements Expr.Env, Script.Tags {
         /** Place on the plant page, -1 = not put anywhere yet. */
         int x = -1, y = -1;
         String blocked = "";
+        /** The part of the plant it belongs to, for the plant page; empty for none. */
+        String area = "";
         /** What is in a tank, empty if nothing. */
         String what = "";
         final float[] past = new float[SAMPLES];
@@ -904,6 +906,7 @@ public final class Plant implements Expr.Env, Script.Tags {
             c.putLong("Pos", d.pos.asLong());
             c.putBoolean("Auto", d.auto);
             if (!d.what.isEmpty()) c.putString("What", d.what);
+            c.putString("Area", d.area);
             c.putInt("X", d.x);
             c.putInt("Y", d.y);
             c.put("Values", numbers(d.values));
@@ -945,6 +948,7 @@ public final class Plant implements Expr.Env, Script.Tags {
             Device d = new Device(c.getString("Tag"), kind, level(c.getString("Level")), BlockPos.of(c.getLong("Pos")));
             d.auto = c.getBoolean("Auto");
             d.what = c.getString("What");
+            d.area = c.getString("Area");
             d.x = c.getInt("X");
             d.y = c.getInt("Y");
             for (String k : c.getCompound("Values").getAllKeys()) d.values.put(k, c.getCompound("Values").getDouble(k));

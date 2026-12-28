@@ -56,6 +56,9 @@ final class PipeModel extends BakedModelWrapper<BakedModel> {
         Direction.Axis a = PipelineBlock.straight(s);
         if (a == null || s.getValue(PipelineBlock.WINDOW)) return d;
         int at = Math.floorMod(along(pos, a), 4), look = at == 3 ? LOW : at == 2 ? HIGH : 0; // supports stand at 0
+        // An end that is still open gets one too, or one looks at the bare edge of the pipe.
+        if (level.getBlockState(pos.relative(a, -1)).isAir()) look |= LOW;
+        if (level.getBlockState(pos.relative(a, 1)).isAir()) look |= HIGH;
         if (s.getValue(Dyeable.COLOR) != 0 && band(level, pos, s, a)) look |= BAND;
         return d.derive().with(LOOK, look | a.ordinal() << 3).build();
     }

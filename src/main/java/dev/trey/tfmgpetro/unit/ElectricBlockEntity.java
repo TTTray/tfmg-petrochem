@@ -120,7 +120,7 @@ public class ElectricBlockEntity extends UnitBlockEntity {
         debt = Math.max(-most() * rpm, debt + su - (s.over() ? 0 : s.load() * rpm)); // what it paid too much counts for the next tick
         boolean must = s.over() || s.load() * rpm > free;
         if (!must && (level.getGameTime() + worldPosition.hashCode()) % 5 != 0) return;
-        double want = Math.clamp(mean + debt / 20, 0, free) / rpm;
+        double want = Math.clamp(mean + debt / 6, 0, free) / rpm; // what it still owes within a third of a second, or it would have to pause at a high load
         if (want * rpm < 1) want = 0;
         if (must || Math.abs(want - s.load()) > s.load() * 0.01 || want == 0) s.load((float) want);
     }

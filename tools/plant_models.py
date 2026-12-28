@@ -812,7 +812,7 @@ def pack(size):
     return sheet, at
 
 
-PLAIN = ["furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "train_mid", "train_left", "train_right", "chiller", "exchanger", "separator", "expander", "coldbox", "vaporizer",
+PLAIN = ["furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "big_furnace_mid", "big_furnace_left", "big_furnace_right", "big_furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "train_mid", "train_left", "train_right", "chiller", "exchanger", "separator", "expander", "coldbox", "vaporizer",
          "treatment", "electrolyzer", "generator", "small_generator", "transformer", "big_transformer", "line_transformer", "nozzle_small", "nozzle_big", "nozzle_blind", "tw3_leaf-none_1", "tw3_leaf-up_1", "tw3_leaf-down_1"]  # machines from afar, without bolts and small edges
 FAR = ["loading_arm_steel", "loading_arm_plain", "loading_arm_paint", "loading_arm_boom", "loading_arm_reach", "loading_arm_drop", "pump_impeller", "large_pump_impeller"]
 
@@ -912,6 +912,7 @@ KITS = {
     "electrolyzer": ("electrolyzer", 0, [("tube_bundle", 0), ("drum", 0), ("control_panel", 0)]),
     "vaporizer": ("vaporizer", 0, [("tube_bundle", 0), ("tube_bundle", 0), ("industrial_fan", 0)]),
     "furnace": ("furnace_mid", 11, [("burner", 0), ("burner", 0), ("burner", 0)]),
+    "big_furnace": ("big_furnace_mid", 11, [("burner", 0)] * 5),
     "cooling": ("cooling_mid", 7, [("industrial_fan", 7)]),
     "coldbox": ("coldbox", 8, [("compressor", 1)]),
     "generator": ("generator", 0, [("stator", 0)] * 3 + [("rotor", 0), ("industrial_fan", 0), ("control_panel", 0)]),
@@ -1012,6 +1013,9 @@ if __name__ == "__main__":
         rims, paint = any(f[0].startswith("rim_") for f in all_[n].f), any(f[0].startswith("paint_") for f in all_[n].f)
         if paint: all_[n + "_steel"] = steeled(all_[n], ("rim", "paint"))  # undyed; tools/gen_data.py picks it for color 0
         if rims or n.startswith("unit"): all_[n] = steeled(all_[n], ("rim", "copper"), True) if n.startswith("unit") else steeled(all_[n], ("rim",))
+    # the first section of a cooling tower with its door open: a hole in the back, one block wide and as high as the door
+    all_["unit_cooling_open"] = Part(); _gap = [((1, 0, 0), -16), ((-1, 0, 0), 0)]
+    for _p in ([((-1, 0, 0), 16)], [((1, 0, 0), 0)], [*_gap, ((0, 1, 0), 32)], [*_gap, ((0, -1, 0), -32), ((0, 0, 1), -22)], [*_gap, ((0, -1, 0), -9.2), ((0, 0, -1), 22)]): all_["unit_cooling_open"].f += clip(all_["unit_cooling_mid"], _p).f
     # The arm's column turns, so the game cannot tint parts of it: what takes dye is a model of its own, in white, coloured as a whole.
     col = all_["loading_arm"]
     for n, keep in (("loading_arm_paint", True), ("loading_arm_plain", False)): all_[n] = Part(); all_[n].f = [f for f in col.f if f[0].startswith("paint_") == keep]

@@ -14,11 +14,25 @@ public final class Live implements Expr.Env, Script.Tags {
         public boolean old() { return data.getBoolean("Old"); }
         public boolean stops() { return kind.sets.contains("on"); }
         public boolean on() { return !stops() || get("on") != 0; }
+        public String area() { return data.getString("Area"); }
+        /** Open or running, and still nothing goes through. */
+        public boolean idle() { return (kind == Kind.PUMP || kind == Kind.VALVE || kind == Kind.LINE || kind == Kind.TAP) && !old() && on() && main() == 0; }
         /** "72%", "1024 mB/t" */
-        public String text() { return stops() && !on() ? "STOP" : kind.unit.equals("W") ? dev.trey.tfmgpetro.duct.DuctNet.show(main(), "W") : show(main()) + (kind.unit.equals("%") ? "%" : kind.unit.isEmpty() ? "" : " " + kind.unit); }
+        public String text() { return stops() && !on() ? "STOP" : idle() ? "NO FLOW" : kind.unit.equals("W") ? dev.trey.tfmgpetro.duct.DuctNet.show(main(), "W") : show(main()) + (kind.unit.equals("%") ? "%" : kind.unit.isEmpty() ? "" : " " + kind.unit); }
     }
 
     public final Map<String, Dev> devices = new TreeMap<>();
+
+    private Live() {}
+    /** Only what belongs to one part of the plant; all of it for an empty name. */
+    public Live only(String area) {
+        if (area.isEmpty()) return this;
+        Live l = new Live();
+        devices.forEach((t, d) -> { if (d.area().equals(area)) l.devices.put(t, d); });
+        return l;
+    }
+    public java.util.List<String> areas() { return devices.values().stream().map(Dev::area).filter(s -> !s.isEmpty()).distinct().sorted().toList(); }
+    public Map<String, Kind> kinds() { Map<String, Kind> m = new TreeMap<>(); devices.forEach((t, d) -> m.put(t, d.kind)); return m; }
 
     public Live(CompoundTag view) {
         for (Tag t : view.getList("Devices", Tag.TAG_COMPOUND)) {

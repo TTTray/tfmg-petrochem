@@ -213,6 +213,7 @@ public final class DcsNet {
                         d.y = Math.clamp(Integer.parseInt(a.get(2)), 0, 1000);
                     }
                 }
+                case "area" -> { if (d != null) d.area = a.get(1).strip().substring(0, Math.min(16, a.get(1).strip().length())); }
                 case "pipe" -> {
                     if (d == null || plant.devices.get(a.get(1)) == null || a.get(0).equals(a.get(1))) break;
                     Plant.Pipe one = new Plant.Pipe(a.get(0), a.get(1)), back = new Plant.Pipe(a.get(1), a.get(0));
@@ -273,6 +274,7 @@ public final class DcsNet {
             CompoundTag c = new CompoundTag();
             c.putString("Tag", d.tag);
             c.putByte("Kind", (byte) d.kind.ordinal());
+            if (!d.area.isEmpty()) c.putString("Area", d.area);
             c.putShort("X", (short) d.x);
             c.putShort("Y", (short) d.y);
             boolean old = p.old(d);

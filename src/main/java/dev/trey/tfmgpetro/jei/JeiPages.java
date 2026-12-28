@@ -27,7 +27,7 @@ public final class JeiPages implements IModPlugin {
     static final Map<UnitKind, RecipeType<Job>> TYPES = new EnumMap<>(UnitKind.class);
     static {
         // Both chillers do the same.
-        for (UnitKind k : UnitKind.values()) if (k != UnitKind.CHILLER) TYPES.put(k, RecipeType.create(TfmgPetro.MODID, k.id, Job.class));
+        for (UnitKind k : UnitKind.values()) if (k != UnitKind.CHILLER && k != UnitKind.BIG_FURNACE) TYPES.put(k, RecipeType.create(TfmgPetro.MODID, k.id, Job.class));
     }
     private static IJeiRuntime runtime;
 
@@ -59,6 +59,7 @@ public final class JeiPages implements IModPlugin {
     public void registerRecipeCatalysts(IRecipeCatalystRegistration r) {
         TYPES.forEach((k, t) -> r.addRecipeCatalyst(Units.of(k).item().get(), t));
         r.addRecipeCatalyst(Units.of(UnitKind.CHILLER).item().get(), TYPES.get(UnitKind.TRAIN));
+        r.addRecipeCatalyst(Units.of(UnitKind.BIG_FURNACE).item().get(), TYPES.get(UnitKind.FURNACE));
     }
 
     @Override public void onRuntimeAvailable(IJeiRuntime r) { runtime = r; }

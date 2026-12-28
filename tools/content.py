@@ -687,6 +687,7 @@ FOUNDATIONS = {
     "electrolyzer": ["PSPSPF", "PSPSPF", "TTTTTT"],                                    # a stack of plates, the gas pipes beside it
     "lng_vaporizer": ["PPPPP", "TFFFT", "TFFFT", "TPPPT"],                             # tubes in a frame
     "cabin_furnace": [" P ", " P ", "PPP", "PFP", "PFP", "T T"],                       # stack, box and legs
+    "big_cabin_furnace": ["  P  ", "  P  ", " PPP ", "PFPFP", "PFPFP", "PFPFP", "T   T"],   # the same, wider
     "cooling_tower": [" SCS ", "PPPPP", "TFFFT", "TFFFT", "PPPPP"],                    # the fan on top
     "cold_box": ["PPPP", "PFFP", "PFFP", "PFFP", "PFFP", "TCPT"],                      # a tall box full of coils
     "generator": ["  PPP  ", " PWSWP ", "PWSCSWP", " PWSWP ", "TTTTTTT"],                    # round, with the shaft in the middle

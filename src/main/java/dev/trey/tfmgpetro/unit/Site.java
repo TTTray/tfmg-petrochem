@@ -41,10 +41,10 @@ public final class Site {
     public static Way way(UnitKind k) {
         return switch (k) {
             case FURNACE -> new Way(1, 2, UnitPort.Face.FRONT, 2, 2);
+            case BIG_FURNACE -> new Way(2, 2, UnitPort.Face.FRONT, 2, 2);
             case COOLING -> new Way(1, 0, UnitPort.Face.BEHIND, 2, 3);
             case CHILLER -> new Way(1, 1, UnitPort.Face.FRONT, 1, 6);
             case TRAIN -> new Way(4, 0, UnitPort.Face.FRONT, 1, 4, 0.72, -1.5, 5);
-            case EXCHANGER -> new Way(2, 1, UnitPort.Face.FRONT, 1, 2);
             case SEPARATOR -> new Way(1, 1, UnitPort.Face.FRONT, 1, 8, 0.8, -3, 2);
             case EXPANDER -> new Way(1, 1, UnitPort.Face.FRONT, 1, 2, 0.72, -3, 3);
             case VAPORIZER -> new Way(1, 1, UnitPort.Face.FRONT, 1, 2, 0.8, -5, 2);
@@ -57,7 +57,7 @@ public final class Site {
 
     /** How many pieces go in through the door for every section, 0 for nothing. */
     public static int pieces(UnitKind k) {
-        return switch (k) { case COOLING -> 4; case COLDBOX -> 3; case FURNACE, EXCHANGER, SEPARATOR, TREATMENT -> 2; default -> 0; };
+        return switch (k) { case COOLING -> 4; case COLDBOX -> 3; case BIG_FURNACE -> 5; case FURNACE, EXCHANGER, SEPARATOR, TREATMENT -> 2; default -> 0; };
     }
     public static Item piece(UnitKind k) { return k == UnitKind.COOLING || k == UnitKind.SEPARATOR || k == UnitKind.TREATMENT ? Units.PACKING.get().asItem() : Units.TUBES.get(); }
 

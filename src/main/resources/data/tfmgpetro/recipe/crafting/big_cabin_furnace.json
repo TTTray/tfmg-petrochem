@@ -1,0 +1,30 @@
+{
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": true,
+  "category": "misc",
+  "key": {
+    "T": {
+      "item": "tfmg:steel_truss"
+    },
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "F": {
+      "item": "create:fluid_pipe"
+    }
+  },
+  "pattern": [
+    "  P  ",
+    "  P  ",
+    " PPP ",
+    "PFPFP",
+    "PFPFP",
+    "PFPFP",
+    "T   T"
+  ],
+  "result": {
+    "id": "tfmgpetro:big_cabin_furnace",
+    "count": 1
+  },
+  "show_notification": false
+}
