@@ -186,7 +186,7 @@ final class PartScenes {
         say(s, "Click with an empty hand to set the speed, start or stop", u.vector().topOf(medium));
         click(s, u.vector().topOf(medium), wrench());
         s.world().setKineticSpeed(mediumRow, -128);
-        say(s, "A wrench turns it the other way round", u.vector().topOf(medium));
+        say(s, "A wrench turns it the other way around", u.vector().topOf(medium));
         show(s, u.select().position(1, 1, 1), Direction.DOWN);
         s.world().modifyBlock(u.grid().at(1, 1, 1), x -> x.trySetValue(LeverBlock.POWERED, true), false);
         s.effects().indicateRedstone(u.grid().at(1, 1, 1));
@@ -268,7 +268,7 @@ final class PartScenes {
         say(s, "A Pipe Bridge runs along below the pipe across a gap. The pipe clamps to both", u.vector().centerOf(11, 3, 6));
         s.world().modifyBlocks(u.select().fromTo(8, 1, 6, 12, 3, 6), x -> x.trySetValue(Dyeable.COLOR, 5), false);
         click(s, u.vector().topOf(10, 4, 6), Items.YELLOW_DYE.getDefaultInstance());
-        say(s, "One dye colours everything connected", u.vector().centerOf(10, 3, 6));
+        say(s, "One dye colors everything connected", u.vector().centerOf(10, 3, 6));
         s.markAsFinished();
     }
 
@@ -528,7 +528,7 @@ final class PartScenes {
         show(s, u.select().fromTo(3, 1, 3, 3, 2, 3), Direction.SOUTH);
         s.world().modifyBlocks(u.select().fromTo(2, 1, 3, 6, 3, 3), x -> x.trySetValue(Dyeable.COLOR, 5), false);
         click(s, u.vector().topOf(4, 3, 3), Items.YELLOW_DYE.getDefaultInstance());
-        say(s, "One dye colours everything connected, ladders too", u.vector().centerOf(3, 2, 3));
+        say(s, "One dye colors everything connected, ladders too", u.vector().centerOf(3, 2, 3));
         s.markAsFinished();
     }
 

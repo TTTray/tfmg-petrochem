@@ -86,7 +86,7 @@ final class PonderScenes implements PonderPlugin {
         scene.idle(50);
         fill(scene, corner, tank, "tfmg:crude_oil", 0.6F, 14, 4);
         scene.overlay().showControls(util.vector().blockSurface(util.grid().at(5, 3, 2), Direction.NORTH), Pointing.RIGHT, 50).rightClick().whileSneaking().withItem(Items.YELLOW_DYE.getDefaultInstance());
-        scene.overlay().showText(70).text("One dye colours all its panels. Sneak to colour the rims instead")
+        scene.overlay().showText(70).text("One dye colors all its panels. Sneak to color the rims instead")
                 .pointAt(util.vector().blockSurface(util.grid().at(5, 3, 2), Direction.NORTH)).placeNearTarget().attachKeyFrame();
         scene.idle(80);
         scene.world().showSection(util.select().position(4, 2, 1), Direction.SOUTH);
@@ -160,7 +160,7 @@ final class PonderScenes implements PonderPlugin {
         scene.world().modifyBlocks(util.select().fromTo(4, 6, 4, 4, 7, 4), s -> s.trySetValue(Dyeable.COLOR, 15), false);
         scene.world().modifyBlocks(util.select().fromTo(4, 4, 4, 4, 5, 4), s -> s.trySetValue(Dyeable.COLOR, 1), false);
         scene.overlay().showControls(util.vector().blockSurface(util.grid().at(4, 6, 3), Direction.NORTH), Pointing.RIGHT, 60).rightClick().whileSneaking().withItem(Items.RED_DYE.getDefaultInstance());
-        scene.overlay().showText(80).text("Dye colours the whole stack. Sneak to dye one piece, for red and white bands")
+        scene.overlay().showText(80).text("Dye colors the whole stack. Sneak to dye one piece, for red and white bands")
                 .pointAt(util.vector().blockSurface(util.grid().at(4, 6, 3), Direction.NORTH)).placeNearTarget().attachKeyFrame();
         scene.idle(90);
         scene.overlay().showText(90).text("On the lid of a Large Steel Tank it only burns what goes over a limit, so it does not empty the tank").pointAt(util.vector().topOf(cap)).placeNearTarget().attachKeyFrame();

@@ -32,7 +32,7 @@
 
 - **Flow Meter** and **Pressure Gauge** go on top or at the side of a pipeline or any Create pipe. Pressure is highest behind a pump and
   falls towards the next one, so you can see where a line is weak. Both work with goggles, comparators and display links.
-- **Pipe Label**: says what is in the pipe and which way it flows. Yellow is explosive, brown burns, green is water, blue is any other gas, grey the rest. It keeps
+- **Pipe Label**: says what is in the pipe and which way it flows. Yellow is explosive, brown burns, green is water, blue is any other gas, gray the rest. It keeps
   the last name when the pipe runs empty.
 - **Alarm Lamp**: on a motor, pump or pipeline terminal it is green while that runs and red when it stands still. Anywhere else a redstone
   signal makes it green.

@@ -16,7 +16,7 @@ rate, flame size and redstone. The window also says what it is doing, or why it 
 - The flame's **size, glow, light and sound follow the flow**, from a small flicker for a trickle to the full height.
 - It can be seen from **8000 blocks**, far past the render distance. A flare whose chunk is unloaded keeps looking the way it
   did when it was last loaded.
-- One dye colours the whole stack, **sneak + dye** a single piece, for red and white bands.
+- One dye colors the whole stack, **sneak + dye** a single piece, for red and white bands.
 - The cap also works straight on a pipe, a pump or a tank, without a stack.
 
 **Weak PC?** Set *Flames on my screen* to low in the flare window or the config menu (Mods > this mod > Config): plain fire, no glow.

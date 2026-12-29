@@ -18,7 +18,7 @@
 - **BLOCKS** and **SCRIPT** are the same program: drag blocks together, or type and paste text. *Dry run* tells what would happen without doing it.
 - The red button (window or desk) is the **emergency stop**: motors and pumps first, then taps and lines, then flares burn off what is left. It
   stays stopped until somebody presses *Reset stop*. Anybody can press the button on a desk.
-- The program runs with nobody near. A device that is not loaded shows its last value in grey; orders wait for it, rules that need it do
+- The program runs with nobody near. A device that is not loaded shows its last value in gray; orders wait for it, rules that need it do
   nothing and a NO SIGNAL alarm comes. Pipelines always answer.
 
 ```
@@ -86,7 +86,7 @@ The emergency stop cancels every sequence.
 | `sequence "name"` ... `end` | steps in order, without a `when`. It gets a button on the PLANT page: click to start, click again to cancel. The button counts the steps. |
 | `start "name"` | starts a sequence from a rule or another sequence |
 | `fill TK-1 TK-2 through V-1 V-2 up to 95` | tank farm: fills one tank after the other. Each tank has its own valve, tap, pump or motor. A full one is topped up once it is 5 % lower. |
-| `empty TK-1 TK-2 through V-1 V-2 down to 5` | the same the other way round |
+| `empty TK-1 TK-2 through V-1 V-2 down to 5` | the same the other way around |
 | `if X` ... `else` ... `end`, `repeat 3` ... `end` | |
 | `set TAG on`, `set TAG.speed 128`, `set $name $name + 1` | `$name` is a number the plant remembers |
 | `ramp TAG.speed to 200 over 30s`, `wait 10s`, `wait until X` | |

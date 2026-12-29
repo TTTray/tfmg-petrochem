@@ -1011,7 +1011,7 @@ final class DcsScreen extends Screen {
             }
             case ALARMS -> {
                 alarms(g, c);
-                String[] what = {"Blue: low", "Amber: high", "Red: critical", "", "Grey ones are over.", "Blinking ones wait", "to be acknowledged."};
+                String[] what = {"Blue: low", "Amber: high", "Red: critical", "", "Gray ones are over.", "Blinking ones wait", "to be acknowledged."};
                 for (int i = 0; i < what.length; i++) g.drawString(font, what[i], sx + 5, y + 22 + i * 11, i < 3 ? Lcd.PRIORITY[i] : Lcd.DIM, false);
             }
             case BLOCKS, SCRIPT -> {
@@ -1138,7 +1138,7 @@ final class DcsScreen extends Screen {
         for (int i = 0; i < 3; i++) g.drawString(font, Lcd.cut(c, s[i], w - 16), x + 8, y + 24 + i * 11, i == 1 ? Lcd.DIM : Lcd.TEXT, false);
         String[] link = view.data().getBoolean("Linked") ? new String[] {"Files in tfmgpetro/live/" + d.getInt("Code") + " of the world show this plant and", "may steer it like you do. Whoever can write there can."} : new String[] {"Lets a program or an assistant outside the game see", "and steer this plant through files in the world folder."};
         for (int i = 0; i < 2; i++) g.drawString(font, Lcd.cut(c, link[i], w - 122), x + 114, y + 82 + i * 10, view.data().getBoolean("Linked") ? Lcd.AMBER : Lcd.DIM, false);
-        String[] how = {"Linking: sneak + click a pump, motor, tank, gauge, tap, flare or terminal with empty hands.", "A device that is not loaded shows its last value in grey. Orders wait until it is back.",
+        String[] how = {"Linking: sneak + click a pump, motor, tank, gauge, tap, flare or terminal with empty hands.", "A device that is not loaded shows its last value in gray. Orders wait until it is back.",
                 "Pipelines always answer, loaded or not.", "", "Admins: /tfmgpetro dcs export " + d.getInt("Code") + " writes the program to a file in the world folder, import reads it back. A file with a mistake changes nothing."};
         int at = y + 108;
         for (String line : how) {

@@ -34,7 +34,7 @@ Screenshots: `~/Games/petro-test/game/screenshots/2026-12-29_*.png`
 ## Test world
 - [x] **19. Station 3:** the crude pipe runs right under the water tank, so it joined it. That creative tank swallows anything, so it ate the crude, on the ready-made tower too. Move the tank.
 - [x] **20. Station 3:** product tanks are too small, heavy oil (64,000) and diesel (32,000) are full already. Use large ones.
-- [x] **21. Station 3:** the coloured lines don't say what is in them. Put "Heavy oil", "Diesel" and "Kerosene" on them.
+- [x] **21. Station 3:** the colored lines don't say what is in them. Put "Heavy oil", "Diesel" and "Kerosene" on them.
 - [x] **22. Station 2:** petrol had no way out, so the tower stood still. Add its pump and tank.
 - [x] **23. Use the creative pump** (14) everywhere pumping isn't what is being tested.
 

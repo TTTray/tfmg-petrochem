@@ -7,7 +7,7 @@ oil is a few numbers saved with the world. A 3000 block line takes about 4 micro
 
 1. Put a **Pipeline Terminal** against the tank or machine at the oil field.
 2. Lay **Pipeline** like any other pipe. For a long stretch **sneak + click** the terminal or any part of the line: 3 pipes are added to
-   its open end (`pipesPerClick`), hold the button to keep going. One dye colours everything up to the next pump or terminal.
+   its open end (`pipesPerClick`), hold the button to keep going. One dye colors everything up to the next pump or terminal.
 3. Hold a **Between-Bearings Pump** and click the line: it goes on the end, pumping away from the start. Give it power from the
    side, then carry on with pipe. The line needs one near the start and one for every **500 blocks** (a large one does 1,500); the slowest sets the flow.
 4. Hold a second terminal and click the line to finish it, against the tank at home. Right-click a terminal with an empty hand to
@@ -39,4 +39,4 @@ Config, `[pipeline]`: `blocksPerPump`, `blocksPerSecond`, `keepLoadedRadius` (-1
 - **Bury a pipe**: click it with grass, dirt, sand, gravel, stone, concrete and the like (one block each), or hold that in the other hand while you
   place pipes. It then looks exactly like the ground. The wrench digs it out and gives the block back; breaking it drops both.
 - **Pipe Trestle**: click the underside of a pipe and it goes down to the ground by itself (up to 64 blocks). **Pipe Bridge**: a truss that runs along
-  below the pipe across a gap. Pipes clamp to both by themselves, a dye colours everything connected.
+  below the pipe across a gap. Pipes clamp to both by themselves, a dye colors everything connected.

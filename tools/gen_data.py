@@ -159,7 +159,7 @@ def write_fluid_textures(fluids):
 
 
 def write_tank_band(path, color):
-    """The coloured band of a TFMG gas tank (row 5, cols 3-12), drawn over TFMG's own tank texture."""
+    """The colored band of a TFMG gas tank (row 5, cols 3-12), drawn over TFMG's own tank texture."""
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
     for x in range(3, 13):
         img.putpixel((x, 5), (*shade(rgb(color), 1.25 if x in (3, 4, 11, 12) else 1.0), 255))
@@ -373,7 +373,7 @@ def write_flare_assets(lang):
         if display: write_json(ASSETS / f"models/item/{name}.json", {"parent": f"{NS}:block/{name}", "display": display})
 
     def wall(a, y0, y1, row, dyed):
-        """Dyed: two sheets that fill each other's gaps, panels in the colour and trim in dark steel."""
+        """Dyed: two sheets that fill each other's gaps, panels in the color and trim in dark steel."""
         return octagon(a, y0, y1, plates("panel", row, 0)) + (octagon(a, y0, y1, plates("trim", row, 1)) if a > 9 else []) if dyed else octagon(a, y0, y1, plates("wall", row))
 
     # Sections of three blocks like those of the columns: a flange below and above, plates of two blocks and of one.
@@ -793,7 +793,7 @@ def write_tooltips(lang):
         "dyeable_steel_ladder": ["Takes dye, one dye for everything connected"],
         "steel_catwalk": ["Puts up its own railings. Wrench: open or close a side", "Takes dye, one dye for everything connected"],
         "pipeline_terminal": ["Start against a tank, then sneak + click it with pipeline in hand", "Click the end of the line with a second one to finish", "The sending end keeps a pumpjack next to it running", "Click with an empty hand to read the line", "Wrench: reverse the whole line", "Redstone signal: stops the line", "Sneak + click with empty hands: chunk loading on or off"],
-        **{f"{k}_motor": ["Click with an empty hand: speed, start and stop", "Wrench: turn the other way round. Takes dye"] for k in ("small", "medium", "large")},
+        **{f"{k}_motor": ["Click with an empty hand: speed, start and stop", "Wrench: turn the other way around. Takes dye"] for k in ("small", "medium", "large")},
         "light_post": ["Lights 32 blocks around, stops monsters from appearing there and keeps its chunk loaded", "Takes FE at its foot, lasts five minutes without. Click: on or off, wrench: chunk loading", "Runs dry in a place nobody visits? Then it cannot start again by itself"],
         "solar_light_post": ["Like the Light Post, 24 blocks, and makes its own power under open sky", "Its battery lasts a night and a rainy day. Click: on or off, wrench: chunk loading"],
         "battery_cabinet": ["Holds 4,000,000 FE, takes and gives 4,000 FE per tick", "Cabinets that touch work as one. Feeds machines next to it, cables can take from it"],
@@ -812,11 +812,11 @@ def write_tooltips(lang):
         "feed_heater": ["Stands on a Blaze Burner and heats Crude Oil: in at the back, out in front, 20 mB per tick, 40 superheated", "A tower that gets Hot Crude Oil needs no burners below it. It is not needed, a tower with burners does as well"],
         "metering_pump": ["A small pump that measures out exactly up to 128 buckets for every redstone pulse, or keeps pumping", "Moves a quarter of its RPM in mB per tick. Shaft across, pumps from back to front, one block does for the pipes on both sides"],
         "manifold": ["One block for up to six pipes. Wrench a side: inlet or outlet. Click an outlet: its share", "A full outlet's share goes to the others. Can be linked to a control system"],
-        "pipe_trestle": ["Holds pipes up. Click the underside of a pipe: goes down to the ground by itself", "Dye colours everything connected"],
-        "pipe_bridge": ["Runs along below a pipe to carry it across a gap", "Dye colours everything connected"],
+        "pipe_trestle": ["Holds pipes up. Click the underside of a pipe: goes down to the ground by itself", "Dye colors everything connected"],
+        "pipe_bridge": ["Runs along below a pipe to carry it across a gap", "Dye colors everything connected"],
         "sorting_valve": ["Put it at the end of a pipeline and the line may carry several fluids, one after the other", "Click an outlet with a bucket to choose what comes out there; everything else goes up", "Sneak + click with an empty hand clears an outlet. A full outlet stops the line"],
         "flow_meter": ["Goes on top or at the side of a pipeline, any Create pipe, a valve or a Metering Pump", "Click it to set an amount: once that much has passed it shuts the Control Valve on the line. A redstone pulse starts again", "Comparator: share of what the pumps can do. Works with display links", "Click with a bucket: full comparator signal while that fluid passes. Empty bucket: any fluid"],
-        "pipe_label": ["Goes on top or at the side of a pipeline or any Create pipe and says what is inside and which way it flows", "Yellow: explosive, brown: burns, green: water, blue: other gases, grey: the rest"],
+        "pipe_label": ["Goes on top or at the side of a pipeline or any Create pipe and says what is inside and which way it flows", "Yellow: explosive, brown: burns, green: water, blue: other gases, gray: the rest"],
         "pressure_gauge": ["Goes on top or at the side of a pipeline or any Create pipe", "High behind a pump, low before the next one. Comparator and display link work"],
         "alarm_lamp": ["On a motor, pump or pipeline terminal: green runs, red stands still", "Anywhere else: green with a redstone signal, red without"],
         "utility_pump": ["Wrench: turn it"],
@@ -980,7 +980,7 @@ def write_unit_assets(lang):
                      "power_duct": ["Laid like a pipe, carries 200,000 FE per tick at 13,800 volts. However long, it counts as one thing", "Only generators, transformers and Duct Terminals fit on it. A wrench takes an arm off, so that two lines can run side by side"],
                      "cable_tray": ["Laid like a pipe, carries 25,000 FE per tick at 480 volts to anything that takes FE. When there is too little, all get their share", "Batteries on it fill up with what is over and help out when it runs low. A wrench takes an arm off"],
                      "electrolyzer": ["Splits water into hydrogen and half as much oxygen, with electricity alone", "10 mB of water per tick for 400 FE per tick, from any FE cable or from the wires of Power Grid at its front"],
-                     "water_main": ["Joins tanks, towers, machines, pumps and small pipes. Passes 16,000 mB per tick, however long it is, and holds nothing", "Sneak and click a pipe: the line gets longer at its far end, up to 32 blocks away. A pump has to move what is inside", "Wrench: a straight piece gets a window and joins nothing beside it, a branch loses the side you click", "Dye colours the whole line, a wet sponge takes it off"], "steel_main": ["The same in steel, harder to blow up. Passes 16,000 mB per tick, however long it is, and holds nothing", "Sneak and click a pipe: the line gets longer at its far end, up to 32 blocks away. A pump has to move what is inside", "Wrench: a straight piece gets a window and joins nothing beside it, a branch loses the side you click. Dye colours the whole line, a wet sponge takes it off"]}.items():
+                     "water_main": ["Joins tanks, towers, machines, pumps and small pipes. Passes 16,000 mB per tick, however long it is, and holds nothing", "Sneak and click a pipe: the line gets longer at its far end, up to 32 blocks away. A pump has to move what is inside", "Wrench: a straight piece gets a window and joins nothing beside it, a branch loses the side you click", "Dye colors the whole line, a wet sponge takes it off"], "steel_main": ["The same in steel, harder to blow up. Passes 16,000 mB per tick, however long it is, and holds nothing", "Sneak and click a pipe: the line gets longer at its far end, up to 32 blocks away. A pump has to move what is inside", "Wrench: a straight piece gets a window and joins nothing beside it, a branch loses the side you click. Dye colors the whole line, a wet sponge takes it off"]}.items():
         if i in KIT_OF: lines = lines + [kit_line(KIT_OF[i])]
         for n, text in enumerate(lines, 1): lang[f"tooltip.{NS}.{i}.{n}"] = text
 
@@ -1028,7 +1028,7 @@ def write_duct_assets(lang):
     lang.update({f"block.{NS}.power_duct": "Power Duct", f"block.{NS}.cable_tray": "Cable Tray", f"block.{NS}.duct_terminal": "Duct Terminal", f"block.{NS}.tray_terminal": "Tray Terminal",
         f"{NS}.duct.now": "%s   %s   (%s of %s FE per tick, %s%% full, %s blocks)", f"{NS}.duct.lacks": "Too little power: %s   %s   (%s of %s FE per tick, %s%% full, %s blocks)", f"{NS}.terminal.out": "Gives to the wires", f"{NS}.terminal.in": "Takes from the wires"})
     for b, w in (("duct", "13,800 volts"), ("tray", "480 volts")):
-        for n, t in enumerate((f"Joins a {'Power Duct' if b == 'duct' else 'Cable Tray'} to the wires of Create: Power Grid, at {w}", "Click it to turn round which of them feeds the other"), 1): lang[f"tooltip.{NS}.{b}_terminal.{n}"] = t
+        for n, t in enumerate((f"Joins a {'Power Duct' if b == 'duct' else 'Cable Tray'} to the wires of Create: Power Grid, at {w}", "Click it to switch which of them feeds the other"), 1): lang[f"tooltip.{NS}.{b}_terminal.{n}"] = t
 
 
 def write_well_assets(lang):
@@ -1078,7 +1078,7 @@ def write_well_assets(lang):
     for i, lines in {"frac_pump": ["Part of a frac skid you build yourself. Line up three or more on one shaft: together they need 150 mB per tick to crack rock", "50 mB per tick and 8,192 SU each at 256 RPM. Pumps what a Frac Mixer in the same row makes, or Frac Fluid from a tank beside it"],
                      "frac_mixer": ["Part of a frac skid. Takes water and Ethylene Glycol from tanks and sand from vaults and barrels that touch it", "A block of sand and 5 mB of glycol for every bucket"],
                      "frac_interface": ["Runs a frac skid. Put it against the pump heads so that it looks at the well, for example out of the bottom of a ship", "Hold still with a wellhead within 8 blocks in front of it: the arm comes out and locks on by itself, like a Portable Fluid Interface", "An empty tank against it takes the dirty water back"],
-                     "seismic_scanner": ["Shows on a map where oil, gas and shale lie under the land round you", "Works in land that is long explored, nothing has to be generated"], "drilling_rig": ["Drills straight down through the bedrock and leaves a well. Build a derrick round it, or put it on a ship and hover over the spot", "Needs rotation from the side, a Drill Bit, Drill Pipes and Well Casing, by hand or hopper. Drilling Mud makes it four times as fast", "Stops at anything somebody has built. Sneak and click takes everything out again"],
+                     "seismic_scanner": ["Shows on a map where oil, gas and shale lie under the land around you", "Works in land that is long explored, nothing has to be generated"], "drilling_rig": ["Drills straight down through the bedrock and leaves a well. Build a derrick around it, or put it on a ship and hover over the spot", "Needs rotation from the side, a Drill Bit, Drill Pipes and Well Casing, by hand or hopper. Drilling Mud makes it four times as fast", "Stops at anything somebody has built. Sneak and click takes everything out again"],
                      "drill_stem": ["Stack it on a Drill Head and push the column down with a mechanical piston, or anything else that pushes", "Stays in the ground as the pipe of the well. A pumpjack of TFMG takes it for its industrial pipe"], "drill_head": ["The lower end of a drill string. Cuts what is below it, bedrock too, but only while a Rotary Table turns the string", "Stops at anything that somebody has built. Stays down there when the well is through"], "rotary_table": ["Stands beside the drill string and turns it, shaft from behind. What is cut goes into a chest, vault or hopper that touches it", "Drilling Mud in it doubles the speed. Comparator: full signal when the well is through"], "wellhead": ["Click a drill string that is through, anywhere: it goes on at the ground and gives the stems above back. Gas comes out at the front, oil at the back", "A shaft from above pumps more"], "well_casing": ["Lines the hole of a Drilling Rig, one for every block", "A pumpjack of TFMG can stand on it when the Wellhead is taken off"], "drill_pipe": ["One for every 8 blocks of depth. Comes back up again"], "drill_bit": ["Wears off, fastest in bedrock. Lasts about two wells"]}.items():
         for n, text in enumerate(lines, 1): lang[f"tooltip.{NS}.{i}.{n}"] = text
     # What a drill goes through. The rest was built by somebody.

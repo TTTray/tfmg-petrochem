@@ -29,7 +29,7 @@ Left for 0.9.x: Ponder scenes for the big units, JEI pages for them, DCS links, 
 
 ## 0.9.3 (owner, Dec 24 evening): pipes and connections "broken", steel version, dye, texture on bands and small parts, steel "liney", proper inputs and outputs on machines
 - Main: core block (tri-state per side: none, arm, rim; plus foot, band) and filler block; copper = create:block/fluid_pipe, steel = tfmg:block/steel_pipe, both at double size; rims at bends, ends and machines;
-  saddle foot on solid ground; dye colours a collar (tint from the block entity), one dye for the whole line.
+  saddle foot on solid ground; dye colors a collar (tint from the block entity), one dye for the whole line.
 - Ports: UnitPort lists where each kind takes and gives (role, block, side); fluid capability ONLY there; UnitRenderer draws flanged nozzles there; Mains.serve goes by ports, products too.
   Column: feed left u=4; products right at their heights, top product also at the back foot (overhead line); coolant in/out back left/right u=1. Quench the same way, oil front. Furnace: feed left u=9, water left u=4, products right, fuel back u=0.
   Cooling: warm in left end, cold out right end. Chiller: coolant left to right, water at the back, refrigerant on top.
@@ -40,4 +40,4 @@ Left for 0.9.x: Ponder scenes for the big units, JEI pages for them, DCS links, 
 
 0.9.6: a small pipe on a big one gets a small nozzle (MainBlock.End.PORT and Rest.PORTS, model `port`) in place of a full-size open flange; line ends with a small pipe get a blind flange (`cap_*`). Scene steps_port.py.
 0.9.7: columns, quench tower and both chillers are eight-sided (ng(8, …) in unit_models.py); wide ones get one plate per side in shell(). Pumps, motors, gauges, furnace stack and cooling fans stay round.
-0.9.8: flares in the columns' style: octagon()/plates()/flange() in gen_data.py, property SECTION (height mod 3) on stack and hull, dyed ones from the large tank's grey sheets. Scene steps_flare.py.
+0.9.8: flares in the columns' style: octagon()/plates()/flange() in gen_data.py, property SECTION (height mod 3) on stack and hull, dyed ones from the large tank's gray sheets. Scene steps_flare.py.

@@ -25,7 +25,7 @@ final class StartPage {
         l.add(new Step(n >= 3, n == 0 ? "Click here: link everything within 32 blocks" : n + (n == 1 ? " device" : " devices") + " linked. Click: find more", "Put a Tank Transmitter on the side of every tank first. One by one: sneak + click a machine with empty hands, code " + view.getInt("Code"), null));
         if (n > 0) {
             String off = live.devices.values().stream().filter(Live.Dev::old).map(Live.Dev::tag).collect(Collectors.joining(", "));
-            l.add(new Step(off.isEmpty(), off.isEmpty() ? "Every device answers" : "No answer from " + off, off.isEmpty() ? "Whatever is not loaded is shown in grey" : "Its chunk is not loaded or it is gone. A Light Post keeps a chunk loaded", DcsScreen.Tab.PLANT));
+            l.add(new Step(off.isEmpty(), off.isEmpty() ? "Every device answers" : "No answer from " + off, off.isEmpty() ? "Whatever is not loaded is shown in gray" : "Its chunk is not loaded or it is gone. A Light Post keeps a chunk loaded", DcsScreen.Tab.PLANT));
         }
         l.add(new Step(!view.getList("Pipes", Tag.TAG_STRING).isEmpty(), "Draw how it hangs together", "On PLANT drag the devices to their places. Then press Draw pipes and click two of them", DcsScreen.Tab.PLANT));
         l.add(new Step(view.getBoolean("Runs") && program != null && !program.isBlank(), "Let it run by itself", "On BLOCKS press Write it for me: a program out of what is linked. Then press Run", DcsScreen.Tab.BLOCKS));

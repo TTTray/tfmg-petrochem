@@ -4,7 +4,7 @@
 - Cracking furnace: steel, 3 or 5 wide, 9 to 15 long, needs lots of heat, also a fired heater for the column.
 - Bigger column next to TFMG's. SUPER TALL towers.
 - Cooling towers ("sooo cool"), must have a use: steam back to water, cools the column.
-- Fertilizer, asphalt roads and coloured plastic, handheld tablet, start-up buttons: yes. Firefighting: maybe.
+- Fertilizer, asphalt roads and colored plastic, handheld tablet, start-up buttons: yes. Firefighting: maybe.
 - No: gas turbine (TFMG has one), pipe leaks, pig.
 Later the same day:
 - Selling: NO separate pump machine. A valve in the pipe; the pipe goes where the owner lays it. Price and amount on the valve.

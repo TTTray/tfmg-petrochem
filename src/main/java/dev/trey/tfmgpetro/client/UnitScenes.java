@@ -142,7 +142,7 @@ final class UnitScenes {
         say(s, "A Chiller makes Chilled Coolant out of Cooling Fluid for the ethylene columns. The small one is a skid, the large one a row of up to three", u.vector().topOf(10, 5, 6));
         say(s, "Fill in the refrigerant once, from the top: propane to start with, propylene later", u.vector().topOf(10, 5, 6));
         show(s, u.select().fromTo(0, 1, 0, 18, 6, 18).substract(u.select().fromTo(9, 1, 12, 16, 7, 16)).substract(u.select().fromTo(8, 1, 4, 12, 5, 8)), Direction.DOWN);
-        say(s, "Big pipes go on the big flanges. The water goes round: cold out of the tower, warm back into it", u.vector().centerOf(17, 2, 10));
+        say(s, "Big pipes go on the big flanges. The water goes around: cold out of the tower, warm back into it", u.vector().centerOf(17, 2, 10));
         say(s, "They work like Create pipes: a pump moves what is in them, small pipes join on any side, and a wrench gives a piece a window or takes a side off", u.vector().centerOf(17, 2, 10));
         s.markAsFinished();
     }
@@ -208,7 +208,7 @@ final class UnitScenes {
         show(s, u.select().fromTo(6, 1, 4, 8, 4, 8), Direction.DOWN);
         say(s, "Catwalk Stairs and Caged Ladders lead up to the walkways", u.vector().centerOf(6, 2, 5));
         s.world().modifyBlocks(u.select().fromTo(6, 1, 4, 8, 4, 8), x -> x.trySetValue(Dyeable.COLOR, 5), false);
-        say(s, "Dye colours everything that is connected. Click a Safety Sign for the next picture", u.vector().centerOf(7, 2, 5));
+        say(s, "Dye colors everything that is connected. Click a Safety Sign for the next picture", u.vector().centerOf(7, 2, 5));
         s.markAsFinished();
     }
 

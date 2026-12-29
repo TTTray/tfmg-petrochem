@@ -282,7 +282,7 @@ Furnace, cooling tower and chiller train grow: go on with the same parts for the
   seconds, sends its gas to a flare within 96 blocks and raises an alarm. A click with an empty hand, or *Start* in the control room, starts it again. Nothing ever breaks, and nothing leaks unless somebody opens a door.
 - **Starting without propylene.** Fill the chiller with propane or ethane from the associated gas. Propylene or ethylene later give full power.
 - **Big Copper Pipe, Big Steel Pipe.** Create's and TFMG's fluid pipe at double size, 2 x 2 blocks. Click a large flange and the pipe starts right on it; click a piece to go on. Bends and ends get flanges, a pipe on the
-  ground gets saddles. All joined pieces are one tank of 64 buckets each. A tank it touches levels out with it, but **nothing runs uphill**: a tank gives only what stands above the highest piece of the line. The rest, and everything that has to go up, wants a pump. One dye colours the whole line, a wet sponge takes it off. Keep units an even number of blocks apart, then lines from both meet exactly; one block aside
+  ground gets saddles. All joined pieces are one tank of 64 buckets each. A tank it touches levels out with it, but **nothing runs uphill**: a tank gives only what stands above the highest piece of the line. The rest, and everything that has to go up, wants a pump. One dye colors the whole line, a wet sponge takes it off. Keep units an even number of blocks apart, then lines from both meet exactly; one block aside
   they still join, but do not look as neat.
 - **CROWNS.** Cooling towers can take the hot water of that mod's reactors and turbines and give plain cold water back. Off by default: set `crownsHotWater` under `[units]` to `true`. Its machines are never touched, only the water, so it costs nothing.
 
@@ -364,8 +364,8 @@ A premium storage tank for tank farms, in steel only. Holds 8 buckets per block 
 | Do this | To |
 |---|---|
 | Click a side with tanks in hand | Add a whole layer there, if you carry enough. Sneak for one block. |
-| Click with a dye | Colour the panels of the whole tank (uses 1 dye) |
-| Sneak + click with a dye | Colour the trim: rims and corners |
+| Click with a dye | Color the panels of the whole tank (uses 1 dye) |
+| Sneak + click with a dye | Color the trim: rims and corners |
 | Click with a wet sponge | Back to plain steel |
 | Click a side with a sign | Label that side with whatever is inside. Again to remove. |
 | Click a side with a named name tag | Label it with your own text |
@@ -463,7 +463,7 @@ rate, flame size and redstone. The window also says what it is doing, or why it 
 - The flame's **size, glow, light and sound follow the flow**, from a small flicker for a trickle to the full height.
 - It can be seen from **8000 blocks**, far past the render distance. A flare whose chunk is unloaded keeps looking the way it
   did when it was last loaded.
-- One dye colours the whole stack, **sneak + dye** a single piece, for red and white bands.
+- One dye colors the whole stack, **sneak + dye** a single piece, for red and white bands.
 - The cap also works straight on a pipe, a pump or a tank, without a stack.
 
 **Weak PC?** Set *Flames on my screen* to low in the flare window or the config menu (Mods > this mod > Config): plain fire, no glow.
@@ -505,7 +505,7 @@ Config: `[bigPump]`, `[largePump]`, `[feedPump]`, `[utilityPump]`, each with `fl
 
 - Take **Forge Energy on every block**, from any mod's cable, and **the wires of Create: Power Grid** at the red and blue terminals on top. Both at once
   is fine, see Power Grid. Nothing in this mod needs TFMG's voltage.
-- Click with an empty hand for **speed, start and stop**. A wrench turns it the other way round. Redstone on any part turns it down: 0 is the
+- Click with an empty hand for **speed, start and stop**. A wrench turns it the other way around. Redstone on any part turns it down: 0 is the
   set speed, 15 stops it. The display on top shows the speed. Takes dye.
 - They only use as much as the load on the shaft needs, a twentieth when idling. With too little power they run and pause in turns.
 - Placed next to a shaft they line up with it, otherwise the shaft points at you.
@@ -531,7 +531,7 @@ New Age, so running their generators from it gains nothing.
 - **BLOCKS** and **SCRIPT** are the same program: drag blocks together, or type and paste text. *Dry run* tells what would happen without doing it.
 - The red button (window or desk) is the **emergency stop**: motors and pumps first, then taps and lines, then flares burn off what is left. It
   stays stopped until somebody presses *Reset stop*. Anybody can press the button on a desk.
-- The program runs with nobody near. A device that is not loaded shows its last value in grey; orders wait for it, rules that need it do
+- The program runs with nobody near. A device that is not loaded shows its last value in gray; orders wait for it, rules that need it do
   nothing and a NO SIGNAL alarm comes. Pipelines always answer.
 
 ```
@@ -599,7 +599,7 @@ The emergency stop cancels every sequence.
 | `sequence "name"` ... `end` | steps in order, without a `when`. It gets a button on the PLANT page: click to start, click again to cancel. The button counts the steps. |
 | `start "name"` | starts a sequence from a rule or another sequence |
 | `fill TK-1 TK-2 through V-1 V-2 up to 95` | tank farm: fills one tank after the other. Each tank has its own valve, tap, pump or motor. A full one is topped up once it is 5 % lower. |
-| `empty TK-1 TK-2 through V-1 V-2 down to 5` | the same the other way round |
+| `empty TK-1 TK-2 through V-1 V-2 down to 5` | the same the other way around |
 | `if X` ... `else` ... `end`, `repeat 3` ... `end` | |
 | `set TAG on`, `set TAG.speed 128`, `set $name $name + 1` | `$name` is a number the plant remembers |
 | `ramp TAG.speed to 200 over 30s`, `wait 10s`, `wait until X` | |
@@ -663,14 +663,14 @@ Orders: `set M-1.speed 128`, `on M-1`, `off M-1`, `auto M-1`, `manual M-1`, `sta
 
 `tools/dcs_live.py` does all of this from a command line: `dcs_live.py <world> <code> show`, `watch`, `do "set M-1 128"`, `load program.txt`, `log`.
 
-The pipe is steel with a bolted joint every four blocks. Dye colours its **bands**, about one in every four blocks, and the pipe itself stays steel.
+The pipe is steel with a bolted joint every four blocks. Dye colors its **bands**, about one in every four blocks, and the pipe itself stays steel.
 
 ## Buried pipes and bridges
 
 - **Bury a pipe**: click it with grass, dirt, sand, gravel, stone, concrete and the like (one block each), or hold that in the other hand while you
   place pipes. It then looks exactly like the ground. The wrench digs it out and gives the block back; breaking it drops both.
 - **Pipe Trestle**: click the underside of a pipe and it goes down to the ground by itself (up to 64 blocks). **Pipe Bridge**: a truss that runs along
-  below the pipe across a gap. Pipes clamp to both by themselves, a dye colours everything connected.
+  below the pipe across a gap. Pipes clamp to both by themselves, a dye colors everything connected.
 
 ## Tank farm and pipelines
 
@@ -739,7 +739,7 @@ mod makes. Its docks can be linked to a control system here (`XD-1.orders`, `.le
 - **Fertilizer** is bone meal for a field of 5 x 5 blocks. Works by hand, from dispensers and with deployers. Make it from ammonia and carbon dioxide in a vat, or mix nitrate, sulfur and bone meal.
 - **Road** is made from TFMG's asphalt, in a crafting table or straight from liquid asphalt and gravel in a mixer. It is a fifth faster to walk on. White or yellow dye paints a line: middle, dashed, edge, double, crossing, arrow,
   stop. New blocks go on with the line of the one they are put against. There are slabs too.
-- **Coloured plastic** in 16 colours, as blocks, slabs and stairs: mix 1,000 mB of molten plastic with one dye for 8 blocks, or dye plastic blocks.
+- **Colored plastic** in 16 colors, as blocks, slabs and stairs: mix 1,000 mB of molten plastic with one dye for 8 blocks, or dye plastic blocks.
 
 ## Plant dressing
 
@@ -835,7 +835,7 @@ Config: `[powerGrid]` (`leastVolts`, `volts`, `motorEfficiency`, `[powerGrid.ele
 
 - **Flow Meter** and **Pressure Gauge** go on top or at the side of a pipeline or any Create pipe. Pressure is highest behind a pump and
   falls towards the next one, so you can see where a line is weak. Both work with goggles, comparators and display links.
-- **Pipe Label**: says what is in the pipe and which way it flows. Yellow is explosive, brown burns, green is water, blue is any other gas, grey the rest. It keeps
+- **Pipe Label**: says what is in the pipe and which way it flows. Yellow is explosive, brown burns, green is water, blue is any other gas, gray the rest. It keeps
   the last name when the pipe runs empty.
 - **Alarm Lamp**: on a motor, pump or pipeline terminal it is green while that runs and red when it stands still. Anywhere else a redstone
   signal makes it green.
@@ -848,7 +848,7 @@ oil is a few numbers saved with the world. A 3000 block line takes about 4 micro
 
 1. Put a **Pipeline Terminal** against the tank or machine at the oil field.
 2. Lay **Pipeline** like any other pipe. For a long stretch **sneak + click** the terminal or any part of the line: 3 pipes are added to
-   its open end (`pipesPerClick`), hold the button to keep going. One dye colours everything up to the next pump or terminal.
+   its open end (`pipesPerClick`), hold the button to keep going. One dye colors everything up to the next pump or terminal.
 3. Hold a **Between-Bearings Pump** and click the line: it goes on the end, pumping away from the start. Give it power from the
    side, then carry on with pipe. The line needs one near the start and one for every **500 blocks** (a large one does 1,500); the slowest sets the flow.
 4. Hold a second terminal and click the line to finish it, against the tank at home. Right-click a terminal with an empty hand to

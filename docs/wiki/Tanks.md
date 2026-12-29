@@ -11,8 +11,8 @@ A premium storage tank for tank farms, in steel only. Holds 8 buckets per block 
 | Do this | To |
 |---|---|
 | Click a side with tanks in hand | Add a whole layer there, if you carry enough. Sneak for one block. |
-| Click with a dye | Colour the panels of the whole tank (uses 1 dye) |
-| Sneak + click with a dye | Colour the trim: rims and corners |
+| Click with a dye | Color the panels of the whole tank (uses 1 dye) |
+| Sneak + click with a dye | Color the trim: rims and corners |
 | Click with a wet sponge | Back to plain steel |
 | Click a side with a sign | Label that side with whatever is inside. Again to remove. |
 | Click a side with a named name tag | Label it with your own text |

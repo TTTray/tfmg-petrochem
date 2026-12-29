@@ -1,5 +1,5 @@
 # 0.10 (owner, Dec 25 night: "do all this")
-Order: DCS for big units; small nozzles on machines; metering valve; export dock; fertilizer; asphalt; coloured plastic (plain items on belts, NO pellets); tablet;
+Order: DCS for big units; small nozzles on machines; metering valve; export dock; fertilizer; asphalt; colored plastic (plain items on belts, NO pellets); tablet;
 optional heat exchangers; optional startup and trips (both OFF by default, "I don't want to actually have to do it"); plant dressing; Ponder + JEI for everything; tests, lag, modpack; wiki.
 Decisions
 - Kind.UNIT: one DCS kind for all big units, appended at the END of the enum (saved by number).
