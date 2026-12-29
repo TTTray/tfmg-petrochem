@@ -45,7 +45,9 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
     /** Coins from a belt that do not make a lot yet. */
     private int loose, allowed, moved, flow, told = -1;
     private boolean stopped, powered;
-    private final dev.trey.tfmgpetro.valve.Push.Side outlet = new dev.trey.tfmgpetro.valve.Push.Side();
+    private final dev.trey.tfmgpetro.valve.Push.Side outlet = new dev.trey.tfmgpetro.valve.Push.Side(), inlet = new dev.trey.tfmgpetro.valve.Push.Side();
+    private final dev.trey.tfmgpetro.valve.Push.Draw draw = new dev.trey.tfmgpetro.valve.Push.Draw();
+    private List<IFluidHandler> before() { return beside(getBlockState().getValue(MeterBlock.FACING).getOpposite()) instanceof IFluidHandler h ? List.of(h) : List.of(); }
 
     @Override public long passed() { return sold; }
 
@@ -115,8 +117,12 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
     void tick() {
         allowed = (int) Math.min(Math.min(allowed + asked(), asked() * 5L), open);
         Direction out = getBlockState().getValue(MeterBlock.FACING);
-        // It never draws anything: a pump has to push it in.
-        if ((level.getGameTime() + worldPosition.hashCode()) % 10 == 0) outlet.want(level, worldPosition, out, false, asked());
+        // A pump before it or behind it does the work.
+        if ((level.getGameTime() + worldPosition.hashCode()) % 10 == 0) {
+            int drawn = draw.by(level, worldPosition, out, outlet);
+            outlet.want(level, worldPosition, out, false, drawn > 0 ? 0 : asked());
+            inlet.want(level, worldPosition, out.getOpposite(), true, Math.min(drawn > 0 ? drawn : draw.lately(level) ? dev.trey.tfmgpetro.valve.Push.Draw.SOME : 0, asked()));
+        }
         if (allowed > 0 && beside(out) instanceof IFluidHandler to) went(ArmBlockEntity.move(tank, to, allowed));
         if ((level.getGameTime() + worldPosition.hashCode()) % 20 != 0) return;
         flow = Math.round(moved / 20F);
@@ -153,16 +159,17 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
         boolean in = side != out;
         return new IFluidHandler() {
             @Override public int getTanks() { return 1; }
-            @Override public FluidStack getFluidInTank(int i) { return tank.getFluid(); }
+            @Override public FluidStack getFluidInTank(int i) { return in || !tank.isEmpty() || allowed <= 0 ? tank.getFluid() : draw.through(level, () -> before(), tank, null, 1000, FluidAction.SIMULATE); }
             @Override public int getTankCapacity(int i) { return tank.getCapacity(); }
             @Override public boolean isFluidValid(int i, FluidStack f) { return in; }
             @Override public int fill(FluidStack f, FluidAction a) { return in ? tank.fill(f, a) : 0; }
-            @Override public FluidStack drain(FluidStack f, FluidAction a) { return in || !FluidStack.isSameFluidSameComponents(f, tank.getFluid()) ? FluidStack.EMPTY : drain(f.getAmount(), a); }
+            @Override public FluidStack drain(FluidStack f, FluidAction a) { return in ? FluidStack.EMPTY : take(f, f.getAmount(), a); }
 
             @Override
-            public FluidStack drain(int n, FluidAction a) {
-                if (in || allowed <= 0) return FluidStack.EMPTY;
-                FluidStack got = tank.drain(Math.min(n, allowed), a);
+            public FluidStack drain(int n, FluidAction a) { return in ? FluidStack.EMPTY : take(null, n, a); }
+            private FluidStack take(@Nullable FluidStack like, int n, FluidAction a) {
+                if (allowed <= 0) return FluidStack.EMPTY;
+                FluidStack got = draw.through(level, () -> before(), tank, like, Math.min(n, allowed), a);
                 if (a.execute()) went(got.getAmount());
                 return got;
             }
@@ -296,7 +303,7 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
 
     Component status() {
         if (stopped || selling && powered) return Component.translatable("tfmgpetro.trade.held").withStyle(ChatFormatting.RED);
-        if (tank.isEmpty()) return Component.translatable("tfmgpetro.valve.empty").withStyle(ChatFormatting.YELLOW);
+        if (tank.isEmpty() && flow == 0 && (open > 0 || selling)) return Component.translatable("tfmgpetro.valve.empty").withStyle(ChatFormatting.YELLOW);
         if (open > 0) return Component.translatable("tfmgpetro.trade.open", open, flow).withStyle(ChatFormatting.GREEN);
         return Component.translatable(selling ? "tfmgpetro.trade.shut" : "tfmgpetro.trade.ready").withStyle(ChatFormatting.GRAY);
     }

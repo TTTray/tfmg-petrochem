@@ -33,7 +33,7 @@ public final class GasSelfTest {
     private static boolean is(FluidStack f, String id, int n) { return f.is(Job.fluid(id)) && f.getAmount() == n; }
 
     public static void run(ServerLevel l, BiConsumer<String, Boolean> check) {
-        UnitBlockEntity.testing = true;
+        UnitBlockEntity.testing = UnitBlockEntity.pushing = true;
         BlockPos o = new BlockPos(900, 80, 900);
         UnitBlockEntity sep = put(l, UnitKind.SEPARATOR, o, 1);
         fill(sep, "raw_gas", 10_000);
@@ -114,7 +114,7 @@ public final class GasSelfTest {
         for (BlockPos p : BlockPos.betweenClosed(o.offset(-6, 0, -20), o.offset(46, 50, 30))) if (!l.getBlockState(p).isAir()) bits++;
         l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(o).inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);
         check.accept("gas: taken down, nothing stays behind", bits == 0);
-        UnitBlockEntity.testing = false;
+        UnitBlockEntity.testing = UnitBlockEntity.pushing = false;
     }
 
     private GasSelfTest() {}

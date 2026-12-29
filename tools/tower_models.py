@@ -212,8 +212,8 @@ def states():
             if flat_place(n, x):
                 for k in ("none", "up", "down", "both"):
                     w_ = lambda **q: when(n, a, b, link=k, **q)
-                    hatch += [{"when": w_(), "apply": old(f"{tw}frame-{k}_{x}", y)}, {"when": w_(door="shut|bolted"), "apply": old(f"{tw}leaf-{k}_{x}", y)}, {"when": w_(door="open"), "apply": old(f"{tw}wide-{k}_{x}", y)}]
-                    if k in ("none", "up"): hatch += [{"when": w_(door="bolted"), "apply": old(f"{tw}bolted-{k}_{x}", y)}, {"when": w_(door="shut"), "apply": old(f"{tw}free-{k}_{x}", y)}, {"when": w_(door="open"), "apply": old(f"{tw}wfree-{k}_{x}", y)}]
+                    hatch += [{"when": w_(), "apply": old(f"{tw}frame-{k}_{x}", y)}, {"when": w_(door="shut|bolted"), "apply": old(f"{tw}leaf-{k}_{x}", y)}, {"when": w_(door="open"), "apply": old(f"{tw}wide-{k}_{x}", y)}, {"when": w_(door="opening|closing"), "apply": old(f"{tw}half-{k}_{x}", y)}]
+                    if k in ("none", "up"): hatch += [{"when": w_(door="bolted"), "apply": old(f"{tw}bolted-{k}_{x}", y)}, {"when": w_(door="shut"), "apply": old(f"{tw}free-{k}_{x}", y)}, {"when": w_(door="open"), "apply": old(f"{tw}wfree-{k}_{x}", y)}, {"when": w_(door="opening|closing"), "apply": old(f"{tw}hfree-{k}_{x}", y)}]
                 if n == 4: hatch += [{"when": when(n, a, b), "apply": old(f"{tw}rest_{x}", y)}, {"when": when(n, a, b), "apply": ap(f"inner_rest_{n}_{x}", y)}]
             else: hatch += [{"when": when(n, a, b), "apply": old(f"{tw}plate1_{x}", y)}, {"when": when(n, a, b), "apply": ap(f"inner_{n}_{x}", y)}]
             shell += [{"when": when(n, a, b, look="wall|port", band=k), "apply": old(f"{tw}plate{c}_{x}", y)} for c, k in enumerate(("low", "mid|deck", "high"))]
@@ -283,6 +283,19 @@ def loose_door():
                                                        "render_type": "minecraft:cutout", "textures": {"particle": "tfmg:block/steel_block"}}, indent=2) + "\n")
 
 
+def ring():
+    """Tower Shell in the hand: a small piece of tower."""
+    r, w = flat(3), Part()
+    for x in (0, 1):
+        q = Part(); bent(q, 3, x, r - WALL, r, 0, 1, "side", "inner", "side", None, True)
+        for k in range(4):
+            c, s = ((1, 0), (0, 1), (-1, 0), (0, -1))[k]
+            for pts, uv, n, m in q.f:
+                turn = lambda a, y, b: (.5 + (c * a - s * b) / 2.9, .22 + y * .56, .5 + (s * a + c * b) / 2.9)
+                w.f.append(([turn(a + x - 1.5, y, b - 1.5) for a, y, b in pts], uv, (c * n[0] - s * n[2], n[1], s * n[0] + c * n[2]), m))
+    w.write("ring")
+
+
 def main():
     OBJ.mkdir(parents=True, exist_ok=True)
     for f in OBJ.glob("*"): f.unlink()
@@ -290,6 +303,7 @@ def main():
     for n, (p, k) in all.items(): p.write(n, k)
     states()
     loose_door()
+    ring()
     return len(all)
 
 

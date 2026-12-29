@@ -176,6 +176,11 @@ public final class DcsNet {
         if (a.verb.equals("text")) more.putString("Text", plant.text);
         else if (!a.verb.equals("poll")) {
             if (!plant.mayChange(p)) more.putString("Message", "Only " + plant.ownerName + " and the people they added can do that");
+            else if (a.verb.equals("nearby")) {
+                BlockPos at = a.at.equals(TabletItem.NOWHERE) ? p.blockPosition() : a.at;
+                int n = p.isSpectator() || !p.mayBuild() ? 0 : Nearby.link(p, plant, at);
+                more.putString(n > 0 ? "Good" : "Message", n > 0 ? n + (n == 1 ? " device" : " devices") + " linked. Tanks only answer with a Tank Transmitter on them" : "Nothing new within " + Nearby.FAR + " blocks. Tanks need a Tank Transmitter on their side");
+            }
             else more = change(plant, a.verb, a.args, name(p));
             Dcs.of(p.server).setDirty();
         }

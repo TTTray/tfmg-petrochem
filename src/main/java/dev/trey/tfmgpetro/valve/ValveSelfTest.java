@@ -62,6 +62,30 @@ public final class ValveSelfTest {
             for (BlockPos q : new BlockPos[]{o, o.west(), o.east()}) level.setBlock(q, Blocks.AIR.defaultBlockState(), 18);
         }
 
+        // but a pump behind it draws through it as if it were a pipe, as far as it is open
+        for (var x : new net.minecraft.world.level.block.state.BlockState[]{Valves.VALVE.get().defaultBlockState().setValue(ControlValveBlock.FACING, Direction.EAST), dev.trey.tfmgpetro.trade.Trade.METER.get().defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.EAST),
+                Valves.MANIFOLD.get().defaultBlockState().setValue(PipeBlock.WEST, true)}) {
+            level.setBlock(o.west(), vessel, 3);
+            level.setBlock(o, x, 3);
+            var full = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, o.west(), Direction.EAST);
+            full.fill(new FluidStack(Fluids.WATER, 8000), FluidAction.EXECUTE);
+            var be = level.getBlockEntity(o);
+            if (be instanceof dev.trey.tfmgpetro.trade.Batch b) { b.lot(3000); b.batch(); }
+            var side = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, o, Direction.EAST);
+            int drawn = 0;
+            boolean seen = false;
+            for (int i = 0; i < 100; i++) {
+                switch (be) { case ControlValveBlockEntity c -> c.tick(); case ManifoldBlockEntity c -> c.tick(); case dev.trey.tfmgpetro.trade.MeterBlockEntity c -> c.testTick(); default -> {} }
+                seen |= side.getFluidInTank(0).is(Fluids.WATER);
+                int sim = side.drain(64, FluidAction.SIMULATE).getAmount(), real = side.drain(64, FluidAction.EXECUTE).getAmount();
+                if (sim != real) drawn = Integer.MIN_VALUE / 2;
+                drawn += real;
+            }
+            int due = be instanceof dev.trey.tfmgpetro.trade.Batch ? 3000 : 6400;
+            check.accept("valve: a pump behind " + x.getBlock().getDescriptionId() + " draws through it: " + drawn + " of " + due, seen && drawn == due && full.getFluidInTank(0).getAmount() == 8000 - due);
+            for (BlockPos q : new BlockPos[]{o, o.west()}) level.setBlock(q, Blocks.AIR.defaultBlockState(), 18);
+        }
+
         // manifold with Create pipes on three outlets, shares 50, 30, 20
         var pipe = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:fluid_pipe")).defaultBlockState();
         level.setBlock(o, Valves.MANIFOLD.get().defaultBlockState().setValue(PipeBlock.WEST, true), 3);

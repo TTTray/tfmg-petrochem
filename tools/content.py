@@ -61,6 +61,7 @@ FLUIDS = [
     ("mixed_refrigerant",       "Mixed Refrigerant",         0xB0E0F8, False, 170, 550, 600),
     ("lng",                     "Liquefied Natural Gas",     0xD0F0FF, False, 111, 450, 500),
     ("ethylbenzene",            "Ethylbenzene",              0xEEE6CC, False, 300, 870, 750),
+    ("hot_crude_oil",           "Hot Crude Oil",             0x4A2A14, False, 640, 780, 1500),
     ("stabilized_crude",        "Stabilized Crude Oil",      0x2A2018, False, 300, 900, 4000),
     ("pyrolysis_gasoline",      "Pyrolysis Gasoline",        0xE0A030, False, 300, 750, 900),
     ("pyrolysis_fuel_oil",      "Pyrolysis Fuel Oil",        0x1A1410, False, 300, 1050, 5000),
@@ -107,7 +108,7 @@ FLUID_TAGS = {
     "tfmg:flammable": ["methane", "ethane", "associated_gas", "tail_gas", "light_charge_gas", "heavy_charge_gas",
                        "tempered_light_charge_gas", "tempered_heavy_charge_gas", "hot_light_charge_gas", "hot_heavy_charge_gas",
                        "butadiene", "hydrogen_sulfide", "ammonia", "c2_cut", "c3_cut", "syngas", "ethylene_oxide",
-                       "ethylbenzene", "stabilized_crude", "pyrolysis_gasoline",
+                       "ethylbenzene", "stabilized_crude", "hot_crude_oil", "pyrolysis_gasoline",
                        "pyrolysis_fuel_oil", "vacuum_gas_oil", "reformate", "benzene", "toluene", "xylene",
                        "raw_gas", "sour_gas", "sweet_gas", "natural_gas", "cold_gas", "condensate", "lng",
                        "styrene", "methanol", "ultra_low_sulfur_diesel", "jet_fuel", "premium_gasoline"],
@@ -122,7 +123,7 @@ FLUID_TAGS = {
 # What a fire does to a large tank of it. Entries starting with # are tags, a trailing ? means "if it exists".
 FLUID_TAGS["tfmgpetro:burns"] = [
     "tfmg:crude_oil", "tfmg:heavy_oil", "tfmg:diesel", "tfmg:kerosene", "tfmg:creosote", "tfmg:lubrication_oil",
-    "stabilized_crude", "pyrolysis_fuel_oil", "vacuum_gas_oil", "vacuum_residue", "ultra_low_sulfur_diesel", "jet_fuel",
+    "stabilized_crude", "hot_crude_oil", "pyrolysis_fuel_oil", "vacuum_gas_oil", "vacuum_residue", "ultra_low_sulfur_diesel", "jet_fuel",
     "toluene", "xylene", "styrene", "ethylbenzene", "#c:diesel?", "#c:biodiesel?", "#c:plantoil?"]
 FLUID_TAGS["tfmgpetro:explosive"] = [
     "tfmg:gasoline", "tfmg:naphtha", "tfmg:lpg", "tfmg:butane", "tfmg:propane", "tfmg:hydrogen", "tfmg:ethylene",
@@ -635,6 +636,7 @@ for _name, _pattern, _key, _count in (
 # Selling, roads, plastic, plant dressing. What you place by the dozen stays cheap.
 _shaped = lambda name, pattern, key, count=1, cat="misc": RECIPES.__setitem__("crafting/" + name, {"type": "minecraft:crafting_shaped", "category": cat, "pattern": pattern, "key": {k: v for k, v in {"P": _PL, "S": _S, "M": _I, **key}.items() if any(k in r for r in pattern)}, "result": {"id": P + name, "count": count}})
 _shaped("metering_pump", [" E ", "PCP", " S "], {"E": iin("create:electron_tube"), "P": iin("create:fluid_pipe"), "C": iin("create:mechanical_pump"), "S": iin("tfmg:heavy_plate")})
+_shaped("feed_heater", ["CPC", "PFP", "SSS"], {"C": iin("create:copper_sheet"), "P": iin("create:fluid_pipe"), "F": iin("minecraft:furnace")})
 _shaped("metering_valve", [" G ", "BVB", " E "], {"G": iin("minecraft:gold_ingot"), "B": iin("create:brass_ingot"), "V": iin("control_valve"), "E": iin("create:electron_tube")})
 _shaped("control_tablet", ["BLB", "RER", "BAB"], {"B": iin("create:brass_ingot"), "L": iin("lcd_panel"), "R": iin("minecraft:redstone"), "E": iin("create:electron_tube"), "A": iin("minecraft:ender_pearl")})
 _shaped("road", ["AAA", "AAA"], {"A": iin("tfmg:asphalt")}, 8, "building")

@@ -36,21 +36,13 @@ public final class Site {
         Way(int r, int u, UnitPort.Face face, int tall, double inset) { this(r, u, face, tall, inset, 1, 0, 0); }
     }
 
-    /** null for what is built like a tower */
+    /** null for everything but furnaces and cold boxes: the others are closed machines, what goes inside is clicked on from outside */
     @Nullable
     public static Way way(UnitKind k) {
         return switch (k) {
             case FURNACE -> new Way(1, 2, UnitPort.Face.FRONT, 2, 2);
             case BIG_FURNACE -> new Way(2, 2, UnitPort.Face.FRONT, 2, 2);
-            case COOLING -> new Way(1, 0, UnitPort.Face.BEHIND, 2, 3);
-            case CHILLER -> new Way(1, 1, UnitPort.Face.FRONT, 1, 6);
-            case TRAIN -> new Way(4, 0, UnitPort.Face.FRONT, 1, 4, 0.72, -1.5, 5);
-            case SEPARATOR -> new Way(1, 1, UnitPort.Face.FRONT, 1, 8, 0.8, -3, 2);
-            case EXPANDER -> new Way(1, 1, UnitPort.Face.FRONT, 1, 2, 0.72, -3, 3);
-            case VAPORIZER -> new Way(1, 1, UnitPort.Face.FRONT, 1, 2, 0.8, -5, 2);
             case COLDBOX -> new Way(3, 0, UnitPort.Face.FRONT, 2, 4);
-            case TREATMENT -> new Way(1, 1, UnitPort.Face.FRONT, 1, 3, 0.8, -7, 0);
-            case ELECTROLYZER -> new Way(3, 1, UnitPort.Face.FRONT, 1, 3, 0.72, -3.5, 0);
             default -> null;
         };
     }

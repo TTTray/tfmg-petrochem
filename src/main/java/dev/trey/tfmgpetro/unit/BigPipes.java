@@ -188,6 +188,15 @@ public final class BigPipes {
         for (Direction d : Direction.values()) if (m.get(p.relative(d).asLong()) instanceof Net n) n.apart();
     }
 
+    /** Something came to the side of a piece, or went from there. */
+    static void met(Level l, BlockPos p, BlockPos q, boolean joined) {
+        var m = ALL.get(l);
+        if (m == null || !(m.get(p.asLong()) instanceof Net n)) return;
+        boolean known = false;
+        for (End e : n.ends) known |= e.at.equals(q) && e.from.equals(p);
+        if (known != joined) n.apart();
+    }
+
     static void chunk(ChunkEvent e) {
         var m = e.getLevel() instanceof Level l && !l.isClientSide ? ALL.get(l) : null;
         if (m == null || m.isEmpty()) return;

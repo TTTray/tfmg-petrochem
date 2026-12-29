@@ -547,8 +547,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (level.getBlockState(worldPosition).is(getBlockState().getBlock())) level.setBlock(worldPosition, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }
 
-    /** Its own pumps push the products out; they stand still without rotation. */
-    boolean pushes() { return testing || !kind.shaft() || kind == UnitKind.EXPANDER || getSpeed() != 0; }
+    /** Only if the server wants it: normally every outlet needs a pump, like everything else of Create. */
+    boolean pushes() { return pushing || Config.unitPumps() && (!kind.shaft() || kind == UnitKind.EXPANDER || getSpeed() != 0); }
     /** Where the shaft goes in. */
     public Direction drive() { return facing(); }
     /** Client: SU at 256 RPM, for the goggles. */
@@ -1005,12 +1005,12 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     }
     private int shownProducts = 1;
 
-    Direction side(UnitPort.Face f) {
+    public Direction side(UnitPort.Face f) {
         Direction d = facing();
         return switch (f) { case FRONT -> d; case BEHIND -> d.getOpposite(); case RIGHT -> d.getCounterClockWise(); case LEFT -> d.getClockWise(); case TOP -> Direction.UP; };
     }
 
-    BlockPos at(UnitPort p) { return worldPosition.relative(facing().getCounterClockWise(), kind.left() + p.r()).relative(facing().getOpposite(), p.b()).above(p.u()); }
+    public BlockPos at(UnitPort p) { return worldPosition.relative(facing().getCounterClockWise(), kind.left() + p.r()).relative(facing().getOpposite(), p.b()).above(p.u()); }
 
     @Nullable
     UnitPort port(BlockPos p, @Nullable Direction side) {
@@ -1018,8 +1018,44 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         return null;
     }
 
+    /** How far up a product comes out, for what is tall enough to ask; 0: no matter. */
+    int up(int product) { return 0; }
+
+    /** What goes in or comes out there, in words: what is in it now, or what it is for. */
+    public Component label(UnitPort p) {
+        Component what = tank(p).isEmpty() ? purpose(p) : tank(p).getFluid().getHoverName();
+        return Component.translatable(gives(p) ? "tfmgpetro.port.out" : "tfmgpetro.port.in", what);
+    }
+    private Component purpose(UnitPort p) {
+        Gear g = Gear.of(kind);
+        String k = kind.name().toLowerCase(java.util.Locale.ROOT);
+        var jobs = level == null ? List.<Job>of() : Job.all(level, kind);
+        FluidStack one = switch (p.role()) {
+            case OUT -> same(jobs.stream().map(j -> p.out() < j.out().size() ? j.out().get(p.out()) : FluidStack.EMPTY).toList());
+            case FEED -> same(jobs.stream().flatMap(j -> j.like().stream()).toList());
+            case COOL -> g != null && g.helper() != null ? Job.of(g.helper(), 1) : FluidStack.EMPTY;
+            case BACK -> g != null && g.back() != null ? Job.of(g.back(), 1) : Job.of("warm_water", 1);
+            case CHARGE -> g != null && g.fills() != null ? Job.of(g.fills(), 1) : FluidStack.EMPTY;
+            case FUEL -> FluidStack.EMPTY;
+        };
+        Component c = !one.isEmpty() ? one.getHoverName() : Component.translatable("tfmgpetro.port." + switch (p.role()) {
+            case OUT -> (kind == UnitKind.BIG_FURNACE ? "furnace" : k) + ".out" + p.out();
+            case FEED -> (kind == UnitKind.BIG_FURNACE ? "furnace" : k) + ".feed";
+            case COOL -> kind.furnace() ? "steam" : "water";
+            case CHARGE -> kind == UnitKind.QUENCH ? "quench_oil" : "refrigerant";
+            default -> "fuel";
+        });
+        return p.role() == UnitPort.Role.CHARGE ? Component.translatable("tfmgpetro.port.once", c) : c;
+    }
+    /** The one fluid they all are, or nothing. */
+    private static FluidStack same(List<FluidStack> l) {
+        FluidStack f = l.isEmpty() ? FluidStack.EMPTY : l.getFirst();
+        for (FluidStack x : l) if (!FluidStack.isSameFluid(f, x)) return FluidStack.EMPTY;
+        return f;
+    }
+
     FluidTank tank(UnitPort p) { return switch (p.role()) { case FEED -> feed; case COOL -> cool; case FUEL -> fuel; case CHARGE -> charge; case BACK -> back; case OUT -> out[Math.min(p.out(), OUTS - 1)]; }; }
-    boolean gives(UnitPort p) { return p.role() == UnitPort.Role.OUT || p.role() == UnitPort.Role.BACK; }
+    public boolean gives(UnitPort p) { return p.role() == UnitPort.Role.OUT || p.role() == UnitPort.Role.BACK; }
 
     private static boolean crowns(FluidStack f) {
         for (var e : f.getComponentsPatch().entrySet()) {
@@ -1113,10 +1149,15 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         line(t, "cooling", cool);
         line(t, "fuel", fuel);
         line(t, "charge", charge);
-        for (FluidTank o : out) line(t, "out", o);
+        for (int i = 0; i < OUTS; i++) if (!out[i].isEmpty()) {
+            line(t, "out", out[i]);
+            int up = up(i);
+            if (up > 0) t.set(t.size() - 1, t.getLast().copy().append(Component.translatable("tfmgpetro.unit.up", up).withStyle(ChatFormatting.DARK_GRAY)));
+        }
         line(t, "return", back);
         UnitPort p = lookedAt == null ? null : port(lookedAt, null);
-        if (p != null) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.port." + p.role().name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GOLD)).append(tank(p).isEmpty() ? Component.empty() : tank(p).getFluid().getHoverName().copy().withStyle(ChatFormatting.AQUA)));
+        if (p != null) t.add(Component.literal("     ").append(label(p).copy().withStyle(gives(p) ? ChatFormatting.AQUA : ChatFormatting.GOLD)));
+        if (!runs && !(this instanceof TowerBlockEntity) && !(this instanceof ElectricBlockEntity) && sections > 0) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.does." + kind.name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GRAY)));
         super.addToGoggleTooltip(t, sneaking);
         return true;
     }
@@ -1199,6 +1240,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     /** For the renderer: changes when a flange comes or goes. */
     public int portsKey() { return (((sections * 16 + shownProducts) * 12 + layers) * 8 + door * 2 + (insides > 0 ? 1 : 0)) * 64 + pieces; }
     static boolean testing;
+    /** Self-tests of the way machines push into big pipes, which is off in play: every outlet wants a pump. */
+    static boolean pushing;
 
     /** Ponder only: so many sections, layers (or parts, where there are no walls) of the next one, and what is in it. */
     public void show(int n, int layers, boolean works, float warmth, int products) {

@@ -32,7 +32,8 @@ public class UnitPartBlock extends Block implements net.minecraft.world.level.bl
 
     public UnitPartBlock(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(DOOR, false).setValue(LOW, false)); }
 
-    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(LOW) ? SKID : l instanceof Level w && UnitIndex.of(w).get(p) instanceof UnitBlockEntity u && u.sections() > 0 ? Hull.of(u, p) : Shapes.block(); }
+    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(LOW) ? SKID : l instanceof Level w && UnitIndex.of(w).get(p) instanceof UnitBlockEntity u && u.sections() > 0 ? Hull.touch(u, p) : Shapes.block(); }
+    @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(LOW) ? SKID : l instanceof Level w && UnitIndex.of(w).get(p) instanceof UnitBlockEntity u && u.sections() > 0 ? Hull.of(u, p) : Shapes.block(); }
     @Override protected VoxelShape getOcclusionShape(BlockState s, BlockGetter l, BlockPos p) { return s.getValue(LOW) ? Shapes.empty() : super.getOcclusionShape(s, l, p); }
 
     @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) { b.add(DOOR, LOW); }
@@ -55,8 +56,15 @@ public class UnitPartBlock extends Block implements net.minecraft.world.level.bl
         return u == null ? p : u.getBlockPos();
     }
 
+    /** Whatever shows a name for what one looks at asks for this item. Finished it is the machine, before that its foundation. */
+    static ItemStack named(UnitBlockEntity u) {
+        ItemStack s = Units.of(u.kind).item().get().getDefaultInstance();
+        if (u.sections() > 0) s.set(net.minecraft.core.component.DataComponents.ITEM_NAME, u.getBlockState().getBlock().getName());
+        return s;
+    }
+
     @Override public ItemStack getCloneItemStack(BlockState s, HitResult h, LevelReader level, BlockPos p, Player player) {
-        return level instanceof Level l && UnitIndex.of(l).get(p) instanceof UnitBlockEntity u ? Units.of(u.kind).item().get().getDefaultInstance() : ItemStack.EMPTY;
+        return level instanceof Level l && UnitIndex.of(l).get(p) instanceof UnitBlockEntity u ? named(u) : ItemStack.EMPTY;
     }
 
     @Override

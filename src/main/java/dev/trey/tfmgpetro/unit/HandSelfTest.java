@@ -28,8 +28,13 @@ import java.util.function.BiConsumer;
 final class HandSelfTest {
     private static Block block(String id) { return BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id)); }
 
+    private static void wrench(FakePlayer p, ServerLevel l, BlockPos at, Vec3 where, Direction face) {
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:wrench"))));
+        p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at).add(where), face, at, false));
+    }
+
     static void run(ServerLevel l, BiConsumer<String, Boolean> check) {
-        UnitBlockEntity.testing = true;
+        UnitBlockEntity.testing = UnitBlockEntity.pushing = true;
         BlockPos o = new BlockPos(1400, 90, 1400);
         for (int x = -32; x <= 32; x += 16) for (int z = -32; z <= 32; z += 16) l.getChunk(o.offset(x, 0, z));
         FakePlayer p = new FakePlayer(l, new GameProfile(UUID.randomUUID(), "plumber"));
@@ -89,6 +94,59 @@ final class HandSelfTest {
         for (BlockPos q : BlockPos.betweenClosed(o, o.offset(6, 2, 0))) if (BigPipeBlock.is(l.getBlockState(q))) l.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
         l.setBlock(o.offset(6, 1, -2), Blocks.AIR.defaultBlockState(), 3);
         TowerSelfTest.wipe(l, o.offset(5, 0, -1));
+        clear(l, o);
+
+        // second playtest: a tank that comes after the pipe is joined like one that was there before
+        for (int i = 0; i < 3; i++) BigPipeBlock.lay(l, o.east(i), Units.STEEL_PIPE.get(), Direction.EAST, 0);
+        BigPipes.at(l, o);
+        l.setBlock(o.east(3), block("create:fluid_tank").defaultBlockState(), 3);
+        l.setBlock(o.west(), block("create:fluid_tank").defaultBlockState(), 3);
+        var late = BigPipes.at(l, o);
+        int got = l.getCapability(Capabilities.FluidHandler.BLOCK, o, Direction.WEST) instanceof IFluidHandler h ? h.fill(Job.of("tfmg:kerosene", 900), IFluidHandler.FluidAction.EXECUTE) : -1;
+        check.accept("hand: a tank put on the open end of a big pipe that lies there already is filled through it: " + (late == null ? 0 : late.ends()) + " ends, " + got, late != null && late.ends() == 2 && got == 900);
+        BlockState a = l.getBlockState(o), b = l.getBlockState(o.east());
+        check.accept("hand: flanges only where a big pipe meets something else: " + a.getValue(BigPipeBlock.NODE) + " " + b.getValue(BigPipeBlock.NODE), a.getValue(BigPipeBlock.NODE) == BigPipeBlock.Rims.LOW && b.getValue(BigPipeBlock.NODE) == BigPipeBlock.Rims.NONE);
+
+        // a tank above a line is joined; the wrench lets go of it, once with a window, once near the edge, and it stays off
+        BlockPos mid = o.east();
+        l.setBlock(mid.above(), block("create:fluid_tank").defaultBlockState(), 3);
+        boolean tee = l.getBlockState(mid).getValue(BigPipeBlock.ARM.get(Direction.UP));
+        wrench(p, l, mid, new Vec3(0, 0, -0.5), Direction.NORTH);
+        l.setBlock(mid.south(), block("create:fluid_tank").defaultBlockState(), 3);
+        BlockState pane = l.getBlockState(mid);
+        boolean window = pane.getValue(BigPipeBlock.GLASS) && !pane.getValue(BigPipeBlock.ARM.get(Direction.UP)) && !pane.getValue(BigPipeBlock.ARM.get(Direction.SOUTH)) && pane.getValue(BigPipeBlock.ARM.get(Direction.EAST)) && BigPipes.at(l, o).size() == 3 && BigPipes.at(l, o).ends() == 2;
+        l.setBlock(mid.south(), Blocks.AIR.defaultBlockState(), 3);
+        wrench(p, l, mid, new Vec3(0, 0, -0.5), Direction.NORTH);
+        boolean back = !l.getBlockState(mid).getValue(BigPipeBlock.GLASS) && l.getBlockState(mid).getValue(BigPipeBlock.ARM.get(Direction.UP));
+        wrench(p, l, mid, new Vec3(0, 0.45, -0.5), Direction.NORTH);
+        l.setBlock(mid.north(), Blocks.STONE.defaultBlockState(), 3);
+        l.setBlock(mid.north(), Blocks.AIR.defaultBlockState(), 3);
+        boolean cut = !l.getBlockState(mid).getValue(BigPipeBlock.ARM.get(Direction.UP)) && BigPipes.at(l, o).ends() == 2;
+        wrench(p, l, mid, new Vec3(0, 0.45, -0.5), Direction.NORTH);
+        boolean pane2 = cut && l.getBlockState(mid).getValue(BigPipeBlock.GLASS);
+        check.accept("hand: a wrench on a big pipe under a tank makes a window and lets go, or takes one side off for good: " + tee + window + back + cut + pane2, tee && window && back && cut && pane2);
+        clear(l, o);
+
+        // the last pipe makes room for a terminal
+        l.setBlock(o, block("create:fluid_tank").defaultBlockState(), 3);
+        l.setBlock(o.east(), block("tfmgpetro:pipeline_terminal").defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.EAST), 3);
+        for (int i = 2; i < 6; i++) l.setBlock(o.east(i), block("tfmgpetro:pipeline").defaultBlockState(), 3);
+        l.setBlock(o.east(6), block("create:fluid_tank").defaultBlockState(), 3);
+        p.moveTo(o.getX() + 4.5, o.getY(), o.getZ() + 3, 180, 0);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(block("tfmgpetro:pipeline_terminal")));
+        p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(o.east(4)).relative(Direction.SOUTH, 0.5), Direction.SOUTH, o.east(4), false));
+        check.accept("hand: a line laid right up to a tank gives its last pipe up for the terminal: " + l.getBlockState(o.east(5)), l.getBlockState(o.east(5)).is(block("tfmgpetro:pipeline_terminal")) && l.getBlockState(o.east(5)).toString().contains("facing=west"));
+        for (int i = 6; i >= 0; i--) l.setBlock(o.east(i), Blocks.AIR.defaultBlockState(), 3);
+        clear(l, o);
+
+        // crude through the heater: hot, as fast as what is under it, and a tower takes it without burners
+        l.setBlock(o, Units.HEATER.get().defaultBlockState().setValue(FeedHeater.FACING, Direction.EAST), 3);
+        FeedHeater.Entity warm = (FeedHeater.Entity) l.getBlockEntity(o);
+        warm.pipes(Direction.WEST).fill(Job.of("tfmg:crude_oil", 4000), IFluidHandler.FluidAction.EXECUTE);
+        for (int i = 0; i < 60; i++) { warm.tick(); }
+        boolean cold = warm.out.isEmpty();
+        check.accept("hand: the crude heater does nothing without a fire, takes only crude, and a tower takes hot crude: " + cold, cold && warm.pipes(Direction.WEST).fill(Job.of("tfmg:diesel", 10), IFluidHandler.FluidAction.SIMULATE) == 0
+                && FeedHeater.Entity.rate(1) == 20 && Job.all(l, UnitKind.COLUMN).stream().anyMatch(j -> j.feed().test(Job.of("hot_crude_oil", 1))));
         clear(l, o);
 
         // what has no use on a block does not keep the window shut, what has one does
@@ -152,7 +210,7 @@ final class HandSelfTest {
         for (int i = 0; i < hatch.getSlots() && !fan.isEmpty(); i++) fan = hatch.insertItem(i, fan, false);
         check.accept("hand: with 64 shells waiting a hopper still brings the fan: " + hatch.getStackInSlot(0).getCount() + " " + full + sim, stuck && !full && sim && fan.isEmpty() && u.sections() == 1);
         clear(l, o);
-        UnitBlockEntity.testing = false;
+        UnitBlockEntity.testing = UnitBlockEntity.pushing = false;
     }
 
     /** As if only its own chunk had been away. */

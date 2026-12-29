@@ -125,15 +125,29 @@ public class ManifoldBlockEntity extends BlockEntity implements ValuePanel.Parts
         boolean in = ManifoldBlock.inlet(getBlockState(), side);
         return new IFluidHandler() {
             @Override public int getTanks() { return 1; }
-            @Override public FluidStack getFluidInTank(int t) { return in ? FluidStack.EMPTY : tanks[i].getFluid(); }
+            @Override public FluidStack getFluidInTank(int t) { return in ? FluidStack.EMPTY : !tanks[i].isEmpty() || share[i] == 0 ? tanks[i].getFluid() : draws[i].through(level, () -> before(), tanks[i], null, 1000, FluidAction.SIMULATE); }
             @Override public int getTankCapacity(int t) { return ROOM; }
             @Override public boolean isFluidValid(int t, FluidStack f) { return in; }
             @Override public int fill(FluidStack f, FluidAction a) { return in ? deal(f, a) : 0; }
-            @Override public FluidStack drain(FluidStack f, FluidAction a) { return in ? FluidStack.EMPTY : tanks[i].drain(f, a); }
-            @Override public FluidStack drain(int n, FluidAction a) { return in ? FluidStack.EMPTY : tanks[i].drain(n, a); }
+            @Override public FluidStack drain(FluidStack f, FluidAction a) { return in ? FluidStack.EMPTY : take(f, f.getAmount(), a); }
+            @Override public FluidStack drain(int n, FluidAction a) { return in ? FluidStack.EMPTY : take(null, n, a); }
+            private FluidStack take(@Nullable FluidStack like, int n, FluidAction a) {
+                if (share[i] == 0) return like == null ? tanks[i].drain(n, a) : tanks[i].drain(like.copyWithAmount(n), a);
+                int had = tanks[i].getFluidAmount();
+                FluidStack got = draws[i].through(level, () -> before(), tanks[i], like, n, a);
+                if (a.execute()) moved += Math.max(0, got.getAmount() - had); // the rest was counted when it came in
+                return got;
+            }
         };
     }
 
+    private final Push.Draw[] draws = java.util.stream.Stream.generate(Push.Draw::new).limit(6).toArray(Push.Draw[]::new);
+    /** What stands right at the inlets. */
+    private List<IFluidHandler> before() {
+        List<IFluidHandler> l = new java.util.ArrayList<>();
+        for (Direction d : Direction.values()) if (ManifoldBlock.inlet(getBlockState(), d) && ControlValveBlockEntity.beside(level, worldPosition, d) instanceof IFluidHandler h) l.add(h);
+        return l;
+    }
     private int told = -1;
 
     /** mB per tick it pushes on through pipes, more than any pump of Create brings. */
@@ -142,9 +156,13 @@ public class ManifoldBlockEntity extends BlockEntity implements ValuePanel.Parts
 
     void tick() {
         boolean press = (level.getGameTime() + worldPosition.hashCode()) % 10 == 0;
+        int drawn = 0;
+        if (press) {
+            for (Direction d : Direction.values()) if (!ManifoldBlock.inlet(getBlockState(), d) && share[d.get3DDataValue()] > 0) { int by = draws[d.get3DDataValue()].by(level, worldPosition, d, outlets[d.get3DDataValue()]); drawn += by > 0 ? by : draws[d.get3DDataValue()].lately(level) ? Push.Draw.SOME : 0; }
+        }
         for (Direction d : Direction.values()) {
             int i = d.get3DDataValue();
-            if (ManifoldBlock.inlet(getBlockState(), d)) continue; // a pump has to push it in
+            if (ManifoldBlock.inlet(getBlockState(), d)) { if (press) outlets[i].want(level, worldPosition, d, true, drawn); continue; } // pumps behind the outlets draw it in, or one before it pushes
             if (press) outlets[i].want(level, worldPosition, d, false, share[i] > 0 ? PRESS : 0);
             if (!tanks[i].isEmpty() && ControlValveBlockEntity.beside(level, worldPosition, d) instanceof IFluidHandler h) ArmBlockEntity.move(tanks[i], h, ROOM);
         }

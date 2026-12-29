@@ -741,6 +741,7 @@ final class DcsScreen extends Screen {
             tx += tw + 2;
         }
         if (tab == Tab.START && mx >= x + 4 && mx < x + w - SIDE && my >= listAt) {
+            if (StartPage.links(font, live, view.data(), draft, w - SIDE - 8, my - listAt)) { send("nearby"); return true; }
             Tab to = StartPage.at(font, live, view.data(), draft, w - SIDE - 8, my - listAt);
             if (to != null) go(to);
             return true;

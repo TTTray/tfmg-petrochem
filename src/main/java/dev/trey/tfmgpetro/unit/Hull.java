@@ -70,6 +70,12 @@ final class Hull {
         return shape(l, u.facing());
     }
 
+    /** To click on: an open door can be shut again anywhere in its frame, though one walks through it. */
+    static VoxelShape touch(UnitBlockEntity u, BlockPos p) {
+        VoxelShape s = of(u, p);
+        return u.door() == 3 && u.isDoor(p) ? Shapes.or(s, shape(pad(Site.way(u.kind).face()), u.facing())) : s;
+    }
+
     private static VoxelShape shape(long l, Direction front) {
         if (l == -1L) return Shapes.block();
         if (l == 0) return Shapes.empty();

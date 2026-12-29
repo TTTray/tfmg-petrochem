@@ -72,7 +72,7 @@ final class TowerSelfTest {
     }
 
     static void run(ServerLevel l, BiConsumer<String, Boolean> check) {
-        UnitBlockEntity.testing = true;
+        UnitBlockEntity.testing = UnitBlockEntity.pushing = true;
         BlockPos o = new BlockPos(1000, 90, 700);
         for (int x = -16; x <= 48; x += 16) for (int z = -16; z <= 32; z += 16) l.getChunk(o.offset(x, 0, z));
         p = new FakePlayer(l, new GameProfile(UUID.randomUUID(), "builder"));
@@ -120,6 +120,13 @@ final class TowerSelfTest {
         boolean shut = !l.noCollision(p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(o.getX() + 1.5, o.getY() + 1, o.getZ() + 0.4));
         click(l, o.offset(1, 1, 0), Direction.NORTH);
         boolean door = l.getBlockState(o.offset(1, 2, 0)).getValue(TowerBlock.Hatch.DOOR) == TowerBlock.Hatch.Door.OPEN && l.getBlockState(o.offset(1, 2, 0)).getValue(TowerBlock.Hatch.LINK) == TowerBlock.Hatch.Link.DOWN;
+        click(l, o.offset(1, 3, 0), Direction.NORTH); // nothing: only the wall is there
+        hold(new ItemStack(Units.HATCH.get(), 1));
+        click(l, o.offset(1, 3, 0), Direction.NORTH);
+        hold(ItemStack.EMPTY);
+        check.accept("tower: a hatch added to an open door is open too", l.getBlockState(o.offset(1, 3, 0)).is(Units.HATCH.get()) && l.getBlockState(o.offset(1, 3, 0)).getValue(TowerBlock.Hatch.DOOR) == TowerBlock.Hatch.Door.OPEN);
+        l.setBlock(o.offset(1, 3, 0), Units.SHELL.get().defaultBlockState(), 3);
+        t.scan();
         boolean way = true;
         for (double z = -0.6; z < 1.7; z += 0.1) way &= l.noCollision(p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(o.getX() + 1.5, o.getY() + 1, o.getZ() + z));
         check.accept("tower: only from near the top one builds on; two hatches make a door one can walk through: " + shut + door + way, far && shut && door && way && t.complete());
@@ -303,7 +310,7 @@ final class TowerSelfTest {
             wipe(l, q);
         }
         l.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);
-        UnitBlockEntity.testing = false;
+        UnitBlockEntity.testing = UnitBlockEntity.pushing = false;
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})

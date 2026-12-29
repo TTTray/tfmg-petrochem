@@ -328,7 +328,7 @@ def line_flange(p,o,s,nuts=False,blind=False):
     ring8(p,at(.45),-s,A,ch(7.2,2.8),field); ring8(p,at(2.3),s,A,B,lit); ring8(p,at(2.3),s,B,D,field)
     if blind: q=ch(7.3,2.85); p.poly(tf(2,22,10,10),[V((*a,o)) for a in q],[(.5+a[0]/14.6,.5+a[1]/14.6) for a in q],(0,0,-s))
     e=(s<0,s>0)
-    for x,y in((2.75,6.42),(-2.75,6.42),(6.42,2.75),(6.42,-2.75),(2.75,-6.42),(-2.75,-6.42),(-6.42,2.75),(-6.42,-2.75)):
+    for x,y in((3.5,6.42),(-3.5,6.42),(6.42,3.5),(6.42,-3.5),(3.5,-6.42),(-3.5,-6.42),(-6.42,3.5),(-6.42,-3.5)):
         t=0 if abs(y)>abs(x) else math.pi/2
         if nuts: hexa(p,"z",at(2.3),at(3.2),x,y,1.15,t,caps=e); hexa(p,"z",at(3.2),at(4.1),x,y,.6,t,"iron",e)
         else: hexa(p,"z",at(2.3),at(3.7),x,y,1.15,t,caps=e)
@@ -579,8 +579,10 @@ def parts():
     out = {}
     out["pipe"] = body(Part(), -8, 8)
     low = line_flange(Part(), -8, 1); high = line_flange(Part(), 8, -1, True); band_ = band8(Part())
+    # what one sees of a flange only where the line is open: its face, from the wall of the pipe to the seal
+    def mouth(o, s): p = Part(); ring8(p, o + s * .02, -s, ch(7.3, 2.85), ch(5.2, 2.15), tf(4, 27, 6, 2)); return p
     for ax, R in (("z", None), ("x", RY(90)), ("y", RX(-90))):
-        for n, src in (("flange_low", low), ("flange_high", high), ("band", band_)): out[f"pipe_{n}_{ax}"] = Part().add(src, R=R)
+        for n, src in (("flange_low", low), ("flange_high", high), ("band", band_), ("mouth_low", mouth(-8, 1)), ("mouth_high", mouth(8, -1))): out[f"pipe_{n}_{ax}"] = Part().add(src, R=R)
     # window: TFMG's glass pipe texture on the flats, steel corners
     p = out["pipe_window"] = Part(); body(p, -8, 8, skip=(0, 2, 4, 6)); q = ch()
     for i in (0, 2, 4, 6):
@@ -965,7 +967,8 @@ def cut_towers(all_):
             k, x = kind.split("_"); x = int(x); piece(name, part, mid(x), mid(0))
             if k.startswith(("leaf", "free")):
                 hx, hz = {3: 8, 4: 0 if x == 1 else 12, 5: 8}[w] - 1.4, -(h - 2.5) - .5
-                swung = Part().add(Part().add(part, (-hx, 0, -hz)), (hx, 0, hz), RY(-105)); piece(name.replace("leaf", "wide").replace("free", "wfree"), swung, mid(x), mid(0))
+                for far, to in ((-105, "w"), (-50, "h")):  # open, and on the way
+                    swung = Part().add(Part().add(part, (-hx, 0, -hz)), (hx, 0, hz), RY(far)); piece(name.replace("leaf", "wide" if to == "w" else "half").replace("free", to + "free"), swung, mid(x), mid(0))
             continue
         if kind == "rungs": x = (w - 1) // 2 if w % 2 else w // 2; piece(name, part, mid(x), mid(0)); continue
         if kind in ("base", "top"):

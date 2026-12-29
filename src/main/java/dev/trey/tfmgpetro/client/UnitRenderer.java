@@ -54,7 +54,6 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
                 l.add(part(n + "_right"));
                 for (int i = 0; i < k.most; i++) l.add(part(n + "_mid"));
                 for (int i = 0; i < (k == UnitKind.COOLING ? k.most : k == UnitKind.TRAIN ? 0 : 1); i++) l.add(part(n + (k == UnitKind.COOLING ? "_fan" : "_stack")));
-                if (k == UnitKind.COOLING) l.add(part(n + "_open"));
             }
             var kit = dev.trey.tfmgpetro.unit.Site.kit(k); // of the section that is being built: the slices of its walls, its parts, and what it stands on
             for (int y = 0; y < kit.walls(); y++) l.add(part(n + "_l" + y));
@@ -80,9 +79,8 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         pose.translate(0, 0, -(8 - w.inset() - 2.5 * w.size()) / 16);
         pose.scale((float) w.size(), (float) w.size(), (float) w.size());
         pose.translate(-0.5, 0, -0.5);
-        boolean through = open && u.kind == UnitKind.COOLING; // one goes in there
-        if (!through) to.put(first + (two ? 1 : 0), WHITE, pose);
-        if (u.insides() > 0 && !through) to.put(first + (two ? 3 : 2), WHITE, pose);
+        to.put(first + (two ? 1 : 0), WHITE, pose);
+        if (u.insides() > 0) to.put(first + (two ? 3 : 2), WHITE, pose);
         int d = first + 4 + (two ? 6 : 0);
         to.put(d, WHITE, pose);
         to.put(d + (open ? 2 : 1), WHITE, pose);
@@ -116,6 +114,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
             RigRenderer.shaft(u, u.drive(), pose, buffers, l);
         }
         if (u instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity) return;
+        TowerRenderer.labels(u, pose, buffers);
         if (!dev.engine_room.flywheel.api.visualization.VisualizationManager.supportsVisualization(u.getLevel())) Moving.draw(u, partial, pose, buffers, this, PARTS.get(u.kind), FAR.get(u.kind));
     }
     @Override public int getViewDistance() { return 256; }
@@ -181,7 +180,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
                 boolean fresh = i == n - 1 && u.sliding;
                 pose.pushPose();
                 pose.translate(mid + i * k.wide, u.sliding ? 0 : shift, fresh ? slide : 0);
-                to.put(i == 0 && k == UnitKind.COOLING && u.door() == 3 ? 2 + 2 * k.most : 2 + i, WHITE, pose);
+                to.put(2 + i, WHITE, pose);
                 if (k == UnitKind.COOLING) {
                     pose.translate(0.5, 0, 0.5);
                     pose.mulPose(Axis.YP.rotationDegrees((AnimationTickHolder.getRenderTime(u.getLevel()) * u.getSpeed() * 0.3F + i * 25) % 360));

@@ -203,7 +203,7 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
 
     /** A piece of wall that swings open. Those above each other are one door. A wrench bolts it; only an unbolted one opens. */
     public static final class Hatch extends Shell {
-        public enum Door implements StringRepresentable { SHUT, BOLTED, OPEN; @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); } }
+        public enum Door implements StringRepresentable { SHUT, BOLTED, OPEN, /* on the way, for a few ticks */ OPENING, CLOSING; @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); } }
         /** Where there is more of the same door. */
         public enum Link implements StringRepresentable {
             NONE, UP, DOWN, BOTH;
@@ -215,12 +215,24 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
         Hatch(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(DOOR, Door.SHUT).setValue(LINK, Link.NONE)); }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { super.createBlockStateDefinition(b); b.add(DOOR, LINK); }
         @Override BlockState cut(BlockState s, int n, int x, int z) { return n == 0 ? super.cut(s, n, x, z).setValue(DOOR, Door.SHUT).setValue(LINK, Link.NONE) : super.cut(s, n, x, z); }
-        @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(DOOR) == Door.OPEN ? Round.rim(size(s), s.getValue(Round.X), s.getValue(Round.Z), s.getValue(TRAY)) : getShape(s, l, p, c); }
+        @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(DOOR) != Door.SHUT && s.getValue(DOOR) != Door.BOLTED ? Round.rim(size(s), s.getValue(Round.X), s.getValue(Round.Z), s.getValue(TRAY)) : getShape(s, l, p, c); }
         /** The whole door at once. */
         void all(Level level, BlockPos p, Door to) {
             BlockPos low = p;
             while (level.getBlockState(low.below()).is(this)) low = low.below();
-            for (BlockPos q = low; level.getBlockState(q).is(this); q = q.above()) level.setBlock(q, level.getBlockState(q).setValue(DOOR, to), UPDATE_ALL);
+            boolean swings = to != Door.BOLTED && !UnitBlockEntity.testing;
+            for (BlockPos q = low; level.getBlockState(q).is(this); q = q.above()) {
+                BlockState s = level.getBlockState(q);
+                level.setBlock(q, s.setValue(DOOR, swings && s.getValue(DOOR) != to ? to == Door.OPEN ? Door.OPENING : Door.CLOSING : to), UPDATE_ALL);
+                if (swings) level.scheduleTick(q, this, 3);
+            }
+            if (TowerBlockEntity.around(level, p) instanceof TowerBlockEntity t) t.look = true;
+        }
+        @Override
+        protected void tick(BlockState s, ServerLevel level, BlockPos p, RandomSource r) {
+            Door d = s.getValue(DOOR), to = d == Door.OPENING ? Door.OPEN : d == Door.CLOSING ? Door.SHUT : d;
+            if (d == to) { super.tick(s, level, p, r); return; }
+            level.setBlock(p, s.setValue(DOOR, to), UPDATE_ALL);
             if (TowerBlockEntity.around(level, p) instanceof TowerBlockEntity t) t.look = true;
         }
         private static void sound(Level level, BlockPos p, net.minecraft.sounds.SoundEvent e, float pitch) { level.playSound(null, p, e, net.minecraft.sounds.SoundSource.BLOCKS, 1, pitch); }
@@ -238,7 +250,7 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
                 sound(level, p, net.minecraft.sounds.SoundEvents.CHAIN_HIT, 0.7F);
                 return InteractionResult.CONSUME;
             }
-            boolean open = s.getValue(DOOR) != Door.OPEN;
+            boolean open = s.getValue(DOOR) != Door.OPEN && s.getValue(DOOR) != Door.OPENING;
             all(level, p, open ? Door.OPEN : Door.SHUT);
             sound(level, p, open ? net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN : net.minecraft.sounds.SoundEvents.IRON_DOOR_CLOSE, 0.8F);
             return InteractionResult.CONSUME;

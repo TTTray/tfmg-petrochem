@@ -372,6 +372,16 @@ In 14 Mechanical Crafters:
 
 Cost: 10 steel, 2 copper
 
+### Crude Heater
+
+| | | |
+|---|---|---|
+| Copper Sheet | Fluid Pipe | Copper Sheet |
+| Fluid Pipe | Furnace | Fluid Pipe |
+| Steel Ingot | Steel Ingot | Steel Ingot |
+
+Cost: 8 cobblestone, 5 copper, 3 steel
+
 ### Big Copper Pipe (makes 16)
 
 | | | |

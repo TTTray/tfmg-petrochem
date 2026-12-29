@@ -39,6 +39,8 @@
     "tfmgpetro:flowing_ethylbenzene",
     "tfmgpetro:stabilized_crude",
     "tfmgpetro:flowing_stabilized_crude",
+    "tfmgpetro:hot_crude_oil",
+    "tfmgpetro:flowing_hot_crude_oil",
     "tfmgpetro:pyrolysis_gasoline",
     "tfmgpetro:flowing_pyrolysis_gasoline",
     "tfmgpetro:pyrolysis_fuel_oil",

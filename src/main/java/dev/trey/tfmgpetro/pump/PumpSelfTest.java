@@ -65,6 +65,15 @@ public final class PumpSelfTest {
         player.setYRot(0);
         click(player, level, ground, new ItemStack(BigPumps.ITEM.get()));
         check.accept("big pump: refuses to be placed without room", count(level, core) == 0 && !player.getMainHandItem().isEmpty());
+        // clicked a block beside the gap between two pipes: it slides in
+        level.setBlock(core.offset(1, 1, 1), Blocks.AIR.defaultBlockState(), 3);
+        var end = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("tfmgpetro:steel_main")).defaultBlockState();
+        level.setBlock(core.offset(0, 0, 1), end, 3);
+        level.setBlock(core.offset(0, 0, -3), end, 3);
+        click(player, level, ground, new ItemStack(BigPumps.ITEM.get()));
+        check.accept("big pump: slides into the gap between two pipes", level.getBlockState(core.north()).is(BigPumps.CORE.get()));
+        level.destroyBlock(core.north(), false);
+        for (int z : new int[]{1, -3}) level.setBlock(core.offset(0, 0, z), Blocks.AIR.defaultBlockState(), 3);
         check.accept("big pump: draws " + BlockStressValues.getImpact(BigPumps.CORE.get()) + " SU per RPM, reach " + Config.bigPumpRange(),
                 BlockStressValues.getImpact(BigPumps.CORE.get()) == Config.bigPumpStress());
         kinds(level, player, check);

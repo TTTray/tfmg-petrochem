@@ -79,6 +79,33 @@ final class TowerRenderer {
         }
     }
 
+    /** Over the flanges of a machine what goes in or comes out, as long as no pipe is there or whoever looks wears goggles. It turns to the eye. */
+    static void labels(dev.trey.tfmgpetro.unit.UnitBlockEntity u, PoseStack pose, MultiBufferSource buffers) {
+        Minecraft mc = Minecraft.getInstance();
+        if (u.sections() == 0 || mc.player == null || u.getLevel() != mc.level) return;
+        var camera = mc.gameRenderer.getMainCamera();
+        var eye = dev.trey.tfmgpetro.arm.Ports.local(u.getLevel(), u.getBlockPos(), camera.getPosition());
+        if (u.getBlockPos().getCenter().distanceToSqr(eye) > 40 * 40) return;
+        boolean goggles = GogglesItem.isWearingGoggles(mc.player);
+        for (var p : u.ports()) {
+            BlockPos at = u.at(p);
+            if (at.getCenter().distanceToSqr(eye) > 14 * 14) continue;
+            Direction d = u.side(p.face());
+            if (!goggles && !u.getLevel().getBlockState(at.relative(d)).isAir()) continue;
+            var text = u.label(p).getVisualOrderText();
+            int w = mc.font.width(text);
+            BlockPos r = at.subtract(u.getBlockPos());
+            pose.pushPose();
+            pose.translate(r.getX() + 0.5 + d.getStepX() * 0.95, r.getY() + (d == Direction.UP ? 1.35 : 1.02), r.getZ() + 0.5 + d.getStepZ() * 0.95);
+            pose.mulPose(camera.rotation());
+            pose.scale(0.016F, -0.016F, 0.016F);
+            mc.font.drawInBatch(text, -w / 2F, -4, 0x05FFFFFF, false, pose.last().pose(), buffers, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0xF0101418, 0xF000F0);
+            pose.translate(0, 0, 0.6);
+            mc.font.drawInBatch(text, -w / 2F, -4, 0xFF000000 | (p.role() == dev.trey.tfmgpetro.unit.UnitPort.Role.COOL ? 0x7FC0FF : u.gives(p) ? 0x9BE8A4 : 0xFFD36B), false, pose.last().pose(), buffers, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, 0xF000F0);
+            pose.popPose();
+        }
+    }
+
     /** What pours out of an open door, and the puddle below it, in squares of a quarter block. */
     static void spill(dev.trey.tfmgpetro.unit.UnitBlockEntity t, PoseStack pose, MultiBufferSource buffers) {
         var e = t.puddleAt;

@@ -22,7 +22,9 @@ import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -36,22 +38,34 @@ import java.util.Map;
 public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
     public static final Map<Direction, BooleanProperty> ARM = PipeBlock.PROPERTY_BY_DIRECTION;
     /** With flanges: a bend, a branch, an end, or where it meets something that is no big pipe. */
-    public static final BooleanProperty NODE = BooleanProperty.create("node");
+    public static final EnumProperty<Rims> NODE = EnumProperty.create("node", Rims.class);
+    /** Which arms have one: a straight piece only where the line ends or meets something else, bends and branches all of them. */
+    public enum Rims implements StringRepresentable {
+        NONE("false"), ALL("true"), LOW("low"), HIGH("high");
+        private final String id; // the first two are what older worlds have
+        Rims(String id) { this.id = id; }
+        @Override public String getSerializedName() { return id; }
+        static Rims of(boolean low, boolean high) { return low ? high ? ALL : LOW : high ? HIGH : NONE; }
+    }
+    /** With a window, by wrench. Such a piece runs straight through and joins nothing beside it. */
+    public static final BooleanProperty GLASS = BooleanProperty.create("glass");
+    /** Somebody has taken it off a tank or a machine with a wrench, and it stays off. Which side is in the block entity. */
+    public static final BooleanProperty CUT = BooleanProperty.create("cut");
     public static final BooleanProperty PAINT = BooleanProperty.create("paint");
     private static final VoxelShape[] SHAPES = new VoxelShape[64];
 
     public BigPipeBlock(Properties p) {
         super(p);
-        BlockState s = defaultBlockState().setValue(NODE, true).setValue(PAINT, false);
+        BlockState s = defaultBlockState().setValue(NODE, Rims.ALL).setValue(PAINT, false).setValue(GLASS, false).setValue(CUT, false);
         for (Direction d : Direction.values()) s = s.setValue(ARM.get(d), d.getAxis() == Direction.Axis.Z);
         registerDefaultState(s);
     }
 
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(NODE, PAINT); for (var a : ARM.values()) b.add(a); }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(NODE, PAINT, GLASS, CUT); for (var a : ARM.values()) b.add(a); }
     @Override protected boolean propagatesSkylightDown(BlockState s, BlockGetter l, BlockPos p) { return true; }
     @Override protected float getShadeBrightness(BlockState s, BlockGetter l, BlockPos p) { return 1; }
-    /** Only a painted one has something to remember. */
-    @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return s.getValue(PAINT) ? new BigPipeBlockEntity(p, s) : null; }
+    /** Only a painted one, or one that was cut, has something to remember. */
+    @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return s.getValue(PAINT) || s.getValue(CUT) ? new BigPipeBlockEntity(p, s) : null; }
 
     @Override
     protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
@@ -80,37 +94,45 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
         return pipe != null ? pipe.canHaveFlowToward(s, d.getOpposite()) : l.getCapability(Capabilities.FluidHandler.BLOCK, q, d.getOpposite()) != null;
     }
 
+    /** Sides somebody has cut. */
+    static int cuts(Level l, BlockPos p, BlockState s) { return s.getValue(CUT) && l.getBlockEntity(p) instanceof BigPipeBlockEntity b ? b.cuts() : 0; }
+
     /** @param on the side that was clicked; null if it is there already
      *  @param along how it lies as long as it is joined to nothing */
     private BlockState look(Level l, BlockPos p, BlockState s, @Nullable Direction on, Direction.Axis along) {
-        boolean fresh = on != null, node = false;
-        boolean[] arm = new boolean[6];
+        boolean fresh = on != null, glass = s.getValue(GLASS);
+        int cut = cuts(l, p, s);
+        boolean[] arm = new boolean[6], rim = new boolean[6];
         int n = 0;
         Direction one = null;
         for (Direction d : Direction.values()) {
+            int i = d.ordinal();
+            if (glass && d.getAxis() != along) continue;
             BlockPos q = p.relative(d);
-            if (!l.isLoaded(q)) { arm[d.ordinal()] = s.getValue(ARM.get(d)); if (arm[d.ordinal()]) { n++; one = d; } continue; }
+            if (!l.isLoaded(q)) { arm[i] = s.getValue(ARM.get(d)); rim[i] = arm[i] && s.getValue(NODE) == (d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? Rims.HIGH : Rims.LOW); if (arm[i]) { n++; one = d; } continue; }
             BlockState o = l.getBlockState(q);
-            boolean own = is(o), join = own ? fresh ? d == on || !beside(l, p, d) : o.getValue(ARM.get(d.getOpposite())) : fits(l, p, d);
+            boolean own = is(o), join = own ? fresh ? (d == on || !beside(l, p, d)) && !(o.getValue(GLASS) && !o.getValue(ARM.get(d))) : o.getValue(ARM.get(d.getOpposite())) : (cut >> i & 1) == 0 && fits(l, p, d);
             if (!join) continue;
-            arm[d.ordinal()] = true;
-            node |= !own || !o.is(this) || o.getValue(PAINT) != s.getValue(PAINT) && !fresh;
+            arm[i] = true;
+            rim[i] = !own || !o.is(this) || o.getValue(PAINT) != s.getValue(PAINT) && !fresh;
             n++;
             one = d;
         }
         // An end is open and has a flange, so one sees where the line goes on.
-        if (n <= 1) for (Direction d : Direction.values()) if (d.getAxis() == (one == null ? along : one.getAxis()) && !arm[d.ordinal()] && !(l.isLoaded(p.relative(d)) && is(l.getBlockState(p.relative(d))))) { arm[d.ordinal()] = true; node = true; }
+        if (n <= 1 || glass) for (Direction d : Direction.values()) if (d.getAxis() == (glass || one == null ? along : one.getAxis()) && !arm[d.ordinal()] && (glass || (cut >> d.ordinal() & 1) == 0 && !(l.isLoaded(p.relative(d)) && is(l.getBlockState(p.relative(d)))))) { arm[d.ordinal()] = true; rim[d.ordinal()] = true; }
         int all = 0;
-        boolean straight = false;
-        for (Direction d : Direction.values()) if (arm[d.ordinal()]) { all++; straight |= arm[d.getOpposite().ordinal()]; }
+        Direction through = null;
+        for (Direction d : Direction.values()) if (arm[d.ordinal()]) { all++; if (arm[d.getOpposite().ordinal()]) through = d; }
         for (Direction d : Direction.values()) s = s.setValue(ARM.get(d), arm[d.ordinal()]);
-        return s.setValue(NODE, node || !(all == 2 && straight));
+        if (all != 2 || through == null) return s.setValue(NODE, Rims.ALL);
+        if (through.getAxisDirection() == Direction.AxisDirection.NEGATIVE) through = through.getOpposite();
+        return s.setValue(NODE, Rims.of(rim[through.getOpposite().ordinal()], rim[through.ordinal()]));
     }
 
     /** Two lines side by side stay two: it joins a pipe that was clicked, one whose end looks here, and one it runs into. */
     private static boolean beside(Level l, BlockPos p, Direction d) { return !l.getBlockState(p.relative(d)).getValue(ARM.get(d.getOpposite())) && !is(l.getBlockState(p.relative(d, -1))); }
 
-    private static Direction.Axis along(BlockState s) { for (Direction d : Direction.values()) if (s.getValue(ARM.get(d))) return d.getAxis(); return Direction.Axis.Z; }
+    private static Direction.Axis along(BlockState s) { for (Direction d : Direction.values()) if (s.getValue(ARM.get(d)) && s.getValue(ARM.get(d.getOpposite()))) return d.getAxis(); for (Direction d : Direction.values()) if (s.getValue(ARM.get(d))) return d.getAxis(); return Direction.Axis.Z; }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext c) {
@@ -129,7 +151,11 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
 
     @Override
     protected BlockState updateShape(BlockState s, Direction d, BlockState n, LevelAccessor a, BlockPos p, BlockPos q) {
-        return a instanceof Level l && !l.isClientSide ? look(l, p, s, null, along(s)) : s;
+        if (!(a instanceof Level l) || l.isClientSide) return s;
+        BlockState now = look(l, p, s, null, along(s));
+        // An open end looks the same before and after a tank is put against it, so nobody else would tell the line.
+        if (now == s && !is(n)) BigPipes.met(l, p, q, s.getValue(ARM.get(d)) && !n.isAir());
+        return now;
     }
 
     /** A machine has come to this side of it, or its flange has. */
@@ -154,21 +180,67 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
 
     // ---- by hand
 
-    /** Takes one arm off, or puts it on again. */
+    /** Where on the face: near an edge it is about that side, in the middle about the piece itself. */
+    @Nullable
+    static Direction near(BlockPos p, UseOnContext c) {
+        net.minecraft.world.phys.Vec3 at = c.getClickLocation().subtract(net.minecraft.world.phys.Vec3.atCenterOf(p));
+        Direction best = null;
+        double most = 0.28;
+        for (Direction d : Direction.values()) if (d.getAxis() != c.getClickedFace().getAxis()) {
+            double x = at.x * d.getStepX() + at.y * d.getStepY() + at.z * d.getStepZ();
+            if (x > most) { most = x; best = d; }
+        }
+        return best;
+    }
+
+    /** Like a pipe of Create: a straight one gets a window and lets go of everything beside it, and back. On bends and branches it takes off the side that was clicked, or puts it on again. */
     @Override
     public InteractionResult onWrenched(BlockState s, UseOnContext c) {
         Level l = c.getLevel();
         BlockPos p = c.getClickedPos();
-        Direction d = c.getClickedFace();
-        BlockState n = l.getBlockState(p.relative(d));
-        if (!is(n)) return InteractionResult.PASS;
         if (l.isClientSide) return InteractionResult.SUCCESS;
-        boolean now = !s.getValue(ARM.get(d));
-        l.setBlock(p.relative(d), n.setValue(ARM.get(d.getOpposite()), now), UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
-        greet(l, p);
-        greet(l, p.relative(d));
+        Direction face = c.getClickedFace(), d = near(p, c);
+        if (s.getValue(GLASS)) l.setBlock(p, look(l, p, s.setValue(GLASS, false), null, along(s)), UPDATE_ALL);
+        else if (is(l.getBlockState(p.relative(face)))) turn(l, p, s, face); // two lines side by side
+        else {
+            Direction.Axis line = null;
+            int arms = 0;
+            for (Direction x : Direction.values()) if (s.getValue(ARM.get(x))) { arms++; if (s.getValue(ARM.get(x.getOpposite())) && (line == null || x.getAxis() == face.getClockWise(axis(face)).getAxis())) line = x.getAxis(); }
+            boolean side = d != null && (s.getValue(ARM.get(d)) || is(l.getBlockState(p.relative(d))) || fits(l, p, d));
+            if (line != null && line != face.getAxis() && (arms == 2 || !side || d.getAxis() == line)) window(l, p, s, line);
+            else if (side) turn(l, p, s, d);
+            else return InteractionResult.PASS;
+        }
         IWrenchable.playRotateSound(l, p);
         return InteractionResult.SUCCESS;
+    }
+    private static Direction.Axis axis(Direction face) { return face.getAxis() == Direction.Axis.Y ? Direction.Axis.X : Direction.Axis.Y; }
+
+    private void window(Level l, BlockPos p, BlockState s, Direction.Axis line) {
+        BlockState now = s.setValue(GLASS, true).setValue(CUT, false);
+        for (Direction x : Direction.values()) now = now.setValue(ARM.get(x), x.getAxis() == line);
+        // what was joined beside it lets go
+        l.setBlock(p, look(l, p, now, null, line), UPDATE_ALL);
+        for (Direction x : Direction.values()) if (x.getAxis() != line) greet(l, p.relative(x));
+    }
+
+    /** One arm off or on. */
+    private void turn(Level l, BlockPos p, BlockState s, Direction d) {
+        BlockPos q = p.relative(d);
+        BlockState n = l.getBlockState(q);
+        boolean now = !s.getValue(ARM.get(d));
+        if (is(n)) {
+            if (n.getValue(GLASS)) return;
+            l.setBlock(q, n.setValue(ARM.get(d.getOpposite()), now), UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
+            if (!now) l.setBlock(p, s.setValue(ARM.get(d), false), UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
+        } else {
+            int k = cuts(l, p, s), m = now ? k & ~(1 << d.ordinal()) : k | 1 << d.ordinal();
+            l.setBlock(p, l.getBlockState(p).setValue(CUT, m != 0), UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
+            if (l.getBlockEntity(p) instanceof BigPipeBlockEntity b) b.cuts(m);
+        }
+        greet(l, p);
+        greet(l, q);
+        BigPipes.touch(l, p);
     }
 
     @Override
@@ -189,5 +261,5 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
         if (s.getValue(PAINT) != c > 0) l.setBlock(p, s.setValue(PAINT, c > 0), UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
         if (l.getBlockEntity(p) instanceof BigPipeBlockEntity b) b.color(c);
     }
-    static int color(Level l, BlockPos p) { return l.getBlockEntity(p) instanceof BigPipeBlockEntity b ? b.color() : 0; }
+    static int color(Level l, BlockPos p) { return l.getBlockEntity(p) instanceof BigPipeBlockEntity b && l.getBlockState(p).getValue(PAINT) ? b.color() : 0; }
 }

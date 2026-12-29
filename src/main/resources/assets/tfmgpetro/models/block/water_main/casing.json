@@ -1,0 +1,16 @@
+{
+  "parent": "create:block/fluid_pipe/casing",
+  "transform": {
+    "origin": "corner",
+    "scale": [
+      1.43,
+      1.43,
+      1.43
+    ],
+    "translation": [
+      -0.215,
+      -0.215,
+      -0.215
+    ]
+  }
+}

@@ -85,6 +85,7 @@ public final class PetroRegistry {
                     for (Item i : dev.trey.tfmgpetro.well.Wells.items()) out.accept(i);
                     for (Item i : dev.trey.tfmgpetro.unit.Units.items()) out.accept(i);
                     out.accept(dev.trey.tfmgpetro.trade.Trade.METER_ITEM.get());
+                    out.accept(dev.trey.tfmgpetro.valve.Valves.CREATIVE_PUMP_ITEM.get());
                     for (Item i : dev.trey.tfmgpetro.site.Site.items()) out.accept(i);
                     for (DeferredItem<Item> i : PLAIN_ITEMS) out.accept(i.get());
                 })

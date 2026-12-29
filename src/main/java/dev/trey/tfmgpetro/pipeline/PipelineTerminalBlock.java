@@ -148,11 +148,13 @@ public class PipelineTerminalBlock extends Block implements IWrenchable {
             if (!LineEnd.wants(c)) return super.place(c);
             if (!(c.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
             LineEnd end = LineEnd.find(level, c);
+            boolean swap = end == null && (end = LineEnd.last(level, c)) != null;
             if (end == null || end.ahead().getAxis().isVertical() || !level.mayInteract(c.getPlayer(), end.next())
                     || net.neoforged.neoforge.event.EventHooks.onBlockPlace(c.getPlayer(), net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, end.next()), end.ahead())) {
                 LineEnd.sayBlocked(level, c.getPlayer());
                 return InteractionResult.FAIL;
             }
+            if (swap) { level.removeBlock(end.next(), false); if (!c.getPlayer().isCreative()) c.getPlayer().getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(Pipelines.PIPE.get())); }
             level.setBlock(end.next(), getBlock().defaultBlockState().setValue(FACING, end.ahead().getOpposite()), Block.UPDATE_ALL);
             level.playSound(null, end.next(), net.minecraft.sounds.SoundEvents.NETHERITE_BLOCK_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 1, 0.8F);
             c.getItemInHand().consume(1, c.getPlayer());

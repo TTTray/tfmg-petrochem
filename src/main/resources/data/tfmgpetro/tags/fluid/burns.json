@@ -15,6 +15,8 @@
     "tfmg:flowing_lubrication_oil",
     "tfmgpetro:stabilized_crude",
     "tfmgpetro:flowing_stabilized_crude",
+    "tfmgpetro:hot_crude_oil",
+    "tfmgpetro:flowing_hot_crude_oil",
     "tfmgpetro:pyrolysis_fuel_oil",
     "tfmgpetro:flowing_pyrolysis_fuel_oil",
     "tfmgpetro:vacuum_gas_oil",

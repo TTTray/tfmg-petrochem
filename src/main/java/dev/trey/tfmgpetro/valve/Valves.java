@@ -29,6 +29,10 @@ public final class Valves {
     public static final DeferredItem<BlockItem> DOSER_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(DOSER);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DosingPumpBlockEntity>> DOSER_ENTITY = ENTITIES.register("metering_pump", () -> BlockEntityType.Builder.of(DosingPumpBlockEntity::new, DOSER.get()).build(null));
 
+    public static final DeferredBlock<CreativePump> CREATIVE_PUMP = PetroRegistry.BLOCKS.registerBlock("creative_pump", CreativePump::new, steel());
+    public static final DeferredItem<BlockItem> CREATIVE_PUMP_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(CREATIVE_PUMP);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CreativePump.Entity>> CREATIVE_PUMP_ENTITY = ENTITIES.register("creative_pump", () -> BlockEntityType.Builder.of(CreativePump.Entity::new, CREATIVE_PUMP.get()).build(null));
+
     private static BlockBehaviour.Properties steel() { return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3, 8).sound(SoundType.NETHERITE_BLOCK).requiresCorrectToolForDrops().noOcclusion(); }
 
     public static void register(IEventBus modBus) {

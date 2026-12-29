@@ -30,6 +30,23 @@ public class BigPumpItem extends BlockItem {
         this.kind = kind;
     }
 
+    /** Whether a pipe ends right at its front or back there. */
+    private boolean meets(Level level, BlockPos at, Direction flow) {
+        for (Direction d : new Direction[]{flow, flow.getOpposite()}) {
+            BlockPos q = at.relative(d, kind.front + 1);
+            if (level.getBlockState(q).getBlock() instanceof dev.trey.tfmgpetro.unit.BigPipeBlock || dev.trey.tfmgpetro.pipeline.Pipelines.isPipe(level.getBlockState(q).getBlock()) || com.simibubi.create.content.fluids.FluidPropagator.getPipe(level, q) != null) return true;
+        }
+        return false;
+    }
+
+    private boolean fits(Level level, BlockPlaceContext c, BlockPos at, Direction flow) {
+        for (BigPumpPartBlock.Spot spot : kind.spots) {
+            BlockPos p = spot.at(at, flow);
+            if (!level.getBlockState(p).canBeReplaced() || level.isOutsideBuildHeight(p) || c.getPlayer() != null && !level.mayInteract(c.getPlayer(), p)) return false;
+        }
+        return true;
+    }
+
     private Component room() { return Component.translatable("tfmgpetro.big_pump.room", 2 * kind.side + 1, 2 * kind.front + 1, kind.height).withStyle(ChatFormatting.YELLOW); }
 
     @Override
@@ -48,6 +65,17 @@ public class BigPumpItem extends BlockItem {
         else if (side == Direction.DOWN) c = BlockPlaceContext.at(c, c.getClickedPos().below(kind.height - 1), side);
         Level level = c.getLevel();
         Direction flow = c.getHorizontalDirection();
+        if (!fits(level, c, c.getClickedPos(), flow)) { // a block or two beside the gap somebody has left for it: it slides in
+            BlockPos at = c.getClickedPos();
+            Direction right = flow.getClockWise();
+            search:
+            for (int b : new int[]{0, 1, -1, 2, -2}) for (int a : new int[]{0, 1, -1, 2, -2}) { // rather along the line than sideways
+                BlockPos q = at.relative(flow, a).relative(right, b);
+                if (!meets(level, q, flow) || !fits(level, c, q, flow)) continue;
+                c = BlockPlaceContext.at(c, q, Direction.UP);
+                break search;
+            }
+        }
         List<BlockSnapshot> before = new ArrayList<>();
         for (BigPumpPartBlock.Spot spot : kind.spots) {
             BlockPos p = spot.at(c.getClickedPos(), flow);

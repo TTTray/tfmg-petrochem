@@ -212,6 +212,15 @@ public class TowerBlockEntity extends UnitBlockEntity {
             ports.add(new UnitPort(UnitPort.Role.OUT, n / 2, up, n / 2, UnitPort.Face.TOP, 0));
         }
         if (is != null && is != kind) { become(is); return; }
+        if (head && kind == UnitKind.COLUMN && rings > 1) { // the coolant comes back at the top, on the side of the products
+            BlockPos p = at(n - 1, rings, (n - 1) / 2);
+            BlockState s = level.getBlockState(p);
+            if (s.is(Units.SHELL.get()) && TowerBlock.Shell.look(s) != TowerBlock.Shell.Look.PORT) {
+                put(p, s, s.setValue(TowerBlock.Shell.LOOK, TowerBlock.Shell.Look.PORT));
+                ports.add(new UnitPort(UnitPort.Role.OUT, n - 1, rings, (n - 1) / 2, UnitPort.Face.RIGHT, 0));
+            }
+        }
+        if (made.isEmpty() && !trays.isEmpty()) expect();
         loosen(up + (head ? 1 : 0), Math.max(had, up) + 2);
         chosen.keySet().removeIf(p -> !(TowerBlock.Shell.look(level.getBlockState(p)) == TowerBlock.Shell.Look.PORT));
         roles();
@@ -335,7 +344,9 @@ public class TowerBlockEntity extends UnitBlockEntity {
     private MutableComponent hatch(BlockPos p, BlockState s, ItemStack stack, Player player) {
         if (!s.is(Units.SHELL.get()) || TowerBlock.size(s) == 0 || !Round.door(size(), s.getValue(Round.X), s.getValue(Round.Z))) return say("hatch_where");
         if (TowerBlock.Shell.look(s) == TowerBlock.Shell.Look.PORT) level.removeBlockEntity(p);
-        level.setBlock(p, Units.HATCH.get().defaultBlockState(), Block.UPDATE_ALL);
+        TowerBlock.Hatch.Door as = TowerBlock.Hatch.Door.SHUT; // it joins the door above or below it, open or bolted as that is
+        for (BlockPos q : new BlockPos[]{p.above(), p.below()}) if (level.getBlockState(q).is(Units.HATCH.get())) as = level.getBlockState(q).getValue(TowerBlock.Hatch.DOOR);
+        level.setBlock(p, Units.HATCH.get().defaultBlockState().setValue(TowerBlock.Hatch.DOOR, as), Block.UPDATE_ALL);
         stack.consume(1, player);
         if (!player.isCreative()) player.getInventory().placeItemBackInInventory(Units.SHELL.toStack());
         sound(p);
@@ -346,8 +357,8 @@ public class TowerBlockEntity extends UnitBlockEntity {
     // ---- flanges
 
     private static UnitPort.Face face(Direction d) { return switch (d) { case WEST -> UnitPort.Face.LEFT; case EAST -> UnitPort.Face.RIGHT; case NORTH -> UnitPort.Face.FRONT; case SOUTH -> UnitPort.Face.BEHIND; default -> UnitPort.Face.TOP; }; }
-    @Override Direction side(UnitPort.Face f) { return switch (f) { case LEFT -> Direction.WEST; case RIGHT -> Direction.EAST; case FRONT -> Direction.NORTH; case BEHIND -> Direction.SOUTH; case TOP -> Direction.UP; }; }
-    @Override BlockPos at(UnitPort p) { return at(p.r(), p.u(), p.b()); }
+    @Override public Direction side(UnitPort.Face f) { return switch (f) { case LEFT -> Direction.WEST; case RIGHT -> Direction.EAST; case FRONT -> Direction.NORTH; case BEHIND -> Direction.SOUTH; case TOP -> Direction.UP; }; }
+    @Override public BlockPos at(UnitPort p) { return at(p.r(), p.u(), p.b()); }
     @Override public List<UnitPort> ports() { return ports; }
     // The tower brings its own: on the side away from the rungs one for what is on every tray and one at the bottom, on the north side two for what goes in.
     private boolean outlet(int x, int z) { return x == size() - 1 && z == (size() - 1) / 2; }
@@ -369,6 +380,18 @@ public class TowerBlockEntity extends UnitBlockEntity {
 
     /** How many things it makes now, or still has. */
     private int kinds() { int n = made.size(); for (int i = 0; i < OUTS; i++) if (!out[i].isEmpty()) n = Math.max(n, i + 1); return n == 0 && kind == UnitKind.COLUMN ? OUTS : n; }
+
+    /** Before it has seen a feed its flanges are named after what crude oil gives. */
+    private void expect() {
+        FluidStack crude = Job.of("tfmg:crude_oil", 1);
+        Job k = null;
+        for (Job j : Job.all(level, kind)) if (k == null && j.blocks() <= tall() && j.feed().test(crude)) k = j;
+        if (kind != UnitKind.COLUMN) k = Job.all(level, kind).stream().findFirst().orElse(null);
+        else if (k == null) k = simpler(crude);
+        if (k == null) return;
+        for (FluidStack f : k.out()) made.add(f.copyWithAmount(1));
+        shownKinds = made.size();
+    }
 
     /** What leaves at a height: the more trays are below, the lighter. Right under the head the coolant comes back. */
     private int by(int y) {
@@ -439,6 +462,12 @@ public class TowerBlockEntity extends UnitBlockEntity {
         return UnitIndex.of(l).get(p) instanceof TowerBlockEntity t ? new Flange(t, p.immutable()) : null;
     }
 
+    /** How far up the first flange for a product is, 0 if there is none. */
+    @Override int up(int product) {
+        for (UnitPort p : ports) if (gives(at(p)) == product + 1) return p.u();
+        return 0;
+    }
+
     // ---- what it can do
 
     @Override
@@ -453,8 +482,13 @@ public class TowerBlockEntity extends UnitBlockEntity {
     @Nullable
     Job job() {
         Job j = super.job();
-        if (j != null || kind != UnitKind.COLUMN || feed.isEmpty()) return j;
-        for (Job x : Job.all(level, kind)) if (!x.cold() && x.feed().test(feed.getFluid()) && (j == null || x.blocks() < j.blocks())) j = x;
+        return j != null || kind != UnitKind.COLUMN || feed.isEmpty() ? j : simpler(feed.getFluid());
+    }
+    /** What it makes of a feed it has too few trays for. */
+    @Nullable
+    private Job simpler(FluidStack f) {
+        Job j = null;
+        for (Job x : Job.all(level, kind)) if (!x.cold() && x.feed().test(f) && (j == null || x.blocks() < j.blocks())) j = x;
         if (j == null) return null;
         simple = j.blocks() / 3;
         return j.fewer(Math.max(2, trays.cardinality() * j.out().size() / Math.max(1, simple)));
@@ -502,6 +536,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
         if (kind == UnitKind.QUENCH) return wide(size()) / 2; // the full rate of a wide one
         if (kind != UnitKind.COLUMN) return wide(size());
         feel();
+        if (feed.getFluid().is(Job.fluid("hot_crude_oil"))) heatNow = Math.max(1, heatNow); // it has been through a heater
         double warm = j.cold() ? 1 : heatNow <= 0 ? 0.5 : heatNow < 1 ? 0.75 : heatNow < 2 ? 1 : 1.5;
         if (warm < 1) hint(say("heat", size()));
         return wide(size()) * warm;

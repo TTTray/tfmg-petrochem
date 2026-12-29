@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "tfmgpetro:block/creative_pump"
+    },
+    "facing=down": {
+      "model": "tfmgpetro:block/creative_pump",
+      "x": 180
+    },
+    "facing=south": {
+      "model": "tfmgpetro:block/creative_pump",
+      "x": 90,
+      "y": 180
+    },
+    "facing=north": {
+      "model": "tfmgpetro:block/creative_pump",
+      "x": 90
+    },
+    "facing=east": {
+      "model": "tfmgpetro:block/creative_pump",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west": {
+      "model": "tfmgpetro:block/creative_pump",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

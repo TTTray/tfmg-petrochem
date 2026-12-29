@@ -41,6 +41,7 @@ public final class PetroContent {
             new FluidDef("mixed_refrigerant", "Mixed Refrigerant", 0xB0E0F8, false, 170, 550, 600),
             new FluidDef("lng", "Liquefied Natural Gas", 0xD0F0FF, false, 111, 450, 500),
             new FluidDef("ethylbenzene", "Ethylbenzene", 0xEEE6CC, false, 300, 870, 750),
+            new FluidDef("hot_crude_oil", "Hot Crude Oil", 0x4A2A14, false, 640, 780, 1500),
             new FluidDef("stabilized_crude", "Stabilized Crude Oil", 0x2A2018, false, 300, 900, 4000),
             new FluidDef("pyrolysis_gasoline", "Pyrolysis Gasoline", 0xE0A030, false, 300, 750, 900),
             new FluidDef("pyrolysis_fuel_oil", "Pyrolysis Fuel Oil", 0x1A1410, false, 300, 1050, 5000),

@@ -25,14 +25,14 @@ import java.util.Map;
 
 /** Straight pipes with a bolted joint and, once dyed, a coloured band every fourth block. Which one gets what follows from where it lies, so no block has to remember it. */
 final class PipeModel extends BakedModelWrapper<BakedModel> {
-    /** Bits: 1 flange at the low end, 2 at the high end, 4 band; then the axis. */
+    /** Bits: 1 flange at the low end, 2 at the high end, 4 band, 8 and 16 the open face of a flange at an end; then the axis. */
     private static final ModelProperty<Integer> LOOK = new ModelProperty<>();
-    private static final int LOW = 1, HIGH = 2, BAND = 4;
-    private static final ModelResourceLocation[][] PARTS = new ModelResourceLocation[3][3];
+    private static final int LOW = 1, HIGH = 2, BAND = 4, OPEN_LOW = 8, OPEN_HIGH = 16;
+    private static final ModelResourceLocation[][] PARTS = new ModelResourceLocation[3][5];
 
     static {
-        for (Direction.Axis a : Direction.Axis.values()) for (int i = 0; i < 3; i++)
-            PARTS[a.ordinal()][i] = BigPumpRenderer.model("pipeline_" + new String[]{"flange_low_", "flange_high_", "band_"}[i] + a.getName());
+        for (Direction.Axis a : Direction.Axis.values()) for (int i = 0; i < 5; i++)
+            PARTS[a.ordinal()][i] = BigPumpRenderer.model("pipeline_" + new String[]{"flange_low_", "flange_high_", "band_", "mouth_low_", "mouth_high_"}[i] + a.getName());
     }
 
     private final Map<ModelResourceLocation, BakedModel> models;
@@ -55,12 +55,12 @@ final class PipeModel extends BakedModelWrapper<BakedModel> {
         ModelData d = super.getModelData(level, pos, s, data);
         Direction.Axis a = PipelineBlock.straight(s);
         if (a == null || s.getValue(PipelineBlock.WINDOW)) return d;
-        int at = Math.floorMod(along(pos, a), 4), look = at == 3 ? LOW : at == 2 ? HIGH : 0; // supports stand at 0
+        int at = Math.floorMod(along(pos, a), 8), look = at == 7 ? LOW : at == 6 ? HIGH : 0; // supports stand at 0 and 4
         // An end that is still open gets one too, or one looks at the bare edge of the pipe.
-        if (level.getBlockState(pos.relative(a, -1)).isAir()) look |= LOW;
-        if (level.getBlockState(pos.relative(a, 1)).isAir()) look |= HIGH;
+        if (level.getBlockState(pos.relative(a, -1)).isAir()) look |= LOW | OPEN_LOW;
+        if (level.getBlockState(pos.relative(a, 1)).isAir()) look |= HIGH | OPEN_HIGH;
         if (s.getValue(Dyeable.COLOR) != 0 && band(level, pos, s, a)) look |= BAND;
-        return d.derive().with(LOOK, look | a.ordinal() << 3).build();
+        return d.derive().with(LOOK, look | a.ordinal() << 5).build();
     }
 
     /** Goes up by one from pipe to pipe, whichever way the line runs. */
@@ -89,8 +89,8 @@ final class PipeModel extends BakedModelWrapper<BakedModel> {
         Integer look = data.get(LOOK);
         if (side != null || look == null) return own;
         List<BakedQuad> all = new ArrayList<>(own);
-        for (int i = 0; i < 3; i++) if ((look & 1 << i) != 0) {
-            BakedModel m = models.get(PARTS[look >> 3][i]);
+        for (int i = 0; i < 5; i++) if ((look & 1 << i) != 0) {
+            BakedModel m = models.get(PARTS[look >> 5][i]);
             if (m != null) all.addAll(m.getQuads(null, null, rand, ModelData.EMPTY, type));
         }
         return all;

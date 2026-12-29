@@ -79,6 +79,23 @@ public record LineEnd(BlockPos next, Direction ahead) {
         return null;
     }
 
+    /** For a terminal, where the line already reaches the tank: the last pipe, which makes room for it. */
+    @Nullable
+    static LineEnd last(ServerLevel level, BlockPlaceContext c) {
+        BlockPos p = clicked(c);
+        if (!Pipelines.isPipe(level.getBlockState(p).getBlock())) return null;
+        PipelineData data = PipelineData.of(level);
+        PipelineData.repair(level, p);
+        LineEnd best = null;
+        double near = Double.MAX_VALUE;
+        for (BlockPos end : data.openEnds(p)) for (Direction x : Direction.Plane.HORIZONTAL) {
+            if (!data.joined(end, end.relative(x)) && Pipelines.jointAt(level, end.relative(x), x).kind() == 0 || end.distSqr(p) >= near) continue;
+            near = end.distSqr(p);
+            best = new LineEnd(end, x.getOpposite());
+        }
+        return best;
+    }
+
     static void say(Level level, @Nullable Player player, String key) {
         if (!level.isClientSide && player != null) player.displayClientMessage(Component.translatable("tfmgpetro.pipeline." + key).withStyle(ChatFormatting.YELLOW), true);
     }

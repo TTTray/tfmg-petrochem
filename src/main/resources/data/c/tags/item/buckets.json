@@ -9,6 +9,7 @@
     "tfmgpetro:mixed_refrigerant_bucket",
     "tfmgpetro:lng_bucket",
     "tfmgpetro:ethylbenzene_bucket",
+    "tfmgpetro:hot_crude_oil_bucket",
     "tfmgpetro:stabilized_crude_bucket",
     "tfmgpetro:pyrolysis_gasoline_bucket",
     "tfmgpetro:pyrolysis_fuel_oil_bucket",

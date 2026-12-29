@@ -3,6 +3,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "false",
         "north": "false",
         "south": "true",
@@ -15,6 +16,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "false",
         "north": "true",
         "south": "false",
@@ -27,6 +29,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "true",
         "north": "false",
         "south": "true",
@@ -39,6 +42,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "true",
         "north": "true",
         "south": "false",
@@ -51,6 +55,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "true",
         "north": "false",
         "south": "false",
@@ -63,6 +68,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "false",
         "north": "false",
         "south": "false",
@@ -75,6 +81,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "true",
         "north": "false",
         "south": "false",
@@ -87,6 +94,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "false",
         "north": "true",
         "south": "true",
@@ -99,6 +107,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "false",
         "north": "false",
         "south": "true",
@@ -111,6 +120,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "false",
         "north": "true",
         "south": "false",
@@ -123,6 +133,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "east": "true",
         "north": "false",
         "south": "true",
@@ -135,6 +146,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "east": "false",
         "north": "false",
         "south": "true",
@@ -147,6 +159,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "east": "true",
         "north": "true",
         "south": "false",
@@ -159,6 +172,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "east": "false",
         "north": "true",
         "south": "false",
@@ -171,6 +185,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "east": "false",
         "north": "true",
         "south": "true",
@@ -183,6 +198,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "east": "false",
         "north": "false",
         "south": "true",
@@ -195,6 +211,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "east": "false",
         "north": "true",
         "south": "false",
@@ -207,6 +224,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "east": "true",
         "north": "false",
         "south": "false",
@@ -219,6 +237,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "east": "true",
         "north": "false",
         "south": "false",
@@ -231,6 +250,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "east": "false",
         "north": "false",
         "south": "false",
@@ -243,6 +263,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "false",
         "east": "true",
         "up": "true",
@@ -255,6 +276,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "false",
         "east": "false",
         "up": "true",
@@ -267,6 +289,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "true",
         "east": "true",
         "up": "false",
@@ -279,6 +302,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "true",
         "east": "false",
         "up": "false",
@@ -291,6 +315,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "true",
         "east": "false",
         "up": "true",
@@ -303,6 +328,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "false",
         "east": "false",
         "up": "true",
@@ -315,6 +341,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "true",
         "east": "false",
         "up": "false",
@@ -327,6 +354,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "false",
         "east": "true",
         "up": "false",
@@ -339,6 +367,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "false",
         "east": "true",
         "up": "false",
@@ -351,6 +380,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "false",
         "east": "false",
         "up": "false",
@@ -363,6 +393,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "north": "true"
       },
       "apply": {
@@ -371,7 +402,7 @@
     },
     {
       "when": {
-        "node": "true",
+        "node": "true|low",
         "north": "true"
       },
       "apply": {
@@ -381,6 +412,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "south": "true"
       },
       "apply": {
@@ -389,7 +421,7 @@
     },
     {
       "when": {
-        "node": "true",
+        "node": "true|high",
         "south": "true"
       },
       "apply": {
@@ -399,6 +431,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "east": "true"
       },
       "apply": {
@@ -407,7 +440,7 @@
     },
     {
       "when": {
-        "node": "true",
+        "node": "true|high",
         "east": "true"
       },
       "apply": {
@@ -417,6 +450,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "west": "true"
       },
       "apply": {
@@ -425,7 +459,7 @@
     },
     {
       "when": {
-        "node": "true",
+        "node": "true|low",
         "west": "true"
       },
       "apply": {
@@ -435,6 +469,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "up": "true"
       },
       "apply": {
@@ -443,7 +478,7 @@
     },
     {
       "when": {
-        "node": "true",
+        "node": "true|high",
         "up": "true"
       },
       "apply": {
@@ -453,6 +488,7 @@
     {
       "when": {
         "paint": "false",
+        "glass": "false",
         "down": "true"
       },
       "apply": {
@@ -461,7 +497,7 @@
     },
     {
       "when": {
-        "node": "true",
+        "node": "true|low",
         "down": "true"
       },
       "apply": {
@@ -470,7 +506,131 @@
     },
     {
       "when": {
-        "paint": "true"
+        "OR": [
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "east": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "west": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "up": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "east": "true",
+            "west": "true",
+            "north": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "east": "true",
+            "west": "true",
+            "south": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "east": "true",
+            "west": "true",
+            "up": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "east": "true",
+            "west": "true",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "up": "true",
+            "down": "true",
+            "north": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "up": "true",
+            "down": "true",
+            "south": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "up": "true",
+            "down": "true",
+            "east": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "up": "true",
+            "down": "true",
+            "west": "true"
+          }
+        ]
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/casing"
+      }
+    },
+    {
+      "when": {
+        "glass": "true",
+        "up": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/window"
+      }
+    },
+    {
+      "when": {
+        "glass": "true",
+        "north": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/window",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "glass": "true",
+        "east": "true"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/steel_main/window",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "paint": "true",
+        "glass": "false"
       },
       "apply": {
         "model": "tfmgpetro:block/main_paint/bend"
@@ -479,6 +639,7 @@
     {
       "when": {
         "paint": "true",
+        "glass": "false",
         "north": "false",
         "south": "false",
         "east": "true",
@@ -493,6 +654,7 @@
     {
       "when": {
         "paint": "true",
+        "glass": "false",
         "north": "false",
         "south": "false",
         "east": "false",
@@ -507,6 +669,7 @@
     {
       "when": {
         "paint": "true",
+        "glass": "false",
         "north": "true",
         "south": "true",
         "east": "false",
@@ -521,6 +684,7 @@
     {
       "when": {
         "paint": "true",
+        "glass": "false",
         "north": "true"
       },
       "apply": {
@@ -530,6 +694,7 @@
     {
       "when": {
         "paint": "true",
+        "glass": "false",
         "south": "true"
       },
       "apply": {
@@ -539,6 +704,7 @@
     {
       "when": {
         "paint": "true",
+        "glass": "false",
         "east": "true"
       },
       "apply": {
@@ -548,6 +714,7 @@
     {
       "when": {
         "paint": "true",
+        "glass": "false",
         "west": "true"
       },
       "apply": {
@@ -557,6 +724,7 @@
     {
       "when": {
         "paint": "true",
+        "glass": "false",
         "up": "true"
       },
       "apply": {
@@ -566,6 +734,7 @@
     {
       "when": {
         "paint": "true",
+        "glass": "false",
         "down": "true"
       },
       "apply": {

@@ -26,7 +26,7 @@ import java.util.List;
 
 /**
  * Wide open unless a signal says otherwise: redstone closes it bit by bit, 15 all the way, and a control system can open it by percent
- * or limit it to an amount. Nothing is set by hand. It never draws any fluid: a pump has to push it in.
+ * or limit it to an amount. Nothing is set by hand. Open it is a piece of pipe: a pump before it or behind it moves the fluid, without one nothing does.
  */
 public class ControlValveBlockEntity extends BlockEntity implements IHaveGoggleInformation, Push.Counter {
     public static final int MOST = 3072;
@@ -37,7 +37,9 @@ public class ControlValveBlockEntity extends BlockEntity implements IHaveGoggleI
     /** What a flow meter still lets through, mB; -1 if there is none that wants to stop it. */
     private long quota = -1;
     private long passed;
-    private final Push.Side outlet = new Push.Side();
+    private final Push.Side outlet = new Push.Side(), inlet = new Push.Side();
+    private final Push.Draw draw = new Push.Draw();
+    private List<IFluidHandler> before() { return beside(level, worldPosition, getBlockState().getValue(ControlValveBlock.FACING).getOpposite()) instanceof IFluidHandler h ? List.of(h) : List.of(); }
 
     @Override public long passed() { return passed; }
     public boolean cut() { return quota == 0; }
@@ -111,6 +113,8 @@ public class ControlValveBlockEntity extends BlockEntity implements IHaveGoggleI
         changed();
     }
     private int told = -1;
+    /** What went through last, for the goggles. */
+    private FluidStack last = FluidStack.EMPTY;
 
     void tick() {
         // What nobody took is not saved up for long, or a later rush would break the limit.
@@ -118,8 +122,11 @@ public class ControlValveBlockEntity extends BlockEntity implements IHaveGoggleI
         Direction out = getBlockState().getValue(ControlValveBlock.FACING);
         IFluidHandler to = beside(level, worldPosition, out);
         if ((level.getGameTime() + worldPosition.hashCode()) % 10 == 0) {
-            brings = brings(out.getOpposite());
-            outlet.want(level, worldPosition, out, false, asked());
+            int pushed = brings(out.getOpposite()) - Math.max(0, inlet.last()), drawn = draw.by(level, worldPosition, out, outlet);
+            brings = Math.max(Math.max(0, pushed), drawn);
+            // Whoever stands on one side does for the other side too. Only one of the two is ours to press.
+            outlet.want(level, worldPosition, out, false, drawn > 0 && pushed <= 0 ? 0 : asked());
+            inlet.want(level, worldPosition, out.getOpposite(), true, pushed > 0 ? 0 : drawn > 0 ? Math.min(drawn, asked()) : draw.lately(level) ? Math.min(Push.Draw.SOME, asked()) : 0);
         }
         if (to != null && may() > 0) went(ArmBlockEntity.move(tank, to, may()));
         if ((level.getGameTime() + worldPosition.hashCode()) % 20 != 0) return;
@@ -149,17 +156,18 @@ public class ControlValveBlockEntity extends BlockEntity implements IHaveGoggleI
         boolean in = side != out;
         return new IFluidHandler() {
             @Override public int getTanks() { return 1; }
-            @Override public FluidStack getFluidInTank(int i) { return tank.getFluid(); }
+            @Override public FluidStack getFluidInTank(int i) { return in || !tank.isEmpty() || may() <= 0 ? tank.getFluid() : draw.through(level, () -> before(), tank, null, 1000, FluidAction.SIMULATE); }
             @Override public int getTankCapacity(int i) { return tank.getCapacity(); }
             @Override public boolean isFluidValid(int i, FluidStack f) { return in; }
             @Override public int fill(FluidStack f, FluidAction a) { return in ? tank.fill(f, a) : 0; }
-            @Override public FluidStack drain(FluidStack f, FluidAction a) { return in || !FluidStack.isSameFluidSameComponents(f, tank.getFluid()) ? FluidStack.EMPTY : drain(f.getAmount(), a); }
+            @Override public FluidStack drain(FluidStack f, FluidAction a) { return in ? FluidStack.EMPTY : take(f, f.getAmount(), a); }
 
             @Override
-            public FluidStack drain(int n, FluidAction a) {
-                if (in || may() <= 0) return FluidStack.EMPTY;
-                FluidStack got = tank.drain(Math.min(n, may()), a);
-                if (a.execute()) went(got.getAmount());
+            public FluidStack drain(int n, FluidAction a) { return in ? FluidStack.EMPTY : take(null, n, a); }
+            private FluidStack take(@Nullable FluidStack like, int n, FluidAction a) {
+                if (may() <= 0) return FluidStack.EMPTY;
+                FluidStack got = draw.through(level, () -> before(), tank, like, Math.min(n, may()), a);
+                if (a.execute() && !got.isEmpty()) { if (!FluidStack.isSameFluidSameComponents(last, got)) last = got.copyWithAmount(1); went(got.getAmount()); }
                 return got;
             }
         };
@@ -179,8 +187,8 @@ public class ControlValveBlockEntity extends BlockEntity implements IHaveGoggleI
         if (stopped) return Component.translatable("tfmgpetro.dcs.held").withStyle(ChatFormatting.RED);
         if (cut()) return Component.translatable("tfmgpetro.valve.cut").withStyle(ChatFormatting.GOLD);
         if (asked() == 0) return Component.translatable("tfmgpetro.tap.shut").withStyle(ChatFormatting.RED);
-        if (tank.isEmpty()) return Component.translatable("tfmgpetro.valve.empty").withStyle(ChatFormatting.YELLOW);
-        return Component.translatable("tfmgpetro.valve.flows", flow, tank.getFluid().getHoverName()).withStyle(flow > 0 ? ChatFormatting.GREEN : ChatFormatting.YELLOW);
+        if (tank.isEmpty() && flow == 0) return Component.translatable("tfmgpetro.valve.empty").withStyle(ChatFormatting.YELLOW);
+        return Component.translatable("tfmgpetro.valve.flows", flow, (tank.isEmpty() ? last : tank.getFluid()).getHoverName()).withStyle(flow > 0 ? ChatFormatting.GREEN : ChatFormatting.YELLOW);
     }
 
     @Override
@@ -196,6 +204,7 @@ public class ControlValveBlockEntity extends BlockEntity implements IHaveGoggleI
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider r) {
         super.saveAdditional(tag, r);
         tag.put("Tank", tank.writeToNBT(r, new CompoundTag()));
+        if (!last.isEmpty()) tag.put("Last", last.save(r));
         tag.putInt("Limit", wanted);
         tag.putInt("Open", open);
         tag.putInt("Redstone", redstone);
@@ -209,6 +218,7 @@ public class ControlValveBlockEntity extends BlockEntity implements IHaveGoggleI
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider r) {
         super.loadAdditional(tag, r);
         tank.readFromNBT(r, tag.getCompound("Tank"));
+        last = FluidStack.parseOptional(r, tag.getCompound("Last"));
         if (tag.contains("Limit")) wanted = tag.getInt("Limit");
         if (tag.contains("Open")) open = tag.getInt("Open");
         redstone = tag.getInt("Redstone");

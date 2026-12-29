@@ -27,6 +27,11 @@ import java.util.function.Consumer;
 /** Registration of the big units and the water mains. */
 public final class Units {
     /** @param item what one places first; for the towers what goes inside and makes them what they are */
+    /** What one makes and puts down is only the foundation; the machine stands there once its parts are on it. */
+    public static final class Foundation extends BlockItem {
+        Foundation(net.minecraft.world.level.block.Block b, Properties p) { super(b, p); }
+        @Override public String getDescriptionId() { return super.getDescriptionId() + ".foundation"; }
+    }
     public record Set(DeferredBlock<UnitBlock> block, DeferredItem<BlockItem> item) {}
 
     private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, TfmgPetro.MODID);
@@ -53,7 +58,7 @@ public final class Units {
     static {
         for (UnitKind k : UnitKind.values()) {
             DeferredBlock<UnitBlock> b = PetroRegistry.BLOCKS.registerBlock(k.id, p -> k.walls() ? new TowerBlock.Core(k, p) : new UnitBlock(k, p), steel().noLootTable());
-            KINDS.put(k, new Set(b, switch (k) { case COLUMN -> BASE_ITEM; case QUENCH -> SPRAY_ITEM; case AMINE -> PACKING_ITEM; case GLYCOL -> DRYING_ITEM; default -> PetroRegistry.ITEMS.registerSimpleBlockItem(b); }));
+            KINDS.put(k, new Set(b, switch (k) { case COLUMN -> BASE_ITEM; case QUENCH -> SPRAY_ITEM; case AMINE -> PACKING_ITEM; case GLYCOL -> DRYING_ITEM; default -> PetroRegistry.ITEMS.registerItem(b.getId().getPath(), p -> new Foundation(b.get(), p)); }));
         }
     }
     public static final DeferredBlock<UnitPartBlock> PART = PetroRegistry.BLOCKS.registerBlock("unit_part", UnitPartBlock::new, steel().noLootTable().dynamicShape());
@@ -82,11 +87,16 @@ public final class Units {
         List<Item> l = new ArrayList<>();
         for (Set s : KINDS.values()) { if (s.item == BASE_ITEM) { l.add(BASE_ITEM.get()); for (var i : TOWER) l.add(i.get()); continue; } l.add(s.item.get()); }
         l.add(TUBES.get());
+        l.add(HEATER_ITEM.get());
         for (var m : MACHINE.values()) l.add(m.get());
         l.add(PIPE_ITEM.get());
         l.add(STEEL_PIPE_ITEM.get());
         return l;
     }
+
+    public static final DeferredBlock<FeedHeater> HEATER = PetroRegistry.BLOCKS.registerBlock("feed_heater", FeedHeater::new, pipe());
+    public static final DeferredItem<BlockItem> HEATER_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(HEATER);
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<FeedHeater.Entity>> HEATER_ENTITY = ENTITIES.register("feed_heater", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(FeedHeater.Entity::new, HEATER.get()).build(null));
 
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
@@ -96,6 +106,7 @@ public final class Units {
             e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && u.port(p, side) instanceof UnitPort x ? new UnitBlockEntity.Access(u, x) : null, all);
             e.registerBlock(Capabilities.ItemHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && !(u instanceof TowerBlockEntity) ? new UnitBlockEntity.Hatch(u) : null, all);
             e.registerBlock(Capabilities.EnergyStorage.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && u.kind == UnitKind.ELECTROLYZER ? new UnitBlockEntity.Socket(u) : null, of(UnitKind.ELECTROLYZER).block.get(), PART.get());
+            e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, HEATER_ENTITY.get(), FeedHeater.Entity::pipes);
             e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> BigPipes.tap(l, p, side), PIPE.get(), STEEL_PIPE.get());
         });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> BigPipes.chunk(e));

@@ -169,6 +169,7 @@ public final class Config {
             TRAY_STRESS = B.comment("And for each layer inside. A tower 3 wide with 14 trays is the work of one large motor; 4 wide half more, 5 wide twice as much.").defineInRange("trayLoad", 24.0, 0, 65536),
             LOAD = B.comment("All of these together, and the cold box: 2 = a plant needs twice the power, 0.5 = half.").defineInRange("load", 1.0, 0, 100),
             IDLE = B.comment("What part of its full rate a tower or furnace does without any rotation.").defineInRange("withoutRotation", 0.25, 0, 1);
+    private static final ModConfigSpec.BooleanValue PUSH = B.comment("Machines and towers push their products into big pipes by themselves while they turn. Off: every outlet needs a pump.").define("machinesPumpThemselves", false);
     private static final ModConfigSpec.BooleanValue CROWNS = B.comment("Let cooling towers take the hot water of the mod CROWNS. Its blocks are never touched, only the water.").define("crownsHotWater", false);
     private static final ModConfigSpec.IntValue EXCHANGER_RATE = B.comment("mB of hot gas a heat exchanger takes per tick.").defineInRange("exchangerRate", 120, 1, 10_000),
             STARTUP = B.comment("Seconds a column, quench tower, exchanger or chiller needs from standing still to its full rate. It does that by itself. 0 = always at once.").defineInRange("startupSeconds", 0, 0, 3600);
@@ -202,6 +203,7 @@ public final class Config {
     public static int testStartup = -1;
     public static boolean testTrips;
     public static boolean testCrowns;
+    public static boolean unitPumps() { return PUSH.get(); }
     public static boolean unitCrowns() { return testCrowns || CROWNS.get(); }
 
     static { B.comment("The gas plant and liquid gas.").push("gas"); }

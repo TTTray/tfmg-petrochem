@@ -22,7 +22,7 @@ final class StartPage {
     private static List<Step> steps(Live live, CompoundTag view, @Nullable String program) {
         List<Step> l = new ArrayList<>();
         int n = live.devices.size();
-        l.add(new Step(n >= 3, n == 0 ? "Link your tanks, pumps and motors" : n + (n == 1 ? " device" : " devices") + " linked", "Sneak + click each one with empty hands and type the code " + view.getInt("Code"), DcsScreen.Tab.SETUP));
+        l.add(new Step(n >= 3, n == 0 ? "Click here: link everything within 32 blocks" : n + (n == 1 ? " device" : " devices") + " linked. Click: find more", "Put a Tank Transmitter on the side of every tank first. One by one: sneak + click a machine with empty hands, code " + view.getInt("Code"), null));
         if (n > 0) {
             String off = live.devices.values().stream().filter(Live.Dev::old).map(Live.Dev::tag).collect(Collectors.joining(", "));
             l.add(new Step(off.isEmpty(), off.isEmpty() ? "Every device answers" : "No answer from " + off, off.isEmpty() ? "Whatever is not loaded is shown in grey" : "Its chunk is not loaded or it is gone. A Light Post keeps a chunk loaded", DcsScreen.Tab.PLANT));
@@ -80,6 +80,9 @@ final class StartPage {
         }
         return null;
     }
+
+    /** Whether the first line was hit, which is a button. */
+    static boolean links(Font font, Live live, CompoundTag view, @Nullable String program, int w, double down) { return down >= 0 && down < high(font, steps(live, view, program).getFirst(), w); }
 
     private StartPage() {}
 }

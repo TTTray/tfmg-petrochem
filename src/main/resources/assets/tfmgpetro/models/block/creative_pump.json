@@ -1,0 +1,17 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "create:block/creative_casing"
+  },
+  "children": {
+    "pump": {
+      "parent": "create:block/mechanical_pump/block",
+      "render_type": "minecraft:cutout"
+    },
+    "motor": {
+      "parent": "tfmgpetro:block/creative_pump_motor",
+      "render_type": "minecraft:cutout"
+    }
+  }
+}

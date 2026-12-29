@@ -107,6 +107,7 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 | `trayLoad` | 24.0 | And for each layer inside. A tower 3 wide with 14 trays is the work of one large motor; 4 wide half more, 5 wide twice as much. |
 | `load` | 1.0 | All of these together, and the cold box: 2 = a plant needs twice the power, 0.5 = half. |
 | `withoutRotation` | 0.25 | What part of its full rate a tower or furnace does without any rotation. |
+| `machinesPumpThemselves` | false | Machines and towers push their products into big pipes by themselves while they turn. Off: every outlet needs a pump. |
 | `crownsHotWater` | false | Let cooling towers take the hot water of the mod CROWNS. Its blocks are never touched, only the water. |
 | `exchangerRate` | 120 | mB of hot gas a heat exchanger takes per tick. |
 | `startupSeconds` | 0 | Seconds a column, quench tower, exchanger or chiller needs from standing still to its full rate. It does that by itself. 0 = always at once. |

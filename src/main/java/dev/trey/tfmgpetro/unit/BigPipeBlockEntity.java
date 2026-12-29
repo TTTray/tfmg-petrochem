@@ -15,6 +15,9 @@ public class BigPipeBlockEntity extends BlockEntity {
 
     public BigPipeBlockEntity(BlockPos p, BlockState s) { super(Units.PIPE_ENTITY.get(), p, s); }
 
+    private int cuts;
+    int cuts() { return cuts; }
+    void cuts(int c) { cuts = c; setChanged(); }
     public int color() { return color; }
     void color(int c) {
         color = c;
@@ -29,6 +32,6 @@ public class BigPipeBlockEntity extends BlockEntity {
         super.onDataPacket(c, p, r);
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 8); // another dye is the same block state
     }
-    @Override protected void saveAdditional(CompoundTag t, HolderLookup.Provider r) { super.saveAdditional(t, r); t.putByte("Color", (byte) color); }
-    @Override protected void loadAdditional(CompoundTag t, HolderLookup.Provider r) { super.loadAdditional(t, r); color = t.getByte("Color"); }
+    @Override protected void saveAdditional(CompoundTag t, HolderLookup.Provider r) { super.saveAdditional(t, r); t.putByte("Color", (byte) color); t.putByte("Cuts", (byte) cuts); }
+    @Override protected void loadAdditional(CompoundTag t, HolderLookup.Provider r) { super.loadAdditional(t, r); color = t.getByte("Color"); cuts = t.getByte("Cuts"); }
 }

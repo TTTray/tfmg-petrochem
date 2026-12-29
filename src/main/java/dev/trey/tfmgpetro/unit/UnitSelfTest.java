@@ -56,14 +56,14 @@ public final class UnitSelfTest {
     private static int parts(ServerLevel l, BlockPos a, BlockPos b) { int n = 0; for (BlockPos p : BlockPos.betweenClosed(a, b)) if (l.getBlockState(p).is(Units.PART.get())) n++; return n; }
 
     public static void run(ServerLevel l, BiConsumer<String, Boolean> check) {
-        UnitBlockEntity.testing = true;
+        UnitBlockEntity.testing = UnitBlockEntity.pushing = true;
         BlockPos o = new BlockPos(900, 80, 400);
         for (int x = o.getX() - 48; x <= o.getX() + 48; x += 16) for (int z = o.getZ() - 48; z <= o.getZ() + 48; z += 16) l.getChunk(new BlockPos(x, 80, z));
 
         TowerSelfTest.run(l, check);
         SiteSelfTest.run(l, check);
         HandSelfTest.run(l, check);
-        UnitBlockEntity.testing = true;
+        UnitBlockEntity.testing = UnitBlockEntity.pushing = true;
 
         // cracking: naphtha to hot gas, quenched
         BlockPos f = o.offset(0, 0, 20);
@@ -106,7 +106,7 @@ public final class UnitSelfTest {
         int in = top.fill(Job.of("minecraft:water", 5001), FluidAction.EXECUTE), wa = ta.getFluidInTank(0).getAmount(), wb = tb.getFluidInTank(0).getAmount();
         boolean fair = in == 5001 && wa + wb == 5001 && Math.abs(wa - wb) <= 1, back = top.drain(2000, FluidAction.EXECUTE).getAmount() == 2000 && ta.getFluidInTank(0).getAmount() + tb.getFluidInTank(0).getAmount() == 3001;
         BlockState run = l.getBlockState(m.east(2)), tee = l.getBlockState(m.east(4)), last = l.getBlockState(m);
-        boolean look = !run.getValue(BigPipeBlock.NODE) && run.getValue(BigPipeBlock.ARM.get(Direction.EAST)) && run.getValue(BigPipeBlock.ARM.get(Direction.WEST)) && tee.getValue(BigPipeBlock.NODE) && tee.getValue(BigPipeBlock.ARM.get(Direction.UP)) && last.getValue(BigPipeBlock.NODE) && last.getValue(BigPipeBlock.ARM.get(Direction.WEST));
+        boolean look = run.getValue(BigPipeBlock.NODE) == BigPipeBlock.Rims.NONE && run.getValue(BigPipeBlock.ARM.get(Direction.EAST)) && run.getValue(BigPipeBlock.ARM.get(Direction.WEST)) && tee.getValue(BigPipeBlock.NODE) == BigPipeBlock.Rims.ALL && tee.getValue(BigPipeBlock.ARM.get(Direction.UP)) && last.getValue(BigPipeBlock.NODE) != BigPipeBlock.Rims.NONE && last.getValue(BigPipeBlock.ARM.get(Direction.WEST));
         l.destroyBlock(m.offset(6, 0, 0), false);
         int before = tb.getFluidInTank(0).getAmount();
         boolean cut = top.fill(Job.of("minecraft:water", 1000), FluidAction.EXECUTE) == 1000 && tb.getFluidInTank(0).getAmount() == before && l.getBlockState(m.offset(5, 0, 0)).getValue(BigPipeBlock.ARM.get(Direction.WEST));
@@ -168,7 +168,7 @@ public final class UnitSelfTest {
         for (UnitBlockEntity u : java.util.List.copyOf(UnitIndex.of(l).all)) u.fallApart();
         for (BlockPos p : BlockPos.betweenClosed(o.offset(-34, 0, -24), o.offset(40, 34, 30))) if (l.getBlockState(p).getBlock() instanceof BigPipeBlock) l.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
         l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(o).inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);
-        UnitBlockEntity.testing = false;
+        UnitBlockEntity.testing = UnitBlockEntity.pushing = false;
     }
 
     /** The way round with less water and fuel. */

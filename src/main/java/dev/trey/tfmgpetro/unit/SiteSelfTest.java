@@ -38,7 +38,7 @@ final class SiteSelfTest {
 
     static void run(ServerLevel level, BiConsumer<String, Boolean> check) {
         l = level;
-        UnitBlockEntity.testing = true;
+        UnitBlockEntity.testing = UnitBlockEntity.pushing = true;
         BlockPos o = new BlockPos(1200, 90, 1100);
         for (int x = -32; x <= 32; x += 16) for (int z = -32; z <= 32; z += 16) l.getChunk(o.offset(x, 0, z));
         p = new FakePlayer(l, new GameProfile(UUID.randomUUID(), "fitter"));
@@ -55,7 +55,7 @@ final class SiteSelfTest {
             p.getInventory().clearContent();
             l.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
         }
-        check.accept("site: all " + kinds + " units go up layer by layer with clicks, want a door and what goes inside, are bolted, pour out and trip when opened, and give everything back " + bad, kinds == 17 && bad.isEmpty());
+        check.accept("site: all " + kinds + " units go up layer by layer with clicks, take what goes inside, those with a door are bolted, pour out and trip when opened, and give everything back " + bad, kinds == 17 && bad.isEmpty());
 
         // the foundations come out of Create's Mechanical Crafters and not out of a table; each has a shape of its own
         StringBuilder grids = new StringBuilder();
@@ -144,7 +144,7 @@ final class SiteSelfTest {
         for (BlockPos q : BlockPos.betweenClosed(o.offset(4, 0, 0), o.offset(9, 8, 8))) if (BigPipeBlock.is(l.getBlockState(q))) l.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
         TowerSelfTest.wipe(l, o);
         l.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
-        UnitBlockEntity.testing = false;
+        UnitBlockEntity.testing = UnitBlockEntity.pushing = false;
     }
 
     /** What a square of Mechanical Crafters makes of these. */
@@ -212,7 +212,8 @@ final class SiteSelfTest {
             hold(new ItemStack(hatch));
             click(o, Direction.NORTH);
             if (held() != 1 || u.door() != 0 || u.lacks() != null) return "takes a door it has no use for";
-            for (int i = 0; i < 40 && u.sections() + u.pieces() > 0; i++) u.giveBack(p);
+            for (int i = 0; i < 40 && u.sections() + u.pieces() + u.layers() > 0; i++) u.giveBack(p);
+            if (used > 0 && has(shell) + lies(o, shell) != used) return "gave back " + (has(shell) + lies(o, shell)) + " of " + used + " shells";
             for (var x : parts.entrySet()) if (has(x.getKey()) + lies(o, x.getKey()) != x.getValue()) return "gave back " + (has(x.getKey()) + lies(o, x.getKey())) + " " + x.getKey();
             if (solid(o) != skid) return "left standing: " + solid(o);
             u.giveBack(p);

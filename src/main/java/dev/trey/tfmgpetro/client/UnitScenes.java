@@ -75,7 +75,7 @@ final class UnitScenes {
         say(s, "One Tower Head closes the top", u.vector().topOf(4, 14, 4));
         show(s, u.select().fromTo(3, 2, 1, 3, 2, 2), Direction.SOUTH);
         s.world().setKineticSpeed(u.select().fromTo(3, 2, 1, 3, 2, 3), 64);
-        say(s, "A motor or a shaft goes into the brass bearing at the corner of the base. It turns the pumps of the tower. Without it the tower does a quarter of its rate and pushes nothing out", u.vector().centerOf(3, 2, 2));
+        say(s, "A motor or a shaft goes into the brass bearing at the corner of the base. Without it the tower does a quarter of its rate. Put a pump at every outlet", u.vector().centerOf(3, 2, 2));
         show(s, u.select().fromTo(1, 4, 5, 2, 12, 5).add(u.select().fromTo(7, 6, 5, 8, 6, 5)), Direction.EAST);
         say(s, "Put pipes on the wall wherever you like. Each gives what is made at its height, heavy at the bottom and light at the top. Feed and water go in anywhere", u.vector().centerOf(2, 8, 5));
         s.overlay().showControls(u.vector().centerOf(3, 8, 5), net.createmod.catnip.math.Pointing.DOWN, 40).rightClick();
@@ -97,12 +97,8 @@ final class UnitScenes {
             s.idle(12);
         }
         say(s, "Furnaces, cooling towers and cold boxes have walls as well: click them with stacks of Tower Shell, a layer each time", u.vector().topOf(9, 4, 6));
-        click(s, u.vector().centerOf(8, 1, 4), new ItemStack(Units.HATCH.get()));
-        s.world().modifyBlockEntity(at, UnitBlockEntity.class, x -> x.door(3));
-        s.idle(10);
-        say(s, "A Tower Hatch is its door. Some machines want Tube Bundles or Packing in there, goggles tell", u.vector().topOf(9, 4, 6));
-        s.world().modifyBlockEntity(at, UnitBlockEntity.class, x -> x.door(2));
-        say(s, "Shut it and bolt it with a wrench. If somebody opens the door of a unit at work, all of it pours out and the unit stops", u.vector().topOf(9, 4, 6));
+        say(s, "Some want Tube Bundles or Packing inside: click them with it, goggles tell how many. Only furnaces and cold boxes have a door for that, a Tower Hatch. A wrench bolts it", u.vector().topOf(9, 4, 6));
+        say(s, "The names over the flanges tell what goes in and what comes out. Put a pump at every outlet", u.vector().topOf(9, 4, 6));
         unit(s, at, 1, 3, false, 0, 1);
         say(s, "Some can be made longer: go on with the same parts. Sneak and wrench takes the last one off", u.vector().topOf(5, 3, 5));
         unit(s, at, 2, 0, false, 0, 1);
@@ -147,7 +143,7 @@ final class UnitScenes {
         say(s, "Fill in the refrigerant once, from the top: propane to start with, propylene later", u.vector().topOf(10, 5, 6));
         show(s, u.select().fromTo(0, 1, 0, 18, 6, 18).substract(u.select().fromTo(9, 1, 12, 16, 7, 16)).substract(u.select().fromTo(8, 1, 4, 12, 5, 8)), Direction.DOWN);
         say(s, "Big pipes go on the big flanges. The water goes round: cold out of the tower, warm back into it", u.vector().centerOf(17, 2, 10));
-        say(s, "All joined pieces are one tank, so a long line costs nothing. Small pipes can be put on any side of it", u.vector().centerOf(17, 2, 10));
+        say(s, "They work like Create pipes: a pump moves what is in them, small pipes join on any side, and a wrench gives a piece a window or takes a side off", u.vector().centerOf(17, 2, 10));
         s.markAsFinished();
     }
 
@@ -165,7 +161,7 @@ final class UnitScenes {
         s.world().modifyBlockEntity(at, MeterBlockEntity.class, m -> m.show(ItemStack.EMPTY, 4000, 4000));
         say(s, "Give it a redstone pulse, and it lets through exactly that much and shuts again. The next pulse does it once more", u.vector().topOf(at));
         s.world().modifyBlockEntity(at, MeterBlockEntity.class, m -> m.show(ItemStack.EMPTY, 4000, 0));
-        say(s, "A comparator gives a signal for as long as it runs. It has no force of its own: a pump in front has to push", u.vector().topOf(at));
+        say(s, "A comparator gives a signal for as long as it runs. It has no force of its own: a pump before it or behind it moves the fluid", u.vector().topOf(at));
         click(s, u.vector().topOf(at), new ItemStack(Items.GOLD_INGOT, 2));
         s.world().modifyBlockEntity(at, MeterBlockEntity.class, m -> m.show(new ItemStack(Items.GOLD_INGOT, 2), 4000, 0));
         say(s, "It can also sell: switch that on in its window and hold what it should cost. Then it opens for whoever pays", u.vector().topOf(at));

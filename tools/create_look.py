@@ -130,6 +130,13 @@ def models():
                                 el((4, 4, 13.9), (12, 12, 16), ("pipes", [11, 11, 16, 12]), south=RIM, north=RIM, ends=("pipes", [11, 11, 16, 12])), el((4, 4, 0), (12, 12, 2.1), ("pipes", [11, 11, 16, 12]), south=RIM, north=RIM, ends=("pipes", [11, 11, 16, 12])),
                                 el((3, 11, 4), (13, 14, 12), "brass_casing", ends="brass_casing"), el((4.5, 14, 6), (7.5, 15, 10), IRON, ends=IRON), el((8.5, 14, 6), (11.5, 15, 10), IRON, ends=IRON),
                                 el((7, 13.95, 10.6), (9, 14.2, 13.4), RED, ends=RED)], "andesite_casing")
+    # Crude heater: an iron foot, a casing with a coil one can see, copper pipes in at the back and out in front (south).
+    port = lambda z0, z1: [el((3, 5, z0), (13, 15, z1), ("pipes", [11, 11, 16, 12]), south=RIM, north=RIM, ends=("pipes", [11, 11, 16, 12]))]
+    coil = [el((x0, y, 2.4), (x1, y + 2, 13.6), ("pipes", [0.5, 0, 3.5, 8]), ends=("pipes", [0.5, 0, 3.5, 8])) for y in (5, 8.5, 12) for x0, x1 in ((.6, 1.6), (14.4, 15.4))]
+    m["feed_heater"] = model([el((0, 0, 0), (16, 3, 16), IRON, ends="industrial_iron_block_top"), el((1, 3, 2), (15, 16, 14), "industrial_iron_block", ends="industrial_iron_block_top"), el((.8, 3.6, 3.4), (1.4, 15, 12.6), "minecraft:block/black_concrete", ends="minecraft:block/black_concrete"), el((14.6, 3.6, 3.4), (15.2, 15, 12.6), "minecraft:block/black_concrete", ends="minecraft:block/black_concrete")] + port(0, 2.1) + port(13.9, 16) + coil, "industrial_iron_block")
+    # the inside of the creative pump: a purple block with a white arrow on every side, up is the way it pumps
+    arrow = [(7, 4.4, 9, 8), (5, 8, 11, 9.2), (6, 9.2, 10, 10.4), (7, 10.4, 9, 11.6)]; WHITE = "minecraft:block/white_concrete"
+    m["creative_pump_motor"] = model([el((3, 3, 3), (13, 13, 13), "creative_casing", ends="creative_casing")] + [el((a, y0, 2.7), (b, y1, 13.3), WHITE, ends=WHITE) for a, y0, b, y1 in arrow] + [el((2.7, y0, a), (13.3, y1, b), WHITE, ends=WHITE) for a, y0, b, y1 in arrow], "creative_casing")
     m["frac_plunger"] = model([el((0.8, 9, 3.8), (3.2, 17, 6.2), ("mechanical_press_pole", [6.8, 6, 9.2, 14]), up=("mechanical_press_pole", [11, 1, 15, 5])), el((0, 15.4, 3), (4, 17.2, 7), IRON, ends=IRON)], "industrial_iron_block")
     # Mixer: a basin with sand in it on top of a gearbox.
     side = ("basin", [0, 0, 8, 2.5])
