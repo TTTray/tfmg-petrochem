@@ -547,6 +547,12 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (level.getBlockState(worldPosition).is(getBlockState().getBlock())) level.setBlock(worldPosition, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
     }
 
+    /** Its own pumps push the products out; they stand still without rotation. */
+    boolean pushes() { return testing || !kind.shaft() || kind == UnitKind.EXPANDER || getSpeed() != 0; }
+    /** Where the shaft goes in. */
+    public Direction drive() { return facing(); }
+    /** Client: SU at 256 RPM, for the goggles. */
+    private int needs;
     private float step() { return Math.abs(getSpeed()) / 64 * 0.06F; }
 
     /** Shells that belts and hoppers brought go up a layer at a time. */
@@ -868,6 +874,10 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             }
         }
         most *= flow(j);
+        if (kind.drives()) {
+            most *= Config.unitIdle() + (1 - Config.unitIdle()) * turn;
+            if (turn == 0) why = Component.translatable(kind.furnace() ? "tfmgpetro.unit.no_fans" : "tfmgpetro.unit.no_pumps");
+        }
         most *= limit / 100.0 * (Config.unitStartup() > 0 ? 0.1 + 0.9 * ready : 1);
         if (limit == 0) return stop("held");
         double n = Math.min(most, feed.getFluidAmount());
@@ -942,7 +952,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
 
     @Override public float calculateStressApplied() {
         if (this instanceof ElectricBlockEntity) return lastStressApplied = 0; // that is with its shaft
-        float s = switch (kind) { case COOLING -> 8F * sections; case CHILLER -> (float) Config.unitChillerStress(); case TRAIN -> (float) Config.unitTrainStress() * sections; case EXCHANGER, EXPANDER -> 0; default -> Gear.of(kind) instanceof Gear g ? (float) g.stress() : 8; };
+        float s = switch (kind) { case COOLING -> (float) Config.unitCoolingStress() * sections; case FURNACE, BIG_FURNACE -> (float) Config.unitFurnaceStress() * sections * kind.fires(); case CHILLER -> (float) Config.unitChillerStress(); case TRAIN -> (float) Config.unitTrainStress() * sections; case EXCHANGER, EXPANDER -> 0; default -> Gear.of(kind) instanceof Gear g ? (float) g.stress() : 8; };
         lastStressApplied = s;
         return s;
     }
@@ -1096,6 +1106,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         t.add(Component.literal("     ").append(status()));
         if (runs && !why.getString().isEmpty()) t.add(Component.literal("     ").append(why.copy().withStyle(ChatFormatting.YELLOW)));
         if (kind.furnace()) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.heat", Math.round(heat * 100)).withStyle(ChatFormatting.GOLD)));
+        if (needs > 0) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.needs", String.format("%,d", needs)).withStyle(ChatFormatting.GRAY)));
         if (limit < 100) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.limit", limit).withStyle(ChatFormatting.GRAY)));
         if (ready < 1) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.ready", ready()).withStyle(ChatFormatting.GOLD)));
         line(t, "in", feed);
@@ -1137,6 +1148,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         t.put("Tanks", l);
         if (client) {
             t.putInt("Rate", rate);
+            t.putInt("Needs", Math.round(calculateStressApplied() * 256));
             t.putInt("Drop", drop);
             if (!spill.isEmpty()) t.put("Spill", spill.save(r));
             t.putInt("Products", products());
@@ -1174,6 +1186,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         for (int i = 0; i < l.size() && i < mine.size(); i++) mine.get(i).readFromNBT(r, l.getCompound(i));
         if (client) {
             rate = t.getInt("Rate");
+            needs = t.getInt("Needs");
             drop = t.getInt("Drop");
             spill = t.contains("Spill") ? FluidStack.parseOptional(r, t.getCompound("Spill")) : FluidStack.EMPTY;
             shownProducts = Math.max(1, t.getInt("Products"));

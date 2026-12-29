@@ -292,13 +292,15 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
 
     /** The corner of a finished foundation: looks like the others and holds everything the tower knows. */
     public static final class Core extends UnitBlock {
+        /** The gearbox in the corner, for the shaft from the north. */
+        private static final VoxelShape DRIVE = Shapes.or(Block.box(1, 0, 1, 15, 3, 16), Block.box(2, 3, 0, 14, 14, 15));
         Core(UnitKind k, Properties p) { super(k, p); registerDefaultState(defaultBlockState().setValue(Round.SIZE, Round.Size.THREE).setValue(FACING, Direction.SOUTH)); }
         @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { super.createBlockStateDefinition(b); b.add(Round.SIZE); }
         @Override protected net.minecraft.world.level.block.RenderShape getRenderShape(BlockState s) { return net.minecraft.world.level.block.RenderShape.MODEL; }
-        @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return Round.base(Math.max(3, size(s)), 0, 0); }
+        @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return Shapes.or(Round.base(Math.max(3, size(s)), 0, 0), DRIVE); }
         @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return getShape(s, l, p, c); }
         @Override protected VoxelShape getOcclusionShape(BlockState s, BlockGetter l, BlockPos p) { return Shapes.empty(); }
-        @Override public boolean hasShaftTowards(LevelReader level, BlockPos p, BlockState s, Direction face) { return false; }
+        @Override public boolean hasShaftTowards(LevelReader level, BlockPos p, BlockState s, Direction face) { return face == Direction.NORTH; }
         @Override protected java.util.List<ItemStack> getDrops(BlockState s, net.minecraft.world.level.storage.loot.LootParams.Builder b) { return java.util.List.of(Units.BASE.toStack()); }
         @Override public ItemStack getCloneItemStack(BlockState s, net.minecraft.world.phys.HitResult h, LevelReader level, BlockPos p, Player player) { return Units.BASE.toStack(); }
         @Override public InteractionResult onSneakWrenched(BlockState s, UseOnContext c) {

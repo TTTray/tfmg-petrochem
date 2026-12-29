@@ -463,7 +463,9 @@ public class TowerBlockEntity extends UnitBlockEntity {
     private int simple;
 
     @Override int tall() { return kind == UnitKind.COLUMN ? trays.cardinality() * 3 : Integer.MAX_VALUE; }
-    @Override public float calculateStressApplied() { return lastStressApplied = 0; }
+    /** Pumps for reflux and products: the more trays, the higher they have to lift. */
+    @Override public float calculateStressApplied() { return lastStressApplied = kind.walls() && head ? (float) (dev.trey.tfmgpetro.Config.unitTowerStress(trays.cardinality()) * (size() - 1) / 2) : 0; }
+    @Override public Direction drive() { return Direction.NORTH; }
 
     /** What it still lacks before it can work. */
     @Override

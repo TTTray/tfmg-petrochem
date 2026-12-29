@@ -137,6 +137,7 @@ public final class PetroClient {
         PipeModel.register(event);
         if (dev.trey.tfmgpetro.power.Wires.ON) StudModel.register(event);
         event.register(UnitRenderer.BEARING);
+        event.register(UnitRenderer.DRIVE);
         event.register(InstrumentRenderer.NEEDLE);
         event.register(FireMonitorRenderer.GUN);
         for (ModelResourceLocation m : List.of(DrillStringRenderer.COLLAR, DrillStringRenderer.RING, DrillStringRenderer.STEM, RigRenderer.TABLE, RigRenderer.STRING, RigRenderer.TIP, FracRenderer.PLUNGER, InterfaceRenderer.WIDE, InterfaceRenderer.THIN)) event.register(m);

@@ -200,6 +200,7 @@ public final class BigPipes {
 
     /** What a machine has made runs out into the pipe at its flange by itself, down to whatever lies no higher. */
     static void serve(UnitBlockEntity u, List<UnitPort> all) {
+        if (!u.pushes()) return;
         for (UnitPort p : all) {
             Direction d = u.side(p.face());
             BlockPos c = u.at(p), q = c.relative(d);

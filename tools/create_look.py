@@ -148,7 +148,9 @@ def models():
         cross.append(el(a, b, None, **k))
     for x, z in ((3, 3), (11, 3), (3, 11), (11, 11)): cross.append(el((x, 13, z), (x + 2, 14.4, z + 2), "minecraft:block/red_concrete", up="minecraft:block/red_concrete"))
     # where the shaft goes into a machine: a brass frame with a dark hole, at the front of its foundation
+    _drive = [el((1, 0, 0), (15, 3, 15), "industrial_iron_block", ends="industrial_iron_block"), el((2, 3, 1), (14, 14, 14.6), "andesite_casing", ends="andesite_casing")]
     m["shaft_bearing"] = model([el(a, b, "brass_casing", ends="brass_casing") for a, b in (((2.5, 2.5, 14.6), (13.5, 5, 16.6)), ((2.5, 11, 14.6), (13.5, 13.5, 16.6)), ((2.5, 5, 14.6), (5, 11, 16.6)), ((11, 5, 14.6), (13.5, 11, 16.6)))] + [el((5, 5, 14.4), (11, 11, 15.2), "minecraft:block/black_concrete", ends="minecraft:block/black_concrete")], "brass_casing")
+    m["tower_drive"] = model(_drive + [el(a, b, "brass_casing", ends="brass_casing") for a, b in (((2.5, 2.5, 14.6), (13.5, 5, 16.6)), ((2.5, 11, 14.6), (13.5, 13.5, 16.6)), ((2.5, 5, 14.6), (5, 11, 16.6)), ((11, 5, 14.6), (13.5, 11, 16.6)))] + [el((5, 5, 14.4), (11, 11, 15.2), "minecraft:block/black_concrete", ends="minecraft:block/black_concrete")], "brass_casing")
     m["wellhead"] = model(cross, "copper_casing")
     m["well_casing"] = model([el((4, 0, 4), (12, 16, 12), "girder_pole_side", ends=IRON), el((3, 13, 3), (13, 16, 13), IRON, ends="industrial_iron_block_top")], "industrial_iron_block")
     return m

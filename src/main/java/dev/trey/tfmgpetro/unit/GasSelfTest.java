@@ -85,7 +85,7 @@ public final class GasSelfTest {
         fill(box, "chilled_coolant", 6000);
         box.seconds(4);
         FluidStack lng = out(box, UnitPort.Role.OUT, 0), warm = out(box, UnitPort.Role.BACK, 0);
-        check.accept("lng: a cold box wants chilled coolant, not water, and makes a tenth as much liquid: " + lng + ", back " + warm, waits && is(lng, "lng", 600) && is(warm, "tfmg:cooling_fluid", 6000) && box.charge.getFluidAmount() == 8000 && box.calculateStressApplied() * 256 == 49152);
+        check.accept("lng: a cold box wants chilled coolant, not water, and makes a tenth as much liquid: " + lng + ", back " + warm, waits && is(lng, "lng", 600) && is(warm, "tfmg:cooling_fluid", 6000) && box.charge.getFluidAmount() == 8000 && box.calculateStressApplied() == dev.trey.tfmgpetro.Config.lngStress());
 
         UnitBlockEntity vap = put(l, UnitKind.VAPORIZER, o.offset(38, 0, 0), 1);
         fill(vap, "lng", 600);

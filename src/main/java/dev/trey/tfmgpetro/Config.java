@@ -161,8 +161,14 @@ public final class Config {
             TRAIN_RATE = B.comment("The same for each section of a chiller train.").defineInRange("trainRate", 100, 1, 10_000),
             PIPE_RATE = B.comment("mB per tick a line of big pipes passes at most.").defineInRange("bigPipeRate", 16_000, 100, 1_000_000),
             UNIT_REACH = B.comment("How far a unit on a ship may be off its foundation, in blocks, to be lowered onto it.").defineInRange("shipReach", 4, 0, 32);
-    private static final ModConfigSpec.DoubleValue CHILLER_STRESS = B.comment("Stress a chiller skid needs, in SU per RPM.").defineInRange("chillerSuPerRpm", 64.0, 0, 65536),
-            TRAIN_STRESS = B.comment("Stress each section of a chiller train needs, in SU per RPM.").defineInRange("trainSuPerRpm", 120.0, 0, 65536);
+    private static final ModConfigSpec.DoubleValue CHILLER_STRESS = B.comment("Stress a chiller skid needs, in SU per RPM.").defineInRange("chillerLoad", 384.0, 0, 65536),
+            TRAIN_STRESS = B.comment("Stress each section of a chiller train needs, in SU per RPM. These are the big compressors of a plant.").defineInRange("trainLoad", 768.0, 0, 65536),
+            COOLING_STRESS = B.comment("Stress the fan of each cooling tower cell needs, in SU per RPM.").defineInRange("coolingLoad", 128.0, 0, 65536),
+            FURNACE_STRESS = B.comment("Stress the fans of each furnace section need, in SU per RPM. A section of the big one is worth three.").defineInRange("furnaceLoad", 256.0, 0, 65536),
+            TOWER_STRESS = B.comment("Stress the pumps of a tower need, in SU per RPM, before the trays.").defineInRange("towerLoad", 48.0, 0, 65536),
+            TRAY_STRESS = B.comment("And for each layer inside. A tower 3 wide with 14 trays is the work of one large motor; 4 wide half more, 5 wide twice as much.").defineInRange("trayLoad", 24.0, 0, 65536),
+            LOAD = B.comment("All of these together, and the cold box: 2 = a plant needs twice the power, 0.5 = half.").defineInRange("load", 1.0, 0, 100),
+            IDLE = B.comment("What part of its full rate a tower or furnace does without any rotation.").defineInRange("withoutRotation", 0.25, 0, 1);
     private static final ModConfigSpec.BooleanValue CROWNS = B.comment("Let cooling towers take the hot water of the mod CROWNS. Its blocks are never touched, only the water.").define("crownsHotWater", false);
     private static final ModConfigSpec.IntValue EXCHANGER_RATE = B.comment("mB of hot gas a heat exchanger takes per tick.").defineInRange("exchangerRate", 120, 1, 10_000),
             STARTUP = B.comment("Seconds a column, quench tower, exchanger or chiller needs from standing still to its full rate. It does that by itself. 0 = always at once.").defineInRange("startupSeconds", 0, 0, 3600);
@@ -179,8 +185,12 @@ public final class Config {
     public static int unitCoolingRate() { return COOLING_RATE.get(); }
     public static int unitChillerRate() { return CHILLER_RATE.get(); }
     public static int unitTrainRate() { return TRAIN_RATE.get(); }
-    public static double unitChillerStress() { return CHILLER_STRESS.get(); }
-    public static double unitTrainStress() { return TRAIN_STRESS.get(); }
+    public static double unitChillerStress() { return CHILLER_STRESS.get() * LOAD.get(); }
+    public static double unitTrainStress() { return TRAIN_STRESS.get() * LOAD.get(); }
+    public static double unitCoolingStress() { return COOLING_STRESS.get() * LOAD.get(); }
+    public static double unitFurnaceStress() { return FURNACE_STRESS.get() * LOAD.get(); }
+    public static double unitTowerStress(int trays) { return (TOWER_STRESS.get() + TRAY_STRESS.get() * trays) * LOAD.get(); }
+    public static double unitIdle() { return IDLE.get(); }
     public static int bigPipeRate() { return PIPE_RATE.get(); }
     public static int unitReach() { return UNIT_REACH.get(); }
     public static int unitExchangerRate() { return EXCHANGER_RATE.get(); }
@@ -197,12 +207,12 @@ public final class Config {
     static { B.comment("The gas plant and liquid gas.").push("gas"); }
     private static final ModConfigSpec.IntValue GAS_RATE = B.comment("mB of gas an amine tower, a glycol tower or a turboexpander takes per tick. A separator takes twice as much.").defineInRange("gasRate", 120, 1, 10_000),
             LNG_RATE = B.comment("mB of methane a cold box turns into a tenth as much liquid per tick at 256 RPM.").defineInRange("lngRate", 100, 1, 10_000);
-    private static final ModConfigSpec.DoubleValue LNG_STRESS = B.comment("Stress a cold box needs, in SU per RPM.").defineInRange("coldBoxSuPerRpm", 192.0, 0, 65536),
+    private static final ModConfigSpec.DoubleValue LNG_STRESS = B.comment("Stress a cold box needs, in SU per RPM.").defineInRange("coldBoxLoad", 1152.0, 0, 65536),
             EXPANDER_POWER = B.comment("SU a turboexpander gives while it works.").defineInRange("expanderSu", 8192.0, 0, 1_000_000);
     static { B.pop(); }
     public static int gasRate() { return GAS_RATE.get(); }
     public static int lngRate() { return LNG_RATE.get(); }
-    public static double lngStress() { return LNG_STRESS.get(); }
+    public static double lngStress() { return LNG_STRESS.get() * LOAD.get(); }
     public static double expanderPower() { return EXPANDER_POWER.get(); }
 
     static { B.comment("Drilling, wells and fracking. What is in the ground is worked out from the seed of the world; nothing is generated.").push("wells"); }

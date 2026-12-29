@@ -24,7 +24,8 @@ A distillation tower is made of real blocks, inside and out:
 4. **Tower Tray**: click the wall at the height you want it, from inside or outside, or click a tray for the next one three blocks above. Takes 1, 4 or 9 for a tower of 3, 4 or 5 blocks.
    They need a block of air between them.
 5. **Tower Head**: click the top with it. One closes the whole tower.
-6. **Pipes** go on the wall wherever you like. Each gives what is made at its height, heavy low and light high; the top ring gives the coolant back, the head the lightest product. Click a flange with an
+6. **Motor.** A motor or a shaft goes into the brass bearing at the north west corner of the base. It turns the pumps of the tower: 98,304 SU at 256 RPM for 14 trays, one large motor. Without it the tower does a quarter of its rate and pushes nothing out.
+7. **Pipes** go on the wall wherever you like. Each gives what is made at its height, heavy low and light high; the top ring gives the coolant back, the head the lightest product. Click a flange with an
    empty hand to choose something else. Feed and cooling go in through any of them. The wrench makes windows, and takes a flange off.
 
 | | 3 x 3 | 4 x 4 | 5 x 5 |
@@ -95,7 +96,21 @@ Furnace, cooling tower and chiller train grow: go on with the same parts for the
 - **Cooling.** A cooled tower works two and a half times as fast. Ordinary ones take water, those for charge gas, ethylene and propylene take chilled coolant.
 - **Flanges.** Pipes go only on the flanges you see. The ring behind one tells what it is for: yellow takes feed, fuel or a first filling, blue takes cooling, green gives a product, red gives the coolant back.
   Goggles name the flange you look at. Every flange takes ordinary and big pipes.
-- **Power for chilling**, at 256 RPM: the skid 16,384 SU (a medium motor), each section of a train 30,720 SU (one section a medium motor, three a large one). Each cooling cell takes 2,048 SU.
+- **Power.** Every tower, furnace, cooling tower, chiller and cold box has a brass bearing for a shaft. Put a motor there. SU at 256 RPM; slower turning takes less and does less.
+
+  | Unit | SU at 256 RPM | Large motors |
+  |---|---|---|
+  | Tower, 3 wide: 4, 14, 24 trays | 36,864, 98,304, 159,744 | 1 medium, 1, 2 |
+  | Tower, 4 wide / 5 wide | half more / twice as much | |
+  | Cabin Furnace, each section | 65,536 | 2 for three sections |
+  | Big Cabin Furnace, each section | 196,608 | 2 |
+  | Cooling Tower, each cell | 32,768 | 1 for three cells |
+  | Chiller Skid | 98,304 | 1 |
+  | Chiller Train, each section | 196,608 | 2 |
+  | Cold Box | 294,912 | 3 |
+
+  Towers and furnaces also work without rotation, at a quarter of their rate, and then a tower pushes nothing out: take its products away with pumps. With rotation its own pumps bring them through big pipes to tanks no more than two blocks higher than the outlet; for more height, or through small pipes, use a pump. What goes in always wants a pump.
+  Config `[units] load` makes all of this more or less at once, `withoutRotation` is the quarter.
 - **The chiller loop.** Yellow flange: coolant back from the columns. Green: chilled coolant to them. Red: warm water to the cooling tower. Blue: cold water from it. Fill in cooling fluid and water once; the cooling tower loses 2 % of the water.
 - **Which pipe?** Ordinary pipes up to about 100 mB per tick, **Big Pipes** for everything larger. A Big Pipe is one block thick and joins tanks, towers, machines, pumps and small pipes. It holds nothing: what goes in at one end comes out at the others in the same tick, up to 16,000 mB per tick for a line of any length. Machines let their products run out into it by themselves, up to two blocks above the flange; everything else wants a pump. Click it with an empty hand to see what flows.
 - **Saving heat, if you like.** A Heat Exchanger goes between the furnace and the quench tower. It boils water with the hot gas on its way through and needs no rotation. The quench tower then needs only as much water as gas, and no quench

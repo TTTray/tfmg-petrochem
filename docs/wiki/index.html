@@ -29,7 +29,7 @@ blockquote{margin:18px 0;padding:4px 18px;border-left:3px solid #fff}img{display
 @media(max-width:820px){.wrap{display:block;padding:16px 12px 48px}#menu{display:block}nav{display:none;position:static;max-height:none;margin-bottom:16px;padding:16px;border:1px solid var(--line);background:rgba(16,52,102,.82)}nav.open{display:block}
 main{padding:24px 18px 36px}h1{font-size:33px}header{padding:0 12px;gap:10px}header .tag,header b{display:none}header input{flex:1;margin:0;font-size:16px}table.grid{width:100%}table.grid td{width:33%}}
 </style></head><body>
-<header><button id="menu" type="button">Pages</button><b>TFMG: Petrochemical Works</b><span class="tag">REV 0.8.56</span><input id="q" type="search" placeholder="Search the wiki" aria-label="Search the wiki"></header>
+<header><button id="menu" type="button">Pages</button><b>TFMG: Petrochemical Works</b><span class="tag">REV 0.8.57</span><input id="q" type="search" placeholder="Search the wiki" aria-label="Search the wiki"></header>
 <div class="wrap"><nav aria-label="Pages"><p>Start</p><a href="#Home">Overview</a><a href="#Getting-started">Getting started</a><a href="#Crafting">Crafting</a><a href="#Troubleshooting">Troubleshooting</a><p>Refinery</p><a href="#Refining">Refining</a><a href="#Big-units">Big units</a><p>Oil and gas</p><a href="#Wells">Wells and fracking</a><a href="#Gas-plant">Gas plant and LNG</a><p>Refinery</p><a href="#Fuels">Fuels</a><a href="#Tanks">Tanks</a><a href="#Flares">Flares</a><p>Moving things</p><a href="#Pumps-and-motors">Pumps and motors</a><a href="#Pipelines">Pipelines</a><a href="#Valves-and-instruments">Valves and instruments</a><a href="#Selling">Selling</a><a href="#Roads-and-dressing">Roads and dressing</a><p>Running it</p><a href="#Control-system">Control system</a><a href="#Tank-farm">Tank farm and low power</a><a href="#Power">Light and power</a><a href="#Plant-Power">Power for a plant</a><a href="#Power-Grid">Power Grid</a><a href="#Fires">Fires and firefighting</a><a href="#Servers">Servers and config</a></nav><main><article id="p-Home"><h1>TFMG: Petrochemical Works</h1>
 <p>Turn the crude oil your pumpjacks already pump into fuels, plastics, rubber, fertiliser and power. This add-on for <strong>Create: The Factory Must Grow</strong> adds a full refinery, the tanks and pipelines to feed it, and a control room to run it.</p>
 <ul>
@@ -3971,6 +3971,7 @@ gas tower give pure ethylene and propylene.</p>
 <li><strong>Tower Tray</strong>: click the wall at the height you want it, from inside or outside, or click a tray for the next one three blocks above. Takes 1, 4 or 9 for a tower of 3, 4 or 5 blocks.
    They need a block of air between them.</li>
 <li><strong>Tower Head</strong>: click the top with it. One closes the whole tower.</li>
+<li><strong>Motor.</strong> A motor or a shaft goes into the brass bearing at the north west corner of the base. It turns the pumps of the tower: 98,304 SU at 256 RPM for 14 trays, one large motor. Without it the tower does a quarter of its rate and pushes nothing out.</li>
 <li><strong>Pipes</strong> go on the wall wherever you like. Each gives what is made at its height, heavy low and light high; the top ring gives the coolant back, the head the lightest product. Click a flange with an
    empty hand to choose something else. Feed and cooling go in through any of them. The wrench makes windows, and takes a flange off.</li>
 </ol>
@@ -4191,21 +4192,74 @@ gas tower give pure ethylene and propylene.</p>
 <li><strong>Cooling.</strong> A cooled tower works two and a half times as fast. Ordinary ones take water, those for charge gas, ethylene and propylene take chilled coolant.</li>
 <li><strong>Flanges.</strong> Pipes go only on the flanges you see. The ring behind one tells what it is for: yellow takes feed, fuel or a first filling, blue takes cooling, green gives a product, red gives the coolant back.
   Goggles name the flange you look at. Every flange takes ordinary and big pipes.</li>
-<li><strong>Power for chilling</strong>, at 256 RPM: the skid 16,384 SU (a medium motor), each section of a train 30,720 SU (one section a medium motor, three a large one). Each cooling cell takes 2,048 SU.</li>
-<li><strong>The chiller loop.</strong> Yellow flange: coolant back from the columns. Green: chilled coolant to them. Red: warm water to the cooling tower. Blue: cold water from it. Fill in cooling fluid and water once; the cooling tower loses 2 % of the water.</li>
-<li><strong>Which pipe?</strong> Ordinary pipes up to about 100 mB per tick, <strong>Big Pipes</strong> for everything larger. A Big Pipe is one block thick and joins tanks, towers, machines, pumps and small pipes. It holds nothing: what goes in at one end comes out at the others in the same tick, up to 16,000 mB per tick for a line of any length. Machines let their products run out into it by themselves, up to two blocks above the flange; everything else wants a pump. Click it with an empty hand to see what flows.</li>
-<li><strong>Saving heat, if you like.</strong> A Heat Exchanger goes between the furnace and the quench tower. It boils water with the hot gas on its way through and needs no rotation. The quench tower then needs only as much water as gas, and no quench
-  oil. Pipe the steam to the furnace in place of its water: it burns a fifth less fuel. Everything works without one.</li>
-<li><strong>From the control room.</strong> Sneak + click any block of a unit with empty hands to link it. Readings: <code>flow</code>, <code>on</code>, <code>limit</code>, <code>heat</code>, <code>ready</code>, <code>feed</code>, <code>cooling</code>, <code>fuel</code>, <code>full</code> (its fullest outlet), <code>speed</code>, <code>trip</code>. It can be stopped, and turned down with
-  <code>limit</code>, in percent. The emergency stop stops units too.</li>
-<li><strong>Slow start and trips, off unless you want them.</strong> With <code>startupSeconds</code> a unit that has stood still comes up from a tenth to its full rate over that time, by itself. With <code>trips</code> a unit that runs out of cooling water shuts itself down after ten
-  seconds, sends its gas to a flare within 96 blocks and raises an alarm. A click with an empty hand, or <em>Start</em> in the control room, starts it again. Nothing ever breaks, and nothing leaks unless somebody opens a door.</li>
-<li><strong>Starting without propylene.</strong> Fill the chiller with propane or ethane from the associated gas. Propylene or ethylene later give full power.</li>
-<li><strong>Big Copper Pipe, Big Steel Pipe.</strong> Create's and TFMG's fluid pipe at double size, 2 x 2 blocks. Click a large flange and the pipe starts right on it; click a piece to go on. Bends and ends get flanges, a pipe on the
-  ground gets saddles. All joined pieces are one tank of 64 buckets each. A tank it touches levels out with it, but <strong>nothing runs uphill</strong>: a tank gives only what stands above the highest piece of the line. The rest, and everything that has to go up, wants a pump. One dye colours the whole line, a wet sponge takes it off. Keep units an even number of blocks apart, then lines from both meet exactly; one block aside
-  they still join, but do not look as neat.</li>
-<li><strong>CROWNS.</strong> Cooling towers can take the hot water of that mod's reactors and turbines and give plain cold water back. Off by default: set <code>crownsHotWater</code> under <code>[units]</code> to <code>true</code>. Its machines are never touched, only the water, so it costs nothing.</li>
+<li><strong>Power.</strong> Every tower, furnace, cooling tower, chiller and cold box has a brass bearing for a shaft. Put a motor there. SU at 256 RPM; slower turning takes less and does less.</li>
 </ul>
+<div class="t"><table>
+<thead>
+<tr>
+<th>Unit</th>
+<th>SU at 256 RPM</th>
+<th>Large motors</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tower, 3 wide: 4, 14, 24 trays</td>
+<td>36,864, 98,304, 159,744</td>
+<td>1 medium, 1, 2</td>
+</tr>
+<tr>
+<td>Tower, 4 wide / 5 wide</td>
+<td>half more / twice as much</td>
+<td></td>
+</tr>
+<tr>
+<td>Cabin Furnace, each section</td>
+<td>65,536</td>
+<td>2 for three sections</td>
+</tr>
+<tr>
+<td>Big Cabin Furnace, each section</td>
+<td>196,608</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Cooling Tower, each cell</td>
+<td>32,768</td>
+<td>1 for three cells</td>
+</tr>
+<tr>
+<td>Chiller Skid</td>
+<td>98,304</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Chiller Train, each section</td>
+<td>196,608</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Cold Box</td>
+<td>294,912</td>
+<td>3</td>
+</tr>
+</tbody>
+</table></div>
+<p>Towers and furnaces also work without rotation, at a quarter of their rate, and then a tower pushes nothing out: take its products away with pumps. With rotation its own pumps bring them through big pipes to tanks no more than two blocks higher than the outlet; for more height, or through small pipes, use a pump. What goes in always wants a pump.
+  Config <code>[units] load</code> makes all of this more or less at once, <code>withoutRotation</code> is the quarter.
+- <strong>The chiller loop.</strong> Yellow flange: coolant back from the columns. Green: chilled coolant to them. Red: warm water to the cooling tower. Blue: cold water from it. Fill in cooling fluid and water once; the cooling tower loses 2 % of the water.
+- <strong>Which pipe?</strong> Ordinary pipes up to about 100 mB per tick, <strong>Big Pipes</strong> for everything larger. A Big Pipe is one block thick and joins tanks, towers, machines, pumps and small pipes. It holds nothing: what goes in at one end comes out at the others in the same tick, up to 16,000 mB per tick for a line of any length. Machines let their products run out into it by themselves, up to two blocks above the flange; everything else wants a pump. Click it with an empty hand to see what flows.
+- <strong>Saving heat, if you like.</strong> A Heat Exchanger goes between the furnace and the quench tower. It boils water with the hot gas on its way through and needs no rotation. The quench tower then needs only as much water as gas, and no quench
+  oil. Pipe the steam to the furnace in place of its water: it burns a fifth less fuel. Everything works without one.
+- <strong>From the control room.</strong> Sneak + click any block of a unit with empty hands to link it. Readings: <code>flow</code>, <code>on</code>, <code>limit</code>, <code>heat</code>, <code>ready</code>, <code>feed</code>, <code>cooling</code>, <code>fuel</code>, <code>full</code> (its fullest outlet), <code>speed</code>, <code>trip</code>. It can be stopped, and turned down with
+  <code>limit</code>, in percent. The emergency stop stops units too.
+- <strong>Slow start and trips, off unless you want them.</strong> With <code>startupSeconds</code> a unit that has stood still comes up from a tenth to its full rate over that time, by itself. With <code>trips</code> a unit that runs out of cooling water shuts itself down after ten
+  seconds, sends its gas to a flare within 96 blocks and raises an alarm. A click with an empty hand, or <em>Start</em> in the control room, starts it again. Nothing ever breaks, and nothing leaks unless somebody opens a door.
+- <strong>Starting without propylene.</strong> Fill the chiller with propane or ethane from the associated gas. Propylene or ethylene later give full power.
+- <strong>Big Copper Pipe, Big Steel Pipe.</strong> Create's and TFMG's fluid pipe at double size, 2 x 2 blocks. Click a large flange and the pipe starts right on it; click a piece to go on. Bends and ends get flanges, a pipe on the
+  ground gets saddles. All joined pieces are one tank of 64 buckets each. A tank it touches levels out with it, but <strong>nothing runs uphill</strong>: a tank gives only what stands above the highest piece of the line. The rest, and everything that has to go up, wants a pump. One dye colours the whole line, a wet sponge takes it off. Keep units an even number of blocks apart, then lines from both meet exactly; one block aside
+  they still join, but do not look as neat.
+- <strong>CROWNS.</strong> Cooling towers can take the hot water of that mod's reactors and turbines and give plain cold water back. Off by default: set <code>crownsHotWater</code> under <code>[units]</code> to <code>true</code>. Its machines are never touched, only the water, so it costs nothing.</p>
 <p><strong>Lag.</strong> A unit works once a second and its other blocks do nothing at all. Measured: 36 units with 200 pieces of big pipe take 0.06 ms of a server tick, 12 tall towers 0.02 ms. The many shapes of the tower blocks are worked out when they are
 first seen, which saves some 1.5 GB of memory against the ordinary way.</p>
 <p>What your own computer draws is up to you, in the config screen of the mod under <em>My graphics</em> (or <code>[detail]</code> in <code>config/tfmgpetro-client.toml</code>):</p>
@@ -4334,7 +4388,7 @@ Create's own trains and contraptions stop the machines on them, so it has to be 
 </tr>
 <tr>
 <td><strong>Cold Box</strong></td>
-<td>methane, 100 mB per tick; as much chilled coolant; once 8,000 mB of mixed refrigerant; 49,152 SU at 256 RPM</td>
+<td>methane, 100 mB per tick; as much chilled coolant; once 8,000 mB of mixed refrigerant; 294,912 SU at 256 RPM</td>
 <td><strong>LNG</strong>, a tenth of the volume; the coolant back</td>
 </tr>
 <tr>
@@ -5567,14 +5621,44 @@ game under Mods &gt; TFMG: Petrochemical Works &gt; Config.</p>
 <td>How far a unit on a ship may be off its foundation, in blocks, to be lowered onto it.</td>
 </tr>
 <tr>
-<td><code>chillerSuPerRpm</code></td>
-<td>64.0</td>
+<td><code>chillerLoad</code></td>
+<td>384.0</td>
 <td>Stress a chiller skid needs, in SU per RPM.</td>
 </tr>
 <tr>
-<td><code>trainSuPerRpm</code></td>
-<td>120.0</td>
-<td>Stress each section of a chiller train needs, in SU per RPM.</td>
+<td><code>trainLoad</code></td>
+<td>768.0</td>
+<td>Stress each section of a chiller train needs, in SU per RPM. These are the big compressors of a plant.</td>
+</tr>
+<tr>
+<td><code>coolingLoad</code></td>
+<td>128.0</td>
+<td>Stress the fan of each cooling tower cell needs, in SU per RPM.</td>
+</tr>
+<tr>
+<td><code>furnaceLoad</code></td>
+<td>256.0</td>
+<td>Stress the fans of each furnace section need, in SU per RPM. A section of the big one is worth three.</td>
+</tr>
+<tr>
+<td><code>towerLoad</code></td>
+<td>48.0</td>
+<td>Stress the pumps of a tower need, in SU per RPM, before the trays.</td>
+</tr>
+<tr>
+<td><code>trayLoad</code></td>
+<td>24.0</td>
+<td>And for each layer inside. A tower 3 wide with 14 trays is the work of one large motor; 4 wide half more, 5 wide twice as much.</td>
+</tr>
+<tr>
+<td><code>load</code></td>
+<td>1.0</td>
+<td>All of these together, and the cold box: 2 = a plant needs twice the power, 0.5 = half.</td>
+</tr>
+<tr>
+<td><code>withoutRotation</code></td>
+<td>0.25</td>
+<td>What part of its full rate a tower or furnace does without any rotation.</td>
 </tr>
 <tr>
 <td><code>crownsHotWater</code></td>
@@ -5629,8 +5713,8 @@ game under Mods &gt; TFMG: Petrochemical Works &gt; Config.</p>
 <td>mB of methane a cold box turns into a tenth as much liquid per tick at 256 RPM.</td>
 </tr>
 <tr>
-<td><code>coldBoxSuPerRpm</code></td>
-<td>192.0</td>
+<td><code>coldBoxLoad</code></td>
+<td>1152.0</td>
 <td>Stress a cold box needs, in SU per RPM.</td>
 </tr>
 <tr>

@@ -49,7 +49,9 @@ public enum UnitKind {
     /** Built like a distillation tower, with a tray, spray ring or packing inside. */
     public boolean walls() { return this == COLUMN || this == QUENCH || this == AMINE || this == GLYCOL; }
     /** Turned by a shaft that goes into the bearing at the front of its foundation, or turning one. */
-    public boolean shaft() { return this == COOLING || this == CHILLER || this == TRAIN || this == COLDBOX || this == TREATMENT || this == EXPANDER; }
+    public boolean shaft() { return this == COOLING || this == CHILLER || this == TRAIN || this == COLDBOX || this == TREATMENT || this == EXPANDER || drives(); }
+    /** Works without a shaft too, but slowly: only what rises and falls by itself. With one its pumps or fans run. */
+    public boolean drives() { return walls() || furnace(); }
     public boolean furnace() { return this == FURNACE || this == BIG_FURNACE; }
     /** Small sections it is worth. */
     int fires() { return this == BIG_FURNACE ? 3 : 1; }

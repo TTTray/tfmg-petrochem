@@ -73,6 +73,9 @@ final class UnitScenes {
         cut(s, u.select().fromTo(3, 14, 3, 6, 14, 6), four, false);
         show(s, u.select().fromTo(3, 14, 3, 6, 14, 6), Direction.DOWN);
         say(s, "One Tower Head closes the top", u.vector().topOf(4, 14, 4));
+        show(s, u.select().fromTo(3, 2, 1, 3, 2, 2), Direction.SOUTH);
+        s.world().setKineticSpeed(u.select().fromTo(3, 2, 1, 3, 2, 3), 64);
+        say(s, "A motor or a shaft goes into the brass bearing at the corner of the base. It turns the pumps of the tower. Without it the tower does a quarter of its rate and pushes nothing out", u.vector().centerOf(3, 2, 2));
         show(s, u.select().fromTo(1, 4, 5, 2, 12, 5).add(u.select().fromTo(7, 6, 5, 8, 6, 5)), Direction.EAST);
         say(s, "Put pipes on the wall wherever you like. Each gives what is made at its height, heavy at the bottom and light at the top. Feed and water go in anywhere", u.vector().centerOf(2, 8, 5));
         s.overlay().showControls(u.vector().centerOf(3, 8, 5), net.createmod.catnip.math.Pointing.DOWN, 40).rightClick();
@@ -115,6 +118,9 @@ final class UnitScenes {
         show(s, u.select().fromTo(14, 1, 6, 19, 11, 8), Direction.DOWN);
         say(s, "The Cabin Furnace cracks ethane, propane, LPG, butane, naphtha or diesel. Feed and water go in on its left", u.vector().centerOf(19, 9, 7));
         unit(s, furnace, 2, 0, true, 1, 2);
+        show(s, u.select().fromTo(19, 1, 4, 19, 1, 5), Direction.SOUTH);
+        s.world().setKineticSpeed(u.select().fromTo(19, 1, 4, 19, 1, 6), 128);
+        say(s, "Its fans want rotation: a motor or a shaft goes into the brass bearing at the front. Without it the furnace does a quarter of its rate", u.vector().centerOf(19, 1, 5));
         say(s, "It burns a lot of firebox fuel, piped in at the back, and needs a minute to get hot. More sections make it longer and faster", u.vector().centerOf(17, 5, 6));
         show(s, u.select().fromTo(1, 1, 5, 5, 15, 9), Direction.DOWN);
         say(s, "The hot gas has to go through a Quench Tower, a tower with Spray Rings inside, which cools it with a lot of water", u.vector().centerOf(3, 13, 5));

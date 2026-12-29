@@ -99,8 +99,14 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 | `trainRate` | 100 | The same for each section of a chiller train. |
 | `bigPipeRate` | 16000 | mB per tick a line of big pipes passes at most. |
 | `shipReach` | 4 | How far a unit on a ship may be off its foundation, in blocks, to be lowered onto it. |
-| `chillerSuPerRpm` | 64.0 | Stress a chiller skid needs, in SU per RPM. |
-| `trainSuPerRpm` | 120.0 | Stress each section of a chiller train needs, in SU per RPM. |
+| `chillerLoad` | 384.0 | Stress a chiller skid needs, in SU per RPM. |
+| `trainLoad` | 768.0 | Stress each section of a chiller train needs, in SU per RPM. These are the big compressors of a plant. |
+| `coolingLoad` | 128.0 | Stress the fan of each cooling tower cell needs, in SU per RPM. |
+| `furnaceLoad` | 256.0 | Stress the fans of each furnace section need, in SU per RPM. A section of the big one is worth three. |
+| `towerLoad` | 48.0 | Stress the pumps of a tower need, in SU per RPM, before the trays. |
+| `trayLoad` | 24.0 | And for each layer inside. A tower 3 wide with 14 trays is the work of one large motor; 4 wide half more, 5 wide twice as much. |
+| `load` | 1.0 | All of these together, and the cold box: 2 = a plant needs twice the power, 0.5 = half. |
+| `withoutRotation` | 0.25 | What part of its full rate a tower or furnace does without any rotation. |
 | `crownsHotWater` | false | Let cooling towers take the hot water of the mod CROWNS. Its blocks are never touched, only the water. |
 | `exchangerRate` | 120 | mB of hot gas a heat exchanger takes per tick. |
 | `startupSeconds` | 0 | Seconds a column, quench tower, exchanger or chiller needs from standing still to its full rate. It does that by itself. 0 = always at once. |
@@ -114,7 +120,7 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 |---|---|---|
 | `gasRate` | 120 | mB of gas an amine tower, a glycol tower or a turboexpander takes per tick. A separator takes twice as much. |
 | `lngRate` | 100 | mB of methane a cold box turns into a tenth as much liquid per tick at 256 RPM. |
-| `coldBoxSuPerRpm` | 192.0 | Stress a cold box needs, in SU per RPM. |
+| `coldBoxLoad` | 1152.0 | Stress a cold box needs, in SU per RPM. |
 | `expanderSu` | 8192.0 | SU a turboexpander gives while it works. |
 
 ### [wells]

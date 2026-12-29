@@ -22,7 +22,7 @@ import java.util.Map;
 final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving.Machine<UnitBlockEntity> {
     static final UnitRenderer IT = new UnitRenderer();
     /** Around the place where the shaft goes in. */
-    static final net.minecraft.client.resources.model.ModelResourceLocation BEARING = BigPumpRenderer.model("shaft_bearing");
+    static final net.minecraft.client.resources.model.ModelResourceLocation BEARING = BigPumpRenderer.model("shaft_bearing"), DRIVE = BigPumpRenderer.model("tower_drive");
     static final Map<UnitKind, List<PartialModel>> PARTS = new EnumMap<>(UnitKind.class);
     /** Those tools/plant_models.py makes a plain one of, see PLAIN there. */
     private static final java.util.Set<String> SIMPLE = java.util.Set.of("furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "big_furnace_mid", "big_furnace_left", "big_furnace_right", "big_furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "train_mid", "train_left", "train_right", "chiller", "exchanger", "separator",
@@ -104,15 +104,16 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
     @Override public void render(UnitBlockEntity u, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         TowerRenderer.spill(u, pose, buffers);
         if (u instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity t) TowerRenderer.draw(t, pose, buffers);
-        if (u.sections() > 0 && u.kind.shaft()) {
+        boolean tower = u instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity;
+        if ((tower || u.sections() > 0) && u.kind.shaft()) {
             pose.pushPose();
             pose.translate(0.5, 0, 0.5);
-            pose.mulPose(Axis.YP.rotationDegrees(-u.facing().toYRot()));
+            pose.mulPose(Axis.YP.rotationDegrees(-u.drive().toYRot()));
             pose.translate(-0.5, 0, -0.5);
             int l = light(u);
-            BigPumpRenderer.draw(BEARING, pose, buffers, l, overlay);
+            BigPumpRenderer.draw(tower ? DRIVE : BEARING, pose, buffers, l, overlay);
             pose.popPose();
-            RigRenderer.shaft(u, u.facing(), pose, buffers, l);
+            RigRenderer.shaft(u, u.drive(), pose, buffers, l);
         }
         if (u instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity) return;
         if (!dev.engine_room.flywheel.api.visualization.VisualizationManager.supportsVisualization(u.getLevel())) Moving.draw(u, partial, pose, buffers, this, PARTS.get(u.kind), FAR.get(u.kind));
@@ -122,7 +123,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
     @Override public net.minecraft.world.phys.AABB getRenderBoundingBox(UnitBlockEntity u) { return u.getRenderBoundingBox(); }
 
     @Override
-    public int light(UnitBlockEntity u) { return u.getLevel() == null ? 0xF000F0 : LevelRenderer.getLightColor(u.getLevel(), u.getBlockPos().relative(u.facing())); }
+    public int light(UnitBlockEntity u) { return u.getLevel() == null ? 0xF000F0 : LevelRenderer.getLightColor(u.getLevel(), u.getBlockPos().relative(u.drive())); }
 
     @Override public boolean still(UnitBlockEntity u) { return u.shift == 0 && u.before == 0 && (u.kind != UnitKind.COOLING || u.getSpeed() == 0); }
     @Override public int version(UnitBlockEntity u) { return u.portsKey(); }
@@ -269,9 +270,9 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
     private static void inlet(UnitBlockEntity u) {
         var me = Minecraft.getInstance().player;
         boolean gen = u instanceof dev.trey.tfmgpetro.unit.ElectricBlockEntity e && e.generator();
-        if (me == null || u.sections() == 0 || !u.kind.shaft() && !gen || u.getLevel() != me.level() || me.distanceToSqr(u.getBlockPos().getCenter()) > 16 * 16) return;
+        if (me == null || u.sections() == 0 && !u.kind.walls() || !u.kind.shaft() && !gen || u.getLevel() != me.level() || me.distanceToSqr(u.getBlockPos().getCenter()) > 16 * 16) return;
         if (!me.isHolding(s -> s.getItem() instanceof net.minecraft.world.item.BlockItem b && b.getBlock() instanceof com.simibubi.create.content.kinetics.base.IRotate)) return;
-        var d = u.facing();
+        var d = u.drive();
         var p = u.getBlockPos().relative(d).above(gen ? u.kind.high / 2 : 0);
         var out = net.createmod.catnip.outliner.Outliner.getInstance();
         out.showAABB(net.createmod.catnip.data.Pair.of(u, "in"), new net.minecraft.world.phys.AABB(p).deflate(0.25)).colored(0x4FBF5B).lineWidth(1 / 16F);
@@ -280,7 +281,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
 
     /** Steam over the fans, thin smoke over the stack. */
     static void puff(UnitBlockEntity u) {
-        if (u instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity t) { TowerRenderer.gap(t); return; }
+        if (u instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity t) { TowerRenderer.gap(t); inlet(t); return; }
         next(u);
         inlet(u);
         if (!u.runs() && !(u.kind.furnace() && u.heat() > 0.1F)) return;

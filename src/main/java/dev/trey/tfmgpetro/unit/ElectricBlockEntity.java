@@ -109,7 +109,7 @@ public class ElectricBlockEntity extends UnitBlockEntity {
             if (l.isEmpty()) says = "no_duct";
             double can = Math.min(free, most() * rpm * limit() / 100) * fe;
             for (DuctNet n : l) {
-                double p = Math.min(can - now, Math.clamp((1 - n.fill()) * 2.5, 0, 1) * most() * rpm * fe);
+                double p = Math.min(can - now, n.offer(can) * Math.clamp((1 - n.before()) * 2.5, 0, 1) * most() * rpm * fe);
                 if (p > 0) now += n.put(p);
             }
             su = now / fe;
@@ -120,7 +120,8 @@ public class ElectricBlockEntity extends UnitBlockEntity {
         debt = Math.max(-most() * rpm, debt + su - (s.over() ? 0 : s.load() * rpm)); // what it paid too much counts for the next tick
         boolean must = s.over() || s.load() * rpm > free;
         if (!must && (level.getGameTime() + worldPosition.hashCode()) % 5 != 0) return;
-        double want = Math.clamp(mean + debt / 6, 0, free) / rpm; // what it still owes within a third of a second, or it would have to pause at a high load
+        // With half a tick's full load owed it pays all it can, or at its limit it would have to pause again and again.
+        double want = (debt > most() * rpm / 2 ? free : Math.clamp(mean + debt / 6, 0, free)) / rpm; // what it still owes within a third of a second, or it would have to pause at a high load
         if (want * rpm < 1) want = 0;
         if (must || Math.abs(want - s.load()) > s.load() * 0.01 || want == 0) s.load((float) want);
     }

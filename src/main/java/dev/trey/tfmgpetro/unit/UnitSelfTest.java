@@ -133,7 +133,7 @@ public final class UnitSelfTest {
         fill(ch, "tfmg:propane", 4000);
         fill(ch, "tfmg:cooling_fluid", 2000);
         ch.seconds(4);
-        check.accept("units: a skid chills 24 mB per tick with propane for 16,384 SU", ch.out[0].getFluid().is(Job.fluid("chilled_coolant")) && ch.out[0].getFluidAmount() == 1920 && ch.charge.getFluidAmount() == 4000 && ch.back.getFluidAmount() == 3840 && ch.calculateStressApplied() * 256 == 16_384);
+        check.accept("units: a skid chills 24 mB per tick with propane for the work of one large motor", ch.out[0].getFluid().is(Job.fluid("chilled_coolant")) && ch.out[0].getFluidAmount() == 1920 && ch.charge.getFluidAmount() == 4000 && ch.back.getFluidAmount() == 3840 && ch.calculateStressApplied() == dev.trey.tfmgpetro.Config.unitChillerStress());
         UnitBlockEntity tr = put(l, UnitKind.TRAIN, o.offset(-20, 0, -8), Direction.SOUTH, 3);
         fill(tr, "minecraft:water", 16_000);
         fill(tr, "tfmg:cooling_fluid", 32_000);
@@ -149,7 +149,7 @@ public final class UnitSelfTest {
         tr.seconds(3);
         TfmgPetro.LOG.info("[tfmgpetro selftest] units: train '{}', ran over {}", tr.look(), sink.getFluidInTank(0));
         check.accept("units: a train of three wants 24,000 mB of refrigerant, then chills for 92,160 SU and lets its warm water run out through a big pipe: " + less + sink.getFluidInTank(0), less && tr.charge.getFluidAmount() == 24_000
-                && tr.out[0].getFluid().is(Job.fluid("chilled_coolant")) && sink.getFluidInTank(0).is(Job.fluid("warm_water")) && sink.getFluidInTank(0).getAmount() > 5000 && tr.calculateStressApplied() * 256 == 92_160);
+                && tr.out[0].getFluid().is(Job.fluid("chilled_coolant")) && sink.getFluidInTank(0).is(Job.fluid("warm_water")) && sink.getFluidInTank(0).getAmount() > 5000 && tr.calculateStressApplied() == 3 * dev.trey.tfmgpetro.Config.unitTrainStress());
         for (BlockPos p : BlockPos.betweenClosed(c.offset(-2, 0, 0), c.offset(2, 4, 8))) l.setBlock(p, Blocks.AIR.defaultBlockState(), 18);
         dev.trey.tfmgpetro.tank.TankBuilder.of(l).endOfTick();
         // Create's own pipes and big ones have to take hold of every flange

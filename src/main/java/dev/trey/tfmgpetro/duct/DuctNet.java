@@ -79,7 +79,12 @@ public final class DuctNet {
     /** Somebody wanted more than there was in the last seconds. */
     public boolean lacks() { return level.getGameTime() - lacking < 60; }
 
-    private void now() { long t = level.getGameTime(); if (t != tick) { tick = t; in = out = 0; } }
+    private void now() { long t = level.getGameTime(); if (t != tick) { tick = t; in = out = 0; was = fill(); able = offers; offers = 0; } }
+    private double was, able, offers;
+    /** A generator says what it could give at most. @return the part of that it should count with: together they never offer more than the line carries, or the first ones would do all the work */
+    public double offer(double most) { now(); offers += most; return able <= rate() ? 1 : rate() / able; }
+    /** How full it was when this tick began: the same for every generator on it, so they share the work alike. */
+    public double before() { now(); return was; }
 
     /** @return what went in */
     public double put(double most) {
