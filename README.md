@@ -186,8 +186,11 @@ A distillation tower is made of real blocks, inside and out:
    They need a block of air between them.
 5. **Tower Head**: click the top with it. One closes the whole tower.
 6. **Motor.** A motor or a shaft goes into the brass bearing at the north west corner of the base. It turns the pumps of the tower: 98,304 SU at 256 RPM for 14 trays, one large motor. Without it the tower does a quarter of its rate and pushes nothing out.
-7. **Pipes** go on the wall wherever you like. Each gives what is made at its height, heavy low and light high; the top ring gives the coolant back, the head the lightest product. Click a flange with an
-   empty hand to choose something else. Feed and cooling go in through any of them. The wrench makes windows, and takes a flange off.
+7. **Distillation Outputs**: click the wall with one, or the head. Each gives one product, the heaviest at the bottom, the lightest at the top. **How many there are picks what the tower makes**: six on a crude tower
+   give all six products, two on an LPG tower propane and butane. There has to be a tray between two of them, more for a hard split. While you hold one, green boxes show good places. If the number or the
+   places do not fit, the tower stands still, uses nothing up, says why, and the lamps on its outputs turn red. A wrench takes an output off.
+8. **Pipes for what goes in**: a pipe or pump anywhere on a flat piece of wall makes a way in, for the feed, water, steam and a first filling. A pump that draws there gets the warm water. A bucket on the wall goes in as well.
+   The wrench makes windows. A Steel Catwalk on the wall puts a walkway around the tower, or takes it off.
 
 | | 3 x 3 | 4 x 4 | 5 x 5 |
 |---|---|---|---|
@@ -213,7 +216,9 @@ A distillation tower is made of real blocks, inside and out:
 | Packing | Amine Tower | 5 | 120 mB per tick at 4 x 4, twice that at 5 x 5, half at 3 x 3 |
 | Drying Packing | Glycol Tower | 4 | 120 mB per tick at 4 x 4, twice that at 5 x 5, half at 3 x 3 |
 
-A tower brings its own flanges: one at the bottom and one at every tray for what comes out there, with its name over it, and two on the north side for feed and cooling water. The lightest product leaves on top. A pipe put anywhere else on the wall gets a flange too. With fewer trays than the feed needs a tower makes a simple split: fewer products and some loss. Leftovers up to 2 buckets are flushed out when the feed changes.
+With fewer outputs than a warm feed has products, what lies between two of them leaves with one of them, and some is lost. Leftovers up to 2 buckets are flushed out when the feed changes. **Hot Crude Oil** out of a Cabin Furnace runs a tower at twice the rate without burners; superheated burners give one and a half times, no heat half.
+
+**Gas in small towers**, one after the other as in a real plant: natural gas with two outputs gives methane and Natural Gas Liquids; those give ethane and LPG in the next; LPG gives propane and butane. One tall tower with an output for everything does it at once.
 
 **Everything else** is put together from the parts one sees on it:
 
@@ -669,8 +674,8 @@ The pipe is steel with a bolted joint every four blocks. Dye colors its **bands*
 
 - **Bury a pipe**: click it with grass, dirt, sand, gravel, stone, concrete and the like (one block each), or hold that in the other hand while you
   place pipes. It then looks exactly like the ground. The wrench digs it out and gives the block back; breaking it drops both.
-- **Pipe Trestle**: click the underside of a pipe and it goes down to the ground by itself (up to 64 blocks). **Pipe Bridge**: a truss that runs along
-  below the pipe across a gap. Pipes clamp to both by themselves, a dye colors everything connected.
+- **Posts**: click the underside of a pipe or a big pipe with Create's **Metal Girder** or a truss of TFMG and a post goes down to the ground by itself, up to
+  64 blocks and as far as the stack lasts. Sneak places one, like any block. **Pipe Bridge**: a truss that runs along below the pipe across a gap. Pipes clamp to both by themselves.
 
 ## Tank farm and pipelines
 
@@ -704,8 +709,9 @@ The **POWER** page shows what the motors use, how full batteries and power lines
   `CV-1.open = 40` opens it to 40 percent, `CV-1.on = 0` shuts it, and `CV-1.amount = 200` never lets more than 200 mB per tick through. The lowest of these counts. A comparator reads the flow, a click says how far it is open.
 - **Flow Meter with a cut-off**: click the meter and set how many buckets may pass. When they have, it **shuts the Control Valve on the same line**, up to 32 pipes away, and its comparator gives full signal. A redstone pulse or a new setting starts
   again. With a valve, metering pump or pipeline on the line it counts to the drop, on Create pipes alone it goes by the pressure. In a control system: `FT-1.batch = 8`, and `FT-1.total` reads what has passed.
-- **Manifold**: one block for up to six pipes. The wrench makes a side an inlet (green collar) or an outlet, a click on an outlet sets its share. What a
-  full outlet cannot take goes to the others. A control system can set the shares too.
+- **Manifold**: one block for up to six pipes. Click it anywhere for a window with all six sides, also those with a tank on them: what is connected, in or out, and
+  the share, typed or scrolled. Every side has a **colored dot**, the same in the window, with goggles and on the block, and the side you point at in the window lights up. The wrench switches in and out as well. What a
+  full outlet cannot take goes to the others. A control system can set the shares too; it calls the sides up, down, north and so on.
 
 ## Metering pump
 
@@ -755,9 +761,9 @@ Caged ladders, catwalk stairs, pipe racks that join up to one wide frame, safety
   cables can take power out.
 - **Breaker Panel**: power in at the back, out at the top, left, right and bottom, in that order of importance. With too little power the last
   outputs are shed first and tried again after 30 seconds. Click a breaker to switch it.
-- **Power Pylon**: FE over any distance, **also through unloaded chunks**, for next to no lag: the line is only numbers saved with the world.
-  - Put up pylons (14 blocks high, up to 128 blocks apart). Click one with **Power Line Cable**, then the next, and so on; sneak + click to stop. With cable in the other hand every new pylon joins the line by itself. One cable for 16 blocks.
-  - Bring power to the foot of one pylon. At the other end click the foot with an empty hand, so it **gives power out**: it feeds whatever stands beside or below it, and cables can take from it. A line may have several of both.
+- **Power Pylon**: power over any distance, **also through unloaded chunks**, for next to no lag: the line is only numbers saved with the world.
+  - Put up pylons (14 blocks high, up to 128 blocks apart). The next one is **wired by itself**, one **Power Line Cable** for 16 blocks out of your inventory. Or by hand, like the chain conveyors of Create: click one with the cable, then the next, at any angle, up to 6 wires on each. The same two again take the wire off; sneak + click lets go. You see the wire green or red before you click, and why it does not reach.
+  - A **Power Duct** right against the box at the foot works both ways by itself, at either end. **FE, batteries, Cable Trays and Power Grid wires** also go there: at the end where they should come out, click the pylon with an empty hand to turn it round. Goggles say how it stands.
   - A line carries 32,000 FE per tick and loses 2 % on every 1,000 blocks. It is no battery, put cabinets at the end if you need some in reserve.
   - The chunks between do not matter. Where power goes in or out has to be loaded: a **wrench** makes a pylon keep 3 x 3 chunks loaded, at most 8 of them per dimension. Shears take the wires off.
 - **Plant Siren**: link it to a control system. Sounds for its alarms until somebody acknowledges them and speaks its announcements (ALARMS page or
@@ -785,13 +791,14 @@ turbine -> generator -> Power Duct (13.8 kV) -> transformer -> Cable Tray (480 V
 | **Cable Tray** | a block | 25,000 FE per tick |
 
 - **Generator.** The shaft goes in at the middle of the front. It takes only the SU for the power that is used, backs off when something else on the shaft needs more, and never stalls it. Several on one duct share the work. The duct goes on at the back or at either side of the box at its end.
-- **Power Duct and Cable Tray** are laid like pipes and join up by themselves. A wrench takes an arm off, so that two lines can run side by side. Click one with an empty hand to see how much goes through. However long, a line counts as one thing and costs next to nothing; both run through loaded chunks only, a Power Pylon goes further.
+- **Power Duct and Cable Tray** are laid like pipes and join up by themselves. A wrench takes an arm off, so that two lines can run side by side. Click one with an empty hand to see how much goes through. An end tells in goggles what may go on there, or why it does not join what stands beside it. However long, a line counts as one thing and costs next to nothing; both run through loaded chunks only, a Power Pylon goes further.
 - **Transformer.** The only way from a duct to a motor. Duct on top or at the back, trays at the front and at both sides. Loses 1%. It also goes the other way when the duct is dead: **batteries on any tray can start a plant that stands still**.
 - **Cable Trays** feed whatever takes FE: motors, lamps, electrolyzers, machines and cables of other mods. When there is too little, all get their share. Battery Cabinets fill up with what is over and help out when it runs low.
-- **Wires of Power Grid:** a **Duct Terminal** (13,800 V) or **Tray Terminal** (480 V) joins them to a line. A click turns round which of them feeds the other.
-- **Switchgear** and **Motor Cabinets** are breakers, for ducts and for trays. Cabinets side by side share one bus in their lower half; a duct behind, below or at the end of the row feeds all of them. The feeder of each leaves at the top or the back of its upper half. They show volts, amps and watts, trip at the amps you set, and open by hand, redstone or from the control room.
-- **Poles.** A **High Voltage Pole** carries a duct overhead, a **Service Pole** a tray. Set up the next one and **the wires hang themselves** (48 and 32 blocks at most, sneak to place one alone). Duct or tray join at the foot. Power Line Cable strings two poles by hand, shears cut the wires. A **Pole Lamp** makes any of them a light post as well: light, no monsters, a chunk kept loaded with a wrench, all fed by the line.
-- **69 kV for the long way.** A **Line Transformer** (5 wide, 4 long, 5 high) takes a duct in front or at the sides and has a Power Pylon right behind it. With one at both ends the line carries 200,000 FE per tick instead of 32,000 and loses a tenth as much, also through unloaded chunks. It works both ways by itself.
+- **Getting power out again.** FE: a tray gives it to anything beside it. Batteries: beside a tray, or behind a Motor Cabinet. Wires of Power Grid: a **Duct Terminal** (13,800 V) or **Tray Terminal** (480 V) at a side of the line; a click turns round which of them feeds the other.
+- **High volts, few amps, thin wire.** Copper wire takes 80 A: that is 38 kW at 480 V, but 1,100 kW at 13,800 V. The terminals know what the wire on them takes and hold back before it burns; goggles then say so. Wires behind the first junction are yours to look after.
+- **Switchgear** and **Motor Cabinets** are breakers, for ducts and for trays. Cabinets side by side share one bus in their lower half; a duct behind, below or at the end of the row feeds all of them. The feeder of each leaves at the top or the back of its upper half; a **motor, battery or FE machine right behind or on top of a Motor Cabinet** is fed without any tray. They show volts, amps and watts, trip at the amps you set, and open by hand, redstone or from the control room.
+- **Poles.** A **High Voltage Pole** carries a duct overhead, a **Service Pole** a tray. Set up the next one and **the wire hangs itself** (48 and 32 blocks at most, one Power Line Cable for 16 blocks, sneak to place one alone). By hand: click one pole with the cable, then another, round any corner, up to 6 wires on one; the same two again take it off, shears take all off. Click a pole with another pole in the hand and the next one goes on from there. Duct or tray join at the foot, on any side. A **Pole Lamp** makes any of them a light post as well: light, no monsters, a chunk kept loaded with a wrench, all fed by the line.
+- **69 kV for the long way.** A **Line Transformer** (5 wide, 4 long, 5 high) takes a duct in front or at the sides and has a Power Pylon right behind it. With one at both ends the line carries 200,000 FE per tick instead of 32,000 and loses a tenth as much, also through unloaded chunks. It works both ways by itself. Pylons in between still give up to 32,000 each without one.
 - From rotation to power and back to rotation about 79% are left.
 
 Built like the other machines: the foundation comes out of Mechanical Crafters, then stators, rotor, fan and control panel, or core, radiators, bushings and control panel. All of them can be linked to a control system: generators and transformers give power, load, volts and RPM and can be held or limited, cabinets give amps, volts and power and can be switched, reset and set. The POWER page shows them all. Config: `[plantPower]`.
@@ -811,7 +818,7 @@ With **Create: Power Grid** installed, everything electric here also runs on its
 - **Rotation costs what it costs in Power Grid**: 1 W makes 5.7 SU, a tenth less than in its own motor. Small, medium and large motor take 730, 7,200 and 17,400 W at full load.
 - A **Battery Cabinet** holds the voltage set at its front. It fills while the wires are above that voltage and gives when they fall below, so set it a little lower than
   your generator. One cabinet moves up to 4,000 FE per tick either way.
-- A **Power Pylon** takes wires in at one end of the line and holds the voltage set at its front at the other end, also through unloaded chunks.
+- A **Power Pylon** takes wires in at one end of the line and holds the voltage set at its front at the other end, also through unloaded chunks. The dial goes up to 13,800 V.
 - **Feeder Breaker**: switch, meter and fuse for a pair of wires, in at the left and out at the right. Click to switch, set the amps it trips at below the screen (0 = never),
   a redstone signal holds it open, a comparator reads 15 while it is closed. It counts kWh.
 - **Control system**: sneak + click links a Feeder Breaker (`FB`: `power volts amps on trip limit energy`, set `on` and `limit`), and Power Grid's own gauges (`VM` volts, `AM` amps,
@@ -846,32 +853,36 @@ Config: `[powerGrid]` (`leastVolts`, `volts`, `motorEfficiency`, `[powerGrid.ele
 Moves one fluid over any distance, **also through unloaded chunks**, for next to no lag: the pipe blocks are only for show and the
 oil is a few numbers saved with the world. A 3000 block line takes about 4 microseconds per second.
 
-1. Put a **Pipeline Terminal** against the tank or machine at the oil field.
+1. At the tank: a **booster pump** on normal pipes, then a **Pipeline Terminal**. Any pump does: Mechanical, Utility or Between-Bearings. It stands at most five pipes from the tank and
+   no higher than its outlet, or it runs dry; from there it pushes up to 16 blocks. Nothing moves without it. A pumpjack right beside the terminal needs none.
 2. Lay **Pipeline** like any other pipe. For a long stretch **sneak + click** the terminal or any part of the line: 3 pipes are added to
    its open end (`pipesPerClick`), hold the button to keep going. One dye colors everything up to the next pump or terminal.
 3. Hold a **Between-Bearings Pump** and click the line: it goes on the end, pumping away from the start. Give it power from the
    side, then carry on with pipe. The line needs one near the start and one for every **500 blocks** (a large one does 1,500); the slowest sets the flow.
-4. Hold a second terminal and click the line to finish it, against the tank at home. Right-click a terminal with an empty hand to
+4. Hold a second terminal and click the line to finish it, at the tank at home or up to 16 pipes from it; no pump is needed there. Right-click a terminal with an empty hand to
    read the line; that also joins pipes that lie next to each other but never connected.
 
 - The start keeps its chunks loaded. **Sneak + click** a terminal with empty hands and use the button in that window to switch that off for one line, `keepLoaded` for all.
 - A wrench on a pump's pipe end or on a terminal **reverses the whole line**, oil included. On an unfinished line it turns only that pump.
 - A wrench in the **middle** of a straight pipe makes a window that shows the oil inside. Near an end it connects or disconnects two pipes. Sneak + wrench takes back up to 32 from the open end.
-- Oil travels 40 blocks per second and each block holds two buckets. Create pipes can also feed or empty a terminal.
+- Oil travels 40 blocks per second and each block holds two buckets. Goggles on a terminal say what it moves, what the booster pump brings and which of the two holds the other back.
+- **The longer the line, the less it moves**: all of it up to a tenth of what its pumps are good for, 63 % at a quarter, 45 % at half and about a third at the end. More pumps share the length. `flowFallsWithLength` switches this;
+  it is on in a new config file and **off in one from before 0.8.61**, where a line moves everything up to its limit and nothing beyond.
+- Lines from before 0.8.61 go on without a booster pump, as long as their terminals stay where they are.
 - Pumps in unloaded chunks keep the state they were last seen in. Visit each one once so it is running.
 - If a pipe is broken the line stops and keeps its oil until it is repaired.
 - The **sending terminal keeps 3 x 3 chunks loaded** so a pumpjack next to it keeps working while you are away, for at most 8
   lines per dimension. Keep the pumpjack, its power and the first pump inside that area.
 
-- **Pipeline Tap**: goes on the side of any pipe of a finished line and takes a set amount of what passes, the rest flows on. Click it with an
-  empty hand to set how much; redstone turns it down, 15 shuts it. A tank, Create pipes or the **terminal of another line** connect to it,
-  which is how you branch off. It works while its chunk is loaded.
+- **Pipeline Tap**: goes on the side of a straight pipe and takes a set amount of what passes, the rest flows on. Click it with an
+  empty hand to set how much; redstone turns it down, 15 shuts it. The hand wheel and the readout show it. Put it **behind a pump**: before the first one there is only what the booster pump has to spare.
+  A tank or Create pipes connect to it, and a **pipeline laid from it is a branch**: a pump and a terminal at its far end, none at the tap. It works while its chunk is loaded.
 
 - **Sorting Valve**: put it at the receiving end and the line may carry **several fluids, one after the other**. Three outlets with a fluid each
   (click with a bucket; sneak + empty hand clears), everything else goes up. A full outlet stops the line, so nothing ends up in the wrong tank.
   Lines without one carry a single fluid as before. A Flow Meter clicked with a bucket gives a comparator signal while that fluid passes.
 
-Config, `[pipeline]`: `blocksPerPump`, `blocksPerSecond`, `keepLoadedRadius` (-1 = never), `keepLoadedLimit`. Models are made by `tools/plant_models.py`.
+Config, `[pipeline]`: `blocksPerPump`, `flowFallsWithLength`, `blocksPerSecond`, `keepLoadedRadius` (-1 = never), `keepLoadedLimit`. Models are made by `tools/plant_models.py`.
 
 ## In-game help
 
