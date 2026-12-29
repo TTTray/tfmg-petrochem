@@ -89,9 +89,8 @@ public final class GridSelfTest {
         BlockPos y = a.offset(0, 0, 40);
         PylonBlockEntity next = place(l, y, Direction.SOUTH, null);
         ItemStack cable = p.getInventory().getItem(0);
-        CableItem.click(l, a, p, cable, false);
-        CableItem.click(l, a, p, cable, false); // the first click ended what placing it had begun
-        CableItem.click(l, y, p, cable, false);
+        Strung.click(l, a, Power.PYLON.get(), p, false);
+        Strung.click(l, y, Power.PYLON.get(), p, false);
         boolean joined = next.wireCount() == 1 && g.node(a).net == g.node(y).net && cable.getCount() == 61;
         boolean keeps = g.keep(l, y, true) && l.getForcedChunks() != null;
         g.keep(l, y, false);

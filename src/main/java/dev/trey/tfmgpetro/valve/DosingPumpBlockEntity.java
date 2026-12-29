@@ -171,6 +171,7 @@ public class DosingPumpBlockEntity extends KineticBlockEntity implements Batch, 
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
         t.add(Component.literal("    ").append(always ? Component.translatable("tfmgpetro.doser.always") : Component.translatable("tfmgpetro.doser.lot", lot)).withStyle(ChatFormatting.GOLD));
         t.add(Component.literal("    ").append(status()));
+        Reach.tell(t, level, worldPosition, front(), front().getOpposite(), com.simibubi.create.content.fluids.FluidPropagator.getPumpRange());
         super.addToGoggleTooltip(t, sneaking);
         return true;
     }

@@ -202,15 +202,17 @@ def write_tank_assets(lang):
     lang.update({f"{NS}.tower.ok": "Tall enough: %s blocks", f"{NS}.tower.short": "Too close together: %s industrial pipes between outputs, needs %s",
                  f"{NS}.tower.height": "Then the tower is %s blocks tall", f"{NS}.tower.tank": "The steel tank must reach the top output: %s blocks, is %s",
                  f"{NS}.tower.tip": "Needs a tall tower: %s industrial pipes between outputs"})
+    grid_only = ("feeder_breaker", "duct_terminal", "tray_terminal")
     both = {"replace": False, "values": [f"{NS}:{b}" for b in (name, name + "_controller", "tank_level_gauge", "steel_catwalk", "dyeable_steel_ladder", "flare_stack", "flare_hull", "flare_base", "flare_inlet", "flare_cap", "big_pump",
                                                                       "big_pump_part", "big_pump_nozzle", "big_pump_shaft", "large_pump", "large_pump_part", "large_pump_nozzle", "large_pump_shaft", "utility_pump", "feed_pump",
-                                                                      "metering_pump", "drill_stem", "drill_head", "rotary_table", "feed_pump_nozzle", "feed_pump_shaft", "small_motor", "medium_motor", "medium_motor_part", "large_motor", "large_motor_part", "big_cabin_furnace", "distillation_column", "tower_base", "tower_shell", "tower_hatch", "tower_tray", "tower_head", "spray_ring", "packing", "drying_packing", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "gas_separator", "amine_tower", "glycol_tower", "turboexpander", "cold_box", "lng_vaporizer", "water_treatment", "electrolyzer", "generator", "small_generator", "unit_transformer", "big_transformer", "line_transformer", "switchgear", "motor_cabinet", "high_pole", "service_pole", "generator_shaft", "power_duct", "cable_tray", "duct_terminal", "tray_terminal", "frac_pump", "frac_mixer", "frac_interface", "drilling_rig", "wellhead", "well_casing", "metering_valve", "road", "road_slab", "caged_ladder", "catwalk_stairs", "pipe_rack", "safety_sign", "bulkhead_light", "striped_steel", "unit_part", "water_main", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "pipeline", "pipeline_terminal", "pipeline_tap", "control_computer", "lcd_panel", "control_desk", "control_box", "light_post", "solar_light_post", "battery_cabinet", "breaker_panel", "siren", "power_pylon", "sorting_valve", "loading_arm", "buried_pipeline", "pipe_trestle", "pipe_bridge", "control_valve", "manifold")] + [{"id": f"{NS}:feeder_breaker", "required": False}]}
+                                                                      "metering_pump", "drill_stem", "drill_head", "rotary_table", "feed_pump_nozzle", "feed_pump_shaft", "small_motor", "medium_motor", "medium_motor_part", "large_motor", "large_motor_part", "extra_large_motor_core", "big_cabin_furnace", "distillation_column", "tower_base", "tower_shell", "tower_hatch", "tower_outlet", "tower_tray", "tower_head", "spray_ring", "packing", "drying_packing", "quench_tower", "cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "gas_separator", "amine_tower", "glycol_tower", "turboexpander", "cold_box", "lng_vaporizer", "water_treatment", "electrolyzer", "generator", "small_generator", "extra_large_motor", "unit_transformer", "big_transformer", "line_transformer", "switchgear", "motor_cabinet", "high_pole", "service_pole", "generator_shaft", "power_duct", "cable_tray", "duct_terminal", "tray_terminal", "frac_pump", "frac_mixer", "frac_interface", "drilling_rig", "wellhead", "well_casing", "metering_valve", "road", "road_slab", "caged_ladder", "catwalk_stairs", "pipe_rack", "safety_sign", "bulkhead_light", "striped_steel", "unit_part", "water_main", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp", "pipeline", "pipeline_terminal", "pipeline_tap", "control_computer", "lcd_panel", "control_desk", "control_box", "light_post", "solar_light_post", "battery_cabinet", "breaker_panel", "siren", "power_pylon", "sorting_valve", "loading_arm", "buried_pipeline", "pipe_bridge", "control_valve", "manifold") if b not in grid_only] + [{"id": f"{NS}:{b}", "required": False} for b in grid_only]}
     write_json(DATA / "minecraft/tags/block/climbable.json", {"replace": False, "values": [f"{NS}:dyeable_steel_ladder", f"{NS}:caged_ladder"]})
     write_json(DATA / "minecraft/tags/block/mineable/pickaxe.json", both)
 
 
-def simple_drop(block):
+def simple_drop(block, conditions=None):
     write_json(DATA / f"{NS}/loot_table/blocks/{block}.json", {
+        **({"neoforge:conditions": conditions} if conditions else {}),
         "type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:{block}"}],
                                               "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 
@@ -578,6 +580,11 @@ def write_motor_assets(lang):
         simple_drop(k); plant_model(k, k); plant_model(k + "_shaft", k + "_shaft")
         write_json(ASSETS / f"blockstates/{k}.json", {"variants": {f"facing={d}": {"model": f"{NS}:block/{k}", **({"y": r} if r else {})} for d, r in turn.items()}})
         if k != "small_motor": write_json(ASSETS / f"blockstates/{k}_part.json", {"variants": {"": {"model": f"{NS}:block/big_pump_part"}}})
+        if k == "large_motor":
+            plant_model("extra_large_motor_shaft", "extra_large_motor_shaft"); write_json(ASSETS / "blockstates/extra_large_motor_core.json", {"variants": {"": {"model": f"{NS}:block/big_pump_part"}}})
+            plant_model("large_motor_kit", "large_motor_kit"); plant_model("high_voltage_kit", "high_voltage_kit_motor")
+            write_json(ASSETS / "models/item/high_voltage_kit.json", {"parent": f"{NS}:block/high_voltage_kit", "display": {"gui": {"rotation": [30, 225, 0], "translation": [0, 1, 0], "scale": [.5] * 3}, "ground": {"scale": [.3] * 3}, "fixed": {"scale": [.5] * 3},
+                "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.3] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.35] * 3}}})
         back = {"small_motor": 0, "medium_motor": 16, "large_motor": 16}[k]; r = math.radians(225)
         write_json(ASSETS / f"models/item/{k}.json", {"parent": f"{NS}:block/{k}", "display": {
             "gui": {"rotation": [30, 225, 0], "translation": [round(back * size * math.cos(r), 2), round(low - back * size * .35, 2), 0], "scale": [size] * 3}, "ground": {"scale": [size / 2] * 3},
@@ -672,6 +679,9 @@ def write_control_assets(lang, turn):
     for k, size, y in (("control_computer", .42, -3), ("lcd_panel", .62, 0), ("control_desk", .46, -2), ("control_box", .6, 0)):
         write_json(ASSETS / f"models/item/{k}.json", {"parent": f"{NS}:block/{k}", "display": {"gui": {"rotation": [25, 30, 0], "translation": [0, y, 0], "scale": [size] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.3] * 3}, "fixed": {"scale": [.6] * 3},
             "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}}})
+    # What pushes its oil into a terminal beside it without a booster pump, and what becomes a post under a pipe.
+    write_json(DATA / f"{NS}/tags/block/pushes_into_pipelines.json", {"replace": False, "values": [{"id": "tfmg:pumpjack_base", "required": False}, f"{NS}:wellhead"]})
+    write_json(DATA / f"{NS}/tags/item/pipe_posts.json", {"replace": False, "values": [{"id": i, "required": False} for i in ("create:metal_girder", *(f"tfmg:{m}_truss" for m in ("steel", "aluminum", "cast_iron", "brass", "copper", "nickel", "lead", "zinc", "constantan")))]})
     write_json(DATA / f"{NS}/tags/block/linkable_tanks.json", {"values": [{"id": i, "required": False} for i in ("create:fluid_tank", "create:creative_fluid_tank", "tfmg:steel_fluid_tank", "tfmg:cast_iron_fluid_tank", "tfmg:aluminum_fluid_tank")]})
 
 
@@ -699,8 +709,8 @@ def write_pipeline_assets(lang):
     simple_drop("pipeline_terminal")
     simple_drop("pipeline_tap")
     write_json(ASSETS / "blockstates/buried_pipeline.json", {"variants": {f"cover={n}": v for n, v in json.loads((ROOT / "art/covers.json").read_text()).items()}})
-    lang.update({f"block.{NS}.buried_pipeline": "Buried Pipeline", f"block.{NS}.pipe_trestle": "Pipe Trestle", f"block.{NS}.pipe_bridge": "Pipe Bridge"})
-    for b in ("pipe_trestle", "pipe_bridge"):
+    lang.update({f"block.{NS}.buried_pipeline": "Buried Pipeline", f"block.{NS}.pipe_bridge": "Pipe Bridge"})
+    for b in ("pipe_bridge",):
         simple_drop(b)
         plant_model(b, b)
         write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"axis=z": {"model": f"{NS}:block/{b}"}, "axis=x": {"model": f"{NS}:block/{b}", "y": 90}}})
@@ -738,13 +748,13 @@ def write_pipeline_assets(lang):
     write_json(ASSETS / "blockstates/sorting_valve.json", {"variants": {f"facing={d}": {"model": f"{NS}:block/sorting_valve", **({"y": r} if r else {})} for d, r in (("south", 0), ("west", 90), ("north", 180), ("east", 270))}})
     write_json(ASSETS / "models/item/sorting_valve.json", {"parent": f"{NS}:block/sorting_valve", "display": {"gui": {"rotation": [30, 30, 0], "scale": [.6] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.35] * 3}, "fixed": {"scale": [.7] * 3},
         "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}}})
-    plant_model("pipeline_tap", "pipeline_tap")
+    for m_ in ("pipeline_tap", "pipeline_tap_upright", "pipeline_tap_wheel", "pipeline_tap_item"): plant_model(m_, m_)
     lang.update({f"block.{NS}.pipeline_tap": "Pipeline Tap", f"{NS}.tap.unit": "Take %s mB per tick", f"{NS}.tap.none": "Not on a finished pipeline", f"{NS}.tap.shut": "Shut", f"{NS}.tap.full": "Full: nothing takes the oil away",
                  f"{NS}.tap.takes": "Takes %s mB per tick %s", p + "branch": "A line has no branches of its own. Put a Pipeline Tap on it, and a terminal on that for another line"})
-    write_json(ASSETS / "blockstates/pipeline_tap.json", {"variants": {f"facing={d}": {"model": f"{NS}:block/pipeline_tap", **({"y": r} if r else {})} for d, r in (("south", 0), ("west", 90), ("north", 180), ("east", 270))}})
-    write_json(ASSETS / "models/item/pipeline_tap.json", {"parent": f"{NS}:block/pipeline_tap", "display": {"gui": {"rotation": [30, 30, 0], "scale": [.62] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.35] * 3}, "fixed": {"scale": [.7] * 3},
+    write_json(ASSETS / "blockstates/pipeline_tap.json", {"variants": {f"facing={d},upright={u}": {"model": f"{NS}:block/pipeline_tap{x}", **({"y": r} if r else {})} for u, x in (("false", ""), ("true", "_upright")) for d, r in (("south", 0), ("west", 90), ("north", 180), ("east", 270))}})
+    write_json(ASSETS / "models/item/pipeline_tap.json", {"parent": f"{NS}:block/pipeline_tap_item", "display": {"gui": {"rotation": [30, 30, 0], "translation": [2.2, .4, 0], "scale": [.46] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.35] * 3}, "fixed": {"scale": [.7] * 3},
         "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}}})
-    for f in [f"pipe_{n}_{a}" for n in ("flange_low", "flange_high", "band", "mouth_low", "mouth_high") for a in "xyz"] + ["pipe_window_band", "pipe_bend_band", "pipe_end_band"]:
+    for f in [f"pipe_{n}_{a}" for n in ("flange_low", "flange_high", "band", "mouth_low", "mouth_high", "plug_low", "plug_high") for a in "xyz"] + ["pipe_window_band", "pipe_bend_band", "pipe_end_band"]:
         plant_model(f"pipeline_{f.removeprefix('pipe_')}", f)
     for f in ("pipe", "pipe_window", "pipe_bend", "pipe_end", "pipe_lone", "pipe_item", "support", "support_bend", "clamp", "hanger", "terminal"):
         plant_model(f"pipeline_{f.removeprefix('pipe_') if f != 'pipe' else 'straight'}", f)
@@ -809,10 +819,8 @@ def write_tooltips(lang):
         "loading_arm": ["Fills or empties tanks on trains and other contraptions while they stand still, and ships through a Docking Connector or Portable Fluid Interface", "Needs rotation from a cogwheel beside its foot, 8 SU per RPM; full rate from 64 RPM on", "Click: fill or empty. Pipes, tanks and a Pipeline Terminal connect to its foot, redstone pauses it"],
         "control_valve": ["Open until a signal closes it: redstone 8 is about half of what the pump gives, 15 is shut. Nothing to set by hand", "A control system opens it by percent. A Flow Meter on the same line can shut it. It has no force of its own: a pump before it or behind it moves the fluid"],
         "creative_pump": ["Pumps 512 mB per tick without any rotation. Creative only", "It waits until the pipes on both sides lead somewhere, so nothing spills. Turn it with a wrench"],
-        "feed_heater": ["Stands on a Blaze Burner and heats Crude Oil: in at the back, out in front, 20 mB per tick, 40 superheated", "A tower that gets Hot Crude Oil needs no burners below it. It is not needed, a tower with burners does as well"],
         "metering_pump": ["A small pump that measures out exactly up to 128 buckets for every redstone pulse, or keeps pumping", "Moves a quarter of its RPM in mB per tick. Shaft across, pumps from back to front, one block does for the pipes on both sides"],
         "manifold": ["One block for up to six pipes. Wrench a side: inlet or outlet. Click an outlet: its share", "A full outlet's share goes to the others. Can be linked to a control system"],
-        "pipe_trestle": ["Holds pipes up. Click the underside of a pipe: goes down to the ground by itself", "Dye colors everything connected"],
         "pipe_bridge": ["Runs along below a pipe to carry it across a gap", "Dye colors everything connected"],
         "sorting_valve": ["Put it at the end of a pipeline and the line may carry several fluids, one after the other", "Click an outlet with a bucket to choose what comes out there; everything else goes up", "Sneak + click with an empty hand clears an outlet. A full outlet stops the line"],
         "flow_meter": ["Goes on top or at the side of a pipeline, any Create pipe, a valve or a Metering Pump", "Click it to set an amount: once that much has passed it shuts the Control Valve on the line. A redstone pulse starts again", "Comparator: share of what the pumps can do. Works with display links", "Click with a bucket: full comparator signal while that fluid passes. Empty bucket: any fluid"],
@@ -827,6 +835,14 @@ def write_tooltips(lang):
     for item, lines in tips.items():
         for i, text in enumerate(lines, 1):
             lang[f"tooltip.{NS}.{item}.{i}"] = text
+
+
+def WINDOW(ax, lo, hi, t):
+    """Where the upright glass pipe goes when it lies along that axis, from lo to hi: turned about the corner, then put back."""
+    n = (hi - lo) / 16; side = (1 - t) / 2
+    if ax == 1: return {"scale": [t, n, t], "translation": [side, lo / 16, side]}
+    if ax == 0: return {"scale": [t, n, t], "rotation": [0, 0, -90], "translation": [lo / 16, 1 - side, side]}
+    return {"scale": [t, n, t], "rotation": [90, 0, 0], "translation": [side, 1 - side, lo / 16]}
 
 
 def write_mains():
@@ -868,12 +884,33 @@ def write_mains():
             k = axis[c]; far = c not in "nwd"
             across = lambda t, along, end: ([along if i == k else t for i in range(3)], [(end if far else 0) if i == k else (1 - t) / 2 for i in range(3)])
             many.append({"when": {"paint": "false", "glass": "false", d: "true"}, "apply": {"model": big("connection/" + d, *across(T, .25, .75))}})
-            many.append({"when": {"node": "true|high" if far else "true|low", d: "true"}, "apply": {"model": big("rim/" + d, *across(2.15, 1.25, -.25))}})
+            # Flanges are put on by client/BigPipeModel.java, which looks at what is next to the pipe. They stay inside the block, so those of two lines side by side never touch
+            big("rim/" + d, *across(1.58, 1.25, -.25)); thin = across(1.58, .5, .5); write_json(ASSETS / f"models/block/{block}/thin_{d}.json", {"parent": f"{src}/rim/{d}", "transform": {"origin": "corner", "scale": thin[0], "translation": thin[1]}})
         # a branch gets the casing Create puts there, its middles know only ends, bends and straight pieces
         many.append({"when": {"OR": [{"paint": "false", "glass": "false", side[a]: "true", side[b]: "true", side[c]: "true"} for a, b in ("ns", "ew", "ud") for c in side if c not in (a, b)]}, "apply": {"model": big("casing", [1.43] * 3, [-.215] * 3)}})
         window = write_json(ASSETS / f"models/block/{block}/window.json", {"parent": f"{src}/window", "render_type": "minecraft:cutout", "transform": {"origin": "corner", "scale": [T, 1, T], "translation": [(1 - T) / 2, 0, (1 - T) / 2]}}) or f"{NS}:block/{block}/window"
         many += [{"when": {"glass": "true", a: "true"}, "apply": {"model": window} | turn} for a, turn in (("up", {}), ("north", {"x": 90}), ("east", {"x": 90, "y": 90}))]
         many += [{"when": {"paint": "true", "glass": "false"} | w, "apply": {"model": m}} for w, m in painted]
+        # The end towards a small pipe narrows in steps to a small flange, in the last pixels of a straight piece; a bend has no room for that and gets a collar around the pipe
+        sheet = {"water_main": "create:block/pipes", "steel_main": "tfmg:block/steel_pipes"}[block]
+        turned = {"up": {}, "down": {"rotation": [180, 0, 0]}, "south": {"rotation": [90, 0, 0]}, "north": {"rotation": [-90, 0, 0]}, "east": {"rotation": [0, 0, -90]}, "west": {"rotation": [0, 0, 90]}}
+        def step(y0, y1, w, tint=False):
+            a = (16 - w) / 2; side_, cap = ({"texture": "#0", "tintindex": 0, "uv": [0, 0, 1, 8], "rotation": 90}, {"texture": "#0", "tintindex": 0, "uv": [8, 0, 16, 8]}) if tint else ({"texture": "#0", "uv": [0, 0, 4, 2]}, {"texture": "#0", "uv": [11, 11, 16, 16]})
+            return {"from": [a, y0, a], "to": [16 - a, y1, 16 - a], "faces": {f: dict(cap if f in ("up", "down") else side_) for f in ("north", "south", "east", "west", "up", "down")}}
+        flange = lambda y0, y1, w: (lambda e: e["faces"].update({f: {"texture": "#0", "uv": [9.5, 16, 10.5, 11], "rotation": 90} for f in ("north", "south", "east", "west")}) or e)(step(y0, y1, w))
+        for name, els, tex in (("taper", [step(10.9, 11.6, 14.04), step(11.6, 13, 12.4), step(13, 14.4, 10.6), flange(14.4, 16, 11.4)], sheet), ("collar", [flange(15.9, 17.2, 12.8), step(17.2, 18.4, 11.2)], sheet)):
+            for d, turn in turned.items(): write_json(ASSETS / f"models/block/{block}/{name}_{d}.json", {"textures": {"0": tex, "particle": tex}, "elements": els, **({"transform": {"origin": "center", **turn}} if turn else {})})
+        for d, turn in turned.items():
+            foot = flange(14.4, 16, 11.4); [f.update(texture="#1") for f in foot["faces"].values()]
+            write_json(ASSETS / f"models/block/{block}/painted_taper_{d}.json", {"textures": {"0": f"{NS}:block/main_paint", "1": sheet, "particle": sheet}, "elements": [step(10.9, 11.6, 14.04, True), step(11.6, 13, 12.4, True), step(13, 14.4, 10.6, True), foot], **({"transform": {"origin": "center", **turn}} if turn else {})})
+        # the body of a straight piece without the end that narrows: low, high or both
+        for ax, (looks, turn) in enumerate(((("lr_y", "lr_z"), {"rotation": [0, 0, -90]}), (("ud_x", "ud_z"), {}), (("lr_x", "ud_y"), {"rotation": [90, 0, 0]}))):
+            for cut, (lo, hi) in {"low": (5, 16), "high": (0, 11), "both": (5, 11)}.items():
+                n = f"{'xyz'[ax]}_{cut}"
+                for i, m in enumerate(looks): write_json(ASSETS / f"models/block/{block}/body_{n}_{i}.json", {"parent": f"{src}/{m}", "transform": {"origin": "corner", "scale": [(hi - lo) / 8 if k == ax else T for k in range(3)], "translation": [(lo - 4 * (hi - lo) / 8) / 16 if k == ax else (1 - T) / 2 for k in range(3)]}})
+                write_json(ASSETS / f"models/block/{block}/window_{n}.json", {"parent": f"{src}/window", "render_type": "minecraft:cutout", "transform": {"origin": "corner", **WINDOW(ax, lo, hi, T)}})
+                if block == "water_main":
+                    a, b = [1] * 3, [15] * 3; a[ax], b[ax] = lo, hi; paint(f"body_{n}", [box(a, b, ax)])
         write_json(ASSETS / f"blockstates/{block}.json", {"multipart": many}); big("item", [1.6] * 3, [-.3] * 3); simple_drop(block)
 
 
@@ -896,7 +933,7 @@ def write_wire_assets(lang):
         f"{NS}.feeder.limit": "Amps it trips at", f"{NS}.feeder.on": "Closed", f"{NS}.feeder.off": "Open", f"{NS}.feeder.held": "Held open by a signal", f"{NS}.feeder.tripped": "Tripped: more than %s A. Click to close it again", f"{NS}.feeder.now": "%s V, %s A, %s W", f"{NS}.feeder.used": "%s kWh so far"})
 
 
-KIT_OF = {"cabin_furnace": "furnace", "big_cabin_furnace": "big_furnace", "cooling_tower": "cooling", "chiller": "chiller", "chiller_train": "train", "heat_exchanger": "exchanger", "gas_separator": "separator", "turboexpander": "expander", "cold_box": "coldbox", "lng_vaporizer": "vaporizer", "water_treatment": "treatment", "electrolyzer": "electrolyzer", "generator": "generator", "small_generator": "small_generator", "unit_transformer": "transformer", "big_transformer": "big_transformer", "line_transformer": "line_transformer"}
+KIT_OF = {"cabin_furnace": "furnace", "big_cabin_furnace": "big_furnace", "cooling_tower": "cooling", "chiller": "chiller", "chiller_train": "train", "heat_exchanger": "exchanger", "gas_separator": "separator", "turboexpander": "expander", "cold_box": "coldbox", "lng_vaporizer": "vaporizer", "water_treatment": "treatment", "electrolyzer": "electrolyzer", "generator": "generator", "small_generator": "small_generator", "extra_large_motor": "big_motor", "unit_transformer": "transformer", "big_transformer": "big_transformer", "line_transformer": "line_transformer"}
 
 
 def kit_list(k):
@@ -914,7 +951,7 @@ def kit_line(k): return f"Foundation, made in Mechanical Crafters. Click it with
 
 
 def write_unit_assets(lang):
-    names = {"distillation_column": "Distillation Tower", "tower_base": "Tower Base", "tower_shell": "Tower Shell", "tower_hatch": "Tower Hatch", "tower_tray": "Tower Tray", "tower_head": "Tower Head", "spray_ring": "Spray Ring", "packing": "Packing", "drying_packing": "Drying Packing", "quench_tower": "Quench Tower", "cabin_furnace": "Cabin Furnace", "big_cabin_furnace": "Big Cabin Furnace", "cooling_tower": "Cooling Tower", "chiller": "Chiller Skid", "chiller_train": "Chiller Train", "heat_exchanger": "Heat Exchanger", "gas_separator": "Gas Separator", "amine_tower": "Amine Tower", "glycol_tower": "Glycol Tower", "turboexpander": "Turboexpander", "cold_box": "Cold Box", "lng_vaporizer": "LNG Vaporizer", "water_treatment": "Water Treatment Skid", "electrolyzer": "Electrolyzer", "generator": "Turbine Generator", "small_generator": "Small Turbine Generator", "unit_transformer": "Unit Transformer", "big_transformer": "Big Transformer", "line_transformer": "Line Transformer", "generator_shaft": "Turbine Generator", "water_main": "Big Copper Pipe", "steel_main": "Big Steel Pipe", "main_part": "Big Pipe"}
+    names = {"extra_large_motor": "Extra Large Electric Motor", "distillation_column": "Distillation Tower", "tower_base": "Tower Base", "tower_shell": "Tower Shell", "tower_hatch": "Tower Hatch", "tower_tray": "Tower Tray", "tower_head": "Tower Head", "spray_ring": "Spray Ring", "packing": "Packing", "drying_packing": "Drying Packing", "quench_tower": "Quench Tower", "cabin_furnace": "Cabin Furnace", "big_cabin_furnace": "Big Cabin Furnace", "cooling_tower": "Cooling Tower", "chiller": "Chiller Skid", "chiller_train": "Chiller Train", "heat_exchanger": "Heat Exchanger", "gas_separator": "Gas Separator", "amine_tower": "Amine Tower", "glycol_tower": "Glycol Tower", "turboexpander": "Turboexpander", "cold_box": "Cold Box", "lng_vaporizer": "LNG Vaporizer", "water_treatment": "Water Treatment Skid", "electrolyzer": "Electrolyzer", "generator": "Turbine Generator", "small_generator": "Small Turbine Generator", "unit_transformer": "Unit Transformer", "big_transformer": "Big Transformer", "line_transformer": "Line Transformer", "generator_shaft": "Turbine Generator", "water_main": "Big Copper Pipe", "steel_main": "Big Steel Pipe", "main_part": "Big Pipe"}
     lang.update({f"block.{NS}.{k}": v for k, v in names.items()})
     lang.update({f"block.{NS}.{k}.foundation": names[k] + " Foundation" for k in KIT_OF})
     lang.update({f"item.{NS}.{k}": v for k, v in {"tube_bundle": "Tube Bundle", "compressor": "Compressor", "drum": "Steel Drum", "industrial_fan": "Industrial Fan", "burner": "Furnace Burner", "control_panel": "Control Panel", "stator": "Stator", "rotor": "Generator Rotor", "transformer_core": "Transformer Core", "radiator": "Radiator", "bushings": "High Voltage Bushings"}.items()})
@@ -938,16 +975,15 @@ def write_unit_assets(lang):
     import tower_models
     tower_models.main()
     WRITTEN.update(tower_models.OBJ.glob("*"), *[(ASSETS / "blockstates").glob(b + ".json") for b in ("tower_*", "distillation_column", "quench_tower", "amine_tower", "glycol_tower", "spray_ring", "packing", "drying_packing")])
-    for b in ("tower_base", "tower_shell", "tower_hatch", "tower_tray", "tower_head", "spray_ring", "packing", "drying_packing"): simple_drop(b)
+    for b in ("tower_base", "tower_shell", "tower_hatch", "tower_outlet", "tower_tray", "tower_head", "spray_ring", "packing", "drying_packing"): simple_drop(b)
     import plant_models
-    parts = plant_models.kit_models() + [n + "_far" for n in plant_models.PLAIN if "tw3" not in n] + ["door_neck", "door_neck2", "door_tubes", "door_tubes2", "furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "big_furnace_mid", "big_furnace_left", "big_furnace_right", "big_furnace_stack", "cooling_mid", "cooling_open", "cooling_left", "cooling_right", "cooling_fan", "chiller", "train_mid", "train_left", "train_right", "nozzle_small", "nozzle_small_ring", "nozzle_big", "nozzle_big_ring", "nozzle_blind", "exchanger", "separator", "expander", "coldbox", "vaporizer", "treatment", "electrolyzer", "generator", "small_generator", "transformer", "big_transformer", "line_transformer"]
+    parts = plant_models.kit_models() + [n + "_far" for n in plant_models.PLAIN if "tw3" not in n] + [*["found_" + k for k in KIT_OF.values()], "door_pass", "furnace_wheel", "cooling_ring", "cooling_in", "train_drum", "nozzle_stub", "door_neck", "door_neck2", "door_tubes", "door_tubes2", "furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "big_furnace_mid", "big_furnace_left", "big_furnace_right", "big_furnace_stack", "cooling_mid", "cooling_open", "cooling_left", "cooling_right", "cooling_fan", "chiller", "train_mid", "train_left", "train_right", "nozzle_small", "nozzle_small_ring", "nozzle_big", "nozzle_big_ring", "nozzle_blind", "exchanger", "separator", "expander", "coldbox", "vaporizer", "treatment", "electrolyzer", "generator", "small_generator", "transformer", "big_transformer", "line_transformer"]
     for m in parts: plant_model("unit_" + m, "unit_" + m)
     write_mains()
-    for b in ("cabin_furnace", "big_cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "gas_separator", "turboexpander", "cold_box", "lng_vaporizer", "water_treatment", "electrolyzer", "generator", "small_generator", "unit_transformer", "big_transformer", "line_transformer", "unit_part", "generator_shaft"): write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": "tfmg:block/steel_block"}}})
+    for b in ("cabin_furnace", "big_cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "gas_separator", "turboexpander", "cold_box", "lng_vaporizer", "water_treatment", "electrolyzer", "generator", "small_generator", "extra_large_motor", "unit_transformer", "big_transformer", "line_transformer", "unit_part", "generator_shaft"): write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": "tfmg:block/steel_block"}}})
     look = lambda model, size, up=0: {"parent": f"{NS}:block/{model}", "display": {"gui": {"rotation": [25, 30, 0], "translation": [0, up, 0], "scale": [size] * 3}, "ground": {"translation": [0, 2, 0], "scale": [size * .6] * 3}, "fixed": {"scale": [size] * 3},
             "thirdperson_righthand": {"rotation": [75, 45, 0], "scale": [size * .6] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [size * .6] * 3}}}
-    for i, (m, s, up) in {"tower_base": ("unit_twloose_base", .625, 0), "tower_shell": ("tower/ring", .82, 0), "tower_hatch": ("tower/loose_hatch", .625, 0), "tower_tray": ("tower/tray", .625, 3), "tower_head": ("tower/loose_head", .625, 1), "spray_ring": ("tower/spray", .625, 3), "packing": ("tower/packing", .625, 2), "drying_packing": ("tower/drying", .625, 2), "tube_bundle": ("tower/tubes", .625, 0), **{n: ("unit_item_" + n, .7, 0) for n in ("compressor", "drum", "industrial_fan", "burner", "control_panel", "stator", "rotor", "transformer_core", "radiator", "bushings")}, "generator": ("unit_generator", .1, -5), "small_generator": ("unit_small_generator", .14, -5), "unit_transformer": ("unit_transformer", .25, -5), "big_transformer": ("unit_big_transformer", .16, -5), "line_transformer": ("unit_line_transformer", .15, -5), "cabin_furnace": ("unit_furnace_mid", .1, -6), "big_cabin_furnace": ("unit_big_furnace_mid", .085, -6), 
-                             "cooling_tower": ("unit_cooling_mid", .13, -5), "chiller": ("unit_chiller", .3, 0), "chiller_train": ("unit_train_mid", .15, -5), "heat_exchanger": ("unit_exchanger", .19, -4), "gas_separator": ("unit_separator", .2, -3), "turboexpander": ("unit_expander", .24, -4), "cold_box": ("unit_coldbox", .1, -6), "lng_vaporizer": ("unit_vaporizer", .24, -4), "water_treatment": ("unit_treatment", .24, -4), "electrolyzer": ("unit_electrolyzer", .24, -4), "water_main": ("water_main/item", .3, 0), "steel_main": ("steel_main/item", .3, 0)}.items(): write_json(ASSETS / f"models/item/{i}.json", look(m, s, up))
+    for i, (m, s, up) in {"tower_base": ("unit_twloose_base", .625, 0), "tower_shell": ("tower/ring", .82, 0), "tower_hatch": ("tower/loose_hatch", .625, 0), "tower_outlet": ("tower/loose_outlet", .7, 0), "tower_tray": ("tower/tray", .625, 3), "tower_head": ("tower/loose_head", .625, 1), "spray_ring": ("tower/spray", .625, 3), "packing": ("tower/packing", .625, 2), "drying_packing": ("tower/drying", .625, 2), "tube_bundle": ("tower/tubes", .625, 0), **{n: ("unit_item_" + n, .7, 0) for n in ("compressor", "drum", "industrial_fan", "burner", "control_panel", "stator", "rotor", "transformer_core", "radiator", "bushings")}, **{i: ("unit_found_" + k, .72, -1) for i, k in KIT_OF.items()}, "water_main": ("water_main/item", .3, 0), "steel_main": ("steel_main/item", .3, 0)}.items(): write_json(ASSETS / f"models/item/{i}.json", look(m, s, up))
     for i, lines in {"tower_base": ["Lay them in a square of 3 x 3, 4 x 4 or 5 x 5. The square turns into a round foundation", "Blaze burners below heat it, one for every block of width. Superheat makes it half as fast again", "Wider towers do more at once: 20, 40 or 80 mB per tick", "It wants a shaft or motor in the brass bearing at the north west corner, without it does a quarter of its rate. Every outlet needs a pump of its own"],
                      "tower_shell": ["Goes around the edge of the base. A full ring closes into a round wall", "Click the top of the wall with a stack for the whole next ring. Sneak to place single blocks", "Wrench: window. A pipe placed on the wall gets a flange. Click a flange with an empty hand to choose what it gives"],
                      "tower_hatch": ["Click a piece of the finished wall to put it in there. Two above each other make a door. A wrench bolts it", "Climb up inside on the rungs and put in the trays"],
@@ -1016,7 +1052,7 @@ def write_duct_assets(lang):
         write_json(ASSETS / f"models/item/{b}.json", {"parent": f"{NS}:block/{b}_item", "display": {"gui": {"rotation": [30, 45, 0], "translation": [0, -2.5, 0], "scale": [.42] * 3}, "ground": {"translation": [0, 2, 0], "scale": [.25] * 3}, "fixed": {"scale": [.4] * 3}, "thirdperson_righthand": {"rotation": [75, 45, 0], "scale": [.3] * 3}, "firstperson_righthand": {"rotation": [0, 225, 0], "scale": [.3] * 3}}})
         write_json(DATA / f"{NS}/loot_table/blocks/{b}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:{b}"}], "conditions": [{"condition": "minecraft:block_state_property", "block": f"{NS}:{b}", "properties": {"half": "lower"}}, {"condition": "minecraft:survives_explosion"}]}]})
     for b in ("high_pole", "service_pole"):
-        write_json(ASSETS / f"blockstates/{b}.json", {"multipart": [{"when": {"part": "0"}, "apply": at("pole_foot", {})}, {"when": {"part": "1|2|3|4"}, "apply": at("pole_stem", {})}] + [{"when": {"part": "5", "facing": d}, "apply": at(f"{b}_top", yr(d))} for d in ("south", "west", "north", "east")]
+        write_json(ASSETS / f"blockstates/{b}.json", {"multipart": [{"when": {"part": x, "facing": d}, "apply": at(f"{b}_{k}", yr(d))} for x, k in (("0", "foot"), ("1|2|3|4", "stem")) for d in ("south", "west", "north", "east")] + [{"when": {"part": "5", "facing": d}, "apply": at(f"{b}_top", yr(d))} for d in ("south", "west", "north", "east")]
                    + [{"when": {"part": "5", "facing": d, "lamp": "true", "lit": l}, "apply": at("pole_lamp_on" if l == "true" else "pole_lamp_off", yr(d))} for d in ("south", "west", "north", "east") for l in ("true", "false")]})
         write_json(ASSETS / f"models/item/{b}.json", {"parent": f"{NS}:block/{b}_top", "display": {"gui": {"rotation": [25, 35, 0], "scale": [.7] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.35] * 3}, "fixed": {"scale": [.6] * 3}, "thirdperson_righthand": {"rotation": [75, 45, 0], "scale": [.4] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}}})
         write_json(DATA / f"{NS}/loot_table/blocks/{b}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:{b}"}], "conditions": [{"condition": "minecraft:block_state_property", "block": f"{NS}:{b}", "properties": {"part": "0"}}, {"condition": "minecraft:survives_explosion"}]},
@@ -1024,7 +1060,9 @@ def write_duct_assets(lang):
     write_json(ASSETS / "models/item/pole_lamp.json", {"parent": f"{NS}:block/pole_lamp_on", "display": {"gui": {"rotation": [25, 215, 0], "translation": [0, 3, 0], "scale": [1.1] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.5] * 3}, "fixed": {"scale": [1] * 3}, "thirdperson_righthand": {"rotation": [75, 45, 0], "scale": [.5] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.5] * 3}}})
     lang.update({f"block.{NS}.switchgear": "Switchgear", f"block.{NS}.motor_cabinet": "Motor Cabinet", f"block.{NS}.high_pole": "High Voltage Pole", f"block.{NS}.service_pole": "Service Pole", f"item.{NS}.pole_lamp": "Pole Lamp",
         f"{NS}.pole.none": "There is no pole to string this one to", f"{NS}.pole.far": "Too far from the last pole, %s blocks at most", f"{NS}.drill.no_room": "No room on top: let the piston go back up first", f"{NS}.drill.not_through": "Not through yet: goggles on the Rotary Table say how deep it is", f"{NS}.drill.capped": "The well is open: gas comes out at the front, oil at the back", f"{NS}.table.stroke": "%s blocks deep. Piston at its end? Pull it back and add Drill Stems", f"{NS}.pole.many": "No room for another wire on one of these poles", f"{NS}.pylon.high": "69,000 volts, Line Transformer connected", f"{NS}.pylon.high_only": "This line runs at 69,000 volts: power gets in and out only through a Line Transformer in front of the pylon", f"{NS}.pole.next": "Now click the other pole"})
-    for b in ("power_duct", "cable_tray", "duct_terminal", "tray_terminal"): simple_drop(b)
+    for b in ("power_duct", "cable_tray"): simple_drop(b)
+    for b in ("duct_terminal", "tray_terminal"):
+        simple_drop(b, [{"type": "neoforge:mod_loaded", "modid": "powergrid"}])
     lang.update({f"block.{NS}.power_duct": "Power Duct", f"block.{NS}.cable_tray": "Cable Tray", f"block.{NS}.duct_terminal": "Duct Terminal", f"block.{NS}.tray_terminal": "Tray Terminal",
         f"{NS}.duct.now": "%s   %s   (%s of %s FE per tick, %s%% full, %s blocks)", f"{NS}.duct.lacks": "Too little power: %s   %s   (%s of %s FE per tick, %s%% full, %s blocks)", f"{NS}.terminal.out": "Gives to the wires", f"{NS}.terminal.in": "Takes from the wires"})
     for b, w in (("duct", "13,800 volts"), ("tray", "480 volts")):
@@ -1036,7 +1074,7 @@ def write_well_assets(lang):
     import create_look
     for m, j in create_look.models().items(): write_json(ASSETS / f"models/block/{m}.json", j)
     turned = lambda m: {"variants": {f"facing={d}": {"model": f"{NS}:block/{m}", **({"y": r} if r else {})} for d, r in (("south", 0), ("west", 90), ("north", 180), ("east", 270))}}
-    for b in ("drilling_rig", "wellhead", "frac_pump", "frac_mixer", "metering_pump", "rotary_table", "feed_heater"): write_json(ASSETS / f"blockstates/{b}.json", turned(b))
+    for b in ("drilling_rig", "wellhead", "frac_pump", "frac_mixer", "metering_pump", "rotary_table"): write_json(ASSETS / f"blockstates/{b}.json", turned(b))
     write_json(ASSETS / "blockstates/drill_stem.json", {"variants": {"": {"model": f"{NS}:block/drill_stem"}}})
     write_json(ASSETS / "models/block/drill_head.json", {"parent": "minecraft:block/block", "loader": "neoforge:composite", "textures": {"particle": "create:block/industrial_iron_block"}, "children": {"tip": {"parent": f"{NS}:block/drill_tip", "render_type": "minecraft:cutout"}, "collar": {"parent": f"{NS}:block/drill_collar", "render_type": "minecraft:cutout"}}})
     write_json(ASSETS / "blockstates/drill_head.json", {"variants": {"": {"model": f"{NS}:block/drill_head", "x": 270}}})
@@ -1047,7 +1085,7 @@ def write_well_assets(lang):
     write_wire_assets(lang)
     show = lambda s, up=0: {"gui": {"rotation": [30, 30, 0], "translation": [0, up, 0], "scale": [s] * 3}, "ground": {"translation": [0, 3, 0], "scale": [.35] * 3}, "fixed": {"scale": [.7] * 3}, "thirdperson_righthand": {"rotation": [75, 45, 0], "translation": [0, 2.5, 0], "scale": [.375] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [.4] * 3}}
     write_json(ASSETS / "models/block/drilling_rig_item.json", {"parent": "minecraft:block/block", "loader": "neoforge:composite", "textures": {"particle": "create:block/brass_casing"}, "children": {"rig": {"parent": f"{NS}:block/drilling_rig"}, "table": {"parent": f"{NS}:block/drilling_table"}}})
-    for i, (m, s) in {"drilling_rig": ("drilling_rig_item", .6), "well_casing": ("well_casing", .7), "frac_pump": ("frac_pump", .6), "metering_pump": ("metering_pump", .6), "feed_heater": ("feed_heater", .6), "drill_stem": ("drill_stem", .7), "drill_head": ("drill_head", .8), "rotary_table": ("rotary_table", .5), "wellhead": ("wellhead", .6), "frac_mixer": ("frac_mixer", .6), "frac_interface": ("frac_interface", .6), "drill_pipe": ("drill_string", .9), "drill_bit": ("drill_tip", 1)}.items(): write_json(ASSETS / f"models/item/{i}.json", {"parent": f"{NS}:block/{m}", "display": show(s, 0)})
+    for i, (m, s) in {"drilling_rig": ("drilling_rig_item", .6), "well_casing": ("well_casing", .7), "frac_pump": ("frac_pump", .6), "metering_pump": ("metering_pump", .6), "drill_stem": ("drill_stem", .7), "drill_head": ("drill_head", .8), "rotary_table": ("rotary_table", .5), "wellhead": ("wellhead", .6), "frac_mixer": ("frac_mixer", .6), "frac_interface": ("frac_interface", .6), "drill_pipe": ("drill_string", .9), "drill_bit": ("drill_tip", 1)}.items(): write_json(ASSETS / f"models/item/{i}.json", {"parent": f"{NS}:block/{m}", "display": show(s, 0)})
     img = Image.new("RGBA", (16, 16))
     for y in range(16):
         for x in range(16):
@@ -1060,7 +1098,7 @@ def write_well_assets(lang):
                 if y == 8 - (x // 4) % 2: c = (80, 170, 226)
             img.putpixel((x, y), c + (255,))
     write_png(ASSETS / "textures/item/seismic_scanner.png", img); write_json(ASSETS / "models/item/seismic_scanner.json", {"parent": "minecraft:item/handheld", "textures": {"layer0": f"{NS}:item/seismic_scanner"}})
-    for b in ("drilling_rig", "well_casing", "frac_pump", "frac_mixer", "frac_interface", "metering_pump", "drill_stem", "drill_head", "rotary_table", "wellhead", "feed_heater", "creative_pump"): simple_drop(b)
+    for b in ("drilling_rig", "well_casing", "frac_pump", "frac_mixer", "frac_interface", "metering_pump", "drill_stem", "drill_head", "rotary_table", "wellhead", "creative_pump"): simple_drop(b)
     # Create's own pump in the purple of its creative blocks
     pump = {"parent": "minecraft:block/block", "loader": "neoforge:composite", "textures": {"particle": "create:block/creative_casing"}, "children": {"pump": {"parent": "create:block/mechanical_pump/block", "render_type": "minecraft:cutout"}, "motor": {"parent": f"{NS}:block/creative_pump_motor", "render_type": "minecraft:cutout"}}}
     write_json(ASSETS / "models/block/creative_pump.json", pump)
@@ -1374,6 +1412,8 @@ def gen_assets(fluids):
     write_site_assets(lang)
     write_ponder_lang(lang)
     write_tooltips(lang)
+    for extra in sorted((Path(__file__).parent / "lang.d").glob("*.json")): lang.update(json.loads(extra.read_text()))  # new and changed texts, one file for each piece of work; null takes one out
+    lang = {k: v for k, v in lang.items() if v is not None}
     write_json(ASSETS / "lang/en_us.json", dict(sorted(lang.items())))
     # TFMG says Petrol to whoever has English (UK) set; here it is Gasoline everywhere
     write_json(ASSETS.parent / "tfmg/lang/en_gb.json", {"block.tfmg.gasoline": "Gasoline", "fluid.tfmg.gasoline": "Gasoline", "item.tfmg.gasoline_bucket": "Gasoline Bucket"})

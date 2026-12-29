@@ -28,6 +28,8 @@ final class Plug {
     /** It gives all it can and more is wanted. */
     boolean pressed;
     private double toldVolts, toldWatts;
+    /** The most amps the wires on it may get from a store, see Limits. */
+    double most = Double.MAX_VALUE;
     /** The most volts it saw lately, and how much of what it wants it dares to ask for. */
     private double peak, share = 1;
     private int waited;
@@ -57,11 +59,14 @@ final class Plug {
     double draw(double want) { return draw(want, 0); }
 
     /** @param soft watts it may start with at once */
-    double draw(double want, double soft) {
+    double draw(double want, double soft) { return draw(want, soft, Config.wireLeastVolts()); }
+
+    /** @param least volts below which it gets less than it asks for */
+    double draw(double want, double soft, double least) {
         if (loose()) return 0;
         volts = Math.abs(real(load.potentialDifference()));
         watts = Math.max(0, real(load.power()));
-        double least = Config.wireLeastVolts(), now = load.getResistance();
+        double now = load.getResistance();
         dare();
         double r = want <= 0 || volts < 1 || probes ? OFF : Math.max(volts * volts, least * least) / (want * share);
         // While it holds back it goes there in small steps, or it would swing between too much and too little.
@@ -104,10 +109,10 @@ final class Plug {
         boolean filling = now >= OFF ? wires > emf : i > 0;
         double may = Math.max(0, filling ? in : out), least = 0.05 * emf * emf / Math.max(1, rated), r;
         // Too many watts, or too many amps into a short.
-        double over = may <= 0 ? 0 : Math.max(Math.abs(watts) / may, Math.abs(i) * emf / (5 * rated));
+        double over = may <= 0 ? 0 : Math.max(Math.max(Math.abs(watts) / may, Math.abs(i) * emf / (5 * rated)), Math.abs(i) / most);
         pressed = !filling && (may > 0 ? over > 0.95 : volts < emf * 0.5);
         if (may <= 0) r = OFF;
-        else if (now >= OFF) r = Math.max(least, Math.abs(wires - emf) * emf / may);
+        else if (now >= OFF) r = Math.max(Math.max(least, emf / most), Math.abs(wires - emf) * emf / may);
         else r = Math.max(least, over > 1 ? now * Math.min(over, 4) : over < 0.9 ? now * 0.9 : now);
         r = Math.min(r, OFF);
         if (Math.abs(r - now) > now * 0.02 || r == OFF && now != OFF) store.setResistance((float) r);

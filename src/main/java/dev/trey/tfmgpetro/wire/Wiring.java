@@ -35,7 +35,7 @@ import java.util.List;
 
 /** Our machines with terminals for the wires of Power Grid. They take FE as before, and both at once if they like. */
 public final class Wiring {
-    public static MotorBlockEntity motor(BlockPos p, BlockState s) { return new Motor(p, s); }
+    public static MotorBlockEntity motor(BlockPos p, BlockState s) { return ((MotorBlock) s.getBlock()).kind == MotorKind.EXTRA ? new MotorBlockEntity(Motors.ENTITY.get(), p, s) : new Motor(p, s); }
     public static MotorPartBlock.Socket socket(BlockPos p, BlockState s) { return new Socket(p, s); }
     public static PostBlockEntity post(BlockPos p, BlockState s) { return new Post(p, s); }
     public static BatteryBlockEntity battery(BlockPos p, BlockState s) { return new Battery(p, s); }
@@ -77,7 +77,7 @@ public final class Wiring {
 
     private static final class Motor extends MotorBlockEntity implements OnWire {
         /** Which of its blocks the terminals are on, null for the core. */
-        static MotorKind.Spot under(MotorKind k) { return k == MotorKind.SMALL ? null : new MotorKind.Spot(0, 1, k.up); }
+        static MotorKind.Spot under(MotorKind k) { return k == MotorKind.SMALL ? null : k.roof(); }
         static Studs studs(MotorKind k) { return k == MotorKind.SMALL ? Studs.SMALL_MOTOR : k == MotorKind.MEDIUM ? Studs.MEDIUM_MOTOR : Studs.LARGE_MOTOR; }
         private Plug plug;
         private ElectricBehaviour wires;
@@ -86,7 +86,7 @@ public final class Wiring {
         Motor(BlockPos p, BlockState s) { super(Motors.ENTITY.get(), p, s); }
 
         @Override public Plug plug() { return plug; }
-        @Override public Studs studs() { return studs(kind); }
+        @Override public Studs studs() { return kit() ? Studs.HIGH_MOTOR : studs(kind); }
 
         /** Told as seen from the core. */
         @Override public ITerminalPlacement terminal(BlockState s, int i) {
@@ -98,15 +98,19 @@ public final class Wiring {
             super.addBehaviours(all);
             all.add(wires = wires(this));
         }
+        @Override protected boolean wired() { return true; }
+        @Override protected void terminals() { if (wires != null) wires.refreshConnectionEntities(); }
+        @Override protected double volts() { return plug.wired && duct() == null ? plug.volts : super.volts(); }
         @Override public void buildCircuit(CircuitBuilder b) { (plug == null ? plug = new Plug() : plug).build(b, false); }
 
         @Override public void tick() {
             super.tick();
             if (level == null || level.isClientSide) return;
-            // What it burns, and a bit for its buffer.
-            double want = Math.min(kind.use(256) * 1.25, use() + room() / 40.0);
-            int n = purse.add(plug.draw(want / Rates.machine()) * Rates.machine());
-            if (n > 0) receive(n, false);
+            // On a power duct already: nothing through the wires as well.
+            double want = duct() != null ? 0 : asks();
+            double got = plug.draw(want / Rates.machine(), kind.use(256) * 0.05 / Rates.machine(), rated() * 0.8) * Rates.machine();
+            int n = purse.add(got);
+            gets(n, plug.watts > 0.5); // an open switch still lets a millionth of an ampere through
             plug.tell(this);
         }
 
@@ -123,7 +127,7 @@ public final class Wiring {
         private boolean roof(BlockState s) { return s.getBlock() instanceof MotorPartBlock b && b.kind.spot(s.getValue(MotorPartBlock.PART)).equals(Motor.under(b.kind)); }
         @Override public int terminalCount() { return roof(getBlockState()) ? 2 : 0; }
         @Override public boolean accepts(ItemStack wire) { return true; }
-        @Override public ITerminalPlacement terminal(BlockState s, int i) { return roof(s) ? Motor.studs(((MotorPartBlock) s.getBlock()).kind).at(s.getValue(MotorPartBlock.FACING), i) : null; }
+        @Override public ITerminalPlacement terminal(BlockState s, int i) { return roof(s) ? (level != null && level.getBlockEntity(MotorPartBlock.core(s, worldPosition)) instanceof MotorBlockEntity m && m.kit() ? Studs.HIGH_MOTOR : Motor.studs(((MotorPartBlock) s.getBlock()).kind)).at(s.getValue(MotorPartBlock.FACING), i) : null; }
 
         @Override public InteractionResult onWire(BlockState s, UseOnContext c) {
             BlockPos core = MotorPartBlock.core(s, c.getClickedPos());
@@ -165,7 +169,7 @@ public final class Wiring {
 
     // ---- the electrolyzer; the other units only turn
 
-    public static dev.trey.tfmgpetro.unit.UnitBlockEntity unit(BlockPos p, BlockState s) { return s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock b && b.kind == dev.trey.tfmgpetro.unit.UnitKind.ELECTROLYZER ? new Unit(p, s) : dev.trey.tfmgpetro.unit.Units.make(p, s); }
+    public static dev.trey.tfmgpetro.unit.UnitBlockEntity unit(BlockPos p, BlockState s) { return s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock b && b.kind == dev.trey.tfmgpetro.unit.UnitKind.ELECTROLYZER ? new Unit(p, s) : s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock b && b.kind == dev.trey.tfmgpetro.unit.UnitKind.BIG_MOTOR ? new BigMotor(p, s) : dev.trey.tfmgpetro.unit.Units.make(p, s); }
 
     private static final class Unit extends dev.trey.tfmgpetro.unit.UnitBlockEntity implements OnWire {
         private Plug plug;
@@ -192,6 +196,35 @@ public final class Wiring {
         @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) { super.addToGoggleTooltip(t, sneaking); plug.goggles(t); return true; }
     }
 
+    /** The extra large motor. Its wires end at the foundation, the motor itself sits further up. */
+    private static final class BigMotor extends dev.trey.tfmgpetro.unit.BigMotorBlockEntity implements OnWire {
+        private Plug plug;
+        private ElectricBehaviour wires;
+        private final Purse purse = new Purse();
+
+        BigMotor(BlockPos p, BlockState s) { super(p, s); }
+        @Override public Plug plug() { return plug; }
+        @Override public Studs studs() { return Studs.BIG_MOTOR; }
+        @Override public double wireVolts() { return plug.wired ? plug.volts : 0; }
+        @Override public void addBehaviours(List<BlockEntityBehaviour> all) { super.addBehaviours(all); all.add(wires = wires(this)); }
+        @Override public void buildCircuit(CircuitBuilder b) { (plug == null ? plug = new Plug() : plug).build(b, false); }
+
+        @Override public void tick() {
+            super.tick();
+            if (level == null || level.isClientSide) return;
+            MotorBlockEntity m = motor();
+            double want = m == null || m.duct() != null ? 0 : m.asks();
+            int n = purse.add(plug.draw(want / Rates.machine(), MotorKind.EXTRA.use(256) * 0.05 / Rates.machine(), m == null ? 4160 : m.rated() * 0.8) * Rates.machine());
+            if (m != null) m.gets(n, plug.watts > 0.5);
+            plug.tell(this);
+        }
+
+        @Override public void remove() { super.remove(); end(wires); }
+        @Override protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) { super.write(t, r, client); if (client) plug.write(t); }
+        @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) { super.read(t, r, client); if (client) plug.read(t); }
+        @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) { super.addToGoggleTooltip(t, sneaking); if (sections() > 0 && plug.volts >= 1) plug.goggles(t); return true; }
+    }
+
     // ---- what holds a voltage
 
     /** The voltage, set at the front like any number in Create, in tens. */
@@ -210,6 +243,7 @@ public final class Wiring {
         private ScrollValueBehaviour volts;
         /** FE that went over the wires and is not booked yet; below zero it owes them and gives nothing. */
         private double open;
+        private final Limits limits = new Limits();
 
         Battery(BlockPos p, BlockState s) { super(p, s); }
         @Override public Plug plug() { return plug; }
@@ -223,7 +257,8 @@ public final class Wiring {
         @Override public void tick() {
             super.tick();
             if (level.isClientSide) return;
-            if (plug.loose()) { plug.tell(this); return; }
+            if (plug.loose()) { limits.thin = 0; plug.tell(this); return; }
+            plug.most = limits.amps(wires, level.getGameTime(), plug.volts < 1 ? 0 : Math.abs(plug.watts) / plug.volts);
             double fe = Rates.stored(), emf = volts.getValue() * 10;
             int give = take(Integer.MAX_VALUE, true), room = put(Integer.MAX_VALUE, true);
             open += plug.hold(emf, (double) Config.batteryRate() * bankSize() / fe, open <= -1 ? 0 : give / fe, room / fe) * fe;
@@ -233,39 +268,46 @@ public final class Wiring {
         }
 
         @Override public void remove() { super.remove(); end(wires); }
-        @Override protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) { super.write(t, r, client); if (client) plug.write(t); else t.putDouble("Open", open); }
-        @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) { super.read(t, r, client); if (client) plug.read(t); else open = t.getDouble("Open"); }
-        @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) { super.addToGoggleTooltip(t, sneaking); plug.goggles(t); return true; }
+        @Override protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) { super.write(t, r, client); if (client) { plug.write(t); limits.write(t); } else t.putDouble("Open", open); }
+        @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) { super.read(t, r, client); if (client) { plug.read(t); limits.read(t); } else open = t.getDouble("Open"); }
+        @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) { super.addToGoggleTooltip(t, sneaking); plug.goggles(t); limits.goggles(t); return true; }
     }
+
+    /** A pylon also gives high voltage: over 2,000 V in larger steps. */
+    private static final int[] HIGH = {2400, 3300, 4160, 6000, 8000, 10_000, 13_800};
+    static int volts(int dial) { return dial <= 200 ? dial * 10 : HIGH[Math.min(dial - 201, HIGH.length - 1)]; }
+    private static ScrollValueBehaviour high(ScrollValueBehaviour v) { return v.between(1, 200 + HIGH.length).withFormatter(n -> volts(n) + "V"); }
 
     private static final class Pylon extends PylonBlockEntity implements OnWire {
         private Plug plug;
         private ElectricBehaviour wires;
         private ScrollValueBehaviour volts;
         private double open;
+        private final Limits limits = new Limits();
 
         Pylon(BlockPos p, BlockState s) { super(p, s); }
         @Override public Plug plug() { return plug; }
         @Override public Studs studs() { return Studs.PYLON; }
         @Override public void addBehaviours(List<BlockEntityBehaviour> all) {
             all.add(wires = wires(this));
-            all.add(volts = dial(this, 3, 15));
+            all.add(volts = high(dial(this, 3, 15)));
         }
         @Override public void buildCircuit(CircuitBuilder b) { (plug == null ? plug = new Plug() : plug).build(b, true); }
 
         @Override public void tick() {
             super.tick();
             if (level.isClientSide) return;
-            if (plug.loose()) { plug.tell(this); return; }
+            if (plug.loose()) { limits.thin = 0; plug.tell(this); return; }
+            plug.most = limits.amps(wires, level.getGameTime(), plug.volts < 1 ? 0 : Math.abs(plug.watts) / plug.volts);
             double fe = Rates.stored(), rate = Config.lineRate() / fe;
             if (out()) {
                 int give = on() ? Math.min(Config.lineRate(), take(Integer.MAX_VALUE, true)) : 0;
-                open += plug.hold(volts.getValue() * 10, rate, open <= -1 ? 0 : give / fe, 0) * fe;
+                open += plug.hold(volts(volts.getValue()), rate, open <= -1 ? 0 : give / fe, 0) * fe;
                 if (open <= -1) open += take((int) Math.ceil(-open), false);
                 open = Math.min(open, 0);
                 if (plug.pressed && on()) lacks();
             } else {
-                plug.hold(volts.getValue() * 10, rate, 0, 0);
+                plug.hold(volts(volts.getValue()), rate, 0, 0);
                 open = Math.max(0, open) + plug.draw(on() ? Math.min(Config.lineRate(), put(Integer.MAX_VALUE, true)) / fe : 0) * fe;
                 int n = (int) open;
                 if (n > 0) { put(n, false); open -= n; }
@@ -274,18 +316,18 @@ public final class Wiring {
         }
 
         @Override public void remove() { super.remove(); end(wires); }
-        @Override protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) { super.write(t, r, client); if (client) plug.write(t); else t.putDouble("Open", open); }
-        @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) { super.read(t, r, client); if (client) plug.read(t); else open = t.getDouble("Open"); }
-        @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) { super.addToGoggleTooltip(t, sneaking); plug.goggles(t); return true; }
+        @Override protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) { super.write(t, r, client); if (client) { plug.write(t); limits.write(t); } else t.putDouble("Open", open); }
+        @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) { super.read(t, r, client); if (client) { plug.read(t); limits.read(t); } else open = t.getDouble("Open"); }
+        @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) { super.addToGoggleTooltip(t, sneaking); plug.goggles(t); limits.goggles(t); return true; }
     }
 
     // ---- what one can click on
 
-    public static VoxelShape shape(MotorKind k, @Nullable MotorKind.Spot part, VoxelShape own, BlockState s, Direction front) { return java.util.Objects.equals(part, Motor.under(k)) ? Motor.studs(k).on(own, s, front) : own; }
+    public static VoxelShape shape(MotorKind k, @Nullable MotorKind.Spot part, VoxelShape own, BlockState s, Direction front, boolean kit) { return java.util.Objects.equals(part, Motor.under(k)) ? (kit ? Studs.HIGH_MOTOR : Motor.studs(k)).on(own, s, front) : own; }
     public static VoxelShape post(VoxelShape own, BlockState s) { return Studs.POST.on(own, s, s.getValue(BlockStateProperties.HORIZONTAL_FACING)); }
     public static VoxelShape pylon(VoxelShape own, BlockState s) { return Studs.PYLON.on(own, s, s.getValue(BlockStateProperties.HORIZONTAL_FACING)); }
     public static VoxelShape battery(BlockState s) { return Studs.BATTERY.on(net.minecraft.world.phys.shapes.Shapes.block(), s, s.getValue(BlockStateProperties.HORIZONTAL_FACING)); }
-    public static VoxelShape unit(VoxelShape own, BlockState s) { return s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock b && b.kind == dev.trey.tfmgpetro.unit.UnitKind.ELECTROLYZER ? Studs.UNIT.on(own, s, s.getValue(BlockStateProperties.HORIZONTAL_FACING)) : own; }
+    public static VoxelShape unit(VoxelShape own, BlockState s) { return s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock b && b.kind == dev.trey.tfmgpetro.unit.UnitKind.ELECTROLYZER ? Studs.UNIT.on(own, s, s.getValue(BlockStateProperties.HORIZONTAL_FACING)) : s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock m && m.kind == dev.trey.tfmgpetro.unit.UnitKind.BIG_MOTOR ? Studs.BIG_MOTOR.on(own, s, s.getValue(BlockStateProperties.HORIZONTAL_FACING)) : own; }
 
     private Wiring() {}
 }

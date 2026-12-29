@@ -32,11 +32,13 @@
     "tfmgpetro:medium_motor_part",
     "tfmgpetro:large_motor",
     "tfmgpetro:large_motor_part",
+    "tfmgpetro:extra_large_motor_core",
     "tfmgpetro:big_cabin_furnace",
     "tfmgpetro:distillation_column",
     "tfmgpetro:tower_base",
     "tfmgpetro:tower_shell",
     "tfmgpetro:tower_hatch",
+    "tfmgpetro:tower_outlet",
     "tfmgpetro:tower_tray",
     "tfmgpetro:tower_head",
     "tfmgpetro:spray_ring",
@@ -58,6 +60,7 @@
     "tfmgpetro:electrolyzer",
     "tfmgpetro:generator",
     "tfmgpetro:small_generator",
+    "tfmgpetro:extra_large_motor",
     "tfmgpetro:unit_transformer",
     "tfmgpetro:big_transformer",
     "tfmgpetro:line_transformer",
@@ -68,8 +71,6 @@
     "tfmgpetro:generator_shaft",
     "tfmgpetro:power_duct",
     "tfmgpetro:cable_tray",
-    "tfmgpetro:duct_terminal",
-    "tfmgpetro:tray_terminal",
     "tfmgpetro:frac_pump",
     "tfmgpetro:frac_mixer",
     "tfmgpetro:frac_interface",
@@ -107,12 +108,19 @@
     "tfmgpetro:sorting_valve",
     "tfmgpetro:loading_arm",
     "tfmgpetro:buried_pipeline",
-    "tfmgpetro:pipe_trestle",
     "tfmgpetro:pipe_bridge",
     "tfmgpetro:control_valve",
     "tfmgpetro:manifold",
     {
       "id": "tfmgpetro:feeder_breaker",
+      "required": false
+    },
+    {
+      "id": "tfmgpetro:duct_terminal",
+      "required": false
+    },
+    {
+      "id": "tfmgpetro:tray_terminal",
       "required": false
     }
   ]

@@ -41,8 +41,11 @@ public final class Pipelines {
     private static final DeferredRegister<BlockEntityType<?>> ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, TfmgPetro.MODID);
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PipelineWindow>> WINDOW_ENTITY = ENTITIES.register("pipeline_window",
             () -> BlockEntityType.Builder.of(PipelineWindow::new, PIPE.get()).build(null));
+    /** What goggles read on a terminal. One from an older world gets its own when it is first looked at. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PipelineTerminalBlock.Sign>> SIGN_ENTITY = ENTITIES.register("pipeline_terminal",
+            () -> BlockEntityType.Builder.of(PipelineTerminalBlock.Sign::new, TERMINAL.get()).build(null));
     public static final DeferredBlock<TapBlock> TAP = PetroRegistry.BLOCKS.registerBlock("pipeline_tap", TapBlock::new, steel());
-    public static final DeferredItem<net.minecraft.world.item.BlockItem> TAP_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(TAP);
+    public static final DeferredItem<TapBlock.TapItem> TAP_ITEM = PetroRegistry.ITEMS.register("pipeline_tap", () -> new TapBlock.TapItem(TAP.get(), new Item.Properties()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TapBlockEntity>> TAP_ENTITY = ENTITIES.register("pipeline_tap",
             () -> BlockEntityType.Builder.of(TapBlockEntity::new, TAP.get()).build(null));
     public static final DeferredBlock<SorterBlock> SORTER = PetroRegistry.BLOCKS.registerBlock("sorting_valve", SorterBlock::new, steel());
@@ -51,9 +54,7 @@ public final class Pipelines {
             () -> BlockEntityType.Builder.of(SorterBlockEntity::new, SORTER.get()).build(null));
     /** No item: it is made by covering a pipe. */
     public static final DeferredBlock<BuriedPipeBlock> BURIED = PetroRegistry.BLOCKS.registerBlock("buried_pipeline", BuriedPipeBlock::new, BlockBehaviour.Properties.of().strength(2, 8));
-    public static final DeferredBlock<TrestleBlock> TRESTLE = PetroRegistry.BLOCKS.registerBlock("pipe_trestle", p -> new TrestleBlock(p, true), steel());
-    public static final DeferredItem<net.minecraft.world.item.BlockItem> TRESTLE_ITEM = PetroRegistry.ITEMS.register("pipe_trestle", () -> new TrestleBlock.TowerItem(TRESTLE.get(), new Item.Properties()));
-    public static final DeferredBlock<TrestleBlock> BRIDGE = PetroRegistry.BLOCKS.registerBlock("pipe_bridge", p -> new TrestleBlock(p, false), steel());
+    public static final DeferredBlock<TrestleBlock> BRIDGE = PetroRegistry.BLOCKS.registerBlock("pipe_bridge", TrestleBlock::new, steel());
     public static final DeferredItem<net.minecraft.world.item.BlockItem> BRIDGE_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(BRIDGE);
     static final TicketController TICKETS = new TicketController(ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "pipelines"));
 
@@ -62,12 +63,15 @@ public final class Pipelines {
     }
 
     public static boolean isPipe(Block b) { return b instanceof PipelineBlock || b instanceof BuriedPipeBlock; }
-    static boolean isEnd(Block b) { return b instanceof PipelineTerminalBlock || b instanceof BigPumpPartBlock; }
+    /** Whether what stands there belongs to a pipeline, so it brings a flange of its own or needs none. */
+    public static boolean goesOn(BlockState s) { return isPipe(s.getBlock()) || isEnd(s.getBlock()); }
+    static boolean isEnd(Block b) { return b instanceof PipelineTerminalBlock || b instanceof TapBlock || b instanceof BigPumpPartBlock; }
 
     /** What a pipe pointing in direction d runs into at this spot. */
     static PipelineData.Joint jointAt(Level level, BlockPos p, Direction d) {
         BlockState s = level.getBlockState(p);
         if (s.getBlock() instanceof PipelineTerminalBlock) return s.getValue(PipelineTerminalBlock.FACING) == d.getOpposite() ? new PipelineData.Joint(1, p.asLong()) : PipelineData.Joint.NONE;
+        if (s.getBlock() instanceof TapBlock) return s.getValue(TapBlock.FACING) == d.getOpposite() ? new PipelineData.Joint(1, p.asLong()) : PipelineData.Joint.NONE; // a branch starts here
         if (!(s.getBlock() instanceof BigPumpNozzleBlock nozzle) || nozzle.kind.pipeline() == 0 || s.getValue(BigPumpPartBlock.FACING).getAxis() != d.getAxis()) return PipelineData.Joint.NONE;
         BlockPos core = BigPumpPartBlock.core(s, p);
         if (!core.equals(p.relative(d, nozzle.kind.front))) return PipelineData.Joint.NONE; // coming at it from inside the pump
@@ -81,6 +85,7 @@ public final class Pipelines {
         modBus.addListener((RegisterCapabilitiesEvent e) -> e.registerBlock(Capabilities.FluidHandler.BLOCK,
                 (level, pos, state, be, side) -> level instanceof ServerLevel s && side != state.getValue(PipelineTerminalBlock.FACING) ? new Access(s, pos.immutable()) : null, TERMINAL.get()));
         modBus.addListener((RegisterCapabilitiesEvent e) -> e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, TAP_ENTITY.get(), (t, side) -> side == null || side == t.getBlockState().getValue(TapBlock.FACING) ? t.tank : null));
+        NeoForge.EVENT_BUS.addListener(GirderPost::click);
         modBus.addListener((RegisterCapabilitiesEvent e) -> e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, SORTER_ENTITY.get(), SorterBlockEntity::at));
         NeoForge.EVENT_BUS.addListener((LevelTickEvent.Post e) -> { if (e.getLevel() instanceof ServerLevel l) PipelineData.of(l).tick(l); });
     }
@@ -103,7 +108,8 @@ public final class Pipelines {
         @Override
         public int fill(FluidStack f, FluidAction a) {
             PipelineData.Line l = line();
-            return l == null || !l.whole || !sends(l) ? 0 : l.fill(f, a.execute());
+            // A pump too far from its tank or above it brings nothing, however fast it turns.
+            return l == null || !l.whole || !sends(l) || PipelineData.of(level).booster(pos).state().dry() ? 0 : l.fill(f, a.execute());
         }
 
         @Override

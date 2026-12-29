@@ -8,8 +8,8 @@ import org.patryk3211.powergrid.electricity.base.TerminalBoundingBox;
 /** Where wires are hooked on. Given as it stands when the front looks south, in pixels; tools/create_look.py draws them at the same places. */
 record Studs(TerminalBoundingBox[][] all) {
     /** The motors' and the pylon's are in tools/plant_models.py; the bigger motors have theirs one block back, the large one on its roof. */
-    static final Studs SMALL_MOTOR = top(5.9, 10.1, 8.2, 14, 17.2), MEDIUM_MOTOR = top(5.5, 10.5, 11, 14, 17.5), LARGE_MOTOR = top(1.6, 14.4, 11, 14, 15),
-            BATTERY = top(4.6, 11.4, 8, 16, 16.8), POST = top(4.3, 11.7, 8, 5, 7), PYLON = top(4.6, 11.4, 8, 16, 17.4), TERMINAL = top(4.6, 11.4, 8, 14, 15.4), UNIT = of(new double[]{3.6, 6.6, 15.5, 6.4, 9.4, 18}, new double[]{9.6, 6.6, 15.5, 12.4, 9.4, 18});
+    static final Studs SMALL_MOTOR = top(5.9, 10.1, 8.2, 14, 17.2), MEDIUM_MOTOR = top(5.5, 10.5, 11, 14, 17.5), LARGE_MOTOR = top(1.6, 14.4, 11, 14, 15), BIG_MOTOR = of(new double[]{2.2, 6.6, 12.5, 5.8, 10.2, 17.6}, new double[]{10.2, 6.6, 12.5, 13.8, 10.2, 17.6}), HIGH_MOTOR = of(new double[]{-0.9, 13, 8.5, 4.1, 19.5, 13.5}, new double[]{11.9, 13, 8.5, 16.9, 19.5, 13.5}),
+            BATTERY = top(4.6, 11.4, 8, 16, 16.8), POST = top(4.3, 11.7, 8, 5, 7), PYLON = top(4.6, 11.4, 8, 16, 17.4), TERMINAL = top(4.6, 11.4, 8, 14, 15.4), UNIT = of(new double[]{3.6, 6.6, 11.9, 6.4, 9.4, 15}, new double[]{9.6, 6.6, 11.9, 12.4, 9.4, 15});
 
     /** On top of a face at this height, wires at the tip. */
     private static Studs top(double plus, double minus, double z, double face, double tip) {
@@ -28,14 +28,15 @@ record Studs(TerminalBoundingBox[][] all) {
         return new Studs(all);
     }
 
-    private static final java.util.Map<net.minecraft.world.level.block.state.BlockState, net.minecraft.world.phys.shapes.VoxelShape> SHAPES = new java.util.concurrent.ConcurrentHashMap<>();
+    private record Key(net.minecraft.world.level.block.state.BlockState state, TerminalBoundingBox[][] studs) {}
+    private static final java.util.Map<Key, net.minecraft.world.phys.shapes.VoxelShape> SHAPES = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** The shape of a machine with its terminals, so that looking at one is enough to click it. One walks through them as before. */
     net.minecraft.world.phys.shapes.VoxelShape on(net.minecraft.world.phys.shapes.VoxelShape machine, net.minecraft.world.level.block.state.BlockState s, Direction front) {
-        return SHAPES.computeIfAbsent(s, k -> {
-            var all = machine;
-            for (int i = 0; at(front, i) != null; i++) all = net.minecraft.world.phys.shapes.Shapes.or(all, at(front, i).getShape());
-            return all.optimize();
+        return SHAPES.computeIfAbsent(new Key(s, all), k -> {
+            var whole = machine;
+            for (int i = 0; at(front, i) != null; i++) whole = net.minecraft.world.phys.shapes.Shapes.or(whole, at(front, i).getShape());
+            return whole.optimize();
         });
     }
 

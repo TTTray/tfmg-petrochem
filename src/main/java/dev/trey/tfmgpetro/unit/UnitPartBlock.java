@@ -50,6 +50,14 @@ public class UnitPartBlock extends Block implements net.minecraft.world.level.bl
         super.onRemove(s, level, p, now, moving);
     }
 
+    /** Takes longer to break than the pipes one is after. */
+    static final float TOUGH = 0.55F;
+    @Override
+    public boolean onDestroyedByPlayer(BlockState s, Level level, BlockPos p, Player player, boolean harvest, net.minecraft.world.level.material.FluidState f) {
+        return (!(UnitIndex.of(level).get(p) instanceof UnitBlockEntity u) || u.broken(p, player)) && super.onDestroyedByPlayer(s, level, p, player, harvest, f);
+    }
+    @Override protected float getDestroyProgress(BlockState s, Player player, BlockGetter l, BlockPos p) { return super.getDestroyProgress(s, player, l, p) * TOUGH; }
+
     @Override public BlockPos getInformationSource(Level level, BlockPos p, BlockState s) {
         UnitBlockEntity u = UnitIndex.of(level).get(p);
         if (u != null) u.lookedAt = p;
@@ -70,7 +78,7 @@ public class UnitPartBlock extends Block implements net.minecraft.world.level.bl
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos p, Player player, InteractionHand hand, BlockHitResult hit) {
         if (stack.getItem() instanceof com.simibubi.create.content.equipment.wrench.WrenchItem) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION; // on to the door
-        return UnitIndex.of(level).get(p) instanceof UnitBlockEntity u && u.take(stack, player) ? ItemInteractionResult.sidedSuccess(level.isClientSide) : super.useItemOn(stack, s, level, p, player, hand, hit);
+        return UnitIndex.of(level).get(p) instanceof UnitBlockEntity u && (u.take(stack, player) || u.pour(stack, player, hand, u.flange(hit))) ? ItemInteractionResult.sidedSuccess(level.isClientSide) : super.useItemOn(stack, s, level, p, player, hand, hit);
     }
 
     @Override
@@ -81,9 +89,10 @@ public class UnitPartBlock extends Block implements net.minecraft.world.level.bl
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    @Override protected void neighborChanged(BlockState s, Level level, BlockPos p, net.minecraft.world.level.block.Block who, BlockPos from, boolean moving) { super.neighborChanged(s, level, p, who, from, moving); dev.trey.tfmgpetro.leak.Leaks.beside(level, p, from); }
     @Override
     protected void onProjectileHit(Level level, BlockState s, BlockHitResult hit, net.minecraft.world.entity.projectile.Projectile shot) {
-        if (!level.isClientSide && shot.isOnFire()) UnitFire.ignite(level, hit.getBlockPos());
+        dev.trey.tfmgpetro.leak.Shots.hit(level, hit, shot);
     }
 
     /** The bar of the door goes on or off. */

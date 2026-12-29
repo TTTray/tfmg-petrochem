@@ -26,6 +26,10 @@ public class TerminalBlockEntity extends SmartBlockEntity implements OnWire, IHa
     private double open;
     /** What came last tick, and what the line held then. */
     private double got, was;
+    private final Limits limits = new Limits();
+    /** It has a duct or tray: for goggles. */
+    private boolean joined;
+    private int told;
 
     public TerminalBlockEntity(BlockPos p, BlockState s) { super(WireContent.TERMINAL_ENTITY.get(), p, s); }
 
@@ -49,7 +53,13 @@ public class TerminalBlockEntity extends SmartBlockEntity implements OnWire, IHa
     public void tick() {
         super.tick();
         if (level == null || level.isClientSide) return;
-        if (plug.loose()) { plug.tell(this); return; }
+        if ((level.getGameTime() + worldPosition.hashCode()) % 20 == 0) {
+            joined = net() != null;
+            int sum = java.util.Objects.hash(joined, limits.held, limits.thin);
+            if (sum != told) { told = sum; sendData(); }
+        }
+        if (plug.loose()) { limits.thin = 0; limits.held = false; plug.tell(this); return; }
+        plug.most = limits.amps(wires, level.getGameTime(), plug.volts < 1 ? 0 : Math.abs(plug.watts) / plug.volts);
         double fe = Rates.stored(), rate = (high() ? Config.ductRate() : Config.trayRate()) / fe, volts = high() ? Config.highVolts() : Config.lowVolts();
         DuctNet n = net();
         if (out()) {
@@ -60,7 +70,7 @@ public class TerminalBlockEntity extends SmartBlockEntity implements OnWire, IHa
             // Follows the load and keeps the line at 85%, or it would stop when it is full and come back too late.
             double e = n == null ? 0 : n.energy(), want = n == null || open >= rate * fe ? 0 : Math.clamp(got - 0.5 * (e - was) + 0.15 * (0.85 * n.room() - e), 0, n.space());
             was = e;
-            got = plug.draw(want / fe, rate * 0.05) * fe;
+            got = plug.draw(Math.min(want / fe, plug.most * Math.max(plug.volts, Config.wireLeastVolts())), rate * 0.05) * fe;
             open = Math.max(0, open) + got;
             if (open > 0 && n != null) open -= n.put(open);
         }
@@ -73,11 +83,13 @@ public class TerminalBlockEntity extends SmartBlockEntity implements OnWire, IHa
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
         t.add(Component.literal("    ").append(status()));
+        if (!joined) for (int i = 1; i < 3; i++) t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.terminal." + (high() ? "duct" : "tray") + i).withStyle(ChatFormatting.YELLOW)));
         plug.goggles(t);
+        limits.goggles(t);
         return true;
     }
 
     @Override public void remove() { super.remove(); Wiring.end(wires); }
-    @Override protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) { super.write(t, r, client); if (client) plug.write(t); else t.putDouble("Open", open); }
-    @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) { super.read(t, r, client); if (client) plug.read(t); else open = t.getDouble("Open"); }
+    @Override protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) { super.write(t, r, client); if (client) { plug.write(t); limits.write(t); t.putBoolean("Joined", joined); } else t.putDouble("Open", open); }
+    @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) { super.read(t, r, client); if (client) { plug.read(t); limits.read(t); joined = t.getBoolean("Joined"); } else open = t.getDouble("Open"); }
 }

@@ -40,7 +40,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import javax.annotation.Nullable;
 
 /** A steel tower for power lines. Every part draws its own piece; the foot is the plug. */
-public class PylonBlock extends Block implements EntityBlock, IWrenchable, IProxyHoveringInformation {
+public class PylonBlock extends Block implements EntityBlock, IWrenchable, IProxyHoveringInformation, dev.trey.tfmgpetro.duct.DuctBlock.Plugged, Strung {
     public static final int TOP = 13;
     public static final IntegerProperty PART = IntegerProperty.create("part", 0, TOP);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -86,9 +86,26 @@ public class PylonBlock extends Block implements EntityBlock, IWrenchable, IProx
         for (int i = 1; i <= TOP; i++) level.setBlock(p.above(i), s.setValue(PART, i), UPDATE_ALL);
         if (!(level instanceof ServerLevel l)) return;
         Grid.of(l).add(p, alongX(s));
-        // With cable in the other hand the line goes on by itself.
-        if (by instanceof Player x) for (InteractionHand h : InteractionHand.values()) if (x.getItemInHand(h).is(Power.CABLE.get())) { CableItem.click(l, p, x, x.getItemInHand(h), true); return; }
+        for (Direction d : Direction.values()) if (d != Direction.UP) dev.trey.tfmgpetro.duct.DuctBlock.greet(l, p.relative(d), d.getOpposite());
+        if (by instanceof Player x) Strung.placed(l, p.immutable(), this, x);
     }
+
+    /** A duct goes onto the box at its foot. A tray does too: it finds FE there. */
+    @Override public boolean high() { return true; }
+    @Override public boolean takesFe() { return true; }
+    @Override public boolean fits(BlockState s, Direction side) { return s.getValue(PART) == 0 && side != Direction.UP; }
+
+    // ---- wires, all of them in the Grid, so the other end need not be loaded
+    @Override public int span() { return dev.trey.tfmgpetro.Config.lineSpan(); }
+    @Override public BlockPos footOf(BlockState s, BlockPos p) { return foot(s, p); }
+    @Nullable @Override public java.util.List<BlockPos> wires(Level l, BlockPos foot) {
+        if (l instanceof ServerLevel w) return Grid.of(w).node(foot) == null ? null : java.util.Arrays.stream(Grid.of(w).wires(foot)).mapToObj(BlockPos::of).toList();
+        if (l.getBlockEntity(foot) instanceof PylonBlockEntity b) return java.util.stream.IntStream.range(0, b.wireCount()).mapToObj(b::wireTo).toList();
+        return l.isLoaded(foot) ? null : java.util.List.of(); // too far away for the client to know
+    }
+    @Override public void join(ServerLevel l, BlockPos a, BlockPos b) { Grid.of(l).join(l, a, b); }
+    @Override public void part(ServerLevel l, BlockPos a, BlockPos b) { Grid.of(l).part(l, a, b); }
+    @Nullable @Override public BlockPos nearest(ServerLevel l, BlockPos foot) { return Grid.of(l).nearest(foot, span()); }
 
     @Override
     protected BlockState updateShape(BlockState s, Direction d, BlockState other, LevelAccessor level, BlockPos p, BlockPos at) {
@@ -101,15 +118,8 @@ public class PylonBlock extends Block implements EntityBlock, IWrenchable, IProx
 
     @Override
     protected void onRemove(BlockState s, Level level, BlockPos p, BlockState next, boolean moving) {
-        if (!next.is(this) && s.getValue(PART) == 0 && level instanceof ServerLevel l) give(l, p, null, Grid.of(l).remove(l, p));
+        if (!next.is(this) && s.getValue(PART) == 0 && level instanceof ServerLevel l) Strung.give(l, p, null, Grid.of(l).remove(l, p));
         super.onRemove(s, level, p, next, moving);
-    }
-
-    private static void give(Level level, BlockPos p, @Nullable Player to, int n) {
-        for (int k; n > 0; n -= k) {
-            ItemStack s = new ItemStack(Power.CABLE.get(), k = Math.min(n, 64));
-            if (to != null) to.getInventory().placeItemBackInInventory(s); else popResource(level, p, s);
-        }
     }
 
     @Override
@@ -118,8 +128,13 @@ public class PylonBlock extends Block implements EntityBlock, IWrenchable, IProx
             if (level instanceof ServerLevel l) {
                 int n = Grid.of(l).cut(l, foot(s, p));
                 if (n > 0) level.playSound(null, p, SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 1, 1);
-                if (!player.hasInfiniteMaterials()) give(level, p, player, n);
+                if (!player.hasInfiniteMaterials()) Strung.give(level, p, player, n);
             }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (stack.is(Power.CABLE.get())) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION; // the cable does the rest
+        if (stack.is(asItem()) && player.mayBuild()) { // the next one goes on from this
+            if (level instanceof ServerLevel l) Strung.point(l, foot(s, p), this, player);
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         return Dyeable.dyeOne(stack, s, level, p, player) ? ItemInteractionResult.sidedSuccess(level.isClientSide) : super.useItemOn(stack, s, level, p, player, hand, hit);

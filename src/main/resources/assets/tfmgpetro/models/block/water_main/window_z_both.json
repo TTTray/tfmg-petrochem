@@ -1,0 +1,22 @@
+{
+  "parent": "create:block/fluid_pipe/window",
+  "render_type": "minecraft:cutout",
+  "transform": {
+    "origin": "corner",
+    "scale": [
+      1.75,
+      0.375,
+      1.75
+    ],
+    "rotation": [
+      90,
+      0,
+      0
+    ],
+    "translation": [
+      -0.375,
+      1.375,
+      0.3125
+    ]
+  }
+}

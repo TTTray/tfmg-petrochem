@@ -36,20 +36,21 @@ public final class Config {
             .comment("How far (in blocks) a display link on a large tank looks for other large tanks to list.")
             .defineInRange("displayBoardTankRange", 96, 0, 512);
 
-    /** OFF: nothing ever burns. SAFE: flames, noise and lost fuel, but no block is ever damaged. FULL: the real thing. */
-    public enum TankFires { OFF, SAFE, FULL }
+    /** OFF: nothing ever burns. SAFE: flames, noise and lost fuel on the tank itself. LEAKS: also holes, spills and burning puddles, but no block is ever broken. FULL: the real thing. */
+    public enum TankFires { OFF, SAFE, LEAKS, FULL }
 
-    static { B.comment("Fires, explosions and firefighting. All of it is off unless mode is SAFE or FULL; use /reload afterwards for the recipes of the firefighting gear.",
-            "Large steel tanks and big units holding fuel can catch fire: from an explosion, lightning, a burning arrow, or flint and steel.",
+    static { B.comment("Fires, explosions and firefighting. All of it is off unless mode is SAFE, LEAKS or FULL; use /reload afterwards for the recipes of the firefighting gear.",
+            "Large steel tanks and big units holding fuel can catch fire: from an explosion, lightning, a real fire beside them, a player's burning arrow, or flint and steel. Mobs never light anything.",
             "Oils and diesels only burn. Gases and light fuels like gasoline go up with a bang.").push("tankFires"); }
     private static final ModConfigSpec.EnumValue<TankFires> FIRES = B
             .comment("OFF = nothing ever burns. SAFE = fire and bangs, hurts whoever stands close, never breaks or ignites blocks.",
-                    "FULL = explosions break blocks and fire spreads.")
+                    "LEAKS = also: burning arrows and bullets of players punch holes, fuel runs out and burns on the ground. Still no block is ever broken.",
+                    "FULL = all of that, and explosions break blocks and fire spreads. A tank of gasoline that goes off is gone.")
             .defineEnum("mode", TankFires.OFF);
     private static final ModConfigSpec.BooleanValue EXPLOSIONS = B
             .comment("Let gases and light fuels explode. If false they only burn, like oil.").define("explosions", true);
     private static final ModConfigSpec.BooleanValue IGNITE_BY_EXPLOSION = B
-            .comment("Explosions (creepers, TNT, shells) that hit a tank set it on fire.").define("explosionsIgniteTanks", true);
+            .comment("Explosions (TNT, shells) that hit a tank set it on fire. Those of creepers and other mobs never do.").define("explosionsIgniteTanks", true);
     private static final ModConfigSpec.IntValue BURN_SECONDS = B
             .comment("How long something burns before the fire dies by itself. A water bucket puts it out at once.")
             .defineInRange("burnSeconds", 120, 1, 3600);
@@ -63,6 +64,13 @@ public final class Config {
             .comment("Percent of the tank's capacity a fire uses up per second.").defineInRange("burnPercentPerSecond", 0.25, 0, 100);
     private static final ModConfigSpec.DoubleValue MAX_POWER = B
             .comment("Strongest explosion a full tank can make. TNT is 4, a charged creeper 6.").defineInRange("maxExplosionPower", 8.0, 0, 64);
+    private static final ModConfigSpec.DoubleValue MAX_BLAST = B
+            .comment("Strongest explosion when a tank bursts in FULL. It grows with what is in it: a full 5 x 5 x 9 tank makes 10.").defineInRange("maxTankBlast", 14.0, 0, 64);
+    private static final ModConfigSpec.BooleanValue GUNS = B
+            .comment("Bullets and cannon shots of players punch holes (LEAKS and FULL), and incendiary ones light what they hit. For NTGL, Create Gunsmithing and Create Big Cannons.").define("gunsAndCannons", true);
+    private static final ModConfigSpec.IntValue HOLES = B.comment("Most holes one tank or machine can have. A Heavy Plate on a hole closes it.").defineInRange("holesPerMachine", 6, 0, 16),
+            HOLE_RATE = B.comment("mB per second out of a hole with one block of fluid above it. Four blocks make it twice that.").defineInRange("holeRate", 250, 1, 10_000),
+            PUDDLE = B.comment("Most blocks of ground one puddle covers.").defineInRange("largestPuddle", 300, 10, 1000);
     private static final ModConfigSpec.IntValue EXPLOSION_LOSS = B
             .comment("Percent of its contents a tank loses when it explodes.").defineInRange("explosionFluidLossPercent", 20, 0, 100);
     static { B.pop(); }
@@ -70,6 +78,13 @@ public final class Config {
     public static int flareOverflowPercent() { return FLARE_OVERFLOW.get(); }
     public static int tankListRange() { return TANK_LIST_RANGE.get(); }
     public static TankFires tankFires() { return FIRES.get(); }
+    /** Holes, spills and burning puddles. */
+    public static boolean leaks() { return FIRES.get().ordinal() >= TankFires.LEAKS.ordinal(); }
+    public static double maxTankBlast() { return MAX_BLAST.get(); }
+    public static boolean gunsPuncture() { return GUNS.get(); }
+    public static int holesPerMachine() { return HOLES.get(); }
+    public static int holeRate() { return HOLE_RATE.get(); }
+    public static int largestPuddle() { return PUDDLE.get(); }
     public static boolean firesOn() { return FIRES.get() != TankFires.OFF; }
     public static int fuseSeconds() { return FUSE.get(); }
     public static boolean lightningIgnites() { return LIGHTNING.get(); }
@@ -285,9 +300,14 @@ public final class Config {
     static { B.comment("Electric motors. All of them take Forge Energy.").push("motors"); }
     private static final java.util.Map<dev.trey.tfmgpetro.motor.MotorKind, ModConfigSpec.DoubleValue> MOTORS = new java.util.EnumMap<>(dev.trey.tfmgpetro.motor.MotorKind.class);
     static {
-        double[] su = {16, 160, 384};
+        double[] su = {16, 160, 384, 1536};
         for (var k : dev.trey.tfmgpetro.motor.MotorKind.values()) MOTORS.put(k, B.comment("Stress capacity in SU per RPM.").defineInRange(k.name().toLowerCase(java.util.Locale.ROOT) + "SuPerRpm", su[k.ordinal()], 1, 65536));
     }
+    private static final java.util.Map<dev.trey.tfmgpetro.motor.MotorKind, ModConfigSpec.DoubleValue> MOTOR_IDLE = new java.util.EnumMap<>(dev.trey.tfmgpetro.motor.MotorKind.class);
+    static { for (var k : dev.trey.tfmgpetro.motor.MotorKind.values()) MOTOR_IDLE.put(k, B.comment("Percent of its full power it takes with nothing to do, on wires or a power duct. The load comes on top, up to 100.").defineInRange(k.name().toLowerCase(java.util.Locale.ROOT) + "Idle", 25.0, 0, 100)); }
+    private static final ModConfigSpec.DoubleValue MOTOR_IDLE_FE = B.comment("The same for motors that get only FE, from cables or trays.").defineInRange("idleOnFe", 5.0, 0, 100);
+    public static double motorIdle(dev.trey.tfmgpetro.motor.MotorKind k) { return MOTOR_IDLE.get(k).get() / 100; }
+    public static double motorIdleFe() { return MOTOR_IDLE_FE.get() / 100; }
     private static final ModConfigSpec.DoubleValue SU_PER_FE = B.comment("SU one FE per tick is good for. The motors of Crafts & Additions and New Age give 34.1, their generators turn 34.1 to 45.5 SU back into one.")
             .defineInRange("suPerFe", 30.72, 0.01, 65536);
     static { B.pop(); }
@@ -346,8 +366,29 @@ public final class Config {
     private static final ModConfigSpec.IntValue PIPES_PER_CLICK = B
             .comment("How many pipes one click adds to the end of a line. Hold the button to keep going, sneak to place one.").defineInRange("pipesPerClick", 3, 1, 32);
     private static final ModConfigSpec.IntValue PL_PER_PUMP = B
-            .comment("Blocks of pipeline one Between-Bearings Pump can push through. Longer lines need more pumps along the way.")
+            .comment("Blocks of pipeline one Between-Bearings Pump is good for. Longer lines need more pumps along the way.")
             .defineInRange("blocksPerPump", 500, 16, 1_000_000);
+    /** What is there already keeps running as it did: a file that knows pipelines but not this key is from before 0.8.61, and gets it switched off. */
+    public static boolean lossesByDefault(@javax.annotation.Nullable String file) {
+        return file == null || !java.util.regex.Pattern.compile("(?m)^\\s*blocksPerPump\\s*=").matcher(file).find() || java.util.regex.Pattern.compile("(?m)^\\s*flowFallsWithLength\\s*=\\s*true").matcher(file).find();
+    }
+    /** Read before NeoForge does, because that fills in what is missing. */
+    @javax.annotation.Nullable
+    private static String fileAsItWas() {
+        try {
+            var f = net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve(TfmgPetro.MODID + "-common.toml");
+            return java.nio.file.Files.exists(f) ? java.nio.file.Files.readString(f) : null;
+        } catch (java.io.IOException | RuntimeException e) {
+            return "blocksPerPump="; // there is one, but it cannot be read: rather change nothing
+        }
+    }
+    private static final ModConfigSpec.BooleanValue PL_LOSSES = B
+            .comment("true = the longer a pipeline is for its pumps, the less it moves: all of it up to a tenth of what the pumps are good for, half at two fifths,",
+                    "a third at the very end, and beyond that ever less. More pumps share the length, so each one helps.",
+                    "false = the full flow up to blocksPerPump for every pump, and nothing at all beyond.",
+                    "A new config file starts with true. A file from before this setting existed gets false, so that pipelines which are there already run on as they did;",
+                    "set it to true to switch it on.")
+            .define("flowFallsWithLength", lossesByDefault(fileAsItWas()));
     private static final ModConfigSpec.IntValue PL_SPEED = B
             .comment("How fast the oil travels, in blocks per second.").defineInRange("blocksPerSecond", 40, 1, 10_000);
     private static final ModConfigSpec.BooleanValue PL_KEEP = B
@@ -364,6 +405,12 @@ public final class Config {
 
     public static int pipesPerClick() { return PIPES_PER_CLICK.get(); }
     public static int pipelineBlocksPerPump() { return PL_PER_PUMP.get(); }
+    private static Boolean losses;
+    public static boolean pipelineLosses() { return losses != null ? losses : PL_LOSSES.get(); }
+    /** Self-test only; null for what the file says. */
+    public static void pipelineLosses(@javax.annotation.Nullable Boolean on) { losses = on; }
+    /** Self-test only. */
+    public static void pipelineBlocksPerPump(int n) { PL_PER_PUMP.set(n); }
     public static int pipelineSpeed() { return PL_SPEED.get(); }
     public static int pipelineKeepRadius() { return PL_KEEP.get() ? PL_RADIUS.get() : -1; }
     public static int pipelineKeepLimit() { return PL_LIMIT.get(); }

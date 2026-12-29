@@ -26,7 +26,7 @@ public class PylonBlockEntity extends com.simibubi.create.foundation.blockEntity
     // For goggles.
     private boolean out;
     private double[] shown = {};
-    private int told;
+    private int told, ducts;
 
     public PylonBlockEntity(BlockPos p, BlockState s) { super(Power.PYLON_ENTITY.get(), p, s); }
 
@@ -76,20 +76,23 @@ public class PylonBlockEntity extends com.simibubi.create.foundation.blockEntity
         Grid.Node n = grid().node(worldPosition);
         if (n == null) return;
         long now = level.getGameTime();
+        if (n.on) for (Direction d : Direction.values()) if (d != Direction.UP && dev.trey.tfmgpetro.duct.DuctNet.beside(level, worldPosition, d, true) instanceof dev.trey.tfmgpetro.duct.DuctNet x) grid().level(now, worldPosition, x);
         if (n.out && n.on) for (Direction d : Direction.values()) {
             BlockPos q = worldPosition.relative(d);
             if (d == Direction.UP || !level.isLoaded(q) || level.getBlockState(q).isAir()) continue;
             var e = level.getCapability(Capabilities.EnergyStorage.BLOCK, q, d.getOpposite());
             if (e == null || !e.canReceive()) continue;
             int offer = take(Integer.MAX_VALUE, true), wants = e.receiveEnergy(dev.trey.tfmgpetro.Config.lineRate(), true);
-            // A battery always wants more; that is no shortage.
-            if (wants > offer && !e.canExtract()) grid().lacks(now, worldPosition);
+            // A battery always wants more, and a tray that only fills up; that is no shortage.
+            if (wants > offer && !e.canExtract() && !(level.getBlockState(q).getBlock() instanceof dev.trey.tfmgpetro.duct.DuctBlock && dev.trey.tfmgpetro.duct.DuctNet.at(level, q) instanceof dev.trey.tfmgpetro.duct.DuctNet y && !y.lacks())) grid().lacks(now, worldPosition);
             int gone = offer <= 0 || wants <= 0 ? 0 : e.receiveEnergy(Math.min(offer, wants), false);
             if (gone > 0) take(gone, false);
         }
         if ((now + worldPosition.hashCode()) % 20 != 0 || !dev.trey.tfmgpetro.Near.anybody(level, worldPosition)) return;
         read();
-        int sum = java.util.Arrays.hashCode(shown);
+        ducts = 0;
+        for (Direction d : Direction.values()) if (d != Direction.UP && dev.trey.tfmgpetro.duct.DuctNet.beside(level, worldPosition, d, true) != null) ducts++;
+        int sum = ducts + 31 * java.util.Arrays.hashCode(shown);
         if (sum == told) return;
         told = sum;
         level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -106,20 +109,27 @@ public class PylonBlockEntity extends com.simibubi.create.foundation.blockEntity
 
     Component status() {
         if (level instanceof ServerLevel) read();
-        return Component.translatable(out ? "tfmgpetro.pylon.out" : "tfmgpetro.pylon.in").withStyle(out ? ChatFormatting.GREEN : ChatFormatting.AQUA);
+        return Component.translatable(out ? "tfmgpetro.pylon.now_out" : "tfmgpetro.pylon.now_in").withStyle(out ? ChatFormatting.GREEN : ChatFormatting.AQUA);
     }
 
     @Override
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
-        t.add(Component.literal("    ").append(status()));
-        if (shown.length < 6) return true;
+        if (shown.length < 9) return true;
+        if (to.length == 0) for (int i = 1; i < 3; i++) line(t, "no_wire" + i, ChatFormatting.YELLOW);
+        else line(t, shown[1] + shown[2] == 0 ? "still" : shown[8] > 0 ? "gives" : "takes", shown[8] > 0 ? ChatFormatting.GREEN : ChatFormatting.AQUA, String.format("%,d", (int) shown[0]));
         t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.pylon.line", String.format("%,d", (int) shown[1]), String.format("%,d", (int) shown[2]), (int) shown[3]).withStyle(ChatFormatting.GRAY)));
-        if (shown.length > 6 && shown[6] > 0) t.add(Component.literal("    ").append(Component.translatable(shown[6] == 1 ? "tfmgpetro.pylon.high" : "tfmgpetro.pylon.high_only").withStyle(shown[6] == 1 ? ChatFormatting.AQUA : ChatFormatting.YELLOW)));
+        if (shown[6] > 0) line(t, shown[6] == 1 ? "high" : "high_far", ChatFormatting.AQUA);
+        if (ducts > 0) line(t, "duct", ChatFormatting.AQUA);
+        else if (shown[6] != 1) for (int i = 1; i < 3; i++) line(t, "joins" + i, ChatFormatting.GRAY);
+        line(t, out ? "out" : "in", ChatFormatting.GRAY);
+        if (shown[7] > 0) for (int i = 1; i < 3; i++) line(t, "limit" + i, ChatFormatting.YELLOW, String.format("%,d", dev.trey.tfmgpetro.Config.lineRate()));
         if (shown[5] == 0) t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.dcs.held").withStyle(ChatFormatting.RED)));
         else if (shown[4] != 0) t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.pylon.short").withStyle(ChatFormatting.YELLOW)));
         return true;
     }
+
+    private static void line(List<Component> t, String key, ChatFormatting k, Object... args) { t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.pylon." + key, args).withStyle(k))); }
 
     @Override
     protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) {
@@ -128,6 +138,7 @@ public class PylonBlockEntity extends com.simibubi.create.foundation.blockEntity
         t.putLongArray("To", to);
         t.putByteArray("X", alongX);
         t.putBoolean("Out", out);
+        t.putInt("Ducts", ducts);
         for (int i = 0; i < shown.length; i++) t.putDouble("S" + i, shown[i]);
     }
 
@@ -138,8 +149,9 @@ public class PylonBlockEntity extends com.simibubi.create.foundation.blockEntity
         to = t.getLongArray("To");
         alongX = t.getByteArray("X");
         out = t.getBoolean("Out");
-        shown = new double[7];
-        for (int i = 0; i < 7; i++) shown[i] = t.getDouble("S" + i);
+        ducts = t.getInt("Ducts");
+        shown = new double[9];
+        for (int i = 0; i < 9; i++) shown[i] = t.getDouble("S" + i);
     }
 
 }

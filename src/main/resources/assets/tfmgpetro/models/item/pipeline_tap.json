@@ -1,5 +1,5 @@
 {
-  "parent": "tfmgpetro:block/pipeline_tap_steel",
+  "parent": "tfmgpetro:block/pipeline_tap_item_steel",
   "display": {
     "gui": {
       "rotation": [
@@ -7,10 +7,15 @@
         30,
         0
       ],
+      "translation": [
+        2.2,
+        0.4,
+        0
+      ],
       "scale": [
-        0.62,
-        0.62,
-        0.62
+        0.46,
+        0.46,
+        0.46
       ]
     },
     "ground": {

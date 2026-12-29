@@ -26,7 +26,7 @@ import static dev.trey.tfmgpetro.client.PartScenes.*;
 /** Hold W on the big units, on what sells and on the dressing. Captions are read by tools/gen_data.py like those of the others. */
 final class UnitScenes {
     static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
-        helper.forComponents(id("tower_base"), id("tower_shell"), id("tower_hatch"), id("tower_tray"), id("tower_head")).addStoryBoard("unit_column", UnitScenes::column);
+        helper.forComponents(id("tower_base"), id("tower_shell"), id("tower_hatch"), id("tower_outlet"), id("tower_tray"), id("tower_head")).addStoryBoard("unit_column", UnitScenes::column);
         helper.forComponents(id("cabin_furnace"), id("spray_ring"), id("tube_bundle"), id("heat_exchanger")).addStoryBoard("unit_cooling", UnitScenes::building).addStoryBoard("unit_cracking", UnitScenes::cracking).addStoryBoard("unit_column", UnitScenes::column);
         helper.forComponents(id("cooling_tower"), id("chiller"), id("chiller_train")).addStoryBoard("unit_cooling", UnitScenes::building).addStoryBoard("unit_cooling", UnitScenes::cooling);
         helper.forComponents(id("water_main"), id("steel_main")).addStoryBoard("unit_cooling", UnitScenes::cooling).addStoryBoard("unit_cracking", UnitScenes::cracking);
@@ -75,11 +75,11 @@ final class UnitScenes {
         say(s, "One Tower Head closes the top", u.vector().topOf(4, 14, 4));
         show(s, u.select().fromTo(3, 2, 1, 3, 2, 2), Direction.SOUTH);
         s.world().setKineticSpeed(u.select().fromTo(3, 2, 1, 3, 2, 3), 64);
-        say(s, "A motor or a shaft goes into the brass bearing at the corner of the base. Without it the tower does a quarter of its rate. Put a pump at every outlet", u.vector().centerOf(3, 2, 2));
+        say(s, "A motor or a shaft goes into the brass bearing at the corner of the base. Without it the tower does a quarter of its rate. Put a pump at every output", u.vector().centerOf(3, 2, 2));
         show(s, u.select().fromTo(1, 4, 5, 2, 12, 5).add(u.select().fromTo(7, 6, 5, 8, 6, 5)), Direction.EAST);
-        say(s, "Put pipes on the wall wherever you like. Each gives what is made at its height, heavy at the bottom and light at the top. Feed and water go in anywhere", u.vector().centerOf(2, 8, 5));
+        say(s, "Click the wall with Distillation Outputs, one for each product: heavy at the bottom, light at the top, a tray between two of them. How many there are picks what the tower makes", u.vector().centerOf(2, 8, 5));
         s.overlay().showControls(u.vector().centerOf(3, 8, 5), net.createmod.catnip.math.Pointing.DOWN, 40).rightClick();
-        say(s, "Click a flange with an empty hand to choose what it gives. A wrench turns pieces of the wall into windows", u.vector().centerOf(3, 8, 5));
+        say(s, "Hold an output and green boxes show good places for it. If they do not fit the feed, the tower stands still and tells why. For what goes in, put a pipe or pump anywhere else on the wall", u.vector().centerOf(3, 8, 5));
         s.markAsFinished();
     }
     private static void building(SceneBuilder b, SceneBuildingUtil u) {
@@ -97,8 +97,8 @@ final class UnitScenes {
             s.idle(12);
         }
         say(s, "Furnaces, cooling towers and cold boxes have walls as well: click them with stacks of Tower Shell, a layer each time", u.vector().topOf(9, 4, 6));
-        say(s, "Some want Tube Bundles or Packing inside: click them with it, goggles tell how many. Only furnaces and cold boxes have a door for that, a Tower Hatch. A wrench bolts it", u.vector().topOf(9, 4, 6));
-        say(s, "The names over the flanges tell what goes in and what comes out. Put a pump at every outlet", u.vector().topOf(9, 4, 6));
+        say(s, "Some want Tube Bundles or Packing inside: click them with it, goggles tell how many. Furnaces, cooling towers and cold boxes have a door for that, a Tower Hatch. A wrench bolts it", u.vector().topOf(9, 4, 6));
+        say(s, "Look straight at a flange with goggles on: they tell what goes in or comes out there. Put a pump at every outlet", u.vector().topOf(9, 4, 6));
         unit(s, at, 1, 3, false, 0, 1);
         say(s, "Some can be made longer: go on with the same parts. Sneak and wrench takes the last one off", u.vector().topOf(5, 3, 5));
         unit(s, at, 2, 0, false, 0, 1);

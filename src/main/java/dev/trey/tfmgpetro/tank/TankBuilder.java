@@ -102,6 +102,7 @@ public final class TankBuilder {
     void placed(BlockPos pos) { added.add(pos.asLong()); }
 
     void removed(BlockPos pos) {
+        if (bursting) return;
         long key = pos.asLong();
         // Loaded this very tick and not looked at yet.
         if (level.getBlockEntity(pos) instanceof LargeTankBlockEntity t && !t.isIndexed() && !broken.containsKey(t)) tryRestore(t);
@@ -127,6 +128,24 @@ public final class TankBuilder {
     void recheck(LargeTankBlockEntity tank) {
         if (tank.box == null) return;
         broken.computeIfAbsent(tank, t -> new LongLinkedOpenHashSet());
+    }
+
+    private boolean bursting;
+    /** All of a tank that explodes at once: much cheaper than one block after the other. What stays is made into tanks again at the end of the tick. */
+    int burst(LargeTankBlockEntity tank, java.util.function.Predicate<BlockPos> stays) {
+        TankBox b = tank.box;
+        int n = 0;
+        tank.unindex();
+        bursting = true;
+        try {
+            for (BlockPos p : b.cells()) {
+                if (!level.isLoaded(p) || !LargeTanks.isTank(level.getBlockState(p))) continue;
+                boolean keep = stays.test(p);
+                if (!keep || p.equals(tank.getBlockPos())) level.setBlock(p, keep ? LargeTanks.TANK.get().defaultBlockState() : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_KNOWN_SHAPE);
+                if (keep) added.add(p.asLong()); else n++;
+            }
+        } finally { bursting = false; }
+        return n;
     }
 
     /** True while this class itself exchanges tank and controller blocks. */
@@ -229,6 +248,7 @@ public final class TankBuilder {
             if (!out.isEmpty() && b != boxes.getFirst()) p.extras = p.extras.withLabel("", 0); // the biggest part keeps the sign
             out.add(p);
         }
+        if (left > 0 && !cells.isEmpty()) dev.trey.tfmgpetro.leak.Leaks.lost(level, tank.box.aabb(), BlockPos.of(cells.firstLong()), tank.fluid.copyWithAmount((int) left), tank.extras.fire() > 0);
     }
 
     private void collectAdded(List<Piece> out) {

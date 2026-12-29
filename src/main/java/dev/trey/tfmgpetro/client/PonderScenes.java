@@ -231,11 +231,13 @@ final class PonderScenes implements PonderPlugin {
         scene.world().showSection(util.select().fromTo(0, 1, 5, 0, 3, 7), Direction.DOWN);
         fill(scene, util.grid().at(0, 1, 5), util.select().fromTo(0, 1, 5, 0, 3, 7), "tfmg:crude_oil", 0.9F, 14, -1);
         scene.idle(10);
-        scene.world().showSection(util.select().position(1, 1, 6), Direction.DOWN);
+        scene.world().showSection(util.select().fromTo(1, 1, 6, 2, 1, 6), Direction.DOWN);
+        scene.world().setKineticSpeed(util.select().position(1, 1, 6), 32);
         scene.idle(10);
-        scene.overlay().showText(70).text("Put a Pipeline Terminal against the tank at your oil field").pointAt(util.vector().centerOf(1, 1, 6)).placeNearTarget().attachKeyFrame();
-        scene.idle(80);
-        scene.world().showSection(util.select().fromTo(2, 1, 6, 4, 1, 6), Direction.DOWN);
+        scene.overlay().showText(90).text("A booster pump brings the oil from the tank to the Pipeline Terminal. Any pump does. Put it at most 5 pipes from the tank and no higher")
+                .pointAt(util.vector().centerOf(1, 1, 6)).placeNearTarget().attachKeyFrame();
+        scene.idle(100);
+        scene.world().showSection(util.select().fromTo(3, 1, 6, 4, 1, 6), Direction.DOWN);
         scene.idle(10);
         scene.overlay().showControls(util.vector().centerOf(4, 1, 6), Pointing.DOWN, 60).rightClick().withItem(Pipelines.PIPE_ITEM.toStack());
         scene.overlay().showText(80).text("Pipeline places like any pipe. Sneak and click the line to add a few to its end at once, hold the button to keep going").pointAt(util.vector().centerOf(4, 1, 6)).placeNearTarget().attachKeyFrame();
@@ -253,14 +255,14 @@ final class PonderScenes implements PonderPlugin {
         scene.world().showSection(util.select().fromTo(11, 1, 5, 11, 3, 7), Direction.DOWN);
         scene.idle(10);
         fill(scene, util.grid().at(11, 1, 5), util.select().fromTo(11, 1, 5, 11, 3, 7), "tfmg:crude_oil", 0.4F, 11, -1);
-        scene.overlay().showText(80).text("Click the line with a second terminal to finish it, against the tank at home").pointAt(util.vector().centerOf(10, 1, 6)).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(80).text("Click the line with a second terminal to finish it, at the tank at home or up to 16 pipes from it. No pump is needed there").pointAt(util.vector().centerOf(10, 1, 6)).placeNearTarget().attachKeyFrame();
         scene.idle(90);
         scene.overlay().showOutline(PonderPalette.GREEN, "unloaded", util.select().fromTo(8, 1, 6, 9, 1, 6), 100);
         scene.overlay().showText(100).colored(PonderPalette.GREEN).text("It keeps running while the chunks in between are unloaded, at any length and without lag")
                 .pointAt(util.vector().centerOf(8, 1, 6)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
-        scene.overlay().showText(100).text("The terminal at the start keeps 3 by 3 chunks loaded, so a pumpjack next to it works while you are away")
-                .pointAt(util.vector().centerOf(1, 1, 6)).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(100).text("The terminal at the start keeps 3 by 3 chunks loaded, so the oil field works while you are away. A pumpjack right beside it needs no booster pump")
+                .pointAt(util.vector().centerOf(2, 1, 6)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.overlay().showControls(util.vector().centerOf(10, 1, 6), Pointing.DOWN, 60).rightClick();
         scene.overlay().showText(80).text("Click a terminal with an empty hand to read the flow, or what is wrong").pointAt(util.vector().centerOf(10, 1, 6)).placeNearTarget().attachKeyFrame();

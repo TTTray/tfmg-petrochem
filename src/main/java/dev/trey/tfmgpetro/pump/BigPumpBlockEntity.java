@@ -71,6 +71,7 @@ public class BigPumpBlockEntity extends PumpBlockEntity {
         super.addToGoggleTooltip(tooltip, sneaking);
         if (stopped) tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.dcs.held").withStyle(ChatFormatting.RED)));
         tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.big_pump.flow", (int) (Math.abs(getSpeed()) / 2)).withStyle(ChatFormatting.AQUA)));
+        if (ours()) dev.trey.tfmgpetro.valve.Reach.tell(tooltip, level, worldPosition, kind.discharge(getBlockState()), kind.suction(getBlockState()), kind.range() > 0 ? kind.range() : com.simibubi.create.content.fluids.FluidPropagator.getPumpRange());
         return true;
     }
 

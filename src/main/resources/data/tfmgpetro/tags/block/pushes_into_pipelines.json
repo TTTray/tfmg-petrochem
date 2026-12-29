@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "tfmg:pumpjack_base",
+      "required": false
+    },
+    "tfmgpetro:wellhead"
+  ]
+}

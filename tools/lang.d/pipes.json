@@ -1,0 +1,20 @@
+{
+ "tooltip.tfmgpetro.water_main.1": "Works like a pipe of Create, only thicker: joins tanks, towers, machines, pumps, valves and small pipes. Holds nothing",
+ "tooltip.tfmgpetro.water_main.2": "A pump reaches through all of it, however long it is. Small pipes stop after 16 blocks. Passes up to 16,000 mB per tick",
+ "tooltip.tfmgpetro.water_main.3": "Sneak and click a pipe: the line gets longer at its far end, up to 32 blocks away. Ends that touch join by themselves",
+ "tooltip.tfmgpetro.water_main.4": "Wrench: a straight piece gets a window and joins nothing beside it, a branch loses the side you click. Click the seam between two pipes to join them",
+ "tooltip.tfmgpetro.water_main.5": "Dye colors the whole line, a wet sponge takes it off",
+ "tooltip.tfmgpetro.steel_main.1": "The same in steel, harder to blow up. Joins tanks, towers, machines, pumps, valves and small pipes. Holds nothing",
+ "tooltip.tfmgpetro.steel_main.2": "A pump reaches through all of it, however long it is. Small pipes stop after 16 blocks. Passes up to 16,000 mB per tick",
+ "tooltip.tfmgpetro.steel_main.3": "Sneak and click a pipe: the line gets longer at its far end, up to 32 blocks away. Ends that touch join by themselves",
+ "tooltip.tfmgpetro.steel_main.4": "Wrench: a straight piece gets a window and joins nothing beside it, a branch loses the side you click. Click the seam between two pipes to join them",
+ "tooltip.tfmgpetro.steel_main.5": "Dye colors the whole line, a wet sponge takes it off",
+ "tooltip.tfmgpetro.control_valve.2": "Works both ways, the pump decides. It has no force of its own: put a pump before it or behind it. A control system opens it by percent, a Flow Meter on the same line can shut it",
+ "tooltip.tfmgpetro.metering_valve.1": "Click to set how many buckets. Every redstone pulse lets exactly that much through, whichever way the pump moves it, then it shuts",
+ "tooltip.tfmgpetro.creative_pump.1": "Pumps without any rotation, through up to 1,000 pipes. Creative only",
+ "tooltip.tfmgpetro.creative_pump.3": "Hold right click on its side to set the flow, 0 to 2,048 mB per tick",
+ "tfmgpetro.creative_pump.flow": "Flow, mB per tick",
+ "tfmgpetro.pump.too_long": "This pipe is %s blocks long,",
+ "tfmgpetro.pump.reaches": "the pump reaches %s. Put another one in",
+ "tfmgpetro.pipe.open_end": "Open end: it leads nowhere yet"
+}

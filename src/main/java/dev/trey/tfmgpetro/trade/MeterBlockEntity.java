@@ -45,9 +45,8 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
     /** Coins from a belt that do not make a lot yet. */
     private int loose, allowed, moved, flow, told = -1;
     private boolean stopped, powered;
-    private final dev.trey.tfmgpetro.valve.Push.Side outlet = new dev.trey.tfmgpetro.valve.Push.Side(), inlet = new dev.trey.tfmgpetro.valve.Push.Side();
+    private final dev.trey.tfmgpetro.valve.Way way = new dev.trey.tfmgpetro.valve.Way();
     private final dev.trey.tfmgpetro.valve.Push.Draw draw = new dev.trey.tfmgpetro.valve.Push.Draw();
-    private List<IFluidHandler> before() { return beside(getBlockState().getValue(MeterBlock.FACING).getOpposite()) instanceof IFluidHandler h ? List.of(h) : List.of(); }
 
     @Override public long passed() { return sold; }
 
@@ -116,14 +115,10 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
 
     void tick() {
         allowed = (int) Math.min(Math.min(allowed + asked(), asked() * 5L), open);
-        Direction out = getBlockState().getValue(MeterBlock.FACING);
+        Direction facing = getBlockState().getValue(MeterBlock.FACING);
         // A pump before it or behind it does the work.
-        if ((level.getGameTime() + worldPosition.hashCode()) % 10 == 0) {
-            int drawn = draw.by(level, worldPosition, out, outlet);
-            outlet.want(level, worldPosition, out, false, drawn > 0 ? 0 : asked());
-            inlet.want(level, worldPosition, out.getOpposite(), true, Math.min(drawn > 0 ? drawn : draw.lately(level) ? dev.trey.tfmgpetro.valve.Push.Draw.SOME : 0, asked()));
-        }
-        if (allowed > 0 && beside(out) instanceof IFluidHandler to) went(ArmBlockEntity.move(tank, to, allowed));
+        if ((level.getGameTime() + worldPosition.hashCode()) % 10 == 0) way.look(level, worldPosition, facing, this::asked);
+        if (allowed > 0 && beside(way.out(facing)) instanceof IFluidHandler to) went(ArmBlockEntity.move(tank, to, allowed));
         if ((level.getGameTime() + worldPosition.hashCode()) % 20 != 0) return;
         flow = Math.round(moved / 20F);
         moved = 0;
@@ -154,25 +149,30 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
 
     @Nullable
     IFluidHandler pipes(@Nullable Direction side) {
-        Direction out = getBlockState().getValue(MeterBlock.FACING);
-        if (side == null || side.getAxis() != out.getAxis()) return null;
-        boolean in = side != out;
+        Direction facing = getBlockState().getValue(MeterBlock.FACING);
+        if (side == null || side.getAxis() != facing.getAxis()) return null;
         return new IFluidHandler() {
-            @Override public int getTanks() { return 1; }
-            @Override public FluidStack getFluidInTank(int i) { return in || !tank.isEmpty() || allowed <= 0 ? tank.getFluid() : draw.through(level, () -> before(), tank, null, 1000, FluidAction.SIMULATE); }
-            @Override public int getTankCapacity(int i) { return tank.getCapacity(); }
-            @Override public boolean isFluidValid(int i, FluidStack f) { return in; }
-            @Override public int fill(FluidStack f, FluidAction a) { return in ? tank.fill(f, a) : 0; }
-            @Override public FluidStack drain(FluidStack f, FluidAction a) { return in ? FluidStack.EMPTY : take(f, f.getAmount(), a); }
-
-            @Override
-            public FluidStack drain(int n, FluidAction a) { return in ? FluidStack.EMPTY : take(null, n, a); }
-            private FluidStack take(@Nullable FluidStack like, int n, FluidAction a) {
-                if (allowed <= 0) return FluidStack.EMPTY;
-                FluidStack got = draw.through(level, () -> before(), tank, like, Math.min(n, allowed), a);
-                if (a.execute()) went(got.getAmount());
+            private boolean in() { return way.in(level, facing, side); }
+            /** What comes from there comes in at the other side. */
+            private FluidStack take(@Nullable FluidStack like, int n, FluidAction a, boolean asks) {
+                if (allowed <= 0 || !way.out(level, facing, side)) return FluidStack.EMPTY;
+                if (asks) way.took(level, worldPosition, facing, side, false);
+                FluidStack got = draw.through(level, () -> beside(side.getOpposite()) instanceof IFluidHandler h ? List.of(h) : List.of(), tank, like, Math.min(n, allowed), a);
+                if (a.execute() && !got.isEmpty()) { way.took(level, worldPosition, facing, side, true); went(got.getAmount()); }
                 return got;
             }
+            @Override public int getTanks() { return 1; }
+            @Override public FluidStack getFluidInTank(int i) { return !tank.isEmpty() || side != way.out(facing) ? tank.getFluid() : take(null, 1000, FluidAction.SIMULATE, false); }
+            @Override public int getTankCapacity(int i) { return tank.getCapacity(); }
+            @Override public boolean isFluidValid(int i, FluidStack f) { return in(); }
+            @Override public int fill(FluidStack f, FluidAction a) {
+                if (f.isEmpty() || !in()) return 0;
+                int n = tank.fill(f, a);
+                way.gave(level, worldPosition, facing, side, n > 0 && a.execute()); // also while it is full: somebody still wants to
+                return n;
+            }
+            @Override public FluidStack drain(FluidStack f, FluidAction a) { return f.isEmpty() ? FluidStack.EMPTY : take(f, f.getAmount(), a, true); }
+            @Override public FluidStack drain(int n, FluidAction a) { return take(null, n, a, true); }
         };
     }
 
@@ -324,6 +324,7 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
         t.put("Price", price.save(r));
         t.putBoolean("Selling", selling);
         t.putInt("Lot", lot);
+        t.putBoolean("Back", way.back());
         t.putLong("Open", open);
         t.putLong("Sold", sold);
         t.putInt("Loose", loose);
@@ -341,6 +342,7 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
         ItemStack.parse(r, t.getCompound("Price")).ifPresent(s -> price = s);
         selling = t.contains("Selling") ? t.getBoolean("Selling") : t.contains("Lot"); // 0.10.0 could only sell
         if (t.contains("Lot")) lot = Math.max(1, t.getInt("Lot"));
+        way.back(t.getBoolean("Back"));
         open = t.getLong("Open");
         sold = t.getLong("Sold");
         loose = t.getInt("Loose");

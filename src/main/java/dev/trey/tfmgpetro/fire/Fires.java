@@ -15,7 +15,7 @@ import java.util.WeakHashMap;
 
 /** Everything that burns right now. As long as the list is empty nothing that fights fires does any work. */
 public final class Fires {
-    /** A tank or a unit. */
+    /** A tank, a unit or what ran out of one. */
     public interface Burning {
         AABB hot();
         boolean burning();
@@ -86,7 +86,7 @@ public final class Fires {
     }
 
     public static int igniteIn(ServerLevel l, AABB box, @Nullable Burning not) {
-        return dev.trey.tfmgpetro.tank.TankRemote.igniteIn(l, box, not) + dev.trey.tfmgpetro.unit.UnitFire.igniteIn(l, box, not);
+        return dev.trey.tfmgpetro.tank.TankRemote.igniteIn(l, box, not) + dev.trey.tfmgpetro.unit.UnitFire.igniteIn(l, box, not) + dev.trey.tfmgpetro.leak.Leaks.igniteIn(l, box, not);
     }
 
     /** Puts out burning blocks around a place. */

@@ -20,6 +20,9 @@ final class PylonRenderer implements BlockEntityRenderer<PylonBlockEntity> {
     /** Where the insulators end, from the middle of the foot: sideways and up. The last one is the bare wire on top. */
     static final float[][] ENDS = {{3.25F, 9.12F}, {2.25F, 12.12F}, {0, 14.45F}};
 
+    /** What a duct ends at, looking south: a short one for the box of a pylon, a long one for generators. */
+    static final net.minecraft.client.resources.model.ModelResourceLocation STUB = BigPumpRenderer.model("duct_stub"), STUB_LONG = BigPumpRenderer.model("duct_stub_long");
+
     @Override public int getViewDistance() { return 256; }
 
     @Override
@@ -31,7 +34,17 @@ final class PylonRenderer implements BlockEntityRenderer<PylonBlockEntity> {
 
     @Override
     public void render(PylonBlockEntity at, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        if (at.wireCount() == 0 || at.getLevel() == null) return;
+        if (at.getLevel() == null) return;
+        if (at.getLevel() != net.minecraft.client.Minecraft.getInstance().level || net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(at.getBlockPos().getCenter()) < 48 * 48) for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL)
+            if (dev.trey.tfmgpetro.duct.DuctNet.open(at.getLevel().getBlockState(at.getBlockPos().relative(d)), d.getOpposite(), true)) {
+                pose.pushPose();
+                pose.translate(0.5, 0, 0.5);
+                pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-d.toYRot()));
+                pose.translate(-0.5, 0, -0.5);
+                BigPumpRenderer.draw(STUB, pose, buffers, light, overlay);
+                pose.popPose();
+            }
+        if (at.wireCount() == 0) return;
         VertexConsumer out = buffers.getBuffer(WIRE);
         BlockPos p = at.getBlockPos();
         boolean x = PylonBlock.alongX(at.getBlockState());

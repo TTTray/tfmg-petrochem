@@ -1,3 +1,6 @@
+newmtl cap
+Kd 1 1 1
+map_Kd create:block/brass_block
 newmtl copper
 Kd 1 1 1
 map_Kd create:block/fluid_tank

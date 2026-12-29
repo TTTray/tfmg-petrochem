@@ -35,15 +35,32 @@ final class PoleRenderer implements BlockEntityRenderer<PoleBlockEntity> {
         double far = eye.distanceToSqr(Vec3.atCenterOf(p));
         int steps = far < 24 * 24 ? 8 : far < 64 * 64 ? 4 : 2;
         float r = 0.02F * (float) Math.max(1, Math.sqrt(eye.distanceToSqr(Vec3.atCenterOf(p))) / 45);
-        Vec3 mine = side(b.getBlockState());
+        BlockState mine = b.getBlockState();
+        boolean cross = false;
         for (BlockPos q : b.wires()) {
             BlockPos d = q.subtract(p);
             BlockState o = b.getLevel().getBlockState(q);
-            Vec3 other = o.getBlock() instanceof PoleBlock ? side(o) : mine, flat = new Vec3(-d.getZ(), 0, d.getX()).normalize();
-            double a = Math.signum(mine.dot(flat)), c = Math.signum(other.dot(flat)); // left stays left
-            for (double[] e : ENDS) PylonRenderer.wire(out, pose, new Vec3(0.5, e[1], 0.5).add(mine.scale(e[0] * (a == 0 ? 1 : a))), new Vec3(d.getX() + 0.5, d.getY() + e[1], d.getZ() + 0.5).add(other.scale(e[0] * (c == 0 ? 1 : c))), r, steps, l);
+            Vec3 flat = new Vec3(-d.getZ(), 0, d.getX()).normalize();
+            Vec3 x = arm(mine, flat), y = arm(o.getBlock() instanceof PoleBlock ? o : mine, flat); // left stays left
+            cross |= x.dot(side(mine)) == 0;
+            for (double[] e : ENDS) PylonRenderer.wire(out, pose, new Vec3(0.5, e[1], 0.5).add(x.scale(e[0])), new Vec3(d.getX() + 0.5, d.getY() + e[1], d.getZ() + 0.5).add(y.scale(e[0])), r, steps, l);
         }
+        if (!cross) return;
+        // A line that goes round a corner gets a second arm across the first.
+        pose.pushPose();
+        pose.translate(0.5, 5, 0.5);
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(90 - mine.getValue(PoleBlock.FACING).toYRot()));
+        pose.translate(-0.5, 0, -0.5);
+        BigPumpRenderer.draw(((PoleBlock) mine.getBlock()).high ? HIGH : LOW, pose, buffers, l, overlay);
+        pose.popPose();
     }
 
+    static final net.minecraft.client.resources.model.ModelResourceLocation HIGH = BigPumpRenderer.model("high_pole_cross"), LOW = BigPumpRenderer.model("service_pole_cross");
+
+    /** The arm of the two that lies more across the wire, pointing to its left. */
+    private static Vec3 arm(BlockState s, Vec3 flat) {
+        Vec3 own = side(s), other = new Vec3(own.z, 0, own.x), v = Math.abs(other.dot(flat)) > Math.abs(own.dot(flat)) * 1.05 ? other : own;
+        return v.dot(flat) < 0 ? v.scale(-1) : v;
+    }
     private static Vec3 side(BlockState s) { Direction f = s.getValue(PoleBlock.FACING).getClockWise(); return new Vec3(Math.abs(f.getStepX()), 0, Math.abs(f.getStepZ())); }
 }

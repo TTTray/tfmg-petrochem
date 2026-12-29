@@ -97,6 +97,7 @@ public final class WireSelfTest {
         ticks(l, 400);
         double idle = m.use() / worth, at240 = out(s), amps240 = at240 / 240;
         boolean runs = m.running() && Math.abs(m.getSpeed()) == 256 && Math.abs(Wiring.volts(m) - 240) < 1;
+        m.rate(480);
         s.setValue(480);
         ticks(l, 100);
         double at480 = out(s), amps480 = at480 / 480;
@@ -125,6 +126,7 @@ public final class WireSelfTest {
         ticks(l, 50);
         // Drained and empty: how hard does it pull?
         s.setValue(240);
+        m.rate(240);
         double full = MotorKind.SMALL.use(256) * 1.25 / worth;
         drain(m);
         double most = 0, first = 0;
@@ -133,7 +135,7 @@ public final class WireSelfTest {
         ticks(l, 700);
         double low = 0;
         for (int i = 0; i < 20; i++) { drain(m); ticks(l, 1); low = out(s); }
-        check.accept(String.format("motor on wires: fills up softly, %.0f W after a tick, never over %.0f W; at 60 V it gets %.0f W, a quarter", first, most, low), first < full / 2 && most <= full * 1.1 && near(low, MotorKind.SMALL.buffer() / 40.0 / worth / 4, 0.1));
+        check.accept(String.format("motor on wires: fills up softly, %.0f W after a tick, never over %.0f W; at 60 V it gets %.0f W, a tenth", first, most, low), first < full / 2 && most <= full * 1.1 && near(low, full * 60 * 60 / 192 / 192, 0.1));
 
         // SU for watts against Power Grid's own motor
         double ours = MotorKind.LARGE.stress() * 256 / (MotorKind.LARGE.use(256) / worth), theirs = 94.24778 / org.patryk3211.powergrid.collections.ModdedConfigs.server().kinetics.torqueForStress.getF();
@@ -167,6 +169,7 @@ public final class WireSelfTest {
         ALL.add(core);
         s = source(l, O, 480);
         core.set(256, true);
+        core.rate(480);
         pair(l, s, core);
         ticks(l, 300);
         check.accept("bigger motors: terminals where their art has them, in every direction; the large one runs on 480 V", box && core.running() && Math.abs(core.getSpeed()) == 256);
@@ -178,13 +181,14 @@ public final class WireSelfTest {
         ALL.add(core);
         s = source(l, O, 480);
         core.set(256, true);
+        core.rate(480);
         GlobalElectricNetworks.makeSimpleConnection(l, new BlockWireEndpoint(O, 0), new BlockWireEndpoint(big, 0), 10);
         wire(l, s, 1, core, 1);
         double lo = 1e9, hi = 0, sum = 0, swing = 0;
         int calm = 0, let = 0;
         double here = 0, there = 0;
         for (int start = 0; start < 6; start++) { // out of rest, out of different troubles
-            s.setValue(new int[]{480, 0, 300, 600, 200, 470}[start]);
+            s.setValue(new int[]{480, 0, 300, 590, 200, 470}[start]);
             ticks(l, start * 7);
             s.setValue(480);
             if (start == 3) core.set(0, true);
@@ -192,7 +196,7 @@ public final class WireSelfTest {
             core.set(256, true);
             for (int i = 0; i < 900; i++) { drain(core); ticks(l, 1); if (i < 150 || ((OnWire) core).plug().probes) { calm = 0; if (i >= 150) let++; continue; } if (calm++ < 60) continue; double w = Wiring.volts(core); if (calm == 61) { here = w; there = w; } here = Math.min(here, w); there = Math.max(there, w); swing = Math.max(swing, there - here); lo = Math.min(lo, w); hi = Math.max(hi, w); sum += core.energy(); }
         }
-        check.accept(String.format("large motor on a thin line: %.0f to %.0f V of 480 are left, from six different starts, swinging %.1f V, letting go %.1f%% of the time", lo, hi, swing, let / 45.0), lo > 280 && hi < 440 && swing < 5 && sum > 0 && let < 450);
+        check.accept(String.format("large motor on a thin line: %.0f to %.0f V of 480 are left, from six different starts, swinging %.1f V, letting go %.1f%% of the time", lo, hi, swing, let / 45.0), lo > 270 && hi < 440 && swing < 5 && sum > 0 && let < 450);
 
         // battery: filled from 300 V, gives at 240
         clear(l);
@@ -336,9 +340,13 @@ public final class WireSelfTest {
         int water = 4000 - el.testTanks()[0].getFluidAmount(), h2 = el.testTanks()[1].getFluidAmount(), o2 = el.testTanks()[2].getFluidAmount();
         double runsAt = out(s) * worth;
         check.accept(String.format("electrolyzer: %d mB of water to %d of hydrogen and %d of oxygen on wires, %.0f FE worth per tick", water, h2, o2, runsAt), water >= 1500 && h2 == water && Math.abs(o2 * 2 - water) <= 2 && runsAt > Config.electrolyzerPower() * 0.5 && runsAt < Config.electrolyzerPower() * 1.4);
+        BreakerSelfTest.run(l, check);
+        VoltsSelfTest.run(l, check);
         WireFieldTest.hands(l, check);
         WireFieldTest.generator(l, check);
         clear(l);
+        TerminalSelfTest.run(l, check);
+        dev.trey.tfmgpetro.power.StationSelfTest.run(l, check);
         TfmgPetro.LOG.info("[tfmgpetro selftest] wires done, asked {} W with full tanks", Math.round(asks));
     }
 

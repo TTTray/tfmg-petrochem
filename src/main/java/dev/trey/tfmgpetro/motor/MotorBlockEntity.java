@@ -1,38 +1,206 @@
 package dev.trey.tfmgpetro.motor;
 
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
+import dev.trey.tfmgpetro.Config;
+import dev.trey.tfmgpetro.duct.DuctNet;
+import dev.trey.tfmgpetro.unit.BigMotorBlockEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
+import javax.annotation.Nullable;
 import java.util.List;
 
-/** Turns Forge Energy into rotation. It pays for the share of its power that is really used, and for a little when idling. */
+/**
+ * Turns Forge Energy into rotation. It pays for the share of its power that is really used, and for a part of it when idling.
+ * Fed by nothing but FE it knows no volts. On wires or a power duct the voltage has to fit what it is set to: too little makes it weak and
+ * stalls it, too much trips it, and so does a load it cannot turn.
+ */
 public class MotorBlockEntity extends GeneratingKineticBlockEntity {
-    /** What an idling motor takes of its full power. */
-    private static final float IDLE = 0.05F;
+    /** Why it stands still though it is switched on. HIGH and JAM stay until somebody resets it, LOW goes by itself. */
+    public enum Fault { NONE, HIGH, JAM, LOW }
+    /** Ticks without any power it runs on for, ticks of too much load until it trips, ticks of far too few volts until it stalls. */
+    private static final int PATIENCE = 25, JAM = 60, SAG = 20;
+    /** Times its full power it takes at the end of that. */
+    private static final int LOCKED = 5;
 
     public final MotorKind kind;
     boolean lookAtRedstone = true;
     private int target = 64, redstone, energy, shown;
     private boolean on = true, running;
-    private double owed, use;
+    private double owed, use, carry;
     /** Share of its speed the control room leaves it while power is short; forgotten when nobody repeats it. */
     private float share = 1;
     private long shareUntil;
+    private int rated;
+    /** A motor of an older version says nothing about volts: it takes on what it finds. */
+    private boolean adopt, kit;
+    private Fault fault = Fault.NONE;
+    /** The volts it tripped or stalled at, for whoever comes to look. */
+    private int seen;
+    /** Ticks without power though it had room for some, and how long that usually takes between two helpings. */
+    private int dry, gap = 1;
+    /** Nothing came in for a while. */
+    private boolean none;
+    private int settled, high, sag, jam, wait, rest = 100, ran;
+    /** Tenths of its strength that the volts leave it. */
+    private int strength = 10;
 
     public MotorBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
         kind = ((MotorBlock) state.getBlock()).kind;
+        rated = kind == MotorKind.EXTRA ? 13_800 : 240;
+        dialed();
         setLazyTickRate(20);
     }
+
+    // ---- volts
+
+    /** What is on its terminals, 0 while a breaker is open, below zero when it has none in use and lives on FE. */
+    protected double volts() {
+        DuctNet n = duct();
+        if (n != null) return n.volts();
+        return kind != MotorKind.EXTRA ? -1 : BigMotorBlockEntity.of(level, worldPosition) instanceof BigMotorBlockEntity b ? b.wireVolts() : 0;
+    }
+    public double terminalVolts() { return Math.max(0, volts()); }
+    /** The power duct on a High Voltage Kit, or on the extra large one. */
+    @Nullable public DuctNet duct() { return kind == MotorKind.EXTRA ? level != null && !level.isClientSide && BigMotorBlockEntity.of(level, worldPosition) instanceof BigMotorBlockEntity b ? b.duct() : null : kit && level != null && !level.isClientSide ? DuctNet.beside(level, kind.roof().at(worldPosition, getBlockState().getValue(MotorBlock.FACING)), Direction.UP, true) : null; }
+
+    public int rated() { return rated; }
+    public Fault fault() { return fault; }
+    /** Stands still until it is reset. */
+    public boolean tripped() { return fault == Fault.HIGH || fault == Fault.JAM; }
+    public boolean kit() { return kit; }
+    /** No power comes in. */
+    public boolean none() { return none; }
+    public int[] steps() { return kind.steps(kit); }
+
+    /** To the nearest step there is. */
+    public void rate(int volts) {
+        int best = near(volts);
+        adopt = false;
+        if (best == rated) return;
+        rated = best;
+        dialed();
+        wait = 0;
+        changed();
+    }
+    private int near(double volts) {
+        int best = steps()[0];
+        for (int s : steps()) if (Math.abs(Math.log(volts / s)) < Math.abs(Math.log(volts / best))) best = s;
+        return best;
+    }
+    /** The step that would do for these volts, 0 for none. */
+    private int fits(double volts) {
+        int s = near(Math.max(1, volts));
+        return volts <= most(s) && volts >= least(s) ? s : 0;
+    }
+    protected void dialed() { if (dial != null) dial.show(); }
+    private RatedDial dial;
+    /** Whether it has terminals; without any there is no need for a dial. */
+    protected boolean wired() { return ((MotorBlock) getBlockState().getBlock()).kind == MotorKind.EXTRA; }
+    @Override public void addBehaviours(List<com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour> all) {
+        super.addBehaviours(all);
+        if (wired()) all.add(dial = new RatedDial(this));
+    }
+    private static double least(int rated) { return rated * 0.8; }
+    private static double most(int rated) { return rated * 1.25; }
+
+    /** @return false if it is on already, or does not go on this one */
+    boolean kit(boolean on) {
+        if (on == kit || kind != MotorKind.LARGE) return false;
+        kit = on;
+        rated = on ? 13_800 : 240;
+        dialed();
+        terminals();
+        changed();
+        return true;
+    }
+    /** They are somewhere else now. */
+    protected void terminals() {}
+
+    private void trip(Fault f, double volts) {
+        fault = f;
+        seen = (int) Math.round(volts);
+        running = false;
+        jam = high = sag = 0;
+        if (f == Fault.LOW) {
+            // Every time it stalls again soon after a start it waits longer, so a weak generator is not dragged down over and over.
+            rest = ran < 600 ? Math.min(200, rest * 2) : 100;
+            wait = rest;
+        } else if (level instanceof ServerLevel l) {
+            var at = kind.roof().at(worldPosition, getBlockState().getValue(MotorBlock.FACING)).getCenter();
+            l.playSound(null, worldPosition, f == Fault.HIGH ? SoundEvents.GENERIC_EXPLODE.value() : SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, f == Fault.HIGH ? 0.7F : 1, f == Fault.HIGH ? 1.7F : 0.7F);
+            if (f == Fault.HIGH) l.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + 0.5, at.z, 40, 0.4, 0.3, 0.4, 0.4);
+            l.sendParticles(ParticleTypes.SMOKE, at.x, at.y + 0.5, at.z, 15, 0.3, 0.2, 0.3, 0.02);
+        }
+        changed();
+    }
+
+    /** @return whether it may run again; not while there are still too many volts on it */
+    public boolean reset() {
+        if (fault == Fault.HIGH && volts() > most(rated)) return false;
+        if (fault == Fault.NONE) return true;
+        fault = Fault.NONE;
+        wait = jam = high = sag = 0;
+        changed();
+        return true;
+    }
+
+    /** Watches the volts, once a tick. */
+    private void watch(double volts) {
+        boolean live = volts >= 5;
+        // Once the volts have settled.
+        if (adopt) { settled = live ? settled + 1 : 0; if (settled >= 20) rate((int) Math.round(volts)); }
+        high = live && !adopt && volts > most(rated) ? high + 1 : 0;
+        if (high >= 3 && fault != Fault.HIGH) trip(Fault.HIGH, volts);
+        if (tripped()) return;
+        if (wait > 0) wait--;
+        if (fault == Fault.LOW && (!live || wait == 0 && volts >= rated * 0.85)) { fault = Fault.NONE; changed(); }
+        int now = !live || volts >= least(rated) ? 10 : Math.clamp(Math.round(10 * volts * volts / least(rated) / least(rated)), 1, 10);
+        if (now != strength) { strength = now; if (running) changed(); }
+        if (!running) { sag = jam = 0; return; }
+        ran++;
+        sag = live && volts < rated * 0.5 ? sag + 1 : 0;
+        // Only on wires: on FE it just stands there, as it always did.
+        jam = live && isOverStressed() && fault == Fault.NONE ? jam + 1 : 0;
+        if (sag >= SAG || jam >= JAM && strength < 10) trip(Fault.LOW, volts);
+        else if (jam >= JAM) trip(Fault.JAM, volts);
+    }
+    /** What it burns on top of its full power while it cannot turn. */
+    protected double extra() { return running ? kind.use(wanted()) * (LOCKED - 1) * jam / JAM : 0; }
+    /** What it would like to have from its terminals, FE per tick: what it burns, and something for its buffer. */
+    protected double wants() { return tripped() ? 0 : Math.min(kind.use(256) * 1.25, use + Math.max(0, room() - use) / 10); }
+    /** The same from outside, with what it burns while it is stalled. */
+    public double asks() { return tripped() ? 0 : wants() + extra(); }
+    /** Power out of wires, in whole FE; the rest of it is still to come. */
+    public void gets(int fe, boolean flows) {
+        if (flows) fed();
+        if (fe > 0) receive(fe, false);
+    }
+    /** Watts at its terminals flow, whether or not they make a whole FE yet. */
+    protected void fed() {
+        gap = Math.clamp(dry, 1, 60);
+        dry = 0;
+        if (none) { none = false; sendData(); }
+    }
+
+    @Override
+    public float calculateAddedStressCapacity() { return lastCapacityProvided = super.calculateAddedStressCapacity() * strength / 10; }
+
+    // ---- what it is told
 
     public int target() { return target; }
     public boolean on() { return on; }
@@ -40,7 +208,7 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
     public int energy() { return energy; }
     public int redstone() { return redstone; }
     /** FE per tick right now. */
-    public double use() { return use; }
+    public double use() { return use + extra(); }
     /** What it is told to do: the set speed, turned down by redstone (0 all of it, 15 stop). */
     public float wanted() { return on ? target * (15 - redstone) / 15F * share : 0; }
     public float share() { return share; }
@@ -54,6 +222,7 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
 
     /** From the settings window, a wrench or the control room. */
     public void set(int speed, boolean on) {
+        if (on && tripped()) reset();
         speed = Math.clamp(speed, -256, 256);
         if (speed == target && on == this.on) return;
         target = speed;
@@ -71,7 +240,7 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
     private void changed() {
         setChanged();
         if (level == null || level.isClientSide) return;
-        running &= wanted() != 0;
+        running &= wanted() != 0 && fault == Fault.NONE;
         updateGeneratedRotation();
         sendData();
     }
@@ -101,13 +270,33 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
             share = 1;
             changed();
         }
+        double volts = volts();
+        watch(volts);
+        DuctNet duct = duct();
+        if (duct != null && !tripped()) {
+            carry += duct.take(wants() + extra() - carry);
+            if (volts >= 5) fed();
+            int n = (int) carry;
+            carry -= n;
+            if (n > 0) receive(n, false);
+        }
         float speed = wanted();
-        // Starts on half a buffer, so a weak supply gives long runs and pauses instead of a flicker.
-        if (!running && speed != 0 && energy >= kind.buffer() / 2) {
-            running = true;
+        // Nothing comes in any more: it stops, whatever it has left. A supply that comes in portions gets twice the time between them.
+        dry = room() > 0 ? dry + 1 : 0;
+        if (!none && dry > Math.max(PATIENCE, 2 * gap)) {
+            none = true;
+            energy = Math.min(energy, kind.buffer() / 2);
+            running = false;
             changed();
         }
-        use = running ? kind.use(speed) * Math.max(IDLE, load()) : 0;
+        // Starts on a full buffer, so a weak supply gives long runs and pauses instead of a flicker.
+        if (!running && speed != 0 && fault == Fault.NONE && energy >= start()) {
+            running = true;
+            ran = 0;
+            changed();
+        }
+        double idle = volts >= 5 ? Config.motorIdle(kind) : Config.motorIdleFe();
+        use = !running ? 0 : kind.use(speed) * (volts >= 5 ? isOverStressed() ? 1 : idle + (1 - idle) * load() * strength / 10 : Math.max(idle, load()));
         owed += use;
         int pay = (int) owed;
         if (pay == 0) return;
@@ -116,18 +305,20 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         setChanged();
         if (energy == 0) {
             running = false;
-            changed();
+            if (volts >= 5) trip(Fault.LOW, volts); else changed();
         }
     }
 
     /** Share of the network's capacity in use; several motors on one shaft split the work. */
     public float load() { return overStressed || capacity <= 0 ? 0 : Math.min(1, stress / capacity); }
 
+    private int start() { return kind.buffer() * 9 / 10; }
+
     /** Goggles and display: every tenth of the buffer is close enough. */
     @Override
     public void lazyTick() {
         super.lazyTick();
-        int now = energy * 10 / kind.buffer() + 100 * (int) use;
+        int now = energy * 10 / kind.buffer() + 100 * (int) use + Math.min(jam, 1) * 7_000_000;
         if (level != null && !level.isClientSide && now != shown) {
             shown = now;
             sendData();
@@ -142,6 +333,7 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         int take = Math.clamp(most, 0, Math.max(0, kind.buffer() - energy));
         if (!simulate && take > 0) {
             energy += take;
+            fed();
             setChanged();
         }
         return take;
@@ -166,7 +358,15 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         tag.putInt("Redstone", redstone);
         tag.putInt("Energy", energy);
         tag.putFloat("Share", share);
-        if (client) tag.putDouble("Use", use);
+        if (!adopt) tag.putInt("Rated", rated);
+        tag.putBoolean("Kit", kit);
+        tag.putInt("Fault", fault.ordinal());
+        tag.putInt("Seen", seen);
+        if (client) tag.putInt("Strength", strength);
+        if (client) tag.putInt("Jam", jam);
+        tag.putBoolean("None", none);
+        if (client) tag.putInt("Volts", (int) Math.round(volts()));
+        if (client) tag.putDouble("Use", use());
         super.write(tag, r, client);
     }
 
@@ -178,18 +378,45 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         }
         running = tag.getBoolean("Running");
         redstone = tag.getInt("Redstone");
-        energy = tag.getInt("Energy");
+        energy = Math.min(tag.getInt("Energy"), kind.buffer());
+        kit = tag.getBoolean("Kit") && kind == MotorKind.LARGE;
+        if (tag.contains("Rated")) { rated = near(tag.getInt("Rated")); adopt = false; } else adopt |= tag.contains("Target");
+        fault = Fault.values()[Math.clamp(tag.getInt("Fault"), 0, 3)];
+        seen = tag.getInt("Seen");
+        none = tag.getBoolean("None");
+        if (client) { strength = tag.getInt("Strength"); jam = tag.getInt("Jam"); told = tag.getInt("Volts"); }
         share = tag.contains("Share") ? tag.getFloat("Share") : 1;
         if (client) use = tag.getDouble("Use");
         super.read(tag, r, client);
     }
 
+    /** The volts the server knows of, on the client. */
+    private int told = -1;
+    public static String show(double volts) { return String.format("%,d V", Math.round(volts)); }
+
+    /** What to do about the volts, null if nothing. */
+    @Nullable
+    public Component advice() {
+        int v = level != null && level.isClientSide ? told : (int) Math.round(volts());
+        if (fault == Fault.JAM) return Component.translatable("tfmgpetro.motor.reset").withStyle(ChatFormatting.YELLOW);
+        if (fault == Fault.HIGH && v <= most(rated)) return Component.translatable("tfmgpetro.motor.reset").withStyle(ChatFormatting.YELLOW);
+        if (v < 5 || v <= most(rated) && v >= least(rated)) return null;
+        int s = fits(v);
+        return (s == 0 ? Component.translatable(v > most(rated) ? "tfmgpetro.motor.needs_less" : "tfmgpetro.motor.needs_more", show(rated)) : Component.translatable("tfmgpetro.motor.set_to", show(s))).withStyle(ChatFormatting.YELLOW);
+    }
+
     /** One line on how it is doing. */
     public Component status() {
+        if (fault == Fault.HIGH) return Component.translatable("tfmgpetro.motor.high", show(seen)).withStyle(ChatFormatting.RED);
+        if (fault == Fault.JAM) return Component.translatable("tfmgpetro.motor.jam").withStyle(ChatFormatting.RED);
         if (!on) return Component.translatable("tfmgpetro.motor.off").withStyle(ChatFormatting.RED);
         if (redstone == 15) return Component.translatable("tfmgpetro.motor.redstone").withStyle(ChatFormatting.RED);
         if (target == 0) return Component.translatable("tfmgpetro.motor.zero").withStyle(ChatFormatting.YELLOW);
-        if (!running) return Component.translatable("tfmgpetro.motor.power", energy * 100 / Math.max(1, kind.buffer() / 2)).withStyle(ChatFormatting.YELLOW);
+        if (fault == Fault.LOW) return Component.translatable("tfmgpetro.motor.low", show(seen)).withStyle(ChatFormatting.RED);
+        if (!running && none) return Component.translatable("tfmgpetro.motor.none").withStyle(ChatFormatting.RED);
+        if (!running) return Component.translatable("tfmgpetro.motor.power", energy * 100 / Math.max(1, start())).withStyle(ChatFormatting.YELLOW);
+        if (jam > 0) return Component.translatable("tfmgpetro.motor.stalls").withStyle(ChatFormatting.RED);
+        if (strength < 10) return Component.translatable("tfmgpetro.motor.weak", strength * 10).withStyle(ChatFormatting.YELLOW);
         if (overStressed) return Component.translatable("tfmgpetro.motor.over").withStyle(ChatFormatting.RED);
         if (share < 1) return Component.translatable("tfmgpetro.motor.slowed", Math.round(Math.abs(getSpeed())), Math.round(use), Math.round(share * 100)).withStyle(ChatFormatting.YELLOW);
         return Component.translatable("tfmgpetro.motor.runs", Math.round(Math.abs(getSpeed())), Math.round(use), Math.round(load() * 100)).withStyle(ChatFormatting.GREEN);
@@ -199,9 +426,11 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         super.addToGoggleTooltip(tooltip, sneaking);
         tooltip.add(Component.literal("    ").append(status()));
+        if (advice() instanceof Component c) tooltip.add(Component.literal("    ").append(c));
+        tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.motor.rated", show(rated)).withStyle(ChatFormatting.GRAY)));
         tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.motor.stored", energy, kind.buffer()).withStyle(ChatFormatting.AQUA)));
         return true;
     }
 
-    @Override protected AABB createRenderBoundingBox() { return new AABB(worldPosition).inflate(kind.length); }
+    @Override protected AABB createRenderBoundingBox() { return new AABB(worldPosition).inflate(kind == MotorKind.EXTRA ? 7 : kind.length); }
 }

@@ -24,7 +24,7 @@ public record UnitPort(Role role, int r, int u, int b, Face face, int out) {
         List<UnitPort> l = new ArrayList<>();
         int high = sections * k.high, n = Math.max(1, outs);
         switch (k) {
-            case GENERATOR, SMALL_GENERATOR, TRANSFORMER, BIG_TRANSFORMER, LINE_TRANSFORMER -> {} // nothing liquid, see ElectricBlockEntity
+            case GENERATOR, SMALL_GENERATOR, TRANSFORMER, BIG_TRANSFORMER, LINE_TRANSFORMER, BIG_MOTOR -> {} // nothing liquid, see ElectricBlockEntity
             case COLUMN -> {} // has them where pipes are put
             case QUENCH -> {
                 if (sections < 3) break;
@@ -86,9 +86,9 @@ public record UnitPort(Role role, int r, int u, int b, Face face, int out) {
             case COLDBOX -> {
                 l.add(at(Role.FEED, 0, 1, 2, Face.LEFT, 0));
                 l.add(at(Role.OUT, 4, 1, 2, Face.RIGHT, 0));
-                l.add(at(Role.COOL, 0, 1, 4, Face.BEHIND, 0));
-                l.add(at(Role.BACK, 4, 1, 4, Face.BEHIND, 0));
-                l.add(at(Role.CHARGE, 4, 1, 0, Face.FRONT, 0));
+                l.add(at(Role.COOL, 1, 1, 4, Face.BEHIND, 0));
+                l.add(at(Role.BACK, 3, 1, 4, Face.BEHIND, 0));
+                l.add(at(Role.CHARGE, 1, 1, 0, Face.FRONT, 0));
             }
             case EXPANDER, TREATMENT -> {
                 l.add(at(Role.FEED, 0, 1, 1, Face.LEFT, 0));

@@ -245,7 +245,7 @@ public final class DcsNet {
                 case "linked" -> { plant.linked = a.getFirst().equals("1"); plant.log("Live link switched " + (plant.linked ? "on" : "off") + " by " + who); }
                 case "rank" -> { if (d != null) plant.saver.ranks.put(d.tag, Math.clamp(Integer.parseInt(a.get(1)), 0, 3)); }
                 case "drop" -> { if (d != null) plant.unlink(d, who); }
-                case "name" -> { if (!a.getFirst().isBlank()) plant.name = a.getFirst().strip().substring(0, Math.min(24, a.getFirst().strip().length())); }
+                case "name" -> { if (!a.getFirst().isBlank()) { plant.name = a.getFirst().strip().substring(0, Math.min(24, a.getFirst().strip().length())); plant.needsName = false; } }
                 case "member" -> {
                     String m = a.getFirst().strip();
                     if (!m.matches("[A-Za-z0-9_]{1,16}")) no = "That is not a player name";
@@ -268,6 +268,7 @@ public final class DcsNet {
     static CompoundTag view(Plant p, int page, boolean all) {
         CompoundTag t = new CompoundTag();
         t.putString("Name", p.name);
+        t.putBoolean("NeedsName", p.needsName);
         t.putInt("Code", p.code);
         t.putInt("Alarm", p.alarmLevel());
         t.putInt("Unseen", p.unseen());

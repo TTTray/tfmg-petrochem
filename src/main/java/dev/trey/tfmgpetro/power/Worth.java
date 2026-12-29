@@ -50,13 +50,13 @@ public final class Worth {
         add(l, item("create_massive_turbines:industrial_alternator_core"), Kind.SU, Kind.FE, other("create_massive_turbines", "alternator.fePerSu", 1));
         for (UnitKind k : new UnitKind[]{UnitKind.GENERATOR, UnitKind.SMALL_GENERATOR}) add(l, Units.of(k).item().toStack(), Kind.SU, Kind.FE, Config.generatorFePerSu());
         add(l, item("create_new_age:generator_coil"), Kind.SU, Kind.FE, na);
-        for (MotorKind k : MotorKind.values()) add(l, new ItemStack(Motors.of(k).item().get()), Kind.FE, Kind.SU, Config.motorSuPerFe());
+        for (MotorKind k : MotorKind.values()) add(l, Motors.stack(k), Kind.FE, Kind.SU, Config.motorSuPerFe());
         add(l, item("createaddition:electric_motor"), Kind.FE, Kind.SU, 1 / ca);
         for (String s : new String[]{"basic", "advanced", "reinforced"}) add(l, item("create_new_age:" + s + "_motor"), Kind.FE, Kind.SU, 1 / Math.max(1e-6, na));
         if (!Wires.ON) return l;
         double su = suPerWatt(), fe = fePerWatt();
         add(l, item("powergrid:generator_commutator"), Kind.SU, Kind.WATT, 1 / su);
-        for (MotorKind k : MotorKind.values()) add(l, new ItemStack(Motors.of(k).item().get()), Kind.WATT, Kind.SU, su * Config.wireEfficiency());
+        for (MotorKind k : MotorKind.values()) add(l, Motors.stack(k), Kind.WATT, Kind.SU, su * Config.wireEfficiency());
         add(l, item("powergrid:electric_motor"), Kind.WATT, Kind.SU, su);
         add(l, item("powergrid:constant_speed_motor"), Kind.WATT, Kind.SU, su);
         for (ItemStack s : new ItemStack[]{new ItemStack(Power.BATTERY.get()), new ItemStack(Power.PYLON.get())}) { add(l, s, Kind.WATT, Kind.FE, fe); add(l, s, Kind.FE, Kind.WATT, 1 / fe); }
@@ -88,7 +88,7 @@ public final class Worth {
         for (MotorKind k : MotorKind.values()) {
             List<String> in = new ArrayList<>(List.of(show(k.use(256)) + " FE/t"));
             if (Wires.ON) in.add("or " + show(k.stress() * 256 / su / Config.wireEfficiency()) + " W");
-            l.add(new Machine(new ItemStack(Motors.of(k).item().get()), in, List.of(show(k.stress() * 256) + " SU"), "At 256 RPM and full load"));
+            l.add(new Machine(Motors.stack(k), in, List.of(show(k.stress() * 256) + " SU"), "At 256 RPM and full load"));
         }
         l.add(new Machine(new ItemStack(Power.BATTERY.get()), Wires.ON ? List.of(show(Config.batteryRate()) + " FE/t", "or " + show(Config.batteryRate() / fe) + " W") : List.of(show(Config.batteryRate()) + " FE/t"), Wires.ON ? List.of(show(Config.batteryRate()) + " FE/t", "or " + show(Config.batteryRate() / fe) + " W") : List.of(show(Config.batteryRate()) + " FE/t"), "The most one cabinet takes and gives"));
         l.add(new Machine(new ItemStack(Power.PYLON.get()), Wires.ON ? List.of(show(Config.lineRate()) + " FE/t", "or " + show(Config.lineRate() / fe) + " W") : List.of(show(Config.lineRate()) + " FE/t"), List.of("the same", "far away"), "At most. Loses " + Config.lineLoss() + "% every 1,000 blocks"));

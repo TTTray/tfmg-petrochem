@@ -28,8 +28,8 @@ abstract class FlowSourceMixin extends FlowSource {
         if (fluidHandlerCache != null || world.isClientSide) return;
         BlockFace face = ((FlowSourceAccessor) this).tfmgpetro$location();
         BlockPos pos = face.getConnectedPos();
-        if (!LargeTanks.takesPipes(world.getBlockState(pos))) return;
         Direction side = face.getOppositeFace();
+        if (!LargeTanks.takesPipes(world, pos, side)) return;
         fluidHandlerCache = ICapabilityProvider.of(() -> world.getCapability(Capabilities.FluidHandler.BLOCK, pos, side));
         ci.cancel();
     }

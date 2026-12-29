@@ -6,10 +6,6 @@ newmtl create_pipes
 Kd 1 1 1
 map_Kd create:block/pipes
 
-newmtl steel_fluid_tank
-Kd 1 1 1
-map_Kd tfmg:block/steel_fluid_tank
-
 newmtl steel_pipes
 Kd 1 1 1
 map_Kd tfmg:block/steel_pipes

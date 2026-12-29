@@ -94,6 +94,7 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
         if (t.take(stack, player)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
         if (player.isShiftKeyDown() || !player.mayBuild()) return super.useItemOn(stack, s, level, p, player, hand, hit);
         if (stack.getItem() instanceof BlockItem b && t.build(b.getBlock(), stack, player, p)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        if (t.pour(stack, player, hand, p)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
         // The wall only answers an empty hand, or a wrench and whatever else would never get their turn. A door opens for everybody.
         return stack.isEmpty() || this instanceof Hatch && !(stack.getItem() instanceof com.simibubi.create.content.equipment.wrench.WrenchItem) ? super.useItemOn(stack, s, level, p, player, hand, hit) : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
     }
@@ -104,7 +105,8 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
         if (!level.isClientSide) t.ask(player);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
-    @Override protected void onProjectileHit(Level level, BlockState s, BlockHitResult hit, net.minecraft.world.entity.projectile.Projectile shot) { if (!level.isClientSide && shot.isOnFire()) UnitFire.ignite(level, hit.getBlockPos()); }
+    @Override protected void neighborChanged(BlockState s, Level level, BlockPos p, net.minecraft.world.level.block.Block who, BlockPos from, boolean moving) { super.neighborChanged(s, level, p, who, from, moving); dev.trey.tfmgpetro.leak.Leaks.beside(level, p, from); }
+    @Override protected void onProjectileHit(Level level, BlockState s, BlockHitResult hit, net.minecraft.world.entity.projectile.Projectile shot) { dev.trey.tfmgpetro.leak.Shots.hit(level, hit, shot); }
     @Override public InteractionResult onWrenched(BlockState s, UseOnContext c) { return InteractionResult.PASS; }
 
     /** The floor. Nine, sixteen or twenty-five of them in a square close to a round foundation, and one of them becomes the brain. */
@@ -126,8 +128,8 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
         public enum Band implements StringRepresentable {
             LOW, MID, HIGH, DECK;
             @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
-            /** @param y ring, from 1  @param free nothing sticks out of the wall here */
-            static Band at(int y, boolean free) { int c = (y - 1) % 3; return c == 0 ? LOW : c == 2 ? HIGH : free && (y - 1) / 3 % 4 == 2 ? DECK : MID; }
+            /** @param y ring, from 1 */
+            static Band at(int y) { int c = (y - 1) % 3; return c == 0 ? LOW : c == 2 ? HIGH : MID; }
         }
         public static final EnumProperty<Band> BAND = EnumProperty.create("band", Band.class);
         public static final EnumProperty<Look> LOOK = EnumProperty.create("look", Look.class);
@@ -162,17 +164,26 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
         @Override
         protected void neighborChanged(BlockState s, Level level, BlockPos p, Block who, BlockPos from, boolean moving) {
             super.neighborChanged(s, level, p, who, from, moving);
-            if (!level.isClientSide && look(s) != Look.PORT && s.hasProperty(LOOK) && out(s) != null && from.equals(p.relative(out(s))) && BigPipeBlock.is(level.getBlockState(from)) && level.getBlockState(from).getValue(BigPipeBlock.ARM.get(out(s).getOpposite()))) look(level, p, s, Look.PORT);
+            if (!level.isClientSide && look(s) != Look.PORT && s.hasProperty(LOOK) && out(s) != null && from.equals(p.relative(out(s))) && meets(level, from, out(s).getOpposite())) look(level, p, s, Look.PORT);
         }
-        /** A pipe put right on the wall gets a flange to hold on to. */
+        /** A pipe put right on the wall gets a flange to hold on to: the way in for everything the tower takes. */
         @Override
         protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos p, Player player, InteractionHand hand, BlockHitResult hit) {
+            if (stack.is(dev.trey.tfmgpetro.tank.LargeTanks.CATWALK.get().asItem()) && s.hasProperty(LOOK) && TowerBlockEntity.around(level, p) instanceof TowerBlockEntity t && size(s) > 0 && player.mayBuild() && !player.isShiftKeyDown()) {
+                if (!level.isClientSide) player.displayClientMessage(t.deck(p.getY() - t.getBlockPos().getY()), true);
+                return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            }
             if (stack.getItem() instanceof BlockItem b && pipe(b.getBlock()) && look(s) != Look.PORT && s.hasProperty(LOOK) && hit.getDirection() == out(s) && player.mayBuild()) {
                 if (!level.isClientSide) look(level, p, s, Look.PORT);
                 else level.setBlock(p, s.setValue(LOOK, Look.PORT), UPDATE_IMMEDIATE);
                 return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION; // on to the pipe
             }
             return super.useItemOn(stack, s, level, p, player, hand, hit);
+        }
+        /** Whether what stands there ends at the wall: a big pipe with its arm this way, or a pump that points at it or away from it. */
+        private static boolean meets(Level level, BlockPos p, Direction to) {
+            BlockState o = level.getBlockState(p);
+            return BigPipeBlock.is(o) ? o.getValue(BigPipeBlock.ARM.get(to)) : o.getBlock() instanceof PumpBlock && o.getValue(PumpBlock.FACING).getAxis() == to.getAxis();
         }
         static boolean pipe(Block b) { return b instanceof FluidPipeBlock || b instanceof PumpBlock || b instanceof com.simibubi.create.content.fluids.pipes.AxisPipeBlock || b instanceof com.simibubi.create.content.fluids.pipes.SmartFluidPipeBlock || b instanceof com.simibubi.create.content.fluids.pipes.valve.FluidValveBlock; }
         static void look(Level level, BlockPos p, BlockState s, Look to) {
@@ -182,13 +193,6 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
             if (TowerBlockEntity.around(level, p) instanceof TowerBlockEntity t) t.look = true;
         }
 
-        /** What this flange gives: by its height, or something chosen. */
-        @Override
-        protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
-            if (look(s) != Look.PORT || !(TowerBlockEntity.around(level, p) instanceof TowerBlockEntity t) || !player.mayBuild()) return super.useWithoutItem(s, level, p, player, hit);
-            if (!level.isClientSide) player.displayClientMessage(t.turn(p), true);
-            return InteractionResult.sidedSuccess(level.isClientSide);
-        }
         /** Wall, window and back; a flange that is not wanted any more. */
         @Override
         public InteractionResult onWrenched(BlockState s, UseOnContext c) {
@@ -198,6 +202,40 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
                 IWrenchable.playRotateSound(c.getLevel(), c.getClickedPos());
             }
             return InteractionResult.sidedSuccess(c.getLevel().isClientSide);
+        }
+    }
+
+    /** Where one product leaves. How many there are picks the split, the order from below what each of them gives. */
+    public static final class Outlet extends Shell {
+        /** The lamp on it: red while the tower cannot work with the outputs it has. */
+        public static final BooleanProperty WRONG = BooleanProperty.create("wrong");
+        Outlet(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(WRONG, false)); }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { super.createBlockStateDefinition(b); b.add(WRONG); }
+        @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new DoorBlockEntity(p, s); }
+        /** One of them put down like a block helps nobody. */
+        @Override protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
+            if (!(TowerBlockEntity.around(level, p) instanceof TowerBlockEntity t) || size(s) == 0) return InteractionResult.PASS;
+            if (!level.isClientSide) player.displayClientMessage(t.what(p), true);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        @Override
+        public InteractionResult onWrenched(BlockState s, UseOnContext c) {
+            if (size(s) == 0) return InteractionResult.PASS;
+            if (!c.getLevel().isClientSide) {
+                off(c.getLevel(), c.getClickedPos(), c.getPlayer());
+                IWrenchable.playRemoveSound(c.getLevel(), c.getClickedPos());
+            }
+            return InteractionResult.sidedSuccess(c.getLevel().isClientSide);
+        }
+        /** The wall it took the place of comes back. */
+        static void off(Level level, BlockPos p, @Nullable Player who) {
+            level.removeBlockEntity(p);
+            level.setBlock(p, Units.SHELL.get().defaultBlockState(), UPDATE_ALL);
+            level.invalidateCapabilities(p);
+            if (TowerBlockEntity.around(level, p) instanceof TowerBlockEntity t) t.look = true;
+            if (who == null || who.isCreative()) return;
+            who.getInventory().placeItemBackInInventory(Units.OUTLET.toStack());
+            who.getInventory().clearOrCountMatchingItems(x -> x.is(Units.SHELL.get().asItem()), 1, who.inventoryMenu.getCraftSlots());
         }
     }
 
@@ -283,7 +321,20 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
 
     /** The dome. One goes over the whole top. */
     public static final class Head extends TowerBlock {
-        Head(Properties p) { super(p); }
+        /** An output sits on it. */
+        public static final BooleanProperty TAP = BooleanProperty.create("tap");
+        Head(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(TAP, false)); }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { super.createBlockStateDefinition(b); b.add(TAP); }
+        @Override
+        public InteractionResult onWrenched(BlockState s, UseOnContext c) {
+            if (!(TowerBlockEntity.around(c.getLevel(), c.getClickedPos()) instanceof TowerBlockEntity t) || t.dome() == null) return InteractionResult.PASS;
+            if (!c.getLevel().isClientSide) {
+                t.dome(false);
+                if (c.getPlayer() != null && !c.getPlayer().isCreative()) c.getPlayer().getInventory().placeItemBackInInventory(Units.OUTLET.toStack());
+                IWrenchable.playRemoveSound(c.getLevel(), c.getClickedPos());
+            }
+            return InteractionResult.sidedSuccess(c.getLevel().isClientSide);
+        }
         @Override VoxelShape round(BlockState s, int n, int x, int z) { return Round.head(n, x, z); }
         static boolean middle(BlockState s) { return size(s) > 0 && s.getValue(Round.X) == size(s) / 2 && s.getValue(Round.Z) == size(s) / 2; }
         @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return middle(s) ? new DoorBlockEntity(p, s) : null; }
@@ -295,6 +346,7 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
                 for (int x = 0; x < size(s); x++) for (int z = 0; z < size(s); z++) {
                     BlockPos q = o.offset(x, 0, z);
                     BlockState t = level.getBlockState(q);
+                    if ((q.equals(p) ? s : t).is(this) && (q.equals(p) ? s : t).getValue(TAP)) popResource(level, q, Units.OUTLET.toStack());
                     if (!q.equals(p) && t.is(this) && size(t) == size(s)) { level.setBlock(q, defaultBlockState(), UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE); level.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), UPDATE_ALL); }
                 }
             }
@@ -322,6 +374,7 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
         @Override
         protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos p, Player player, InteractionHand hand, BlockHitResult hit) {
             if (!player.isShiftKeyDown() && player.mayBuild() && stack.getItem() instanceof BlockItem b && level.getBlockEntity(p) instanceof TowerBlockEntity t && t.build(b.getBlock(), stack, player, p)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            if (!player.isShiftKeyDown() && level.getBlockEntity(p) instanceof TowerBlockEntity t && t.pour(stack, player, hand, p)) return ItemInteractionResult.sidedSuccess(level.isClientSide);
             return stack.isEmpty() ? super.useItemOn(stack, s, level, p, player, hand, hit) : ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
     }

@@ -23,9 +23,10 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
     static final UnitRenderer IT = new UnitRenderer();
     /** Around the place where the shaft goes in. */
     static final net.minecraft.client.resources.model.ModelResourceLocation BEARING = BigPumpRenderer.model("shaft_bearing"), DRIVE = BigPumpRenderer.model("tower_drive");
+    private static final PartialModel WHEEL = Moving.part("unit_furnace_wheel");
     static final Map<UnitKind, List<PartialModel>> PARTS = new EnumMap<>(UnitKind.class);
     /** Those tools/plant_models.py makes a plain one of, see PLAIN there. */
-    private static final java.util.Set<String> SIMPLE = java.util.Set.of("furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "big_furnace_mid", "big_furnace_left", "big_furnace_right", "big_furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "train_mid", "train_left", "train_right", "chiller", "exchanger", "separator",
+    private static final java.util.Set<String> SIMPLE = java.util.Set.of("big_motor", "furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "big_furnace_mid", "big_furnace_left", "big_furnace_right", "big_furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "cooling_ring", "cooling_open", "cooling_in", "train_mid", "train_drum", "train_left", "train_right", "chiller", "exchanger", "separator",
             "expander", "coldbox", "vaporizer", "treatment", "electrolyzer", "generator", "small_generator", "transformer", "big_transformer", "line_transformer", "nozzle_small", "nozzle_big", "nozzle_blind", "tw3_leaf-none_1", "tw3_leaf-up_1", "tw3_leaf-down_1");
     /** The same without bolts and small edges. */
     static final Map<UnitKind, List<PartialModel>> FAR = new EnumMap<>(UnitKind.class);
@@ -36,7 +37,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
 
     /** Pieces of the door: for one block, the lower and the upper of two. The upper one has no bar. */
     private static final String[] DOOR = {"frame-none", "leaf-none", "bolted-none", "free-none", "frame-up", "leaf-up", "bolted-up", "free-up", "frame-down", "leaf-down"};
-    private static final int NOZZLES = 2 * SMALL, DOORS = DOOR.length + 5;
+    private static final int NOZZLES = 2 * SMALL, DOORS = DOOR.length + 6;
 
     static {
         for (UnitKind k : UnitKind.values()) {
@@ -49,19 +50,21 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
                 for (int i = 0; i < k.most; i++) l.add(part(n + "_mid"));
                 for (int i = 0; i < k.most; i++) l.add(part(n + "_plat"));
             } else if (k.section == null) l.add(part(n));
-            else { // both ends, the sections, then a fan for each cell or the stack
+            else { // both ends, the sections, then what stands upright and round: a stack, a drum for each section or a fan and its ring for each cell, whose insides come last
                 l.add(part(n + "_left"));
                 l.add(part(n + "_right"));
                 for (int i = 0; i < k.most; i++) l.add(part(n + "_mid"));
-                for (int i = 0; i < (k == UnitKind.COOLING ? k.most : k == UnitKind.TRAIN ? 0 : 1); i++) l.add(part(n + (k == UnitKind.COOLING ? "_fan" : "_stack")));
+                if (k.furnace()) l.add(part(n + "_stack"));
+                else for (String s : k == UnitKind.TRAIN ? new String[]{"_drum"} : new String[]{"_fan", "_ring", "_in"}) for (int i = 0; i < k.most; i++) l.add(part(n + s));
+                if (k == UnitKind.COOLING) l.add(part(n + "_open"));
             }
             var kit = dev.trey.tfmgpetro.unit.Site.kit(k); // of the section that is being built: the slices of its walls, its parts, and what it stands on
             for (int y = 0; y < kit.walls(); y++) l.add(part(n + "_l" + y));
             for (int i = 0; i < kit.parts().size(); i++) l.add(part(n + "_p" + i));
             l.add(part(kit.walls() > 0 ? "twloose_base" : n + "_skid"));
-            for (String s : new String[]{"neck", "neck2", "tubes", "tubes2"}) l.add(part("door_" + s));
+            for (String s : new String[]{"neck", "neck2", "tubes", "tubes2", "pass"}) l.add(part("door_" + s));
             for (String s : DOOR) l.add(part("tw3_" + s + "_1"));
-            for (String s : new String[]{"small", "small_ring"}) for (int i = 0; i < SMALL; i++) l.add(part("nozzle_" + s));
+            for (String s : new String[]{"small", "small_ring"}) for (int i = 0; i < SMALL; i++) l.add(part(k == UnitKind.COOLING && s.equals("small") ? "nozzle_stub" : "nozzle_" + s)); // one can go in there
             PARTS.put(k, List.copyOf(l));
             FAR.put(k, l.stream().map(x -> PLAIN.getOrDefault(x, x)).toList());
         }
@@ -79,13 +82,14 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         pose.translate(0, 0, -(8 - w.inset() - 2.5 * w.size()) / 16);
         pose.scale((float) w.size(), (float) w.size(), (float) w.size());
         pose.translate(-0.5, 0, -0.5);
-        to.put(first + (two ? 1 : 0), WHITE, pose);
-        if (u.insides() > 0) to.put(first + (two ? 3 : 2), WHITE, pose);
-        int d = first + 4 + (two ? 4 : 0);
+        boolean walk = u.kind == UnitKind.COOLING; // the others only show what is inside, right behind the door
+        to.put(first + (walk ? 4 : two ? 1 : 0), WHITE, pose);
+        if (u.insides() > 0 && !walk) to.put(first + (two ? 3 : 2), WHITE, pose);
+        int d = first + 5 + (two ? 4 : 0);
         float swing = net.minecraft.util.Mth.lerp(partial, Math.max(0, u.swung), Math.max(0, u.swing));
         boolean bolted = u.door() == 2 && swing == 0; // the bar goes on once it is shut
         to.put(d, WHITE, pose);
-        if (two) { pose.translate(0, 1, 0); to.put(first + 4 + 8, WHITE, pose); pose.translate(0, -1, 0); }
+        if (two) { pose.translate(0, 1, 0); to.put(first + 5 + 8, WHITE, pose); pose.translate(0, -1, 0); }
         if (bolted) to.put(d + 2, WHITE, pose);
         // round the hinges, which are where tools/plant_models.py has them
         pose.translate(0.5 + 6.6 / 16, 0, 0.5 - 6.0 / 16);
@@ -93,7 +97,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         pose.translate(-0.5 - 6.6 / 16, 0, -0.5 + 6.0 / 16);
         to.put(d + 1, WHITE, pose);
         if (!bolted) to.put(d + 3, WHITE, pose);
-        if (two) { pose.translate(0, 1, 0); to.put(first + 4 + 9, WHITE, pose); }
+        if (two) { pose.translate(0, 1, 0); to.put(first + 5 + 9, WHITE, pose); }
         pose.popPose();
     }
 
@@ -104,7 +108,6 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
     }
 
     @Override public void render(UnitBlockEntity u, float partial, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        TowerRenderer.spill(u, pose, buffers);
         if (u instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity t) TowerRenderer.draw(t, pose, buffers);
         boolean tower = u instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity;
         if ((tower || u.sections() > 0) && u.kind.shaft()) {
@@ -113,12 +116,26 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
             pose.mulPose(Axis.YP.rotationDegrees(-u.drive().toYRot()));
             pose.translate(-0.5, 0, -0.5);
             int l = light(u);
-            BigPumpRenderer.draw(tower ? DRIVE : BEARING, pose, buffers, l, overlay);
+            if (u.kind.furnace()) { // the wheel of its fan, behind the grille
+                pose.translate(0.5, 0.5, 0.5);
+                pose.mulPose(Axis.ZP.rotationDegrees((AnimationTickHolder.getRenderTime(u.getLevel()) * u.getSpeed() * 0.3F * (u.drive().getAxisDirection() == net.minecraft.core.Direction.AxisDirection.POSITIVE ? 1 : -1)) % 360));
+                pose.translate(-0.5, -0.5, -0.5);
+                Minecraft.getInstance().getBlockRenderer().getModelRenderer().renderModel(pose.last(), buffers.getBuffer(net.minecraft.client.renderer.RenderType.cutout()), null, WHEEL.get(), 1, 1, 1, l, overlay, net.neoforged.neoforge.client.model.data.ModelData.EMPTY, net.minecraft.client.renderer.RenderType.cutout());
+            } else BigPumpRenderer.draw(tower ? DRIVE : BEARING, pose, buffers, l, overlay);
             pose.popPose();
             RigRenderer.shaft(u, u.drive(), pose, buffers, l);
         }
         if (u instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity) return;
-        TowerRenderer.labels(u, pose, buffers);
+        if (u instanceof dev.trey.tfmgpetro.unit.ElectricBlockEntity e && e.generator() && u.getLevel() != null && (u.getLevel() != Minecraft.getInstance().level || Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(u.getBlockPos().getCenter()) < 96 * 96)) for (var p : e.joints()) {
+            pose.pushPose();
+            pose.translate(0.5, 0, 0.5);
+            pose.mulPose(Axis.YP.rotationDegrees(-u.facing().toYRot()));
+            pose.translate(u.kind.left() + p.r(), p.u(), -p.b());
+            pose.mulPose(Axis.YP.rotationDegrees(switch (p.face()) { case RIGHT -> 90; case LEFT -> -90; case BEHIND -> 180; default -> 0; }));
+            pose.translate(-0.5, 0, -0.5);
+            BigPumpRenderer.draw(PylonRenderer.STUB_LONG, pose, buffers, light(u), overlay);
+            pose.popPose();
+        }
         if (!dev.engine_room.flywheel.api.visualization.VisualizationManager.supportsVisualization(u.getLevel())) Moving.draw(u, partial, pose, buffers, this, PARTS.get(u.kind), FAR.get(u.kind));
     }
     @Override public int getViewDistance() { return 256; }
@@ -157,11 +174,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         }
         if (n == 0) { pose.popPose(); return; }
         if (k.section == null) pose.translate(k.wide % 2 == 0 ? -0.5 : 0, 0, 0); // four wide, so its middle lies between two blocks
-        else if (!k.tower) { // a little room at both ends for the flanges
-            float l = n * k.wide;
-            pose.translate(0.25, 0, 0);
-            pose.scale((l - 0.5F) / l, 1, 1);
-        }
+        else if (!k.tower) pose.translate(0.25, 0, 0); // a little room at both ends for the flanges
         if (k.tower) {
             to.put(0, WHITE, pose);
             boolean[] floors = floors(u);
@@ -180,30 +193,37 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         } else if (k.section == null) to.put(0, WHITE, pose);
         else {
             double mid = (k.wide - 1) / 2.0;
+            int shown = u.sliding ? n - 1 : n, extra = 2 + k.most;
+            float squeeze = (n * k.wide - 0.5F) / (n * k.wide); // for that room the sections are a little shorter; ends, fans and stacks keep their shape
+            boolean open = k == UnitKind.COOLING && u.door() > 0 && (u.door() == 3 || u.swing > 0);
             for (int i = 0; i < n; i++) {
                 boolean fresh = i == n - 1 && u.sliding;
                 pose.pushPose();
-                pose.translate(mid + i * k.wide, u.sliding ? 0 : shift, fresh ? slide : 0);
-                to.put(2 + i, WHITE, pose);
+                pose.translate((mid + 0.5 + i * k.wide) * squeeze - 0.5, u.sliding ? 0 : shift, fresh ? slide : 0);
+                if (k == UnitKind.COOLING) to.put(extra + k.most + i, WHITE, pose);
+                if (k == UnitKind.TRAIN) { pose.pushPose(); pose.translate(27 / 16.0 * (squeeze - 1), 0, 0); to.put(extra + i, WHITE, pose); pose.popPose(); }
+                pose.pushPose();
+                pose.translate(0.5, 0, 0);
+                pose.scale(squeeze, 1, 1);
+                pose.translate(-0.5, 0, 0);
+                to.put(open && i == 0 ? extra + 3 * k.most : 2 + i, WHITE, pose);
+                if (open) to.put(extra + 2 * k.most + i, WHITE, pose);
+                pose.popPose();
                 if (k == UnitKind.COOLING) {
                     pose.translate(0.5, 0, 0.5);
                     pose.mulPose(Axis.YP.rotationDegrees((AnimationTickHolder.getRenderTime(u.getLevel()) * u.getSpeed() * 0.3F + i * 25) % 360));
                     pose.translate(-0.5, 0, -0.5);
-                    to.put(2 + k.most + i, WHITE, pose);
+                    to.put(extra + i, WHITE, pose);
                 }
                 pose.popPose();
             }
-            pose.translate(0, u.sliding ? 0 : shift, 0);
-            int shown = u.sliding ? n - 1 : n;
-            pose.pushPose();
-            pose.translate(-0.5, 0, 0);
+            pose.translate(-0.5, u.sliding ? 0 : shift, 0);
             to.put(0, WHITE, pose);
-            pose.translate(shown * k.wide, 0, 0);
+            pose.translate(shown * k.wide * squeeze, 0, 0);
             to.put(1, WHITE, pose);
-            pose.popPose();
             if (k.furnace()) {
-                pose.translate((shown * k.wide - 1) / 2.0, 0, 0);
-                to.put(2 + k.most, WHITE, pose);
+                pose.translate(-shown * k.wide * squeeze / 2.0, 0, 0);
+                to.put(extra, WHITE, pose);
             }
         }
         pose.popPose();
@@ -282,11 +302,23 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         if (gen) out.showAABB(net.createmod.catnip.data.Pair.of(u, "end"), new net.minecraft.world.phys.AABB(p.relative(d, -u.kind.deep - 1)).deflate(0.25)).colored(0x4FBF5B).lineWidth(1 / 16F);
     }
 
+    /** Inside a cooling tower it goes on dripping from the sprays, for whoever has the door open and stands close. */
+    private static void drip(UnitBlockEntity u) {
+        var me = Minecraft.getInstance().player;
+        if (u.kind != UnitKind.COOLING || u.door() != 3 || u.insides() == 0 || me == null || u.getLevel() != me.level() || me.distanceToSqr(u.getBlockPos().getCenter()) > 24 * 24) return;
+        var r = me.level().random;
+        Vec3 right = Vec3.atLowerCornerOf(u.facing().getCounterClockWise().getNormal()), behind = Vec3.atLowerCornerOf(u.facing().getOpposite().getNormal());
+        Vec3 p = Vec3.atBottomCenterOf(u.getBlockPos()).add(behind.scale((u.kind.deep - 1) / 2.0 + (r.nextBoolean() ? 1.03 : -1.03))).add(right.scale(r.nextInt(u.sections() * 4))).add(0, 2.6, 0);
+        me.level().addParticle(ParticleTypes.FALLING_WATER, p.x, p.y, p.z, 0, 0, 0);
+    }
+
     /** Steam over the fans, thin smoke over the stack. */
+    static { UnitBlockEntity.eye = () -> Minecraft.getInstance().hitResult instanceof net.minecraft.world.phys.BlockHitResult h ? h : null; }
     static void puff(UnitBlockEntity u) {
         if (u instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity t) { TowerRenderer.gap(t); inlet(t); return; }
         next(u);
         inlet(u);
+        drip(u);
         if (!u.runs() && !(u.kind.furnace() && u.heat() > 0.1F)) return;
         Minecraft mc = Minecraft.getInstance();
         var level = u.getLevel();

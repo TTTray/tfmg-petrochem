@@ -1,0 +1,7 @@
+{
+ "tfmgpetro.leak.patched": "Hole patched, %s left",
+ "tfmgpetro.leak.patched_all": "Hole patched",
+ "tfmgpetro.leak.burning": "It burns: put the fire out first",
+ "tfmgpetro.leak.holes": "Holes in the wall: %s",
+ "tfmgpetro.leak.how": "Click a hole with a Heavy Plate to patch it"
+}

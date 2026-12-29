@@ -117,6 +117,7 @@ public final class Plant implements Expr.Env, Script.Tags {
 
     public final int code;
     String name;
+    boolean needsName;
     @Nullable UUID owner;
     String ownerName = "";
     final Set<String> members = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
@@ -217,6 +218,10 @@ public final class Plant implements Expr.Env, Script.Tags {
             boolean lost = d.gone || old(d) && automatic.contains(d.tag);
             if (lost) raise(1, about, "system"); else clear(about, "system");
             if (d.kind == Kind.UNIT && !old(d)) if (d.values.getOrDefault("trip", 0.0) != 0) raise(2, d.tag + ": TRIPPED", "system"); else clear(d.tag + ": TRIPPED", "system");
+            if (d.kind == Kind.MOTOR && !old(d)) for (int i = 1; i <= 3; i++) {
+                String why = d.tag + List.of(": TRIPPED, TOO MANY VOLTS", ": TRIPPED, OVERLOAD", ": TOO FEW VOLTS").get(i - 1);
+                if (d.values.getOrDefault("trip", 0.0) == i) raise(i == 3 ? 1 : 2, why, "system"); else clear(why, "system");
+            }
             if (d.kind != Kind.LIGHT || old(d)) continue;
             double c = d.values.getOrDefault("charge", 100.0);
             if (c < 25 && d.values.getOrDefault("on", 0.0) != 0) raise(1, d.tag + ": LOW RESERVE", "system"); else if (c > 30) clear(d.tag + ": LOW RESERVE", "system");
@@ -884,6 +889,7 @@ public final class Plant implements Expr.Env, Script.Tags {
         CompoundTag t = new CompoundTag();
         t.putInt("Code", code);
         t.putString("Name", name);
+        if (needsName) t.putBoolean("NeedsName", true);
         if (owner != null) t.putUUID("Owner", owner);
         t.putString("OwnerName", ownerName);
         t.put("Members", strings(members));
@@ -936,6 +942,7 @@ public final class Plant implements Expr.Env, Script.Tags {
 
     static Plant load(CompoundTag t) {
         Plant p = new Plant(t.getInt("Code"), t.getString("Name"));
+        p.needsName = t.getBoolean("NeedsName");
         if (t.hasUUID("Owner")) p.owner = t.getUUID("Owner");
         p.ownerName = t.getString("OwnerName");
         for (Tag m : t.getList("Members", Tag.TAG_STRING)) p.members.add(m.getAsString());

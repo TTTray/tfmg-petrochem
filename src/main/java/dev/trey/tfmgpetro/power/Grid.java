@@ -35,6 +35,9 @@ public final class Grid extends SavedData {
         /** A Line Transformer stands at it: 69 kV on the whole line. */
         boolean high;
         long in, gone;
+        /** What went through its own plug this tick, and when that was all it can. */
+        private long tick, full = Long.MIN_VALUE / 2;
+        private double moved;
         int lastIn, lastOut;
         Net net;
 
@@ -50,7 +53,7 @@ public final class Grid extends SavedData {
         double energy;
         double wire;
         private long tick;
-        private int in, out;
+        private double in, out;
         /** The last tick somebody wanted more than there was. */
         long lacking = Long.MIN_VALUE / 2;
         int lastIn, lastOut;
@@ -60,7 +63,8 @@ public final class Grid extends SavedData {
         /** Five times the volts: a fifth of the amps, and next to nothing lost. */
         double rate() { return high() ? Config.highLineRate() : Config.lineRate(); }
         double room() { return rate() * 20.0; }
-        double loss() { return Math.min(0.9, wire / 1000 * Config.lineLoss() / 100 / (high() ? 10 : 1)); }
+        double loss() { return loss(high()); }
+        double loss(boolean high) { return Math.min(0.9, wire / 1000 * Config.lineLoss() / 100 / (high ? 10 : 1)); }
         private void now(long t) { if (tick != t) { tick = t; in = out = 0; } }
     }
 
@@ -86,7 +90,28 @@ public final class Grid extends SavedData {
         setDirty();
     }
 
-    static int cables(BlockPos a, BlockPos b) { return Math.max(1, (int) Math.ceil(Math.sqrt(a.distSqr(b)) / 16)); }
+    static int cables(BlockPos a, BlockPos b) { return Strung.cables(a, b); }
+
+    @Nullable BlockPos nearest(BlockPos p, int span) {
+        BlockPos best = null;
+        for (Node n : nodes.values()) {
+            BlockPos q = BlockPos.of(n.pos);
+            if (!q.equals(p) && n.to.size() < Strung.MOST && q.distSqr(p) <= (double) span * span && (best == null || q.distSqr(p) < best.distSqr(p))) best = q;
+        }
+        return best;
+    }
+
+    /** Takes the wire between two off. */
+    void part(ServerLevel level, BlockPos a, BlockPos b) {
+        Node x = nodes.get(a.asLong()), y = nodes.get(b.asLong());
+        if (x == null || y == null || !x.to.contains(y.pos)) return;
+        solve();
+        x.to.remove(y.pos);
+        y.to.remove(x.pos);
+        touch();
+        tell(level, x);
+        tell(level, y);
+    }
 
     /** @return what is wrong, empty if they are joined now */
     public String join(ServerLevel level, BlockPos a, BlockPos b) {
@@ -95,7 +120,7 @@ public final class Grid extends SavedData {
         if (x == y) return "same";
         if (a.distSqr(b) > (double) Config.lineSpan() * Config.lineSpan()) return "far";
         if (x.to.contains(y.pos)) return "joined";
-        if (x.to.size() >= 6 || y.to.size() >= 6) return "many";
+        if (x.to.size() >= Strung.MOST || y.to.size() >= Strung.MOST) return "many";
         x.to.add(y.pos);
         y.to.add(x.pos);
         touch();
@@ -169,31 +194,58 @@ public final class Grid extends SavedData {
 
     // ---- power
 
-    int put(long time, BlockPos p, int most, boolean simulate) {
-        Node n = node(p);
-        if (n == null || n.out || !n.on || most <= 0 || n.net.high()) return 0;
+    /** What still goes through the box at its foot this tick, whatever hangs on it: more needs a Line Transformer. */
+    private static double plug(Node n, long time) {
+        if (n.tick != time) { n.tick = time; n.moved = 0; }
+        return Math.max(0, Config.lineRate() - n.moved);
+    }
+    private static void moved(Node n, long time, double x) { n.moved += x; if (n.moved >= Config.lineRate() - 1) n.full = time; }
+
+    /** Into the line, past the plug. What does not come by way of a Line Transformer loses as much as on any line. */
+    private double pour(Node n, long time, double most, boolean simulate) {
         n.net.now(time);
-        double left = 1 - n.net.loss();
-        int x = (int) Math.clamp(Math.min(n.net.rate() - n.net.in, (n.net.room() - n.net.energy) / left), 0, most);
-        if (simulate || x == 0) return x;
+        double left = 1 - n.net.loss(n.high), x = Math.max(0, Math.min(Math.min(most, plug(n, time)), Math.min(n.net.rate() - n.net.in, (n.net.room() - n.net.energy) / left)));
+        if (simulate || x <= 0) return x;
         n.net.energy += x * left;
         n.net.in += x;
-        n.in += x;
+        n.in += (long) x;
+        moved(n, time, x);
+        setDirty();
+        return x;
+    }
+    private double draw(Node n, long time, double most, boolean simulate) {
+        n.net.now(time);
+        double x = Math.max(0, Math.min(Math.min(most, plug(n, time)), Math.min(n.net.rate() - n.net.out, n.net.energy)));
+        if (simulate || x <= 0) return x;
+        n.net.energy -= x;
+        n.net.out += x;
+        n.gone += (long) x;
+        moved(n, time, x);
         setDirty();
         return x;
     }
 
+    int put(long time, BlockPos p, int most, boolean simulate) {
+        Node n = node(p);
+        if (n == null || n.out || !n.on || most <= 0) return 0;
+        int x = (int) pour(n, time, most, true);
+        return simulate || x == 0 ? x : (int) Math.round(pour(n, time, x, false));
+    }
+
+    /** A Power Duct at its foot: both ways by itself, like a transformer, whatever wires and FE do there. */
+    void level(long time, BlockPos p, dev.trey.tfmgpetro.duct.DuctNet d) {
+        Node n = node(p);
+        if (n == null || !n.on) return;
+        double a = d.fill(), b = n.net.energy / n.net.room(), x = Math.abs(a - b) / (1 / d.room() + 1 / n.net.room());
+        if (a > b + 0.02) d.take(pour(n, time, Math.min(x, d.spare()), false));
+        else if (b > a + 0.02) d.put(draw(n, time, Math.min(x, d.space()), false));
+    }
+
     int take(long time, BlockPos p, int most, boolean simulate) {
         Node n = node(p);
-        if (n == null || !n.out || !n.on || most <= 0 || n.net.high()) return 0;
-        n.net.now(time);
-        int x = (int) Math.clamp(Math.min(n.net.rate() - n.net.out, n.net.energy), 0, most);
-        if (simulate || x == 0) return x;
-        n.net.energy -= x;
-        n.net.out += x;
-        n.gone += x;
-        setDirty();
-        return x;
+        if (n == null || !n.out || !n.on || most <= 0) return 0;
+        int x = (int) draw(n, time, most, true);
+        return simulate || x == 0 ? x : (int) Math.round(draw(n, time, x, false));
     }
 
     // ---- at 69 kV, both ways
@@ -213,9 +265,8 @@ public final class Grid extends SavedData {
         n.net.now(time);
         double left = 1 - n.net.loss(), x = Math.max(0, Math.min(most, Math.min(n.net.rate() - n.net.in, (n.net.room() - n.net.energy) / left)));
         n.net.energy += x * left;
-        n.net.in += (int) x;
+        n.net.in += x;
         n.in += (long) x;
-        n.out = false;
         setDirty();
         return x;
     }
@@ -225,9 +276,8 @@ public final class Grid extends SavedData {
         n.net.now(time);
         double x = Math.max(0, Math.min(most, Math.min(n.net.rate() - n.net.out, n.net.energy)));
         n.net.energy -= x;
-        n.net.out += (int) x;
+        n.net.out += x;
         n.gone += (long) x;
-        n.out = true;
         setDirty();
         return x;
     }
@@ -235,7 +285,8 @@ public final class Grid extends SavedData {
 
     void lacks(long time, BlockPos p) {
         Node n = node(p);
-        if (n != null && n.out && n.on) n.net.lacking = time;
+        // Only when the line really is empty. Somebody with a large buffer, or more than one plug can pass, is no shortage.
+        if (n != null && n.out && n.on && n.net.energy < n.net.room() * 0.03) n.net.lacking = time;
     }
 
     void second() {
@@ -278,6 +329,7 @@ public final class Grid extends SavedData {
         if (level.isLoaded(p) && level.getBlockEntity(p) instanceof PylonBlockEntity b) b.wires();
     }
 
+    public boolean wired(BlockPos p) { return node(p) instanceof Node n && !n.to.isEmpty(); }
     long[] wires(BlockPos p) {
         Node n = nodes.get(p.asLong());
         return n == null ? new long[0] : n.to.stream().mapToLong(x -> x).toArray();
@@ -285,13 +337,13 @@ public final class Grid extends SavedData {
 
     boolean alongX(long p) { return nodes.containsKey(p) && nodes.get(p).alongX; }
 
-    // ---- for the control room, loaded or not: flow through this one, in, out of the whole line, level, short, on
+    // ---- for the control room, loaded or not: flow through this one, in, out of the whole line, level, short, on, 1 Line Transformer here 2 elsewhere, plug at its limit, gives
 
     @Nullable
     public double[] read(ServerLevel level, BlockPos p) {
         Node n = node(p);
         if (n == null) return null;
-        return new double[]{n.out ? n.lastOut : n.lastIn, n.net.lastIn, n.net.lastOut, Math.round(n.net.energy * 100 / n.net.room()), level.getGameTime() - n.net.lacking < 60 ? 1 : 0, n.on ? 1 : 0, n.high ? 1 : n.net.high() ? 2 : 0};
+        return new double[]{Math.max(n.lastOut, n.lastIn), n.net.lastIn, n.net.lastOut, Math.round(n.net.energy * 100 / n.net.room()), level.getGameTime() - n.net.lacking < 60 ? 1 : 0, n.on ? 1 : 0, n.high ? 1 : n.net.high() ? 2 : 0, level.getGameTime() - n.full < 60 ? 1 : 0, n.lastOut > n.lastIn ? 1 : 0};
     }
 
     public void on(BlockPos p, boolean on) {

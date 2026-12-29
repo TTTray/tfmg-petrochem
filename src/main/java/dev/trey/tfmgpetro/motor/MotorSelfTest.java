@@ -48,7 +48,7 @@ public final class MotorSelfTest {
     public static void run(ServerLevel level, BiConsumer<String, Boolean> check) {
         ServerPlayer player = FakePlayerFactory.getMinecraft(level);
         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-        for (MotorKind k : MotorKind.values()) {
+        for (MotorKind k : MotorKind.LOOSE) {
             boolean whole = true, plugs = true, gone = true, runs = true, cost = true;
             for (Direction look : Direction.Plane.HORIZONTAL) {
                 clear(level);
@@ -107,9 +107,11 @@ public final class MotorSelfTest {
             int paid = (before - m.energy()) / 10;
             check.accept("motor on pump: lines up with its shaft and drives it, " + Math.round(load * 100) + "% load, " + paid + " FE per tick",
                     Math.abs(p.shaftSpeed()) == 256 && Math.abs(load - 81920 / 98304F) < 0.01 && Math.abs(paid - m.kind.use(256) * load) < 3);
+            m.receive(1_000_000, false);
             m.set(-m.target(), true);
             ticks(level, 3);
             check.accept("motor on pump: turns the other way round and still drives it", m.getSpeed() * m.target() != 0 && Math.abs(p.shaftSpeed()) == 256);
+            m.receive(1_000_000, false);
             // redstone against any part
             BlockPos far = GROUND.above().west(1).north(2);
             level.setBlock(far, Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);

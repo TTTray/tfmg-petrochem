@@ -1,0 +1,17 @@
+{
+  "parent": "tfmg:block/steel_pipe/window",
+  "render_type": "minecraft:cutout",
+  "transform": {
+    "origin": "corner",
+    "scale": [
+      1.75,
+      0.6875,
+      1.75
+    ],
+    "translation": [
+      -0.375,
+      0.0,
+      -0.375
+    ]
+  }
+}

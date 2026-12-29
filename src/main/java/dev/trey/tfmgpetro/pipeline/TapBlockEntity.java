@@ -32,6 +32,10 @@ public class TapBlockEntity extends BlockEntity implements ValuePanel.Dial, IHav
     };
     private int wanted = 128, redstone, taken;
     private boolean lined, stopped;
+    /** No pump before it on the line. */
+    private boolean slack;
+    /** A pipeline goes on from its open end: 0 none, 1 not finished yet, 2 one that works. */
+    private int branch;
 
     public TapBlockEntity(BlockPos pos, BlockState state) { super(Pipelines.TAP_ENTITY.get(), pos, state); }
 
@@ -47,7 +51,7 @@ public class TapBlockEntity extends BlockEntity implements ValuePanel.Dial, IHav
     }
 
     /** Set amount, turned down by redstone: 0 all of it, 15 shut. */
-    int asked() { return stopped ? 0 : wanted * (15 - redstone) / 15; }
+    public int asked() { return stopped ? 0 : wanted * (15 - redstone) / 15; }
     public boolean stopped() { return stopped; }
     /** From the control room; the set amount is kept. */
     public void stop(boolean on) {
@@ -60,12 +64,17 @@ public class TapBlockEntity extends BlockEntity implements ValuePanel.Dial, IHav
 
     void step(ServerLevel level) {
         Direction out = getBlockState().getValue(TapBlock.FACING);
+        PipelineData data = PipelineData.of(level);
+        TapBlock.starts(level, worldPosition, getBlockState()); // for one from an older world
+        PipelineData.Line on = data.line(worldPosition);
+        int before = taken, hadBranch = branch;
+        boolean was = lined, wasSlack = slack;
+        BlockPos next = worldPosition.relative(out);
+        branch = on != null && on.whole ? 2 : level.isLoaded(next) && Pipelines.isPipe(level.getBlockState(next).getBlock()) ? 1 : 0;
         give(level, out);
         BlockPos pipe = worldPosition.relative(out, -1);
-        PipelineData data = PipelineData.of(level);
-        int before = taken;
-        boolean was = lined;
         lined = data.read(level, pipe) != null;
+        slack = lined && !data.pressed(pipe);
         // Oil of another kind waits until the last has gone.
         int want = Math.min(asked() * PipelineData.PERIOD, tank.getSpace());
         FluidStack got = want <= 0 ? FluidStack.EMPTY : data.take(level, pipe, want, tank.getFluid());
@@ -73,12 +82,16 @@ public class TapBlockEntity extends BlockEntity implements ValuePanel.Dial, IHav
         taken = got.getAmount() / PipelineData.PERIOD;
         give(level, out);
         setChanged();
-        if (before != taken || was != lined) changed();
+        if (before != taken || was != lined || wasSlack != slack || hadBranch != branch) changed();
     }
 
     /** Into a tank, a machine or the terminal of a branch line. Create pipes fetch it themselves. */
     private void give(ServerLevel level, Direction out) {
         BlockPos to = worldPosition.relative(out);
+        if (branch == 2 && PipelineData.of(level).line(worldPosition) instanceof PipelineData.Line l) {
+            tank.drain(l.fill(tank.getFluid().copy(), true), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            return;
+        }
         if (tank.isEmpty() || !level.isLoaded(to) || FluidPropagator.getPipe(level, to) != null) return;
         var into = level.getCapability(Capabilities.FluidHandler.BLOCK, to, out.getOpposite());
         if (into != null) tank.drain(into.fill(tank.getFluid().copy(), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
@@ -101,7 +114,9 @@ public class TapBlockEntity extends BlockEntity implements ValuePanel.Dial, IHav
         if (!lined) return Component.translatable("tfmgpetro.tap.none").withStyle(ChatFormatting.YELLOW);
         if (stopped) return Component.translatable("tfmgpetro.dcs.held").withStyle(ChatFormatting.RED);
         if (asked() == 0) return Component.translatable("tfmgpetro.tap.shut").withStyle(ChatFormatting.RED);
-        if (tank.getSpace() < asked() * PipelineData.PERIOD) return Component.translatable("tfmgpetro.tap.full").withStyle(ChatFormatting.YELLOW);
+        if (slack && taken == 0) return Component.translatable("tfmgpetro.tap.slack").withStyle(ChatFormatting.YELLOW);
+        if (branch == 1) return Component.translatable("tfmgpetro.tap.branch").withStyle(ChatFormatting.YELLOW);
+        if (tank.getSpace() < asked() * PipelineData.PERIOD) return Component.translatable(branch == 2 ? "tfmgpetro.tap.branch_full" : "tfmgpetro.tap.full").withStyle(ChatFormatting.YELLOW);
         return Component.translatable("tfmgpetro.tap.takes", taken, tank.isEmpty() ? "" : tank.getFluid().getHoverName()).withStyle(taken > 0 ? ChatFormatting.GREEN : ChatFormatting.YELLOW);
     }
 
@@ -109,6 +124,9 @@ public class TapBlockEntity extends BlockEntity implements ValuePanel.Dial, IHav
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         tooltip.add(Component.literal("    ").append(title()));
         tooltip.add(Component.literal("    ").append(status()));
+        // The second half of what does not fit into one line.
+        String more = !lined || stopped || asked() == 0 ? null : slack && taken == 0 ? "slack2" : branch == 1 ? "branch2" : null;
+        if (more != null) tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.tap." + more).withStyle(ChatFormatting.GRAY)));
         return true;
     }
 
@@ -121,6 +139,8 @@ public class TapBlockEntity extends BlockEntity implements ValuePanel.Dial, IHav
         tag.putInt("Taken", taken);
         tag.putBoolean("Lined", lined);
         tag.putBoolean("Stopped", stopped);
+        tag.putBoolean("Slack", slack);
+        tag.putInt("Branch", branch);
     }
 
     @Override
@@ -132,6 +152,8 @@ public class TapBlockEntity extends BlockEntity implements ValuePanel.Dial, IHav
         taken = tag.getInt("Taken");
         lined = tag.getBoolean("Lined");
         stopped = tag.getBoolean("Stopped");
+        slack = tag.getBoolean("Slack");
+        branch = tag.getInt("Branch");
     }
 
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider lookup) { return saveWithoutMetadata(lookup); }

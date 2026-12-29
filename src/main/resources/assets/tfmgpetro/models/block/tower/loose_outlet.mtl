@@ -1,0 +1,27 @@
+newmtl bolt
+Kd 1 1 1
+map_Kd minecraft:block/iron_block
+newmtl brass
+Kd 1 1 1
+map_Kd create:block/brass_block
+newmtl copper
+Kd 1 1 1
+map_Kd create:block/fluid_tank
+newmtl hole
+Kd 1 1 1
+map_Kd minecraft:block/black_concrete
+newmtl lamp_ok
+Kd 1 1 1
+map_Kd minecraft:block/lime_concrete
+newmtl pipe
+Kd 1 1 1
+map_Kd tfmg:block/steel_block
+newmtl plate
+Kd 1 1 1
+map_Kd minecraft:block/yellow_terracotta
+newmtl red
+Kd 1 1 1
+map_Kd minecraft:block/red_concrete
+newmtl side
+Kd 1 1 1
+map_Kd tfmg:block/steel_fluid_tank

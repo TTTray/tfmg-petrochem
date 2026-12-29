@@ -52,7 +52,7 @@ final class PartScenes {
         helper.forComponents(id("small_motor"), id("medium_motor"), id("large_motor")).addStoryBoard("motors", PartScenes::motors);
         helper.forComponents(id("flow_meter"), id("pressure_gauge"), id("pipe_label"), id("alarm_lamp")).addStoryBoard("instruments", PartScenes::instruments);
         helper.forComponents(id("pipeline_tap"), id("sorting_valve")).addStoryBoard("taps", PartScenes::taps).addStoryBoard("tank_farm", PartScenes::tankFarm);
-        helper.forComponents(id("pipe_trestle"), id("pipe_bridge")).addStoryBoard("supports", PartScenes::supports);
+        helper.forComponents(id("pipe_bridge")).addStoryBoard("supports", PartScenes::supports);
         helper.forComponents(id("pipeline")).addStoryBoard("supports", PartScenes::supports).addStoryBoard("taps", PartScenes::taps);
         helper.forComponents(id("control_valve"), id("manifold")).addStoryBoard("valves", PartScenes::valves).addStoryBoard("tank_farm", PartScenes::tankFarm);
         helper.forComponents(id("control_computer"), id("control_box"), id("control_desk"), id("lcd_panel"), id("siren"), id("control_tablet"))
@@ -235,13 +235,14 @@ final class PartScenes {
         CreateSceneBuilder s = open(b, 13, 0.7F, 1);
         show(s, u.select().fromTo(0, 1, 9, 8, 1, 9), Direction.DOWN);
         show(s, u.select().position(4, 1, 8), Direction.SOUTH);
-        say(s, "A Pipeline Tap goes on the side of any pipe of a finished line and takes a set amount of what passes", u.vector().topOf(4, 1, 8));
+        say(s, "A Pipeline Tap goes on the side of any pipe of a finished line and takes a set amount of what passes. Put it behind a pump: before the first one there is no pressure", u.vector().topOf(4, 1, 8));
         show(s, u.select().fromTo(4, 1, 6, 4, 1, 7), Direction.SOUTH);
         Selection t = u.select().fromTo(3, 1, 3, 5, 3, 5);
         show(s, t, Direction.DOWN);
         tank(s, u.grid().at(3, 1, 3), t, "tfmg:diesel", 0.5F);
         click(s, u.vector().topOf(4, 1, 8), ItemStack.EMPTY);
         say(s, "Click it with an empty hand to set how much. Redstone turns it down, 15 shuts it", u.vector().topOf(4, 1, 8));
+        say(s, "A pipeline laid on from a tap is a branch. It needs a pump and a terminal at its far end, but none at the tap", u.vector().topOf(4, 1, 7));
         show(s, u.select().position(9, 1, 9), Direction.WEST);
         say(s, "With a Sorting Valve at the receiving end the line may carry several fluids, one after the other", u.vector().topOf(9, 1, 9));
         show(s, u.select().position(9, 1, 8), Direction.SOUTH);
@@ -261,12 +262,12 @@ final class PartScenes {
         show(s, u.select().fromTo(5, 1, 6, 5, 4, 6), Direction.DOWN);
         say(s, "Click a pipe with grass, dirt, stone or concrete to bury it. A wrench digs it out again", u.vector().topOf(3, 1, 6));
         show(s, u.select().fromTo(6, 4, 6, 12, 4, 6), Direction.WEST);
-        click(s, u.vector().centerOf(8, 4, 6), new ItemStack(BuiltInRegistries.ITEM.get(id("pipe_trestle"))));
+        click(s, u.vector().centerOf(8, 4, 6), new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:metal_girder"))));
         show(s, u.select().fromTo(8, 1, 6, 8, 3, 6), Direction.UP);
-        say(s, "Click the underside of a pipe with a Pipe Trestle and it goes down to the ground by itself", u.vector().centerOf(8, 2, 6));
+        say(s, "Click the underside of a pipe with a Metal Girder and a post goes down to the ground by itself", u.vector().centerOf(8, 2, 6));
         show(s, u.select().fromTo(9, 3, 6, 12, 3, 6), Direction.WEST);
         say(s, "A Pipe Bridge runs along below the pipe across a gap. The pipe clamps to both", u.vector().centerOf(11, 3, 6));
-        s.world().modifyBlocks(u.select().fromTo(8, 1, 6, 12, 3, 6), x -> x.trySetValue(Dyeable.COLOR, 5), false);
+        s.world().modifyBlocks(u.select().fromTo(9, 3, 6, 12, 3, 6), x -> x.trySetValue(Dyeable.COLOR, 5), false);
         click(s, u.vector().topOf(10, 4, 6), Items.YELLOW_DYE.getDefaultInstance());
         say(s, "One dye colors everything connected", u.vector().centerOf(10, 3, 6));
         s.markAsFinished();
@@ -286,9 +287,9 @@ final class PartScenes {
         show(s, u.select().fromTo(4, 1, 2, 4, 1, 3), Direction.SOUTH);
         show(s, u.select().fromTo(5, 1, 4, 6, 1, 4), Direction.WEST);
         click(s, u.vector().topOf(4, 1, 4), wrench());
-        say(s, "On a Manifold a wrench makes a side an inlet, with a green collar, or an outlet", u.vector().topOf(4, 1, 4));
+        say(s, "On a Manifold a wrench makes a side an inlet, with a green collar, or an outlet. Every side has a dot in its own color", u.vector().topOf(4, 1, 4));
         click(s, u.vector().topOf(4, 1, 4), ItemStack.EMPTY);
-        say(s, "Click an outlet to set its share. What a full one cannot take goes to the others", u.vector().topOf(4, 1, 2));
+        say(s, "Click it for a window with all six sides, also those with a tank on them: in or out, and the share of each. What a full outlet cannot take goes to the others", u.vector().topOf(4, 1, 2));
         s.markAsFinished();
     }
 
@@ -493,7 +494,7 @@ final class PartScenes {
         tank(s, n2, near2, "tfmgpetro:jet_fuel", 0.9F);
         show(s, u.select().fromTo(4, 1, 5, 5, 1, 13), Direction.DOWN);
         show(s, u.select().fromTo(6, 1, 9, 14, 1, 9), Direction.DOWN);
-        say(s, "Many tanks can share one Pipeline. Each gets a Control Valve that leads to the same Pipeline Terminal", u.vector().topOf(5, 1, 7));
+        say(s, "Many tanks can share one Pipeline. Each gets a Control Valve, and one booster pump behind them all feeds the Pipeline Terminal", u.vector().topOf(5, 1, 7));
         show(s, u.select().fromTo(15, 1, 6, 15, 1, 12).add(u.select().position(15, 2, 9)), Direction.DOWN);
         show(s, far1.add(far2), Direction.DOWN);
         tank(s, f1, far1, "tfmg:diesel", 0.1F);

@@ -17,7 +17,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import javax.annotation.Nullable;
 
 /** A unit that burns stands still and loses what is in it. It is never damaged: nobody wants to build 72 blocks again. */
-public final class UnitFire implements Fires.Burning {
+public final class UnitFire implements Fires.Burning, dev.trey.tfmgpetro.leak.Source {
     /** On the client: what the renderer draws flames on. */
     public static final java.util.Set<UnitFire> SHOWN = java.util.concurrent.ConcurrentHashMap.newKeySet();
     final UnitBlockEntity u;
@@ -35,12 +35,59 @@ public final class UnitFire implements Fires.Burning {
         u.sendData();
     }
 
+    // ---- as something that leaks
+
+    @Override public BlockPos core() { return u.getBlockPos(); }
+    @Override public AABB room() { return u.box(); }
+    @Override public Fires.Burning fire() { return this; }
+    @Override public java.util.List<Vessel> vessels() {
+        java.util.List<Vessel> l = new java.util.ArrayList<>();
+        AABB a = u.box();
+        for (FluidTank t : u.tanks()) if (!t.isEmpty()) l.add(new Vessel(t, t.getFluid(), (double) t.getFluidAmount() / t.getCapacity(), a.minY, a.getYsize(), u instanceof TowerBlockEntity));
+        return l;
+    }
+    /** Lit by its own leak: once nothing runs out any more it soon goes out. */
+    private boolean own;
+    @Override public boolean light(boolean again) {
+        boolean pours = u.getLevel() instanceof ServerLevel l && dev.trey.tfmgpetro.leak.Leaks.pours(l, this);
+        if (!light()) return false;
+        own = pours;
+        if (again) fuse = 0;
+        return true;
+    }
+    @Nullable
+    public static dev.trey.tfmgpetro.leak.Source source(Level l, BlockPos p) { return UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && !u.isRemoved() && u.height() > 0 ? u.fire : null; }
+
+    /** What an open door lets out in a second: the more there is inside the harder it comes. Stops the unit until somebody shuts it and starts it again. @return the liquid there is most of */
+    net.neoforged.neoforge.fluids.FluidStack door(ServerLevel l, UnitBlockEntity.Lip e) {
+        java.util.List<net.neoforged.neoforge.fluids.FluidStack> what = new java.util.ArrayList<>();
+        var most = net.neoforged.neoforge.fluids.FluidStack.EMPTY;
+        for (FluidTank t : u.tanks()) {
+            if (t.isEmpty()) continue;
+            var f = t.drain((int) Math.max(250, t.getCapacity() / 6.0 * Math.sqrt((double) t.getFluidAmount() / t.getCapacity())), IFluidHandler.FluidAction.EXECUTE);
+            what.add(f);
+            if (!f.is(Job.GAS) && f.getAmount() > most.getAmount()) most = f;
+        }
+        if (what.isEmpty()) return most;
+        if (u.trip.isEmpty()) { u.trip = "door"; l.playSound(null, e.at(), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 3, 0.6F); }
+        BlockPos q = e.at().relative(e.out());
+        for (u.drop = 0; u.drop < 24 && l.getBlockState(q.below(u.drop)).getCollisionShape(l, q.below(u.drop)).isEmpty(); u.drop++);
+        if (!most.isEmpty()) l.playSound(null, e.at(), SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.5F, 0.6F);
+        if (what.stream().anyMatch(f -> f.is(Job.GAS))) {
+            l.playSound(null, e.at(), SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1, 0.5F);
+            l.sendParticles(ParticleTypes.CLOUD, q.getX() + 0.5, q.getY() + 1, q.getZ() + 0.5, 12, 0.3, 0.6, 0.3, 0.05);
+        }
+        dev.trey.tfmgpetro.leak.Leaks.door(l, this, e.edge(), e.out(), what);
+        return most;
+    }
+
     boolean light() {
         if (!Config.firesOn() || !Config.unitsBurn() || left > 0) return false;
         boolean burns = false, bang = false;
         for (FluidTank t : u.tanks()) if (t != u.charge) { burns |= TankRemote.burns(t.getFluid()); bang |= TankRemote.explodes(t.getFluid()); }
         if (!burns) return false;
         left = Config.burnSeconds();
+        own = false;
         fuse = bang && Config.tankExplosions() ? Config.fuseSeconds() : 0;
         Fires.start(u.getLevel(), this);
         u.getLevel().playSound(null, u.getBlockPos(), SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 3, 0.7F);
@@ -55,6 +102,7 @@ public final class UnitFire implements Fires.Burning {
         Fires.keep(l, this);
         boolean wet = Fires.wet(l, this);
         if (fuse > 0 && !wet && --fuse == 0) bang(l);
+        if (own && !dev.trey.tfmgpetro.leak.Leaks.pours(l, this)) left = Math.min(left, 5); // the door is shut: no more air
         if (--left <= 0) { putOut(); return; }
         for (FluidTank t : u.tanks()) if (t != u.charge && TankRemote.burns(t.getFluid())) t.drain(Math.max(1, t.getCapacity() / 100), IFluidHandler.FluidAction.EXECUTE);
         l.playSound(null, u.getBlockPos(), SoundEvents.FIRE_AMBIENT, SoundSource.BLOCKS, 4, 0.7F);
@@ -64,6 +112,7 @@ public final class UnitFire implements Fires.Burning {
     }
 
     private void bang(ServerLevel l) {
+        dev.trey.tfmgpetro.leak.Leaks.blown(l, this);
         AABB a = u.box();
         double x = a.getCenter().x, y = Math.min(a.maxY, a.minY + 6), z = a.getCenter().z;
         TankRemote.bang(l, x, y, z, (float) Math.min(5, Config.maxExplosionPower()));

@@ -1,0 +1,62 @@
+{
+  "textures": {
+    "0": "tfmgpetro:block/main_paint",
+    "particle": "tfmgpetro:block/main_paint"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        1,
+        1
+      ],
+      "to": [
+        11,
+        15,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#0",
+          "tintindex": 0,
+          "uv": [
+            0,
+            0,
+            5.5,
+            8
+          ]
+        },
+        "south": {
+          "texture": "#0",
+          "tintindex": 0,
+          "uv": [
+            0,
+            0,
+            5.5,
+            8
+          ]
+        },
+        "up": {
+          "texture": "#0",
+          "tintindex": 0,
+          "uv": [
+            0,
+            0,
+            5.5,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#0",
+          "tintindex": 0,
+          "uv": [
+            0,
+            0,
+            5.5,
+            8
+          ]
+        }
+      }
+    }
+  ]
+}

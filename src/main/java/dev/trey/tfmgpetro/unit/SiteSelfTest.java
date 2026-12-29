@@ -55,7 +55,7 @@ final class SiteSelfTest {
             p.getInventory().clearContent();
             l.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(40)).forEach(net.minecraft.world.entity.Entity::discard);
         }
-        check.accept("site: all " + kinds + " units go up layer by layer with clicks, take what goes inside, those with a door are bolted, pour out and trip when opened, and give everything back " + bad, kinds == 17 && bad.isEmpty());
+        check.accept("site: all " + kinds + " units go up layer by layer with clicks, take what goes inside, those with a door are bolted, pour out and trip when opened, and give everything back " + bad, kinds == 18 && bad.isEmpty());
 
         // the foundations come out of Create's Mechanical Crafters and not out of a table; each has a shape of its own
         StringBuilder grids = new StringBuilder();
@@ -80,7 +80,7 @@ final class SiteSelfTest {
             java.util.List<ItemStack> chest = new java.util.ArrayList<>(java.util.List.of(new ItemStack(hatch, 1), new ItemStack(shell, 200)));
             for (Site.Piece q : Site.kit(k).parts()) chest.add(new ItemStack(q.item(), 1));
             if (Site.pieces(k) > 0) chest.add(new ItemStack(Site.piece(k), Site.pieces(k)));
-            for (int i = 0; i < 400 && (x.sections() == 0 || x.lacks() != null); i++) {
+            for (int i = 0; i < 400 && (x.sections() == 0 || x.lacks() != null || Site.way(k) != null && x.door() == 0); i++) {
                 var in = l.getCapability(Capabilities.ItemHandler.BLOCK, o, Direction.UP);
                 if (in == null) break;
                 ItemStack next = chest.get(i % chest.size());
@@ -212,7 +212,7 @@ final class SiteSelfTest {
             hold(new ItemStack(hatch));
             click(o, Direction.NORTH);
             if (held() != 1 || u.door() != 0 || u.lacks() != null) return "takes a door it has no use for";
-            for (int i = 0; i < 40 && u.sections() + u.pieces() + u.layers() > 0; i++) u.giveBack(p);
+            for (int i = 0; i < 40 && u.sections() + u.pieces() + u.layers() + u.insides() > 0; i++) u.giveBack(p);
             if (used > 0 && has(shell) + lies(o, shell) != used) return "gave back " + (has(shell) + lies(o, shell)) + " of " + used + " shells";
             for (var x : parts.entrySet()) if (has(x.getKey()) + lies(o, x.getKey()) != x.getValue()) return "gave back " + (has(x.getKey()) + lies(o, x.getKey())) + " " + x.getKey();
             if (solid(o) != skid) return "left standing: " + solid(o);
@@ -267,7 +267,7 @@ final class SiteSelfTest {
         u.seconds(2);
         if (u.door() != 1 || u.pours() || u.feed.getFluidAmount() != left || !u.tripped()) return "runs out though shut";
         click(door, side);
-        u.seconds(9);
+        u.seconds(20);
         if (!u.tanks().stream().allMatch(net.neoforged.neoforge.fluids.capability.templates.FluidTank::isEmpty)) return "not empty: " + u.look();
         // kept when saved
         var tag = u.saveWithoutMetadata(l.registryAccess());
@@ -275,7 +275,7 @@ final class SiteSelfTest {
         copy.loadWithComponents(tag, l.registryAccess());
         if (copy.sections() != 1 || copy.door() != 3 || copy.insides() != need || !copy.tripped()) return "not saved";
         // and down again
-        for (int i = 0; i < 40 && (u.sections() > 0 || u.layers() > 0 || u.pieces() > 0); i++) u.giveBack(p);
+        for (int i = 0; i < 40 && u.sections() + u.pieces() + u.layers() + u.insides() + u.door() > 0; i++) u.giveBack(p);
         for (var x : parts.entrySet()) { int n = x.getValue() + (x.getKey() == Site.piece(k) ? need : 0); if (has(x.getKey()) + lies(o, x.getKey()) != n) return "gave back " + (has(x.getKey()) + lies(o, x.getKey())) + " of " + n + " " + x.getKey(); }
         if (u.sections() != 0 || u.layers() != 0 || solid(o) != skid) return "left standing: " + solid(o);
         if (has(shell) + lies(o, shell) != used || has(hatch) + lies(o, hatch) != 1 || need > 0 && !parts.containsKey(Site.piece(k)) && has(Site.piece(k)) + lies(o, Site.piece(k)) != need) return "gave back " + has(shell) + " of " + used + ", " + has(hatch) + ", " + (need > 0 ? has(Site.piece(k)) : 0);

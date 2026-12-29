@@ -60,7 +60,8 @@ public class ComputerBlock extends Block implements EntityBlock {
         // Moving the computer: the one that lost its cabinet carries on.
         if (by instanceof Player pl) for (Plant x : all.plants.values()) if (x.computer == null && pl.getUUID().equals(x.owner)) plant = x;
         if (plant == null) {
-            plant = all.create(by instanceof Player pl ? pl.getGameProfile().getName() + "'s plant" : "Plant");
+            plant = all.create("Plant");
+            plant.needsName = true;
             if (by instanceof Player pl) {
                 plant.owner = pl.getUUID();
                 plant.ownerName = pl.getGameProfile().getName();

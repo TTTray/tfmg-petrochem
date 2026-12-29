@@ -55,6 +55,9 @@ public final class ValuePanel {
         @Override public Type<Edit> type() { return TYPE; }
     }
 
+    /** The number for a handle that stands this far along, 0 to 1. */
+    public static int snap(double along, int most, int step) { return (int) Math.clamp(Math.round(along * most / step) * step, 0, most); }
+
     /** Set by the client. */
     public static Consumer<View> show = v -> {};
 

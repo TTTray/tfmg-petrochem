@@ -1,0 +1,278 @@
+package dev.trey.tfmgpetro.unit;
+
+import com.mojang.authlib.GameProfile;
+import com.simibubi.create.content.fluids.pump.PumpBlock;
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
+import dev.trey.tfmgpetro.valve.CreativePump;
+import dev.trey.tfmgpetro.valve.Reach;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.storage.ServerLevelData;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.BiConsumer;
+
+/** Big pipes, small pipes, valves and pumps together, clicked together like a player does and run with real ticks of the blocks. */
+final class PipeSelfTest {
+    private static final Direction N = Direction.NORTH, S = Direction.SOUTH, E = Direction.EAST, W = Direction.WEST, U = Direction.UP, D = Direction.DOWN;
+    private static final BlockPos O = new BlockPos(1400, 90, 1600);
+    private static ServerLevel l;
+    private static FakePlayer p;
+
+    private static Block block(String id) { return BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id)); }
+    private static BlockPos at(int x, int y, int z) { return O.offset(x, y, z); }
+    private static final String TANK = "create:fluid_tank", PIPE = "create:fluid_pipe", STEEL = "tfmg:steel_pipe", BIG = "tfmgpetro:steel_main", VALVE = "tfmgpetro:control_valve", METER = "tfmgpetro:metering_valve", CREATIVE = "tfmgpetro:creative_pump";
+
+    private static void click(String item, BlockPos on, Direction face) { click(item, on, face, Vec3.atCenterOf(on).relative(face, 0.5)); }
+    private static void click(String item, BlockPos on, Direction face, Vec3 where) {
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(item)), 8));
+        p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(where, face, on, false));
+    }
+    /** One after the other, each clicked onto the last. */
+    private static BlockPos lay(String item, BlockPos from, Direction... way) {
+        for (Direction d : way) { click(item, from, d); from = from.relative(d); }
+        return from;
+    }
+    private static void set(BlockPos q, BlockState s) { l.setBlock(q, s, 3); }
+    private static void tank(BlockPos q, int water) {
+        set(q, block(TANK).defaultBlockState());
+        if (water > 0) level(q).fill(Job.of("minecraft:water", water), IFluidHandler.FluidAction.EXECUTE);
+    }
+    private static IFluidHandler level(BlockPos q) { return l.getCapability(Capabilities.FluidHandler.BLOCK, q, U); }
+    private static int in(BlockPos q) { return level(q) == null ? -1 : level(q).getFluidInTank(0).getAmount(); }
+
+    /** A mechanical pump, turned by a creative motor over a cogwheel beside it. */
+    private static void pump(BlockPos q, Direction way, Direction side) {
+        set(q, block("create:mechanical_pump").defaultBlockState().setValue(PumpBlock.FACING, way));
+        Direction shaft = way.getAxisDirection() == Direction.AxisDirection.POSITIVE ? way : way.getOpposite();
+        set(q.relative(side), block("create:cogwheel").defaultBlockState().setValue(BlockStateProperties.AXIS, way.getAxis()));
+        set(q.relative(side).relative(shaft, -1), block("create:creative_motor").defaultBlockState().setValue(BlockStateProperties.FACING, shaft));
+        motor(q.relative(side).relative(shaft, -1), 256);
+    }
+    private static void motor(BlockPos q, int rpm) { ((SmartBlockEntity) l.getBlockEntity(q)).getBehaviour(ScrollValueBehaviour.TYPE).setValue(rpm); }
+
+    /** What the server does with the blocks there in so many ticks. */
+    @SuppressWarnings("unchecked")
+    private static void run(int ticks, int x, int y, int z) {
+        List<BlockPos> all = new ArrayList<>();
+        for (BlockPos q : BlockPos.betweenClosed(O.offset(-2, -1, -4), O.offset(x, y, z))) all.add(q.immutable());
+        BoundingBox box = BoundingBox.fromCorners(O.offset(-2, -1, -4), O.offset(x, y, z));
+        for (int i = 0; i < ticks; i++) {
+            ((ServerLevelData) l.getLevelData()).setGameTime(l.getGameTime() + 1);
+            List<BlockPos> due = all.stream().filter(q -> l.getBlockTicks().hasScheduledTick(q, l.getBlockState(q).getBlock())).toList();
+            l.getBlockTicks().clearArea(box);
+            for (BlockPos q : due) l.getBlockState(q).tick(l, q, l.random);
+            for (BlockPos q : all) if (l.getBlockEntity(q) instanceof BlockEntity b && l.getBlockState(q).getTicker(l, (BlockEntityType<BlockEntity>) b.getType()) instanceof BlockEntityTicker<BlockEntity> t) t.tick(l, q, b.getBlockState(), b);
+            BigPipes.tick(l);
+        }
+    }
+    private static void run(int ticks) { run(ticks, 14, 5, 6); }
+    private static void clear(int x) {
+        for (BlockPos q : BlockPos.betweenClosed(O.offset(-2, -1, -4), O.offset(x, 6, 8))) if (!l.getBlockState(q).isAir()) l.setBlock(q, Blocks.AIR.defaultBlockState(), 18);
+        run(2);
+    }
+    private static void wrench(BlockPos q, Direction face, double x, double y, double z) { click("create:wrench", q, face, Vec3.atCenterOf(q).relative(face, 0.5).add(x, y, z)); }
+
+    static void run(ServerLevel level, BiConsumer<String, Boolean> check) {
+        l = level;
+        for (int x = -16; x <= 80; x += 16) for (int z = -16; z <= 16; z += 16) l.getChunk(O.offset(x, 0, z));
+        p = new FakePlayer(l, new GameProfile(UUID.randomUUID(), "pipe layer"));
+        p.setGameMode(GameType.CREATIVE);
+        p.moveTo(O.getX() + 4.5, 91, O.getZ() + 3, 180, 0);
+        long time = l.getGameTime();
+        valves(check);
+        through(check);
+        corners(check);
+        far(check);
+        ((ServerLevelData) l.getLevelData()).setGameTime(time);
+    }
+
+    /** Point 76: tank, bent pipes, a pump and a valve right at it, before or behind it, lying either way. */
+    private static void valves(BiConsumer<String, Boolean> check) {
+        for (String what : new String[]{VALVE, METER}) for (boolean suction : new boolean[]{true, false}) for (boolean turned : new boolean[]{false, true}) {
+            tank(at(0, 0, 0), 8000);
+            tank(at(8, 0, 0), 0);
+            pump(at(4, 1, 0), E, S);
+            click(what, at(4, 1, 0), suction ? W : E);
+            BlockPos v = at(suction ? 3 : 5, 1, 0);
+            if (turned) for (int i = 0; i < 2; i++) wrench(v, U, 0, 0, 0);
+            lay(PIPE, at(0, 0, 0), E, U);
+            lay(PIPE, at(8, 0, 0), W, U);
+            if (suction) { lay(PIPE, at(4, 1, 0), E, E); lay(PIPE, v, W); } else { lay(PIPE, at(4, 1, 0), W, W); lay(PIPE, v, E); }
+            if (l.getBlockEntity(v) instanceof dev.trey.tfmgpetro.trade.Batch b) { b.lot(100_000); b.batch(); }
+            BlockState s = l.getBlockState(v);
+            run(50);
+            motor(at(3, 1, 1), 0);
+            run(30);
+            int still = in(at(8, 0, 0));
+            run(60);
+            boolean rests = still > 1000 && still < 7000 && still == in(at(8, 0, 0));
+            motor(at(3, 1, 1), 256);
+            run(100);
+            int there = in(at(8, 0, 0)), left = in(at(0, 0, 0));
+            // the pump turned round brings it back through the same valve
+            set(at(4, 1, 0), l.getBlockState(at(4, 1, 0)).setValue(PumpBlock.FACING, W));
+            motor(at(3, 1, 1), 256);
+            run(150);
+            int back = in(at(0, 0, 0));
+            check.accept("pipes: " + what + (suction ? " before" : " behind") + " a pump, " + (s.hasProperty(BlockStateProperties.HORIZONTAL_FACING) ? s.getValue(BlockStateProperties.HORIZONTAL_FACING) : "?") + ": " + there + " there, " + left + " left, stops with the pump " + rests + ", " + back + " back after turning the pump",
+                    there > 3000 && left < 5000 && rests && back > left + 2000);
+            clear(10);
+        }
+    }
+
+    /** Point 102 and everything like it: pressure goes on from pipe to pipe, whatever its size. */
+    private static void through(BiConsumer<String, Boolean> check) {
+        for (int k = 0; k < 10; k++) {
+            // from left to right: tank, middle, tank; the pump before it, behind it, or in it
+            String how = new String[]{"station 14: pump, big line, two steel pipes up, big pipe, tank", "pump behind the same line", "pump, pipes, big line, tank", "pump behind big line and pipes", "big pipe between small pipes, pump before",
+                    "the same, pump behind", "valve between two big pipes", "valve between, pump behind", "creative pump, two lines with pipes between", "pump up in the pipe between"}[k];
+            tank(at(0, 0, 0), 8000);
+            BlockPos end = at(12, 1, 0);
+            tank(end, 0);
+            boolean behind = k == 1 || k == 3 || k == 5 || k == 7;
+            if (k == 9) pump(at(7, 1, 0), E, S); else if (k == 8) { click(CREATIVE, at(0, 0, 0), E); set(at(1, 0, 0), block(CREATIVE).defaultBlockState().setValue(PumpBlock.FACING, E)); } else pump(behind ? end.west() : at(1, 0, 0), E, S);
+            BlockPos a = behind || k == 9 ? at(0, 0, 0) : at(1, 0, 0), b = behind ? end.west() : end;
+            Direction[] east = {E, E, E, E};
+            switch (k) {
+                case 0, 1 -> { a = lay(BIG, a, east); a = lay(STEEL, a, E, U); lay(BIG, a, E); lay(BIG, b, W); while (l.getBlockState(b.west(2)).isAir()) { lay(BIG, b.west(), W); b = b.west(); } }
+                case 2 -> { a = lay(PIPE, a, E, E, U); lay(BIG, b, W); for (b = b.west(); !b.west().equals(a); b = b.west()) lay(BIG, b, W); }
+                case 3 -> { a = lay(BIG, a, E, E, E, U); lay(PIPE, b, W); for (b = b.west(); !b.west().equals(a); b = b.west()) lay(PIPE, b, W); }
+                case 4, 5 -> { a = lay(PIPE, a, E, E, U); a = lay(BIG, a, E, E, E); lay(PIPE, b, W); for (b = b.west(); !b.west().equals(a); b = b.west()) lay(PIPE, b, W); }
+                case 6, 7 -> { a = lay(BIG, a, E, E, U, E); a = lay(VALVE, a, E); lay(BIG, b, W); for (b = b.west(); !b.west().equals(a); b = b.west()) lay(BIG, b, W); }
+                case 8 -> { a = lay(BIG, a, E, E, U); a = lay(PIPE, a, E, E); a = lay(BIG, a, E, E); a = lay(STEEL, a, E, E); lay(BIG, b, W); for (b = b.west(); !b.west().equals(a); b = b.west()) lay(BIG, b, W); }
+                case 9 -> { a = lay(BIG, a, E, E, E, U, E); lay(PIPE, a, E); lay(PIPE, a.east(), E); lay(PIPE, at(7, 1, 0), E); lay(BIG, b, W); for (b = b.west(); !b.west().equals(at(8, 1, 0)); b = b.west()) lay(BIG, b, W); }
+                default -> {}
+            }
+            run(60);
+            int early = in(end);
+            run(120);
+            int there = in(end), left = in(at(0, 0, 0));
+            check.accept("pipes: " + how + ": " + early + ", then " + there + " there, " + left + " left", there >= 7000 && there + left <= 8000 && there + left >= (k == 6 || k == 7 ? 6000 : 8000));
+            // without a pump nothing moves, though everything is still joined and had pressure
+            level(end).drain(8000, IFluidHandler.FluidAction.EXECUTE);
+            level(at(0, 0, 0)).fill(Job.of("minecraft:water", 8000), IFluidHandler.FluidAction.EXECUTE);
+            // the small pipes remember their pressure when the world is saved, the line does not
+            java.util.Map<BlockPos, net.minecraft.nbt.CompoundTag> kept = new java.util.HashMap<>();
+            for (BlockPos q : BlockPos.betweenClosed(O, end)) if (com.simibubi.create.content.fluids.FluidPropagator.getPipe(l, q) != null && !(l.getBlockState(q).getBlock() instanceof PumpBlock)) kept.put(q.immutable(), l.getBlockEntity(q).saveWithoutMetadata(l.registryAccess()));
+            if (k == 8) { ((CreativePump.Entity) l.getBlockEntity(at(1, 0, 0))).flow(0); } else motor((k == 9 ? at(7, 1, 0) : behind ? end.west() : at(1, 0, 0)).south().west(), 0);
+            run(40);
+            int still = in(end), full = in(at(0, 0, 0));
+            run(80);
+            kept.forEach((q, t) -> l.getBlockEntity(q).loadWithComponents(t, l.registryAccess()));
+            for (BlockPos q : BlockPos.betweenClosed(O, end)) if (BigPipeBlock.is(l.getBlockState(q))) BigPipes.touch(l, q);
+            run(80);
+            check.accept("pipes: " + how + " rests with the pump: " + still + " and " + in(end) + ", " + full + " and " + in(at(0, 0, 0)), in(end) == still && in(at(0, 0, 0)) == full);
+            clear(14);
+        }
+        // one pump, a big line with a tank on it and a small pipe that goes on to another: both fill evenly, and what is full does not hold up the other
+        tank(at(0, 0, 0), 8000);
+        pump(at(1, 0, 0), E, S);
+        tank(at(5, 1, 0), 0);
+        lay(BIG, at(1, 0, 0), E, E, E, E);
+        lay(PIPE, lay(BIG, at(5, 0, 0), E), E, E);
+        tank(at(9, 0, 0), 0);
+        run(45);
+        int one = in(at(5, 1, 0)), two = in(at(9, 0, 0));
+        run(80);
+        check.accept("pipes: a tank on the big line and one behind small pipes share a pump: " + one + " and " + two + ", in the end " + in(at(5, 1, 0)) + " and " + in(at(9, 0, 0)) + " of 8000", one > 500 && two > 500 && in(at(5, 1, 0)) + in(at(9, 0, 0)) == 8000);
+        clear(14);
+    }
+
+    private static boolean joined(BlockPos a, BlockPos b) { return BigPipes.at(l, a) instanceof BigPipes.Net n && n == BigPipes.at(l, b); }
+
+    /** Point 100: the end of one line lies on the end of another and neither was clicked with the other. */
+    private static void corners(BiConsumer<String, Boolean> check) {
+        // as it was: from the pump along to the corner, and from the tank to the same corner one higher; then the other way round
+        for (boolean tankFirst : new boolean[]{false, true}) {
+            tank(at(6, 0, 4), 8000);
+            tank(at(2, 1, 0), 0);
+            pump(at(6, 0, 3), N, E);
+            for (int i = 0; i < 2; i++) if (i == 0 == tankFirst) lay(BIG, at(2, 1, 0), E, E, E, E); else lay(BIG, at(6, 0, 3), N, N, N);
+            boolean one = joined(at(6, 0, 0), at(6, 1, 0));
+            run(150);
+            check.accept("pipes: two lines whose ends lie on each other are one, laid " + (tankFirst ? "from the tank" : "from the pump") + " first: " + one + ", " + in(at(2, 1, 0)), one && in(at(2, 1, 0)) == 8000);
+            clear(10);
+        }
+        StringBuilder no = new StringBuilder();
+        for (Direction side : Direction.values()) for (Direction a : Direction.values()) for (Direction b : Direction.values()) {
+            if (a.getAxis() == side.getAxis() || b.getAxis() == side.getAxis() || a == b) continue;
+            BlockPos m = at(6, 3, 3), o = m.relative(side);
+            // two lines that come from a and from b
+            set(m.relative(a, 3), Blocks.STONE.defaultBlockState());
+            set(o.relative(b, 3), Blocks.STONE.defaultBlockState());
+            lay(BIG, m.relative(a, 3), a.getOpposite(), a.getOpposite(), a.getOpposite());
+            lay(BIG, o.relative(b, 3), b.getOpposite(), b.getOpposite(), b.getOpposite());
+            if (!joined(m, o) || BigPipes.at(l, m).size() != 6) no.append(side).append(' ').append(a).append(' ').append(b).append("  ");
+            clear(12);
+        }
+        check.accept("pipes: ends of big lines that touch join in every direction " + no, no.isEmpty());
+        // two finished lines side by side stay two, the wrench on the seam makes them one and takes them apart again
+        set(at(0, 0, 0), Blocks.STONE.defaultBlockState());
+        set(at(0, 0, 1), Blocks.STONE.defaultBlockState());
+        for (int z = 0; z < 2; z++) lay(BIG, at(0, 0, z), E, E, E, E);
+        boolean two = !joined(at(4, 0, 0), at(4, 0, 1));
+        wrench(at(2, 0, 0), U, 0, 0, 0.42);
+        boolean one = joined(at(4, 0, 0), at(4, 0, 1)) && !l.getBlockState(at(2, 0, 0)).getValue(BigPipeBlock.GLASS);
+        wrench(at(2, 0, 0), U, 0, 0, 0.42);
+        check.accept("pipes: lines side by side stay two until the wrench clicks the seam: " + two + one, two && one);
+        clear(10);
+        // a side that was cut takes no small pipe, put on again it does
+        lay(BIG, at(0, 0, 0), E, E, E);
+        set(at(2, 1, 0), block(PIPE).defaultBlockState());
+        boolean on = l.getBlockState(at(2, 0, 0)).getValue(BigPipeBlock.ARM.get(U));
+        wrench(at(2, 0, 0), N, 0, 0.42, 0);
+        boolean off = !l.getBlockState(at(2, 0, 0)).getValue(BigPipeBlock.ARM.get(U)) && l.getCapability(Capabilities.FluidHandler.BLOCK, at(2, 0, 0), U) == null;
+        check.accept("pipes: a side cut off by wrench is shut for small pipes too: " + on + off, on && off);
+        clear(10);
+    }
+
+    /** Point 108: the creative pump reaches through any line and its flow can be set. */
+    private static void far(BiConsumer<String, Boolean> check) {
+        tank(at(0, 0, 0), 8000);
+        set(at(1, 0, 0), block(CREATIVE).defaultBlockState().setValue(PumpBlock.FACING, E));
+        CreativePump.Entity c = (CreativePump.Entity) l.getBlockEntity(at(1, 0, 0));
+        for (int x = 2; x < 60; x++) click(PIPE, at(x - 1, 0, 0), E);
+        tank(at(60, 0, 0), 0);
+        run(130, 62, 1, 1);
+        int long_ = Reach.length(l, at(1, 0, 0), E), there = in(at(60, 0, 0));
+        level(at(60, 0, 0)).drain(8000, IFluidHandler.FluidAction.EXECUTE);
+        level(at(0, 0, 0)).fill(Job.of("minecraft:water", 8000), IFluidHandler.FluidAction.EXECUTE);
+        c.flow(10);
+        run(900, 62, 1, 1); // slow fluid takes its time through empty pipes, as in Create
+        int before = in(at(60, 0, 0));
+        run(100, 62, 1, 1);
+        int slow = in(at(60, 0, 0)) - before;
+        check.accept("pipes: the creative pump reaches through " + long_ + " pipes, " + there + " there, set to 10 it brings " + slow + " in 100 ticks", long_ == 58 && there == 8000 && slow == 1000);
+        var tag = c.saveWithoutMetadata(l.registryAccess());
+        boolean kept = tag.getInt("ScrollValue") == 10;
+        tag.remove("ScrollValue");
+        c.loadWithComponents(tag, l.registryAccess());
+        check.accept("pipes: its setting is kept, an old one still gives 512: " + kept + " " + c.flow(), kept && c.flow() == 512);
+        clear(62);
+    }
+
+    private PipeSelfTest() {}
+}

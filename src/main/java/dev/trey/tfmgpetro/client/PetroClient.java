@@ -73,10 +73,13 @@ public final class PetroClient {
         dev.trey.tfmgpetro.motor.MotorPanel.show = MotorScreen::show;
         dev.trey.tfmgpetro.trade.TradePanel.show = TradeScreen::show;
         dev.trey.tfmgpetro.plant.ValuePanel.show = ValueScreen::show;
+        dev.trey.tfmgpetro.valve.ManifoldPanel.show = ManifoldScreen::show;
         dev.trey.tfmgpetro.dcs.DcsNet.show = v -> { if (v.what() == dev.trey.tfmgpetro.dcs.DcsNet.LINK) LinkScreen.show(v); else DcsScreen.show(v); };
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FlareRenderer::render);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(UnitFlames::render);
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> FlareRenderer.tickSounds());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> { FlareRenderer.tickSounds(); StringPreview.tick(); });
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> BigPipeModel.tellOpenEnd());
+        LeakRenderer.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> {
             if (e.getLevel().isClientSide()) FlareRenderer.clear();
         });
@@ -117,6 +120,8 @@ public final class PetroClient {
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.well.Wells.HEAD_ENTITY.get(), c -> (w, partial, pose, buffers, light, overlay) -> { if (w.getSpeed() != 0) RigRenderer.shaft(w, net.minecraft.core.Direction.UP, pose, buffers, light); });
         event.registerBlockEntityRenderer(dev.trey.tfmgpetro.fire.FireGear.MONITOR_ENTITY.get(), c -> new FireMonitorRenderer());
         event.registerBlockEntityRenderer(Pipelines.SORTER_ENTITY.get(), c -> new SorterRenderer());
+        event.registerBlockEntityRenderer(dev.trey.tfmgpetro.valve.Valves.MANIFOLD_ENTITY.get(), c -> new ManifoldRenderer());
+        event.registerBlockEntityRenderer(Pipelines.TAP_ENTITY.get(), c -> new TapRenderer());
         event.registerBlockEntityRenderer(Pipelines.WINDOW_ENTITY.get(), c -> new PipelineWindowRenderer());
         event.registerBlockEntityRenderer(LargeTanks.GAUGE_ENTITY.get(), c -> new TankGaugeRenderer());
     }
@@ -134,11 +139,15 @@ public final class PetroClient {
     @SubscribeEvent
     static void extraModels(ModelEvent.RegisterAdditional event) {
         MotorRenderer.SHAFTS.values().forEach(event::register);
+        event.register(MotorRenderer.KIT);
         PipeModel.register(event);
+        BigPipeModel.register(event);
         if (dev.trey.tfmgpetro.power.Wires.ON) StudModel.register(event);
         event.register(UnitRenderer.BEARING);
         event.register(UnitRenderer.DRIVE);
+        for (ModelResourceLocation m : List.of(PylonRenderer.STUB, PylonRenderer.STUB_LONG, PoleRenderer.HIGH, PoleRenderer.LOW)) event.register(m);
         event.register(InstrumentRenderer.NEEDLE);
+        event.register(TapRenderer.WHEEL);
         event.register(FireMonitorRenderer.GUN);
         for (ModelResourceLocation m : List.of(DrillStringRenderer.COLLAR, DrillStringRenderer.RING, DrillStringRenderer.STEM, RigRenderer.TABLE, RigRenderer.STRING, RigRenderer.TIP, FracRenderer.PLUNGER, InterfaceRenderer.WIDE, InterfaceRenderer.THIN)) event.register(m);
     }
@@ -146,6 +155,7 @@ public final class PetroClient {
     @SubscribeEvent
     static void wrapTankModel(ModelEvent.ModifyBakingResult event) {
         PipeModel.wrap(event);
+        BigPipeModel.wrap(event);
         if (dev.trey.tfmgpetro.power.Wires.ON) StudModel.wrap(event);
         for (var block : List.of(LargeTanks.TANK, LargeTanks.CONTROLLER)) {
             event.getModels().computeIfPresent(new ModelResourceLocation(block.getId(), ""),
@@ -174,7 +184,7 @@ public final class PetroClient {
         event.register((state, level, pos, tint) -> TRIM, Flares.CAP.get());
         event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), PLANT), BigPumps.cores());
         event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), PLANT), dev.trey.tfmgpetro.motor.Motors.cores());
-        event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), PLANT), dev.trey.tfmgpetro.dcs.Dcs.COMPUTER.get(), dev.trey.tfmgpetro.dcs.Dcs.DESK.get(), dev.trey.tfmgpetro.power.Power.LIGHT_POST.get(), dev.trey.tfmgpetro.power.Power.SOLAR_POST.get(), dev.trey.tfmgpetro.power.Power.BATTERY.get(), dev.trey.tfmgpetro.power.Power.BREAKER.get(), dev.trey.tfmgpetro.power.Power.PYLON.get(), Pipelines.PIPE.get(), Pipelines.TERMINAL.get(), Pipelines.TAP.get(), Pipelines.SORTER.get(), dev.trey.tfmgpetro.valve.Valves.VALVE.get(), dev.trey.tfmgpetro.valve.Valves.MANIFOLD.get(), Pipelines.TRESTLE.get(), Pipelines.BRIDGE.get(), dev.trey.tfmgpetro.arm.Arms.ARM.get());
+        event.register((state, level, pos, tint) -> dyed(state.getValue(Dyeable.COLOR), PLANT), dev.trey.tfmgpetro.dcs.Dcs.COMPUTER.get(), dev.trey.tfmgpetro.dcs.Dcs.DESK.get(), dev.trey.tfmgpetro.power.Power.LIGHT_POST.get(), dev.trey.tfmgpetro.power.Power.SOLAR_POST.get(), dev.trey.tfmgpetro.power.Power.BATTERY.get(), dev.trey.tfmgpetro.power.Power.BREAKER.get(), dev.trey.tfmgpetro.power.Power.PYLON.get(), Pipelines.PIPE.get(), Pipelines.TERMINAL.get(), Pipelines.TAP.get(), Pipelines.SORTER.get(), dev.trey.tfmgpetro.valve.Valves.VALVE.get(), dev.trey.tfmgpetro.valve.Valves.MANIFOLD.get(), Pipelines.BRIDGE.get(), dev.trey.tfmgpetro.arm.Arms.ARM.get());
     }
 
     @SubscribeEvent
@@ -196,7 +206,7 @@ public final class PetroClient {
         event.register((stack, tint) -> TRIM, Flares.CAP_ITEM.get());
         event.register((stack, tint) -> tint == 0 ? PLANT : -1, java.util.Arrays.stream(dev.trey.tfmgpetro.pump.PumpKind.values()).map(k -> BigPumps.of(k).item().get()).toArray(net.minecraft.world.item.Item[]::new));
         event.register((stack, tint) -> tint == 0 ? PLANT : -1, dev.trey.tfmgpetro.motor.Motors.items());
-        event.register((stack, tint) -> tint == 0 ? PLANT : -1, dev.trey.tfmgpetro.dcs.Dcs.COMPUTER.get(), dev.trey.tfmgpetro.dcs.Dcs.DESK.get(), dev.trey.tfmgpetro.power.Power.LIGHT_POST.get(), dev.trey.tfmgpetro.power.Power.SOLAR_POST.get(), dev.trey.tfmgpetro.power.Power.BATTERY.get(), dev.trey.tfmgpetro.power.Power.BREAKER.get(), dev.trey.tfmgpetro.power.Power.PYLON.get(), Pipelines.PIPE_ITEM.get(), Pipelines.TERMINAL_ITEM.get(), Pipelines.TAP_ITEM.get(), Pipelines.SORTER_ITEM.get(), dev.trey.tfmgpetro.valve.Valves.VALVE_ITEM.get(), dev.trey.tfmgpetro.valve.Valves.MANIFOLD_ITEM.get(), Pipelines.TRESTLE_ITEM.get(), Pipelines.BRIDGE_ITEM.get(), dev.trey.tfmgpetro.arm.Arms.ITEM.get());
+        event.register((stack, tint) -> tint == 0 ? PLANT : -1, dev.trey.tfmgpetro.dcs.Dcs.COMPUTER.get(), dev.trey.tfmgpetro.dcs.Dcs.DESK.get(), dev.trey.tfmgpetro.power.Power.LIGHT_POST.get(), dev.trey.tfmgpetro.power.Power.SOLAR_POST.get(), dev.trey.tfmgpetro.power.Power.BATTERY.get(), dev.trey.tfmgpetro.power.Power.BREAKER.get(), dev.trey.tfmgpetro.power.Power.PYLON.get(), Pipelines.PIPE_ITEM.get(), Pipelines.TERMINAL_ITEM.get(), Pipelines.TAP_ITEM.get(), Pipelines.SORTER_ITEM.get(), dev.trey.tfmgpetro.valve.Valves.VALVE_ITEM.get(), dev.trey.tfmgpetro.valve.Valves.MANIFOLD_ITEM.get(), Pipelines.BRIDGE_ITEM.get(), dev.trey.tfmgpetro.arm.Arms.ITEM.get());
     }
 
     private PetroClient() {}

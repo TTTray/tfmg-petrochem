@@ -14,6 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class PumpBlockEntityMixin {
     @Inject(method = "hasReachedValidEndpoint", at = @At("HEAD"), cancellable = true)
     private void tfmgpetro$noBlockEntity(LevelAccessor world, BlockFace face, boolean pull, CallbackInfoReturnable<Boolean> cir) {
-        if (LargeTanks.takesPipes(world.getBlockState(face.getConnectedPos()))) cir.setReturnValue(true);
+        if (LargeTanks.takesPipes(world, face.getConnectedPos(), face.getOppositeFace())) cir.setReturnValue(true);
     }
 }

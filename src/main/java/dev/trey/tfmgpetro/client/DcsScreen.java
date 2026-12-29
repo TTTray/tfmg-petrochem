@@ -70,7 +70,8 @@ final class DcsScreen extends Screen {
         super(Component.literal(v.data().getString("Name")));
         view = v;
         live = new Live(v.data());
-        if (live.devices.isEmpty()) tab = Tab.START;
+        if (may() && v.data().getBoolean("NeedsName")) tab = Tab.SETUP;
+        else if (live.devices.isEmpty()) tab = Tab.START;
     }
 
     static void show(DcsNet.View v) {
@@ -239,7 +240,17 @@ final class DcsScreen extends Screen {
             case SETUP -> {
                 field = addRenderableWidget(new EditBox(font, x + 8, y + 62, 150, 16, Component.empty()));
                 field.setMaxLength(24);
-                button("Rename plant", x + 164, y + 60, 90, () -> send("name", field.getValue())).active = may();
+                boolean first = may() && view.data().getBoolean("NeedsName");
+                if (first) {
+                    field.setHint(Component.literal("Enter a plant name"));
+                    setInitialFocus(field);
+                }
+                button(first ? "Name plant" : "Rename plant", x + 164, y + 60, 90, () -> {
+                    if (field.getValue().isBlank()) return;
+                    send("name", field.getValue());
+                    field.setValue("");
+                    if (first) go(Tab.START);
+                }).active = may();
                 button("Add / take off player", x + 258, y + 60, Math.min(120, w - 264), () -> send("member", field.getValue())).active = may();
                 boolean on = view.data().getBoolean("Linked");
                 button(on ? "Live link: ON" : "Live link: OFF", x + 8, y + 82, 100, () -> { send("linked", on ? "0" : "1"); later(); }).active = may();
@@ -731,6 +742,15 @@ final class DcsScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         int tx = tabX();
+        if (button == 0 && may() && mx >= x + 4 && mx < tx - 2 && my >= y + 2 && my < y + 15) {
+            endEdit();
+            go(Tab.SETUP);
+            field.setValue(view.data().getBoolean("NeedsName") ? "" : view.data().getString("Name"));
+            field.moveCursorToEnd(false);
+            field.setHighlightPos(0);
+            setFocused(field);
+            return true;
+        }
         if (my >= y + 2 && my < y + 15) for (Tab t : Tab.values()) {
             int tw = font.width(t.name()) + 7;
             if (mx >= tx && mx < tx + tw) {

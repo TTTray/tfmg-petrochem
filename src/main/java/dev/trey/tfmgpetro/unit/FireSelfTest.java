@@ -143,6 +143,7 @@ public final class FireSelfTest {
         for (UnitBlockEntity u : new UnitBlockEntity[]{c, d, tower}) l.setBlock(u.getBlockPos(), Blocks.AIR.defaultBlockState(), 3);
         for (BlockPos q : BlockPos.betweenClosed(o.offset(-4, -5, -10), o.offset(24, 3, 24))) l.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
         l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(o).inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);
+        LeakSelfTest.run(l, check);
     }
 
     /** Water right out of one of its heat exchangers, through a cooling tower and back. */

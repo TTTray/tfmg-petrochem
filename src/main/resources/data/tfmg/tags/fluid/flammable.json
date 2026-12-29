@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "tfmgpetro:natural_gas_liquids",
+    "tfmgpetro:flowing_natural_gas_liquids",
     "tfmgpetro:methane",
     "tfmgpetro:flowing_methane",
     "tfmgpetro:ethane",
@@ -41,6 +43,8 @@
     "tfmgpetro:flowing_stabilized_crude",
     "tfmgpetro:hot_crude_oil",
     "tfmgpetro:flowing_hot_crude_oil",
+    "tfmgpetro:preheated_crude_oil",
+    "tfmgpetro:flowing_preheated_crude_oil",
     "tfmgpetro:pyrolysis_gasoline",
     "tfmgpetro:flowing_pyrolysis_gasoline",
     "tfmgpetro:pyrolysis_fuel_oil",

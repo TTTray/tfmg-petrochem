@@ -42,6 +42,11 @@ public record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, 
 
     private static List<FluidStack> seen(FluidIngredient what, int n) { return java.util.Arrays.stream(what.getStacks()).filter(s -> s.getFluid().isSource(s.getFluid().defaultFluidState())).map(s -> s.copyWithAmount(n)).toList(); }
 
+    /** How much more crude than cracking feed a furnace takes: it only has to get hot. Two sections keep a 4 x 4 tower going at twice its rate. */
+    public static final int HEATS = 4;
+    /** What a furnace makes hot for a tower. */
+    public static boolean crude(FluidStack f) { return f.is(fluid("tfmg:crude_oil")) || f.is(fluid("preheated_crude_oil")); }
+
     static Fluid fluid(String id) { return BuiltInRegistries.FLUID.get(ResourceLocation.parse(id.contains(":") ? id : "tfmgpetro:" + id)); }
     public static FluidStack of(String id, int n) { return new FluidStack(fluid(id), n); }
     private static Job fixed(String in, int n, FluidStack... out) { Fluid f = fluid(in); return new Job(s -> s.is(f), n, List.of(out), 0, false, List.of(new FluidStack(f, n))); }
@@ -66,6 +71,7 @@ public record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, 
             case EXCHANGER -> {
                 jobs.add(fixed("hot_light_charge_gas", 200, of("tempered_light_charge_gas", 200), of("steam", 100)));
                 jobs.add(fixed("hot_heavy_charge_gas", 200, of("tempered_heavy_charge_gas", 200), of("steam", 100)));
+                jobs.add(fixed("tfmg:crude_oil", 200, of("preheated_crude_oil", 200), new FluidStack(Fluids.WATER, 50)));
             }
             case COOLING -> jobs.add(fixed("warm_water", 100, new FluidStack(Fluids.WATER, 98)));
             case SEPARATOR -> jobs.add(fixed("raw_gas", 1000, of("sour_gas", 880), of("condensate", 60), of("produced_water", 60)));
@@ -104,6 +110,7 @@ public record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, 
                         }).toList(), 0, false, seen(what, feed.amount())));
                     }
                 }
+                if (kind.furnace()) for (String s : new String[]{"tfmg:crude_oil", "preheated_crude_oil"}) jobs.add(fixed(s, 100, of("hot_crude_oil", 100)));
                 // The tower with more products comes first where two split the same feed.
                 jobs.sort(java.util.Comparator.comparingInt((Job j) -> -j.out.size()));
             }

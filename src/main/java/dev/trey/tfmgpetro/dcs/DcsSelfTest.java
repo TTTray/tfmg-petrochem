@@ -290,6 +290,13 @@ public final class DcsSelfTest {
         check.accept("dcs: a dry run tells but does not touch", dry.stream().anyMatch(x -> x.contains("M-1.on = 0")) && dry.stream().anyMatch(x -> x.contains("block P-1")) && p.memory.isEmpty() && p.alarms.isEmpty());
         p.owner = java.util.UUID.randomUUID();
         p.pipes.add(new Plant.Pipe("TK-1", "P-1"));
+        Plant fresh = new Plant(9999, "Plant");
+        fresh.needsName = true;
+        DcsNet.change(fresh, "name", List.of("   "), "test");
+        check.accept("dcs: blank name keeps first-use prompt after reload", Plant.load(fresh.save()).needsName);
+        DcsNet.change(fresh, "name", List.of("  South Works  "), "test");
+        Plant renamed = Plant.load(fresh.save());
+        check.accept("dcs: named plants stay named after reload", !renamed.needsName && renamed.name.equals("South Works"));
         Plant q = Plant.load(p.save());
         check.accept("dcs: saves and loads", q.devices.keySet().equals(p.devices.keySet()) && q.text.equals(p.text) && q.enabled && q.pipes.equals(p.pipes) && q.owner.equals(p.owner) && q.save().equals(p.save()));
 

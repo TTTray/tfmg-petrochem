@@ -6,6 +6,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -114,8 +115,43 @@ public final class ValveSelfTest {
         }
         check.accept("manifold: a full outlet does not hold up the others, " + filled + " of 40000", filled == 40_000 && m.tanks[to[0].get3DDataValue()].getSpace() == 0);
         check.accept("manifold: nothing goes to sides that lead nowhere", m.tanks[Direction.SOUTH.get3DDataValue()].isEmpty() && m.tanks[Direction.DOWN.get3DDataValue()].isEmpty());
+        window(level, o, m, check);
         for (Direction d : to) level.setBlock(o.relative(d), Blocks.AIR.defaultBlockState(), 18);
         level.setBlock(o, Blocks.AIR.defaultBlockState(), 18);
+    }
+
+    /** What the window of a manifold sends, and a manifold that is put down turned. */
+    private static void window(ServerLevel level, BlockPos o, ManifoldBlockEntity m, BiConsumer<String, Boolean> check) {
+        var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        player.setPos(o.getX() + 0.5, o.getY() + 1, o.getZ() + 2.5);
+        level.setBlock(o.west(), BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:fluid_tank")).defaultBlockState(), 3); // covers the inlet
+        int west = Direction.WEST.get3DDataValue(), east = Direction.EAST.get3DDataValue();
+        var v = ManifoldPanel.edit(player, new ManifoldPanel.Edit(o, west, ManifoldPanel.INLET, 0));
+        boolean out = v != null && !v.rows().get(west).in() && !ManifoldBlock.inlet(level.getBlockState(o), Direction.WEST);
+        v = ManifoldPanel.edit(player, new ManifoldPanel.Edit(o, west, ManifoldPanel.SHARE, 70));
+        boolean set = m.share(west) == 70 && v.rows().get(west).share() == 70;
+        v = ManifoldPanel.edit(player, new ManifoldPanel.Edit(o, west, ManifoldPanel.INLET, 1));
+        String names = v.rows().stream().map(r -> r.what().getString()).toList().toString();
+        check.accept("manifold: the window sets a side with a tank on it, in, out and share: " + out + set + " " + names, out && set && v.rows().get(west).in() && !v.rows().get(west).what().getString().isEmpty() && v.rows().get(0).what().getString().isEmpty());
+        check.accept("manifold: nobody sets it from afar, and no side that is not there", ManifoldPanel.edit(player, new ManifoldPanel.Edit(o, 6, 1, 1)) == null && ManifoldPanel.edit(player, new ManifoldPanel.Edit(o.offset(40, 0, 0), 1, 1, 1)) == null
+                && v.rows().stream().map(ManifoldPanel.Row::color).distinct().count() == 6);
+        // dot, share and in or out stay with the pipe they belong to, whichever way a contraption is put down
+        StringBuilder wrong = new StringBuilder();
+        for (var axis : Direction.Axis.values()) for (var turn : net.minecraft.world.level.block.Rotation.values()) for (var mirror : net.minecraft.world.level.block.Mirror.values()) {
+            var t = new com.simibubi.create.content.contraptions.StructureTransform(BlockPos.ZERO, axis, turn, mirror);
+            BlockState before = level.getBlockState(o), after = t.apply(before);
+            var copy = new ManifoldBlockEntity(o, after);
+            copy.loadWithComponents(m.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+            t.apply(copy);
+            for (Direction d : Direction.values()) {
+                BlockPos q = t.applyWithoutOffset(new BlockPos(d.getNormal())).subtract(t.applyWithoutOffset(BlockPos.ZERO));
+                Direction to = Direction.fromDelta(q.getX(), q.getY(), q.getZ());
+                if (to == null || ManifoldBlock.inlet(before, d) != ManifoldBlock.inlet(after, to) || m.share(d.get3DDataValue()) != copy.share(to.get3DDataValue()) || m.dot(d) != copy.dot(to)) wrong.append(axis).append(turn).append(mirror).append(d).append(' ').append(to).append("; ");
+            }
+        }
+        check.accept("manifold: turned with a contraption, everything goes along " + wrong.substring(0, Math.min(200, wrong.length())), wrong.isEmpty());
+        level.setBlock(o.west(), Blocks.AIR.defaultBlockState(), 18);
     }
 
     private ValveSelfTest() {}

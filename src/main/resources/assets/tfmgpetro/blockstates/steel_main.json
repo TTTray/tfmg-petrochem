@@ -402,30 +402,12 @@
     },
     {
       "when": {
-        "node": "true|low",
-        "north": "true"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/rim_north"
-      }
-    },
-    {
-      "when": {
         "paint": "false",
         "glass": "false",
         "south": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/steel_main/connection_south"
-      }
-    },
-    {
-      "when": {
-        "node": "true|high",
-        "south": "true"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/rim_south"
       }
     },
     {
@@ -440,30 +422,12 @@
     },
     {
       "when": {
-        "node": "true|high",
-        "east": "true"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/rim_east"
-      }
-    },
-    {
-      "when": {
         "paint": "false",
         "glass": "false",
         "west": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/steel_main/connection_west"
-      }
-    },
-    {
-      "when": {
-        "node": "true|low",
-        "west": "true"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/rim_west"
       }
     },
     {
@@ -478,30 +442,12 @@
     },
     {
       "when": {
-        "node": "true|high",
-        "up": "true"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/rim_up"
-      }
-    },
-    {
-      "when": {
         "paint": "false",
         "glass": "false",
         "down": "true"
       },
       "apply": {
         "model": "tfmgpetro:block/steel_main/connection_down"
-      }
-    },
-    {
-      "when": {
-        "node": "true|low",
-        "down": "true"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/rim_down"
       }
     },
     {

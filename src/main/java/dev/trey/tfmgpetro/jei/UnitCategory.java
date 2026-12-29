@@ -50,8 +50,12 @@ final class UnitCategory implements IRecipeCategory<Job> {
         switch (kind) {
             case COLUMN -> l.add(new Extra(Job.of(j.cold() ? "chilled_coolant" : "minecraft:water", n), "cools"));
             case QUENCH -> { l.add(new Extra(Job.of("minecraft:water", n * (tempered ? 1 : 2)), "cools")); if (!tempered) l.add(new Extra(Job.of("pyrolysis_fuel_oil", 2000), "once")); }
-            case FURNACE -> { l.add(new Extra(Job.of("minecraft:water", n / 4), "boils")); l.add(new Extra(Job.of("tail_gas", n * Config.unitFurnaceFuel() / Config.unitFurnaceRate()), "fuel")); }
-            case EXCHANGER -> l.add(new Extra(Job.of("minecraft:water", n / 4), "boils"));
+            case FURNACE -> {
+                boolean oil = Job.crude(j.like().getFirst()), warm = oil && !j.like().getFirst().is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.FLUID, net.minecraft.resources.ResourceLocation.parse("c:crude_oil")));
+                if (!oil) l.add(new Extra(Job.of("minecraft:water", n / 4), "boils"));
+                l.add(new Extra(Job.of("tail_gas", Math.max(1, n * Config.unitFurnaceFuel() / Config.unitFurnaceRate() / (oil ? Job.HEATS : 1) * (warm ? 2 : 3) / 3)), "fuel"));
+            }
+            case EXCHANGER -> l.add(Job.crude(j.like().getFirst()) ? new Extra(Job.of("steam", n / 2), "heats") : new Extra(Job.of("minecraft:water", n / 4), "boils"));
             case TRAIN -> { l.add(new Extra(Job.of("minecraft:water", n * 2), "cools")); l.add(new Extra(Job.of("tfmg:propylene", 4000), "once")); }
             default -> {}
         }
@@ -125,9 +129,9 @@ final class UnitCategory implements IRecipeCategory<Job> {
             g.drawString(font, e.note, 121, y + 10, 0xFF808080, false);
         }
         String foot = switch (kind) {
-            case COLUMN -> (j.blocks() + 2) / 3 + " trays, " + Config.unitColumnRate() + " mB/t at 4 x 4" + (j.cold() ? "" : ", heated");
-            case FURNACE -> Config.unitFurnaceRate() + " mB per tick for each section";
-            case QUENCH -> "6 layers, " + Config.unitQuenchRate() + " mB/t at 5 x 5";
+            case COLUMN -> j.out().size() + " outputs, " + Math.max(j.out().size() - 2, (j.blocks() + 2) / 3) + " trays, " + Config.unitColumnRate() + " mB/t at 4 x 4" + (j.cold() ? "" : ", heated");
+            case FURNACE -> Config.unitFurnaceRate() * (Job.crude(j.like().getFirst()) ? Job.HEATS : 1) + " mB per tick for each section";
+            case QUENCH -> "2 outputs, 6 layers, " + Config.unitQuenchRate() + " mB/t at 5 x 5";
             case COOLING -> Config.unitCoolingRate() + " mB per tick for each cell";
             case EXCHANGER -> Config.unitExchangerRate() + " mB per tick";
             case CHILLER, TRAIN -> "Train section " + Config.unitTrainRate() + ", skid " + Config.unitChillerRate() + " mB/t";

@@ -326,7 +326,9 @@ def line_flange(p,o,s,nuts=False,blind=False):
     edge8(p,*r(0,.45),7.3,2.85,(18,1)); edge8(p,*r(.45,2.3),H,K)
     A,B,D=ch(H,K),ch(H-1,K-.42),ch(5,2.1); lit,field=tf(22,22,10,1),tf(4,27,6,2)
     ring8(p,at(.45),-s,A,ch(7.2,2.8),field); ring8(p,at(2.3),s,A,B,lit); ring8(p,at(2.3),s,B,D,field)
-    if blind: q=ch(7.3,2.85); p.poly(tf(2,22,10,10),[V((*a,o)) for a in q],[(.5+a[0]/14.6,.5+a[1]/14.6) for a in q],(0,0,-s))
+    if blind:  # shut, and shut to look at from inside too
+        p.poly(tf(2,22,10,10),[V((*a,at(.5))) for a in ch(5.4,2.25)],[(.5+a[0]/14.6,.5+a[1]/14.6) for a in ch(5.4,2.25)],(0,0,s))
+        q=ch(7.3,2.85); p.poly(tf(2,22,10,10),[V((*a,o)) for a in q],[(.5+a[0]/14.6,.5+a[1]/14.6) for a in q],(0,0,-s))
     e=(s<0,s>0)
     for x,y in((3.5,6.42),(-3.5,6.42),(6.42,3.5),(6.42,-3.5),(3.5,-6.42),(-3.5,-6.42),(-6.42,3.5),(-6.42,-3.5)):
         t=0 if abs(y)>abs(x) else math.pi/2
@@ -540,7 +542,7 @@ def feed(col):
     p.box((-23,-8,-6),(22,-6.7,6),"iron","frame"); [p.box((x-1.6,-6.8,s*4.6-1),(x+1.6,-3.4,s*4.6+1),"iron","flat") for x in(-6,14) for s in(-1,1)]; p.box((-20.8,-6.8,-3),(-16.6,-4.4,3),"iron","flat")
     return p
 
-LCD={}
+LCD={}; RATED={}
 MOT=dict(small=(5.6,14,8),medium=(6.6,46,8),large=(17,46,24))
 def motor(col,R,L,ay,big=0):
     """body from x=0 to x=-L, shaft out at +x; ay = shaft height over the ground"""
@@ -553,9 +555,11 @@ def motor(col,R,L,ay,big=0):
     cyl(p,"x",-L*.16,-L*.09,R*1.0,c,"iron",16); loft(p,ng(16,R*.86,c),-L*.09,ng(16,R*.5,c),-L*.015,"x",col); cyl(p,"x",-L*.015,0,R*.4,c,"iron",16); bolts(p,"x",-L*.09,-L*.09+.9*k,R*.84,c,8,.6*k**.5)
     cyl(p,"x",-L*.84,-L*.77,R*1.0,c,"iron",16); cyl(p,"x",-L*.985,-L*.84,R*.93,c,col,16)
     for r,g in((.72,.2),(.5,.3),(.28,.4)): cyl(p,"x",-L*.985-g,-L*.985,R*r,c,"iron" if r!=.5 else "dark",16)
-    # feet
+    # feet: a steel leg with a rib, on a plate that is bolted down
     for s in(-1,1):
-        for x in(-L*.68,-L*.26): z=sorted((s*R*.35,s*R*.98)); p.box((x-1.6*k,0,z[0]),(x+1.6*k,ay-R*.55,z[1]),"iron","flat"); p.box((x-1.9*k,0,z[0]),(x+1.9*k,1.1*k**.6,z[1]+0),"iron","flat")
+        for x in(-L*.68,-L*.26):
+            z=sorted((s*R*.38,s*R*.86)); h0=1.1*k**.6; p.box((x-1.5*k,h0,z[0]),(x+1.5*k,ay-R*.55,z[1]),"steel","frame"); g=sorted((s*R*.86,s*R*.98)); p.box((x-.3*k,h0,g[0]),(x+.3*k,ay-R*.7,g[1]),"steel","worn")
+            z=sorted((s*R*.28,s*R*1.02)); p.box((x-2.5*k,0,z[0]),(x+2.5*k,h0,z[1]),"iron","bolt"); [hexa(p,"y",h0,h0+.55*k**.5,a,b,.5*k**.5) for a in(x-2*k,x+2*k) for b in(s*R*.42,s*R*.9)]
     # terminal box on top: FE socket, TFMG insulator, two terminals for wires
     w,h,dz=L*.36,R*.5,R*.72; x0=-L*.70; y0=ay+R*(.56 if R==6.6 else .7); p.box((x0,y0,-dz),(x0+w,y0+h,dz),"iron","bolt"); p.box((x0-.4,y0+h-.8,-dz-.4),(x0+w+.4,y0+h+.5,dz+.4),"steel","frame"); t=y0+h+.5
     s=.55*k**.75; xs=[x0+w*f for f in(.2,.5,.8)]
@@ -570,8 +574,19 @@ def motor(col,R,L,ay,big=0):
     m=min(w*.42,h*.8); xm,ym=x0+w/2,y0+h*.46
     for z in(-1,1):  # a dark screen on both sides; MotorRenderer writes on it
         q=lambda a,g:sorted((z*(dz+a),z*(dz+g))); a,g=q(0,.7); p.box((xm-m-.4,ym-m*.6-.4,a),(xm+m+.4,ym+m*.6+.4,g),"brass","flat"); a,g=q(.7,.75); p.box((xm-m,ym-m*.6,a),(xm+m,ym+m*.6,g),"lcd","flat")
+    # the name plate at the end of the box: MotorRenderer writes the rated volts on it
+    b=min(dz*.7,h*1.2); p.box((x0+w,ym-h*.3-.3,-b-.3),(x0+w+.5,ym+h*.3+.3,b+.3),"brass","flat"); p.box((x0+w+.5,ym-h*.3,-b),(x0+w+.55,ym+h*.3,b),"lcd","flat"); RATED[R]=(round(2-(x0+w+.6),2),round(ym,2),round(h*.055,3))
     LCD[R]=(round(-xm,2),round(ym,2),round(dz+.79,2),round(m*.06,3))
     eye(p,-L*.2,ay+R*.9,0,.6*k**.7); return p
+
+def kit():
+    """High Voltage Kit: a box over the terminal box of the large motor, two big insulators where its terminals were, and a flange for a power duct"""
+    p=Part(); x0,x1=-33,-14.8; p.box((x0,42.6,-13),(x1,46.4,13),"steel","frame"); p.box((x0+4.4,46.4,-4),(x1-5,47.2,4),"steel","bolt"); fl(p,"y",47.2,48,4.4,(-22,0),k=6)
+    for z,m in((6.4,"red"),(-6.4,"blue")):
+        q=lambda r:ng(10,r,(-19,z)); y=46.4
+        for r in(2.3,2.1,1.9): loft(p,q(r),y,q(r*.93),y+.8,"y","white"); loft(p,q(r*.62),y+.8,q(r*.62),y+1.2,"y","white"); y+=1.2
+        loft(p,q(1),y,q(1),50.6,"y","copper"); p.box((-17.4,44.4,z-1.3),(-14.7,45.4,z+1.3),m,"flat")
+    p.box((-14.8,43,-3),(-14.6,46,3),"yellow","worn"); return p
 
 # ---------------------------------------------------------------- the parts, one model each
 C = "paint"
@@ -581,8 +596,10 @@ def parts():
     low = line_flange(Part(), -8, 1); high = line_flange(Part(), 8, -1, True); band_ = band8(Part())
     # what one sees of a flange only where the line is open: its face, from the wall of the pipe to the seal
     def mouth(o, s): p = Part(); ring8(p, o + s * .02, -s, ch(7.3, 2.85), ch(5.2, 2.15), tf(4, 27, 6, 2)); return p
+    # a bend is too short to look into: one would see out at its other end. Dark and shut, a little way in
+    def plug(o, s): p = Part(); p.poly(skin("dark", 1, 1, "l2"), [V((*a, o + s * 2)) for a in ch()], [(.5, .5)] * 8, (0, 0, -s)); return p
     for ax, R in (("z", None), ("x", RY(90)), ("y", RX(-90))):
-        for n, src in (("flange_low", low), ("flange_high", high), ("band", band_), ("mouth_low", mouth(-8, 1)), ("mouth_high", mouth(8, -1))): out[f"pipe_{n}_{ax}"] = Part().add(src, R=R)
+        for n, src in (("plug_low", plug(-8, 1)), ("plug_high", plug(8, -1)), ("flange_low", low), ("flange_high", high), ("band", band_), ("mouth_low", mouth(-8, 1)), ("mouth_high", mouth(8, -1))): out[f"pipe_{n}_{ax}"] = Part().add(src, R=R)
     # window: TFMG's glass pipe texture on the flats, steel corners
     p = out["pipe_window"] = Part(); body(p, -8, 8, skip=(0, 2, 4, 6)); q = ch()
     for i in (0, 2, 4, 6):
@@ -593,7 +610,8 @@ def parts():
     out["pipe_bend_band"] = line_sweep(Part(), arms, 5.5, 2.3, .34, .66, 2, "paint_b")
     out["pipe_end"] = line_flange(body(Part(), -8, 7), 7.5, -1, False, True)
     out["pipe_lone"] = line_flange(line_flange(body(Part(), -7, 7), 7.5, -1, False, True), -7.5, 1, False, True)
-    out["pipe_item"] = line_flange(line_flange(body(Part(), -8, 8), 8, -1), -8, 1)
+    out["pipe_item"] = Part()  # one straight piece with both its joints and open ends, exactly the parts the game puts together for a pipe that lies alone
+    for q in ("pipe", "pipe_flange_low_z", "pipe_flange_high_z", "pipe_mouth_low_z", "pipe_mouth_high_z"): out["pipe_item"].add(out[q])
     out["pipe_end_band"] = band8(Part())
     band = lambda p: (collar(p, -1.3, 1.3, 5.7, 2.35, "iron"), p.box((-1.6, 5.3, -1), (1.6, 7.9, 1), "iron"))
     p = out["support"] = nsupport(); band(p)
@@ -620,10 +638,33 @@ def parts():
     for k, (R, L, ay) in MOT.items():
         down = 16 if k == "large" else 0  # the core sits one up
         out[k + "_motor"] = Part().add(motor(C, R, L, ay, k == "large"), (6, -down, 0)); print(k, "lcd: back %s up %s out %s scale %s" % (round(LCD[R][0] + 2, 2), *LCD[R][1:]))
+        print(k, "plate: back %s up %s scale %s" % RATED[R])
         r = {"small": 2, "medium": 2, "large": 3}[k]
         p = out[k + "_motor_shaft"] = Part(); p.box((3, 8 - r, -r), (8, 8 + r, r), "steel", "ph"); p.box((5.9, 8 - r - .5, -r - .5), (6.9, 8 + r + .5, r + .5), "iron", "bolt")
+    p = out["extra_large_motor_shaft"] = Part(); p.box((4.6, 4, -4), (8, 12, 4), "steel", "ph"); cyl(p, "x", 4.4, 6.4, 6.4, (0, 8), "iron", 12); bolts(p, "x", 6.2, 7.2, 5.2, (0, 8), 6, .8)
+    out["large_motor_kit"] = Part().add(kit(), (6, -16, 0)); out["high_voltage_kit_motor"] = Part().add(kit(), (24, -43, 0))
     p = out["pipeline_tap"] = Part(); fl(p, "z", -9.6, -8, 6.2); cyl(p, "z", -11, 6.6, 4.2, mat=C); cyl(p, "y", -1, 5, 3.6, (0, -1), C); fl(p, "y", 4.6, 6, 4.4, (0, -1), k=6); cyl(p, "y", 6, 7.4, 2, (0, -1), "brass")
     p.box((-.7, 7.4, -1.7), (.7, 11, -.3), "andesite", "flat"); wheel(p, V((0, 10.4, -1)), 4.4); fl(p, "z", 6.3, 8, 5.4, k=6); face(p, ng(12, 3.2), "z", 8.05, "dark", 1)
+    # Tap, open end to +z, the pipeline it sits on runs along x in the middle of the block behind (z -16): the pipeline's own steel, flanges and bolts,
+    # a saddle clamped round the line, a hand wheel and a box for the readout. The wheel is a part of its own, client/TapRenderer turns it.
+    def tap(up):
+        p = Part(); sad = Part(); h, c = 6.05, 2.5
+        body(sad, -5.4, 5.4, h, c, inside=False)
+        for z, s_ in ((-5.4, -1), (5.4, 1)): ring8(sad, z, s_, ch(h, c), ch(), tf(4, 27, 6, 2))
+        for z in (-3.7, 3.7):  # two straps with their bolts
+            q = Part(); edge8(q, z - .8, z + .8, 6.7, 2.75); [ring8(q, z + e * .8, e, ch(6.7, 2.75), ch(6, 2.45), tf(4, 27, 6, 2)) for e in (-1, 1)]; sad.add(q)
+            for y in (-1, 1): sad.box((-7.9, y * 1.5 - 1.1, z - 1), (-6.5, y * 1.5 + 1.1, z + 1), "iron", "flat"); hexa(sad, "y", y * 2.6, y * 3.6, -7.2, z, .8)
+        p.add(sad, (0, 0, -16), (RZ(90) if up else RZ(0)) @ RY(90))
+        body(p, -8, 8); p.add(body(Part(), 2, 5), (0, 0, -13)); edge8(p, -10.6, -9.3, 6.0, 2.5); ring8(p, -9.3, 1, ch(6.0, 2.5), ch(), tf(4, 27, 6, 2))
+        line_flange(p, -5, 1); line_flange(p, -5, -1, True); line_flange(p, 8, -1); ring8(p, 7.98, 1, ch(7.3, 2.85), ch(5.2, 2.15), tf(4, 27, 6, 2))
+        q = ch(5.55, 2.32); loft(p, q, -.6, q, 3.6, "z", faces={i: ("paint_b", PF[i] + "b") for i in range(8)}, ends=False); [lip8(p, z, s_, q, ch(), "paint_b", "l1") for z, s_ in ((-.6, -1), (3.6, 1))]
+        cyl(p, "y", 4.6, 6.4, 3, (0, 1.5), "rim"); fl(p, "y", 6.2, 7.4, 3.5, (0, 1.5), k=6); cyl(p, "y", 7.4, 8.8, 1.6, (0, 1.5), "brass"); p.box((-.55, 8.8, .95), (.55, 11, 2.05), "andesite", "flat")
+        p.box((-3.6, 7.6, -8.7), (3.6, 13, -1.5), "iron", "frame"); p.box((-1.4, 5, -6.4), (1.4, 7.8, -3.6), "iron", "flat")
+        for a, b in (((-3, 8.2, -1.5), (3, 12.4, -1.4)), ((-3, 8.2, -8.8), (3, 12.4, -8.7)), ((3.6, 8.2, -8.1), (3.7, 12.4, -2.1)), ((-3.7, 8.2, -8.1), (-3.6, 12.4, -2.1))): p.box(a, b, "lcd", "flat")
+        return p
+    out["pipeline_tap"] = tap(False); out["pipeline_tap_upright"] = tap(True)
+    p = out["pipeline_tap_wheel"] = Part(); wheel(p, V((0, 0, 0)), 3.4); p.box((-.5, -.8, -.5), (.5, 1.2, .5), "andesite", "flat")
+    p = out["pipeline_tap_item"] = Part().add(out["pipeline_tap"]); p.add(out["pipeline_tap_wheel"], (0, 11, 1.5))
     # Control valve along z (flows to +z) with an actuator on top; manifold: a hub with six flanges, inlets get a green collar.
     p = out["control_valve"] = Part(); cyl(p, "z", -6.6, 6.6, 4, mat=C); [fl(p, "z", *sorted((s * 6.4, s * 8)), 5.4, k=6) for s in (-1, 1)]; [face(p, ng(12, 3), "z", s * 8.05, "dark", s) for s in (-1, 1)]; cyl(p, "y", -5, 3, 4.8, mat=C)
     cyl(p, "y", 3, 4.2, 3, mat="iron"); [p.box((x * 2 - .5, 3.6, -.5), (x * 2 + .5, 6.4, .5), "steel", "flat") for x in (-1, 1)]; cyl(p, "y", 6, 8, 5.2, mat="yellow"); cyl(p, "y", 8, 8.9, 3.4, mat="yellow"); cyl(p, "y", 8.9, 9.8, 1.2, mat="brass"); cyl(p, "y", 4.2, 6, .8, mat="brass")
@@ -667,15 +708,7 @@ def parts():
             p.box((-6, -8, -5), (6, 5, 5), C, "coat"); p.box((-6.5, 5, -5.5), (6.5, 6.2, 5.5), "iron", "frame"); p.box((-3, -3, 5), (3, 2.4, 5.5), "iron", "bolt"); p.box((-1.2, -.6, 5.5), (1.2, 1.2, 5.8), "amber", "flat"); [(cyl(p, "y", 6.2, 8, 1.4, (x, 0), "white", 8), cyl(p, "y", 8, 9.4, .9, (x, 0), m, 8)) for x, m in ((-3.4, "red"), (3.4, "blue"))]
         whole.add(p, (0, 0, 0)); out[f"power_pylon{k}"] = Part().add(p, (0, -16 * k, 0))
     out["power_pylon_item"] = whole
-    # Lattice under pipes: a tower, and a truss along z.
-    p = out["pipe_trestle"] = Part()
-    for x in (-1, 1):
-        for z in (-1, 1): p.box((x * 6 - 1, -8, z * 6 - 1), (x * 6 + 1, 8, z * 6 + 1), C, "flat")
-    p.box((-7, 6.4, -7), (7, 7.9, -5.2), C, "flat"); p.box((-7, 6.4, 5.2), (7, 7.9, 7), C, "flat"); p.box((-7, 6.4, -5.2), (-5.2, 7.9, 5.2), C, "flat"); p.box((5.2, 6.4, -5.2), (7, 7.9, 5.2), C, "flat")
-    brace = Part(); brace.box((-9.2, -.55, -.35), (9.2, .55, .35), "iron", "flat")
-    for i, a in enumerate((48, -48)):
-        for s in (-1, 1): p.add(brace, V((0, -.6, s * (6 + .36 * (1 - 2 * i)))), RZ(a)); p.add(brace, V((s * (6 + .36 * (1 - 2 * i)), -.6, 0)), RY(90) @ RZ(a))
-    for s in (-1, 1): p.box((-1.5, -2.1, s * 6.6 - .4), (1.5, .9, s * 6.6 + .4), C, "flat"); p.box((s * 6.6 - .4, -2.1, -1.5), (s * 6.6 + .4, .9, 1.5), C, "flat")
+    # Pipe bridge: a truss along z.
     p = out["pipe_bridge"] = Part()
     for s in (-1, 1):
         p.box((s * 6 - 1, 5.6, -8), (s * 6 + 1, 7.9, 8), C, "flat"); p.box((s * 6 - 1, -8, -8), (s * 6 + 1, -5.9, 8), C, "flat"); p.box((s * 6 - .7, -5.9, -.8), (s * 6 + .7, 5.6, .8), C, "flat")
@@ -814,7 +847,7 @@ def pack(size):
     return sheet, at
 
 
-PLAIN = ["furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "big_furnace_mid", "big_furnace_left", "big_furnace_right", "big_furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "train_mid", "train_left", "train_right", "chiller", "exchanger", "separator", "expander", "coldbox", "vaporizer",
+PLAIN = ["big_motor", "furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "big_furnace_mid", "big_furnace_left", "big_furnace_right", "big_furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "cooling_ring", "cooling_open", "cooling_in", "train_mid", "train_drum", "train_left", "train_right", "chiller", "exchanger", "separator", "expander", "coldbox", "vaporizer",
          "treatment", "electrolyzer", "generator", "small_generator", "transformer", "big_transformer", "line_transformer", "nozzle_small", "nozzle_big", "nozzle_blind", "tw3_leaf-none_1", "tw3_leaf-up_1", "tw3_leaf-down_1"]  # machines from afar, without bolts and small edges
 FAR = ["loading_arm_steel", "loading_arm_plain", "loading_arm_paint", "loading_arm_boom", "loading_arm_reach", "loading_arm_drop", "pump_impeller", "large_pump_impeller"]
 
@@ -919,6 +952,7 @@ KITS = {
     "coldbox": ("coldbox", 8, [("compressor", 1)]),
     "generator": ("generator", 0, [("stator", 0)] * 3 + [("rotor", 0), ("industrial_fan", 0), ("control_panel", 0)]),
     "small_generator": ("small_generator", 0, [("stator", 0)] * 2 + [("rotor", 0), ("industrial_fan", 0), ("control_panel", 0)]),
+    "big_motor": ("big_motor", 0, [("stator", 0)] * 2 + [("rotor", 0), ("bushings", 0), ("control_panel", 0)]),
     "transformer": ("transformer", 0, [("transformer_core", 0)] + [("radiator", 0)] * 2 + [("bushings", 0), ("control_panel", 0)]),
     "big_transformer": ("big_transformer", 0, [("transformer_core", 0)] * 2 + [("radiator", 0)] * 4 + [("bushings", 0), ("control_panel", 0)]),
     "line_transformer": ("line_transformer", 0, [("transformer_core", 0)] * 2 + [("radiator", 0)] * 4 + [("bushings", 0), ("control_panel", 0)]),
@@ -946,9 +980,10 @@ def cut_kits(all_):
             pts = [q for f in p.f for q in f[1]]; boxes.append({"part": what, "after": after, "box": [round(fn(q[a] for q in pts), 1) for fn in (min, max) for a in range(3)]})
         table[k] = {"walls": walls, "parts": boxes}
     # as one holds them
-    for n, m in (("compressor", "chiller_p2"), ("drum", "exchanger_p0"), ("industrial_fan", "cooling_fan"), ("burner", "furnace_p0"), ("control_panel", "chiller_p3"), ("stator", "small_generator_p0"), ("rotor", "small_generator_p2"), ("transformer_core", "transformer_p0"), ("radiator", "transformer_p2"), ("bushings", "transformer_p3")):
+    for n, m in (("compressor", "chiller_p2"), ("drum", "exchanger_p0"), ("industrial_fan", "kit_fan"), ("burner", "furnace_p0"), ("control_panel", "chiller_p3"), ("stator", "small_generator_p0"), ("rotor", "kit_rotor"), ("transformer_core", "transformer_p0"), ("radiator", "transformer_p2"), ("bushings", "transformer_p3")):
         src = all_["unit_" + m]; pts = [q for f in src.f for q in f[1]]; lo, hi = ([fn(q[a] for q in pts) for a in range(3)] for fn in (min, max)); s = 15 / max(b - a for a, b in zip(lo, hi)); c = [(a + b) / 2 for a, b in zip(lo, hi)]
         p = all_["unit_item_" + n] = Part(); p.f = [(t, [V(((q[0] - c[0]) * s, (q[1] - c[1]) * s + 8, (q[2] - c[2]) * s)) for q in pts_], uv) for t, pts_, uv in src.f]
+    for n in ("unit_kit_rotor", "unit_kit_fan"): all_.pop(n)
     (OUT.parent.parent / "src/main/resources/tfmgpetro_kits.json").write_text(json.dumps(table, indent=1) + "\n")
 
 
@@ -1010,15 +1045,15 @@ if __name__ == "__main__":
     all_, size = parts(), 1024
     for k, (name, _, l) in KITS.items():  # apart before they get their textures, which adds faces
         all_[f"unit_{k}_frame"] = all_["unit_" + name].piece("")
+        for m in ("in", "round"): all_[f"unit_{k}_frame"].f += all_["unit_" + name].piece(m).f
         for i in range(len(l)): all_[f"unit_{k}_p{i}"] = Part().add(all_["unit_cooling_fan"]) if k == "cooling" else all_["unit_" + name].piece(f"p{i}")
+    import unit_models; unit_models.split(all_, sys.modules[__name__])
     for n in list(all_):
         if n.startswith("pipe_") and n.endswith(("band", "_x", "_y", "_z")): continue
         rims, paint = any(f[0].startswith("rim_") for f in all_[n].f), any(f[0].startswith("paint_") for f in all_[n].f)
         if paint: all_[n + "_steel"] = steeled(all_[n], ("rim", "paint"))  # undyed; tools/gen_data.py picks it for color 0
         if rims or n.startswith("unit"): all_[n] = steeled(all_[n], ("rim", "copper"), True) if n.startswith("unit") else steeled(all_[n], ("rim",))
-    # the first section of a cooling tower with its door open: a hole in the back, one block wide and as high as the door
-    all_["unit_cooling_open"] = Part(); _gap = [((1, 0, 0), -16), ((-1, 0, 0), 0)]
-    for _p in ([((-1, 0, 0), 16)], [((1, 0, 0), 0)], [*_gap, ((0, 1, 0), 32)], [*_gap, ((0, -1, 0), -32), ((0, 0, 1), -22)], [*_gap, ((0, -1, 0), -9.2), ((0, 0, -1), 22)]): all_["unit_cooling_open"].f += clip(all_["unit_cooling_mid"], _p).f
+    all_["unit_cooling_open"] = unit_models.opened(all_["unit_cooling_mid"], sys.modules[__name__])
     # The arm's column turns, so the game cannot tint parts of it: what takes dye is a model of its own, in white, coloured as a whole.
     col = all_["loading_arm"]
     for n, keep in (("loading_arm_paint", True), ("loading_arm_plain", False)): all_[n] = Part(); all_[n].f = [f for f in col.f if f[0].startswith("paint_") == keep]
