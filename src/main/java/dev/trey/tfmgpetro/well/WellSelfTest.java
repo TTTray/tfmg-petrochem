@@ -233,6 +233,23 @@ public final class WellSelfTest {
         sw.second();
         check.accept("well: is saved, and gives nothing once it is off its hole", again.cracked && again.field.equals(sw.field) && sw.gasFlow() == 0);
 
+        // ---- a string that is through: one click with a wellhead, wherever, and the stems above the ground come back
+        BlockPos c = g.offset(40, 0, 0);
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-1, -5, -1), c.offset(1, 0, 1))) l.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
+        l.setBlock(c.below(4), Wells.HEAD_ITEM.get().getBlock().defaultBlockState(), 3);
+        for (int i = -3; i < 9; i++) l.setBlock(c.above(i), Wells.STEM_ITEM.get().getBlock().defaultBlockState(), 3);
+        var who = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(l);
+        who.getInventory().clearContent();
+        var caps = new net.minecraft.world.item.ItemStack(Wells.WELLHEAD_ITEM.get(), 1);
+        DrillStringBlock.cap(caps, l, c.above(3), who);
+        boolean waits = caps.getCount() == 1 && !l.getBlockState(c.above()).is(Wells.WELLHEAD.get());
+        l.setBlock(c.below(5), Wells.TAPPED.get().defaultBlockState(), 3);
+        DrillStringBlock.cap(caps, l, c.above(3), who);
+        int stems = who.getInventory().countItem(Wells.STEM_ITEM.get());
+        check.accept("well: a wellhead clicked onto the string goes on at the ground once it is through, and gives " + stems + " stems back", waits && caps.isEmpty() && l.getBlockState(c.above()).is(Wells.WELLHEAD.get()) && l.getBlockState(c.above(2)).isAir() && DrillStringBlock.is(l.getBlockState(c)) && stems == 8);
+        who.getInventory().clearContent();
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-1, -5, -1), c.offset(1, 9, 1))) l.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+
         long t0 = System.nanoTime();
         for (int i = 0; i < 20_000; i++) gw.second();
         long t1 = System.nanoTime();

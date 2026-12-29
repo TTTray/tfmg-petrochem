@@ -73,7 +73,7 @@ final class WellScenes {
         var head = s.world().showIndependentSection(u.select().position(0, 9, 0), Direction.DOWN);
         s.world().moveSection(head, new Vec3(4, -3, 4), 0);
         s.idle(20);
-        say(s, "Through! The string stays down there as the pipe of the well. Put a Wellhead on it: raw gas comes out at the front, oil at the back", u.vector().centerOf(4, 6, 4));
+        say(s, "Through! The string stays down there as the pipe of the well. Click it with a Wellhead, which goes on at the ground and gives the stems above back: raw gas comes out at the front, oil at the back", u.vector().centerOf(4, 6, 4));
         say(s, "A shaft from above brings more. Or put a pumpjack of TFMG on the string instead, it takes our stem for its industrial pipe", u.vector().topOf(4, 6, 4));
         say(s, "On a Sable ship the table holds the ship still over the hole. Set the piston a stroke higher there: the string falls off when it touches neither table nor hull", u.vector().centerOf(4, 6, 4));
         s.markAsFinished();

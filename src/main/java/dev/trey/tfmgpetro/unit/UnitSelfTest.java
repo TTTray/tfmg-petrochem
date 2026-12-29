@@ -123,6 +123,19 @@ public final class UnitSelfTest {
         l.setBlock(sm, Blocks.AIR.defaultBlockState(), 3);
         small &= !l.getBlockState(sm.below()).getValue(BigPipeBlock.ARM.get(Direction.UP));
         check.accept("big pipe: one dye colours the line, two lines side by side stay two, small pipes join it: " + painted + two + small, painted && two && small);
+        // clicked onto the ground one after the other, always looking the same way: a line with a bend, and one beside its middle stays by itself
+        int[][] way = {{0, 0}, {1, 0}, {2, 0}, {3, 0}, {3, 1}, {3, 2}, {4, 2}, {5, 2}};
+        for (int[] at : way) BigPipeBlock.drop(l, m.offset(at[0], 4, at[1]), Units.STEEL_PIPE.get(), Direction.Axis.Z);
+        BigPipeBlock.drop(l, m.offset(1, 4, 1), Units.STEEL_PIPE.get(), Direction.Axis.Z);
+        int far = BigPipes.at(l, m.offset(0, 4, 0)) instanceof BigPipes.Net x ? x.size() : 0, near = BigPipes.at(l, m.offset(1, 4, 1)) instanceof BigPipes.Net x ? x.size() : 0;
+        check.accept("big pipe: laid by clicking the ground it follows the way, and one beside a line stays by itself: " + far + ", " + near, far == way.length && near == 1);
+        BlockPos up = m.offset(10, 0, 4);
+        BigPipeBlock.lay(l, up, Units.STEEL_PIPE.get(), Direction.UP, 0);
+        for (int i = 0; i < 5; i++) { // always the lowest one is clicked, in its upper half
+            BlockPos to = BigPipeItem.end(l, up, BigPipeItem.way(l.getBlockState(up), Direction.EAST, new net.minecraft.world.phys.Vec3(0.5, 0.2, 0)));
+            if (to != null) BigPipeBlock.lay(l, to, Units.STEEL_PIPE.get(), Direction.UP, 0);
+        }
+        check.accept("big pipe: grows at its far end when its foot is clicked", BigPipes.at(l, up) instanceof BigPipes.Net x && x.size() == 6 && l.getBlockState(up.above(5)).is(Units.STEEL_PIPE.get()));
         for (BlockPos p : BlockPos.betweenClosed(m.offset(-6, 0, -3), m.offset(16, 6, 8))) l.setBlock(p, Blocks.AIR.defaultBlockState(), 18);
         dev.trey.tfmgpetro.tank.TankBuilder.of(l).endOfTick();
 

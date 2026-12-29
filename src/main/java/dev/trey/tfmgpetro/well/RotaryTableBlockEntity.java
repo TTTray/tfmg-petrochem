@@ -130,10 +130,17 @@ public class RotaryTableBlockEntity extends KineticBlockEntity {
             if (Ports.where(level, worldPosition) != null) leave();
             return;
         }
-        String now = string ? "push" : "ready";
+        String now = !string ? "ready" : depth > 0 && pressed() ? "stroke" : "push";
         if (why.equals(now) || why.equals("in_the_way")) return;
         why = now;
         news();
+    }
+
+    /** A piston head rests on the string: it has come as far as it goes, or was stopped on the way. */
+    private boolean pressed() {
+        BlockPos p = worldPosition.relative(front());
+        for (int i = 0; i < 96 && DrillStringBlock.is(level.getBlockState(p)); i++) p = p.above();
+        return level.getBlockState(p).getBlock() instanceof com.simibubi.create.content.contraptions.piston.MechanicalPistonHeadBlock;
     }
 
     /** A ship cannot fly on with its string in the ground: what is below the mouth stays there, as blocks of the world. */

@@ -35,7 +35,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
     private static final int SMALL = 11;
 
     /** Pieces of the door: for one block, the lower and the upper of two. The upper one has no bar. */
-    private static final String[] DOOR = {"frame-none", "leaf-none", "wide-none", "bolted-none", "free-none", "wfree-none", "frame-up", "leaf-up", "wide-up", "bolted-up", "free-up", "wfree-up", "frame-down", "leaf-down", "wide-down"};
+    private static final String[] DOOR = {"frame-none", "leaf-none", "bolted-none", "free-none", "frame-up", "leaf-up", "bolted-up", "free-up", "frame-down", "leaf-down"};
     private static final int NOZZLES = 2 * SMALL, DOORS = DOOR.length + 5;
 
     static {
@@ -68,11 +68,11 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
     }
 
     /** The door where {@link dev.trey.tfmgpetro.unit.Site} has it, on a short neck out of the wall. */
-    private static void door(UnitBlockEntity u, PoseStack pose, Moving.Out to) {
+    private static void door(UnitBlockEntity u, float partial, PoseStack pose, Moving.Out to) {
         var w = dev.trey.tfmgpetro.unit.Site.way(u.kind);
         if (w == null || u.door() == 0 || u.sections() == 0) return;
         int first = PARTS.get(u.kind).size() - NOZZLES - DOORS + 1;
-        boolean two = w.tall() == 2, open = u.door() == 3, bolted = u.door() == 2, behind = w.face() == dev.trey.tfmgpetro.unit.UnitPort.Face.BEHIND;
+        boolean two = w.tall() == 2, behind = w.face() == dev.trey.tfmgpetro.unit.UnitPort.Face.BEHIND;
         pose.pushPose();
         pose.translate(u.kind.left() + w.r() + 0.5 + w.right() / 16, w.u() + w.up() / 16, (behind ? -1 : 1) * (u.kind.deep - 1) / 2.0 + 0.5);
         if (!behind) pose.mulPose(Axis.YP.rotationDegrees(180)); // the door itself looks north
@@ -81,15 +81,19 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         pose.translate(-0.5, 0, -0.5);
         to.put(first + (two ? 1 : 0), WHITE, pose);
         if (u.insides() > 0) to.put(first + (two ? 3 : 2), WHITE, pose);
-        int d = first + 4 + (two ? 6 : 0);
+        int d = first + 4 + (two ? 4 : 0);
+        float swing = net.minecraft.util.Mth.lerp(partial, Math.max(0, u.swung), Math.max(0, u.swing));
+        boolean bolted = u.door() == 2 && swing == 0; // the bar goes on once it is shut
         to.put(d, WHITE, pose);
-        to.put(d + (open ? 2 : 1), WHITE, pose);
-        to.put(d + (bolted ? 3 : open ? 5 : 4), WHITE, pose);
-        if (two) {
-            pose.translate(0, 1, 0);
-            to.put(first + 4 + 12, WHITE, pose);
-            to.put(first + 4 + (open ? 14 : 13), WHITE, pose);
-        }
+        if (two) { pose.translate(0, 1, 0); to.put(first + 4 + 8, WHITE, pose); pose.translate(0, -1, 0); }
+        if (bolted) to.put(d + 2, WHITE, pose);
+        // round the hinges, which are where tools/plant_models.py has them
+        pose.translate(0.5 + 6.6 / 16, 0, 0.5 - 6.0 / 16);
+        pose.mulPose(Axis.YP.rotationDegrees(-105 * swing));
+        pose.translate(-0.5 - 6.6 / 16, 0, -0.5 + 6.0 / 16);
+        to.put(d + 1, WHITE, pose);
+        if (!bolted) to.put(d + 3, WHITE, pose);
+        if (two) { pose.translate(0, 1, 0); to.put(first + 4 + 9, WHITE, pose); }
         pose.popPose();
     }
 
@@ -124,7 +128,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
     @Override
     public int light(UnitBlockEntity u) { return u.getLevel() == null ? 0xF000F0 : LevelRenderer.getLightColor(u.getLevel(), u.getBlockPos().relative(u.drive())); }
 
-    @Override public boolean still(UnitBlockEntity u) { return u.shift == 0 && u.before == 0 && (u.kind != UnitKind.COOLING || u.getSpeed() == 0); }
+    @Override public boolean still(UnitBlockEntity u) { return u.shift == 0 && u.before == 0 && u.swing == u.swung && (u.kind != UnitKind.COOLING || u.getSpeed() == 0); }
     @Override public int version(UnitBlockEntity u) { return u.portsKey(); }
 
     @Override
@@ -137,7 +141,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-u.facing().toYRot())); // the models look south
         pose.translate(-0.5, 0, -0.5 - (k.deep - 1) / 2.0);
-        if (shift == 0) { flanges(u, pose, to); door(u, pose, to); }
+        if (shift == 0) { flanges(u, pose, to); door(u, partial, pose, to); }
         var kit = dev.trey.tfmgpetro.unit.Site.kit(k);
         int base = PARTS.get(k).size() - NOZZLES - DOORS, pieces = base - kit.parts().size(), slices = pieces - kit.walls();
         if (n == 0 && kit.walls() > 0 && u.layers() == 0) { // the foundation alone, until the rest of the first layer hides it

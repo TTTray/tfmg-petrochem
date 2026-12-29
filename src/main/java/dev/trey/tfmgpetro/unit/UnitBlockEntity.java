@@ -48,6 +48,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     boolean look = true;
     /** How far it still is from its place, up or down; and whether a new section is sliding in. */
     public float shift, before;
+    /** Client: how far the door has swung open, 0 to 1, now and a tick ago; under 0 before it is known. */
+    public float swing = -1, swung = -1;
     public boolean sliding;
     private boolean busy, runs;
     private float heat;
@@ -377,12 +379,12 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         else if (part) { no = install(stack, false); if (no == null) stack.consume(1, player); }
         else if (shell) no = build(stack, player);
         else if (hatch) {
-            no = Site.way(kind) == null ? say("no_door_here") : sections == 0 ? say("door_later") : door > 0 ? say("has_door") : null;
+            no = Site.way(kind) == null ? say("no_door_here") : sections == 0 ? say("walls_first") : door > 0 ? say("has_door") : null;
             if (no == null) { door = 1; stack.consume(1, player); level.playSound(null, doorCells().getFirst(), SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1, 0.9F); changed(); }
         } else {
             int n = Math.min(stack.getCount(), wanted() - insides);
             boolean caps = Site.way(kind) == null; // they go in at the ends, there is no door
-            no = sections == 0 || door == 0 && !caps ? say("door_later") : n <= 0 ? say("inside_full") : !caps && door != 3 && insides < Site.pieces(kind) ? say("open_first") /* what a longer unit needs goes in from its new end, nobody has to drain it */ : null;
+            no = sections == 0 && caps ? say("walls_first") : sections == 0 || door == 0 && !caps ? say("door_later") : n <= 0 ? say("inside_full") : !caps && door != 3 && insides < Site.pieces(kind) ? say("open_first") /* what a longer unit needs goes in from its new end, nobody has to drain it */ : null;
             if (no == null) {
                 insides += n;
                 stack.consume(n, player);
@@ -614,6 +616,9 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (level.isClientSide) {
             Units.puff.accept(this);
             fire.show(level);
+            float wide = door == 3 ? 1 : 0;
+            swung = swing < 0 ? wide : swing;
+            swing = swing < 0 ? wide : swing < wide ? Math.min(wide, swing + 0.16F) : Math.max(wide, swing - 0.16F);
             spread();
             return;
         }
@@ -795,8 +800,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (sections == 0) return layers < kit().walls() ? say("site", layers, kind.high) : say("part_first", missing());
         if (Site.way(kind) == null) return insides < wanted() ? say("no_insides_open", wanted() - insides, new ItemStack(Site.piece(kind)).getHoverName()) : null;
         if (door == 0) return say("no_door");
-        if (door == 3) return say("open");
-        if (insides < wanted()) return say("no_insides", wanted() - insides, new ItemStack(Site.piece(kind)).getHoverName());
+        if (door == 3 && insides >= wanted()) return say("open");
+        if (insides < wanted()) return say(door == 3 ? "no_insides_door" : "no_insides", wanted() - insides, new ItemStack(Site.piece(kind)).getHoverName());
         return null;
     }
     /** Its rate against that of an ordinary one. */
@@ -1141,7 +1146,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (door == 1) t.add(Component.literal("     ").append(say("loose").withStyle(ChatFormatting.YELLOW)));
         t.add(Component.literal("     ").append(status()));
         if (runs && !why.getString().isEmpty()) t.add(Component.literal("     ").append(why.copy().withStyle(ChatFormatting.YELLOW)));
-        if (kind.furnace()) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.heat", Math.round(heat * 100)).withStyle(ChatFormatting.GOLD)));
+        if (kind.furnace() && sections > 0) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.heat", Math.round(heat * 100)).withStyle(ChatFormatting.GOLD)));
         if (needs > 0) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.needs", String.format("%,d", needs)).withStyle(ChatFormatting.GRAY)));
         if (limit < 100) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.limit", limit).withStyle(ChatFormatting.GRAY)));
         if (ready < 1) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.ready", ready()).withStyle(ChatFormatting.GOLD)));

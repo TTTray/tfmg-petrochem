@@ -66,7 +66,7 @@ public final class Units {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShaftBlockEntity>> SHAFT_ENTITY = ENTITIES.register("generator_shaft", () -> BlockEntityType.Builder.of(ShaftBlockEntity::new, SHAFT.get()).build(null));
     private static BlockBehaviour.Properties pipe() { return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.COPPER).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false); }
     public static final DeferredBlock<BigPipeBlock> PIPE = PetroRegistry.BLOCKS.registerBlock("water_main", BigPipeBlock::new, pipe()), STEEL_PIPE = PetroRegistry.BLOCKS.registerBlock("steel_main", BigPipeBlock::new, pipe().strength(3, 9).sound(SoundType.NETHERITE_BLOCK));
-    public static final DeferredItem<BlockItem> PIPE_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(PIPE), STEEL_PIPE_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(STEEL_PIPE);
+    public static final DeferredItem<BlockItem> PIPE_ITEM = PetroRegistry.ITEMS.registerItem("water_main", p -> new BigPipeItem(PIPE.get(), p)), STEEL_PIPE_ITEM = PetroRegistry.ITEMS.registerItem("steel_main", p -> new BigPipeItem(STEEL_PIPE.get(), p));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<UnitBlockEntity>> ENTITY = ENTITIES.register("unit",
             () -> BlockEntityType.Builder.of(dev.trey.tfmgpetro.power.Wires.<BlockEntityType.BlockEntitySupplier<UnitBlockEntity>>or(() -> dev.trey.tfmgpetro.wire.Wiring::unit, () -> Units::make), KINDS.values().stream().map(s -> s.block.get()).toArray(Block[]::new)).build(null));

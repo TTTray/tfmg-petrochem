@@ -99,7 +99,9 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
 
     /** @param on the side that was clicked; null if it is there already
      *  @param along how it lies as long as it is joined to nothing */
-    private BlockState look(Level l, BlockPos p, BlockState s, @Nullable Direction on, Direction.Axis along) {
+    private BlockState look(Level l, BlockPos p, BlockState s, @Nullable Direction on, Direction.Axis along) { return look(l, p, s, on, along, false); }
+    /** @param ground put on the ground and not onto a pipe: then it also joins ends beside it that lead nowhere yet */
+    private BlockState look(Level l, BlockPos p, BlockState s, @Nullable Direction on, Direction.Axis along, boolean ground) {
         boolean fresh = on != null, glass = s.getValue(GLASS);
         int cut = cuts(l, p, s);
         boolean[] arm = new boolean[6], rim = new boolean[6];
@@ -111,7 +113,7 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
             BlockPos q = p.relative(d);
             if (!l.isLoaded(q)) { arm[i] = s.getValue(ARM.get(d)); rim[i] = arm[i] && s.getValue(NODE) == (d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? Rims.HIGH : Rims.LOW); if (arm[i]) { n++; one = d; } continue; }
             BlockState o = l.getBlockState(q);
-            boolean own = is(o), join = own ? fresh ? (d == on || !beside(l, p, d)) && !(o.getValue(GLASS) && !o.getValue(ARM.get(d))) : o.getValue(ARM.get(d.getOpposite())) : (cut >> i & 1) == 0 && fits(l, p, d);
+            boolean own = is(o), join = own ? fresh ? (d == on || !beside(l, p, d) || ground && loose(l, q, o)) && !(o.getValue(GLASS) && !o.getValue(ARM.get(d))) : o.getValue(ARM.get(d.getOpposite())) : (cut >> i & 1) == 0 && fits(l, p, d);
             if (!join) continue;
             arm[i] = true;
             rim[i] = !own || !o.is(this) || o.getValue(PAINT) != s.getValue(PAINT) && !fresh;
@@ -132,6 +134,16 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
     /** Two lines side by side stay two: it joins a pipe that was clicked, one whose end looks here, and one it runs into. */
     private static boolean beside(Level l, BlockPos p, Direction d) { return !l.getBlockState(p.relative(d)).getValue(ARM.get(d.getOpposite())) && !is(l.getBlockState(p.relative(d, -1))); }
 
+    /** The end of a line, or a piece on its own: at most one of its sides is joined to anything. */
+    private static boolean loose(Level l, BlockPos p, BlockState s) {
+        int n = 0;
+        for (Direction d : Direction.values()) if (s.getValue(ARM.get(d))) {
+            BlockState o = l.getBlockState(p.relative(d));
+            if (is(o) ? o.getValue(ARM.get(d.getOpposite())) : fits(l, p, d)) n++;
+        }
+        return n <= 1;
+    }
+
     private static Direction.Axis along(BlockState s) { for (Direction d : Direction.values()) if (s.getValue(ARM.get(d)) && s.getValue(ARM.get(d.getOpposite()))) return d.getAxis(); for (Direction d : Direction.values()) if (s.getValue(ARM.get(d))) return d.getAxis(); return Direction.Axis.Z; }
 
     @Override
@@ -139,7 +151,7 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
         Direction face = c.getClickedFace();
         BlockState at = c.getLevel().getBlockState(c.getClickedPos().relative(face, -1));
         boolean on = is(at) || fits(c.getLevel(), c.getClickedPos(), face.getOpposite());
-        return look(c.getLevel(), c.getClickedPos(), defaultBlockState(), face.getOpposite(), on || face.getAxis().isHorizontal() ? face.getAxis() : c.getHorizontalDirection().getAxis());
+        return look(c.getLevel(), c.getClickedPos(), defaultBlockState(), face.getOpposite(), on || face.getAxis().isHorizontal() ? face.getAxis() : c.getHorizontalDirection().getAxis(), !on);
     }
 
     /** For tests and pictures: laid as if by hand. */
@@ -157,6 +169,9 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
         if (now == s && !is(n)) BigPipes.met(l, p, q, s.getValue(ARM.get(d)) && !n.isAir());
         return now;
     }
+
+    /** For tests: clicked onto the ground. */
+    static void drop(Level l, BlockPos p, Block what, Direction.Axis along) { BigPipeBlock b = (BigPipeBlock) what; l.setBlock(p, b.look(l, p, b.defaultBlockState(), Direction.DOWN, along, true), UPDATE_ALL); }
 
     /** A machine has come to this side of it, or its flange has. */
     static void greet(Level l, BlockPos p) {
