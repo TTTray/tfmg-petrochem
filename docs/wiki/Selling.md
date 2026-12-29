@@ -8,7 +8,7 @@
 - While it sells, only you can take the money, change it, turn it or break it. Hoppers may empty the till if you allow it. A redstone signal keeps it shut.
 - *Stop selling, use redstone* gives you what is in the till and turns it back into a plain metering valve.
 
-**Selling to ships.** Boat docks and air docks, with buyers' ships, freight between docks, contracts and ports, are a mod of their own: **Ports & Freight**, in the folder `ports-freight` of this repository. It buys everything this
+**Selling to ships.** Boat docks and air docks, with buyers' ships, freight between docks, contracts and ports, are a mod of their own: **Ports & Freight**, in a separate experimental repository. It buys everything this
 mod makes. Its docks can be linked to a control system here (`XD-1.orders`, `.left`, `.flow`, `.filled`).
 
 ## Pictures
