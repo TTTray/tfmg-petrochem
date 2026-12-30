@@ -74,6 +74,21 @@ public final class PumpSelfTest {
         check.accept("big pump: slides into the gap between two pipes", level.getBlockState(core.north()).is(BigPumps.CORE.get()));
         level.destroyBlock(core.north(), false);
         for (int z : new int[]{1, -3}) level.setBlock(core.offset(0, 0, z), Blocks.AIR.defaultBlockState(), 3);
+        // looking north at a line that runs from west to east: it goes into the line
+        level.setBlock(core.offset(-2, 0, 0), end, 3);
+        level.setBlock(core.offset(2, 0, 0), end, 3);
+        player.setYRot(180);
+        click(player, level, ground, new ItemStack(BigPumps.ITEM.get()));
+        check.accept("big pump: turns into a line that runs across " + level.getBlockState(core), level.getBlockState(core).is(BigPumps.CORE.get()) && level.getBlockState(core).getValue(BigPumpBlock.FACING).getAxis() == Direction.Axis.X);
+        level.destroyBlock(core, false);
+        click(player, level, ground.south(), new ItemStack(BigPumps.ITEM.get()));
+        check.accept("big pump: finds that line from one block beside it " + level.getBlockState(core), level.getBlockState(core).is(BigPumps.CORE.get()) && level.getBlockState(core).getValue(BigPumpBlock.FACING).getAxis() == Direction.Axis.X);
+        level.destroyBlock(core, false);
+        level.setBlock(core.offset(2, 0, 0), Blocks.AIR.defaultBlockState(), 3);
+        click(player, level, ground.south(), new ItemStack(BigPumps.ITEM.get()));
+        check.accept("big pump: with a pipe at one end only it draws from that pipe " + level.getBlockState(core), level.getBlockState(core).is(BigPumps.CORE.get()) && level.getBlockState(core).getValue(BigPumpBlock.FACING) == Direction.EAST);
+        level.destroyBlock(core, false);
+        for (int x : new int[]{-2, 2}) level.setBlock(core.offset(x, 0, 0), Blocks.AIR.defaultBlockState(), 3);
         check.accept("big pump: draws " + BlockStressValues.getImpact(BigPumps.CORE.get()) + " SU per RPM, reach " + Config.bigPumpRange(),
                 BlockStressValues.getImpact(BigPumps.CORE.get()) == Config.bigPumpStress());
         kinds(level, player, check);

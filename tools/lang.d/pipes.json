@@ -16,5 +16,5 @@
  "tfmgpetro.creative_pump.flow": "Flow, mB per tick",
  "tfmgpetro.pump.too_long": "This pipe is %s blocks long,",
  "tfmgpetro.pump.reaches": "the pump reaches %s. Put another one in",
- "tfmgpetro.pipe.open_end": "Open end: it leads nowhere yet"
+ "tfmgpetro.pipe.open_end": "Open end: it leads nowhere yet. Click it with more pipe"
 }

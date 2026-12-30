@@ -39,6 +39,17 @@ public class BigPumpItem extends BlockItem {
         return false;
     }
 
+    private static boolean piped(Level level, BlockPos q) {
+        net.minecraft.world.level.block.state.BlockState s = level.getBlockState(q);
+        return s.getBlock() instanceof dev.trey.tfmgpetro.unit.BigPipeBlock || dev.trey.tfmgpetro.pipeline.Pipelines.isPipe(s.getBlock());
+    }
+
+    private static BlockPlaceContext turned(BlockPlaceContext c, BlockPos at, Direction flow) {
+        return new BlockPlaceContext(c.getLevel(), c.getPlayer(), c.getHand(), c.getItemInHand(), new net.minecraft.world.phys.BlockHitResult(at.getCenter(), Direction.UP, at, false)) {
+            @Override public Direction getHorizontalDirection() { return flow; }
+        };
+    }
+
     private boolean fits(Level level, BlockPlaceContext c, BlockPos at, Direction flow) {
         for (BigPumpPartBlock.Spot spot : kind.spots) {
             BlockPos p = spot.at(at, flow);
@@ -74,6 +85,18 @@ public class BigPumpItem extends BlockItem {
                 if (!meets(level, q, flow) || !fits(level, c, q, flow)) continue;
                 c = BlockPlaceContext.at(c, q, Direction.UP);
                 break search;
+            }
+        }
+        if (kind != PumpKind.UTILITY && !meets(level, c.getClickedPos(), flow)) { // a line runs across: into that line, whichever way somebody happens to look
+            BlockPos at = c.getClickedPos();
+            Direction look = flow;
+            across:
+            for (int a : new int[]{0, 1, -1}) for (int b : new int[]{0, 1, -1, 2, -2}) for (Direction d : new Direction[]{look.getClockWise(), look.getCounterClockWise()}) {
+                BlockPos q = at.relative(look, a).relative(d, b);
+                if (!piped(level, q.relative(d, -kind.front - 1)) || !fits(level, c, q, d)) continue;
+                c = turned(c, q, d);
+                flow = d;
+                break across;
             }
         }
         List<BlockSnapshot> before = new ArrayList<>();

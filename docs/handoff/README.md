@@ -14,6 +14,7 @@ Start here when you pick up this mod, whoever you are. One page per area: what i
 | [Test world](test-world.md) | 47, 60, 74, 99, 109, 112, 114, 115, 129 |
 
 ## Where things stand (December 29, 2026)
+- **0.8.63**: what Skydive tripped over while playing all stations, see `test-world.md`.
 - **0.8.62 is one version again**: the release candidate by Codex and the version Claude had pushed to `main` were merged on December 29. Units 159, plant 475, refinery 73, wires 92 passed, none failed. A passed test says nothing about looks or about how it feels to click.
 - A point is done when Trey's own case was repeated in the game and works, not when the code is there. The checkboxes in the fix list follow that rule.
 - The live server and the players' client have 0.7.6. Nothing newer goes there without Trey's yes. Old pipelines, tanks and motors have to keep working when it does.

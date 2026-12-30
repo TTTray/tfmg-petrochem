@@ -65,6 +65,29 @@ final class HandSelfTest {
         clear(l, o);
         check.accept("hand: a pipe in the hand is placed against every machine and valve without sneaking " + no, no.isEmpty());
 
+        // shells clicked on the floor beside a machine under construction go into it; sneaking, or farther off, they are blocks like any other
+        for (int x = -16; x <= 16; x++) for (int z = -10; z <= 10; z++) l.setBlock(o.offset(x, -1, z), Blocks.STONE.defaultBlockState(), 2);
+        l.setBlock(o, block("tfmgpetro:cooling_tower").defaultBlockState(), 3);
+        if (l.getBlockEntity(o) instanceof UnitBlockEntity u) {
+            AABB room = u.next();
+            BlockPos near = BlockPos.containing(room.minX - 1, o.getY() - 1, room.getCenter().z), far = near.west(3);
+            java.util.function.BiConsumer<BlockPos, Boolean> click = (q, sneak) -> {
+                p.setShiftKeyDown(sneak);
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Units.SHELL.get(), 64));
+                p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(q).add(0, 0.5, 0), Direction.UP, q, false));
+                p.setShiftKeyDown(false);
+            };
+            click.accept(near, false);
+            boolean in = u.layers() == 1 && l.getBlockState(near.above()).isAir();
+            click.accept(near, true);
+            boolean sneaked = u.layers() == 1 && l.getBlockState(near.above()).is(Units.SHELL.get());
+            click.accept(far, false);
+            boolean apart = u.layers() == 1 && l.getBlockState(far.above()).is(Units.SHELL.get());
+            check.accept("hand: a shell clicked beside a machine goes into it " + in + ", sneaking it stays a block " + sneaked + ", so it does farther off " + apart, in && sneaked && apart);
+        } else check.accept("hand: a shell clicked beside a machine goes into it: no machine", false);
+        clear(l, o);
+        for (int x = -16; x <= 16; x++) for (int y = -1; y <= 8; y++) for (int z = -10; z <= 10; z++) l.setBlock(o.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+
         // the server throws a click away that lands more than one block from the middle of the block
         BlockHitResult wide = dev.trey.tfmgpetro.Hands.reach(new BlockHitResult(Vec3.atCenterOf(o).add(0.3, 1.5, -1.25), Direction.NORTH, o, false));
         Vec3 off = wide.getLocation().subtract(Vec3.atCenterOf(o));

@@ -302,6 +302,24 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         for (UnitBlockEntity u : UnitIndex.of(level).all) if (!(u instanceof TowerBlockEntity) && !u.isRemoved() && u.sections < u.kind.most && u.layers < u.kit().walls() && u.next().contains(p.getCenter())) return u;
         return null;
     }
+    /** A shell clicked on something right beside a unit under construction goes into that unit, instead of lying about as a loose block. Sneak to place it all the same. */
+    public static void beside(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
+        Player who = e.getEntity();
+        ItemStack s = e.getItemStack();
+        if (!s.is(Units.SHELL.get().asItem()) || who.isShiftKeyDown() || !who.mayBuild() || who instanceof com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer) return;
+        BlockState on = e.getLevel().getBlockState(e.getPos());
+        if (on.getBlock() instanceof TowerBlock || on.hasBlockEntity()) return; // those know themselves what a shell is for
+        BlockPos p = on.canBeReplaced() || e.getFace() == null ? e.getPos() : e.getPos().relative(e.getFace());
+        for (UnitBlockEntity u : UnitIndex.of(e.getLevel()).all) {
+            if (u instanceof TowerBlockEntity || u.isRemoved() || !u.started() && u.sections > 0 || u.sections >= u.kind.most || u.open() || u.layers >= u.kit().walls()) continue;
+            AABB room = u.next();
+            if (room.contains(p.getCenter()) || !new AABB(room.minX - 2, u.worldPosition.getY() - 1, room.minZ - 2, room.maxX + 2, room.maxY + 1, room.maxZ + 2).contains(p.getCenter())) continue;
+            if (!e.getLevel().isClientSide) u.take(s, who);
+            e.setCanceled(true);
+            e.setCancellationResult(net.minecraft.world.InteractionResult.sidedSuccess(e.getLevel().isClientSide));
+            return;
+        }
+    }
     /** The room of the next layer. */
     public AABB next() {
         List<BlockPos> l = layer(sections, layers, false);
@@ -1194,6 +1212,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     public MutableComponent status() {
         if (runs) return Component.translatable("tfmgpetro.unit.runs", rate).withStyle(ChatFormatting.GREEN);
         Component no = why.getString().isEmpty() ? lacks() : why; // just put down, nobody has looked it over yet
+        if (no == null && !trip.isEmpty()) no = Component.translatable("tfmgpetro.unit.tripped", Component.translatable("tfmgpetro.unit.trip_" + trip));
+        if (no == null && !feed.isEmpty()) no = Component.translatable("tfmgpetro.unit.looks"); // full, it only has not had its turn yet
         return (no == null ? waits() : no.copy()).withStyle(ChatFormatting.YELLOW);
     }
 
@@ -1205,9 +1225,9 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
         if (!(this instanceof TowerBlockEntity) && flange(eye.get()) instanceof UnitPort p) t.add(Component.literal("     ").append(label(p).copy().withStyle(gives(p) ? ChatFormatting.AQUA : ChatFormatting.GOLD)));
-        if (kind.most > 1) t.add(Component.literal("     ").append(Component.translatable(kind.tower ? "tfmgpetro.unit.tall" : "tfmgpetro.unit.long", sections, kind.most, kind.tower ? sections * kind.high : sections * kind.wide).withStyle(ChatFormatting.GRAY)));
+        if (kind.most > 1 && sections > 0) t.add(Component.literal("     ").append(Component.translatable(kind.tower ? "tfmgpetro.unit.tall" : "tfmgpetro.unit.long", sections, kind.most, kind.tower ? sections * kind.high : sections * kind.wide).withStyle(ChatFormatting.GRAY)));
         if (layers > 0 && sections > 0) t.add(Component.literal("     ").append(say("next", layers, kind.high).withStyle(ChatFormatting.GRAY)));
-        if (started() && !free(null).isEmpty() && (sections > 0 || layers < kit().walls())) t.add(Component.literal("     ").append(say("parts", missing()).withStyle(ChatFormatting.GOLD)));
+        if (started() && !free(null).isEmpty() && (sections > 0 || layers < kit().walls())) t.add(Component.literal("     ").append(say(sections > 0 ? "parts_next" : "parts", missing()).withStyle(ChatFormatting.GOLD)));
         if (door == 1) t.add(Component.literal("     ").append(say("loose").withStyle(ChatFormatting.YELLOW)));
         t.add(Component.literal("     ").append(status()));
         dev.trey.tfmgpetro.leak.Shown.tell(t, box());

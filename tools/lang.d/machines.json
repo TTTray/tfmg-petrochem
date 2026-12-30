@@ -14,6 +14,7 @@
  "tfmgpetro.unit.return_full": "Full of used water or coolant. Pump it away at the red flange",
  "tfmgpetro.unit.few_trays": "Too few trays for this feed: has %2$s, needs %1$s",
  "tfmgpetro.unit.tripped": "STOPPED: %s. Click with an empty hand to start again",
+ "tfmgpetro.unit.looks": "Has what it needs, starts in a moment",
  "tfmgpetro.unit.short": "Too short: %s sections, needs %s",
  "tfmgpetro.unit.charge": "Filled with: ",
  "tfmgpetro.unit.heating": "Heating: ",

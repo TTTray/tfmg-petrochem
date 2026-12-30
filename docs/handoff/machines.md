@@ -10,3 +10,5 @@
 
 **Tests.** `MachineSelfTest`, `SiteSelfTest`, `UnitSelfTest` (part `units`).
 **Open.** Whether steam for preheating costs more than it saves was not worked out. Turning fans, door, drips and frame rate need the game.
+
+**0.8.63.** `UnitBlockEntity.beside`: a Tower Shell clicked on plain ground within 2 blocks of a unit under construction goes into that unit; sneak places it as a block, Deployers are left alone. `BigPumpItem`: with no pipe ahead or behind it looks for a line that runs across and turns into it. Tests: "hand: a shell clicked beside a machine", "big pump: turns into a line that runs across".
