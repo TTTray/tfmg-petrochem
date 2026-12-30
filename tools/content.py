@@ -52,6 +52,7 @@ FLUIDS = [
     ("sweet_gas",          "Sweet Gas",               0xC8E0D0, True,  310),
     ("natural_gas",        "Natural Gas",             0xB8DCE8, True,  300),
     ("cold_gas",           "Cold Gas",                0x90C8F0, True,  190),
+    ("natural_gas_liquids", "Natural Gas Liquids",    0xD8E0A0, False, 240),
     # liquids
     ("condensate",              "Condensate",                0xE8D890, False, 300, 700, 700),
     ("produced_water",          "Produced Water",            0x6E7A5A, False, 320, 1060, 1100),
@@ -81,6 +82,7 @@ FLUIDS = [
     ("warm_water",              "Warm Water",                0x5C8CB0, False, 320, 990, 900),
     ("fire_foam",               "Firefighting Foam",         0xF2F6F8, False, 300, 600, 2500),
     ("chilled_coolant",         "Chilled Coolant",           0x9CE8F4, False, 230, 1050, 1400),
+    ("preheated_crude_oil",     "Preheated Crude Oil",       0x3A2418, False, 450, 840, 2800),
 ]
 
 # Gas items are TFMG's own gas tank with this colour as its band (TFMG's tanks differ only in that band too).
@@ -89,7 +91,7 @@ TANK_BANDS = {
     "steam": 0xB9D6E6, "light_charge_gas": 0xE08A3C, "heavy_charge_gas": 0x8A4A22, "butadiene": 0xC8C03A,
     "hydrogen_sulfide": 0xE6D81E, "nitrogen": 0x3A4FC0, "oxygen": 0x35C4E8, "ammonia": 0x2FA79A,
     "c2_cut": 0x1F7F6A, "c3_cut": 0xB0528C, "syngas": 0x7A4FB0, "ethylene_oxide": 0xD04848, "hot_light_charge_gas": 0xF06A1C, "hot_heavy_charge_gas": 0xB03A10,
-    "raw_gas": 0x8A6A30, "sour_gas": 0xB8A818, "sweet_gas": 0x58A878, "natural_gas": 0x2890B0, "cold_gas": 0x2058D0,
+    "raw_gas": 0x8A6A30, "sour_gas": 0xB8A818, "sweet_gas": 0x58A878, "natural_gas": 0x2890B0, "natural_gas_liquids": 0x8A9A30, "cold_gas": 0x2058D0,
     "tempered_light_charge_gas": 0xE88A50, "tempered_heavy_charge_gas": 0xA05028,
 }
 
@@ -105,10 +107,10 @@ ITEMS = [
 GASES = [f[0] for f in FLUIDS if f[3]]
 FLUID_TAGS = {
     "tfmg:gas": GASES,
-    "tfmg:flammable": ["methane", "ethane", "associated_gas", "tail_gas", "light_charge_gas", "heavy_charge_gas",
+    "tfmg:flammable": ["natural_gas_liquids", "methane", "ethane", "associated_gas", "tail_gas", "light_charge_gas", "heavy_charge_gas",
                        "tempered_light_charge_gas", "tempered_heavy_charge_gas", "hot_light_charge_gas", "hot_heavy_charge_gas",
                        "butadiene", "hydrogen_sulfide", "ammonia", "c2_cut", "c3_cut", "syngas", "ethylene_oxide",
-                       "ethylbenzene", "stabilized_crude", "hot_crude_oil", "pyrolysis_gasoline",
+                       "ethylbenzene", "stabilized_crude", "hot_crude_oil", "preheated_crude_oil", "pyrolysis_gasoline",
                        "pyrolysis_fuel_oil", "vacuum_gas_oil", "reformate", "benzene", "toluene", "xylene",
                        "raw_gas", "sour_gas", "sweet_gas", "natural_gas", "cold_gas", "condensate", "lng",
                        "styrene", "methanol", "ultra_low_sulfur_diesel", "jet_fuel", "premium_gasoline"],
@@ -123,7 +125,7 @@ FLUID_TAGS = {
 # What a fire does to a large tank of it. Entries starting with # are tags, a trailing ? means "if it exists".
 FLUID_TAGS["tfmgpetro:burns"] = [
     "tfmg:crude_oil", "tfmg:heavy_oil", "tfmg:diesel", "tfmg:kerosene", "tfmg:creosote", "tfmg:lubrication_oil",
-    "stabilized_crude", "hot_crude_oil", "pyrolysis_fuel_oil", "vacuum_gas_oil", "vacuum_residue", "ultra_low_sulfur_diesel", "jet_fuel",
+    "stabilized_crude", "hot_crude_oil", "preheated_crude_oil", "pyrolysis_fuel_oil", "vacuum_gas_oil", "vacuum_residue", "ultra_low_sulfur_diesel", "jet_fuel",
     "toluene", "xylene", "styrene", "ethylbenzene", "#c:diesel?", "#c:biodiesel?", "#c:plantoil?"]
 FLUID_TAGS["tfmgpetro:explosive"] = [
     "tfmg:gasoline", "tfmg:naphtha", "tfmg:lpg", "tfmg:butane", "tfmg:propane", "tfmg:hydrogen", "tfmg:ethylene",
@@ -297,6 +299,7 @@ TOWER_SPACING = {
     "c2_cut": ("c2Splitter", 25, "Ethylene from ethane: 15 degrees apart"),
     "c3_cut": ("c3Splitter", 29, "Propylene from propane: 6 degrees apart, the tallest tower in any refinery"),
     "associated_gas": ("gasPlant", 2, "Methane, ethane, propane and butane from associated gas"),
+    "natural_gas_liquids": ("deethanizer", 5, "Ethane from LPG"),
     "cold_gas": ("coldPlant", 4, "Methane from ethane in gas from a turboexpander: far below zero"),
     "tfmg:lpg": ("lpgSplitter", 9, "Propane from butane"),
     "reformate": ("aromatics", 3, "Benzene, toluene and xylene"),
@@ -345,6 +348,11 @@ vat("mixed_refrigerant", fluids_in=[("nitrogen", 100), ("methane", 250), ("ethan
 # Without a turboexpander a tower gets less out of the gas; with the cold of one, nearly all of it.
 tower("natural_gas", "natural_gas", 200, [("tfmg:lpg", 12), ("ethane", 14), ("methane", 174)], 300)
 tower("cold_gas", "cold_gas", 200, [("tfmg:butane", 8), ("tfmg:propane", 14), ("ethane", 26), ("methane", 152)], 300)
+# the same in small towers, one after the other: demethanizer, deethanizer, and the LPG tower for propane and butane
+tower("natural_gas_demethanizer", "natural_gas", 200, [("natural_gas_liquids", 26), ("methane", 174)], 300)
+tower("cold_gas_demethanizer", "cold_gas", 200, [("natural_gas_liquids", 48), ("methane", 152)], 300)
+tower("associated_gas_demethanizer", "associated_gas", 200, [("natural_gas_liquids", 90), ("methane", 110)], 300)
+tower("deethanizer", "natural_gas_liquids", 200, [("tfmg:lpg", 92), ("ethane", 108)], 300)
 tower("condensate", "condensate", 200, [("tfmg:naphtha", 120), ("tfmg:gasoline", 50), ("tfmg:lpg", 30)], 300)
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -629,14 +637,13 @@ for _name, _pattern in (("flow_meter", ["PGP", "PRP", " S "]), ("pressure_gauge"
                                     "key": {k: v for k, v in _key.items() if any(k in row for row in _pattern)}, "result": {"id": P + _name, "count": 2}}
 _S, _I, _PL = iin("tfmg:steel_ingot"), iin("tfmg:steel_mechanism"), iin("tfmg:heavy_plate")
 for _name, _pattern, _key, _count in (
-        ("tower_base", ["PPP", "SPS"], {}, 9), ("tower_shell", ["PPP", "P P", "PPP"], {}, 32), ("tower_hatch", ["T", "H"], {"T": iin("tower_shell"), "H": iin("minecraft:iron_trapdoor")}, 1),
+        ("tower_base", ["PPP", "SPS"], {}, 9), ("tower_shell", ["PPP", "P P", "PPP"], {}, 32), ("tower_hatch", ["T", "H"], {"T": iin("tower_shell"), "H": iin("minecraft:iron_trapdoor")}, 1), ("tower_outlet", ["B", "T", "P"], {"B": iin("create:brass_sheet"), "T": iin("tower_shell"), "P": iin("create:fluid_pipe")}, 1),
         ("tower_tray", ["BCB", "CCC"], {"C": iin("create:copper_sheet"), "B": iin("create:brass_nugget")}, 4), ("tower_head", [" F ", "PMP", "SSS"], {"F": iin("create:fluid_pipe"), "M": _I}, 1), ("water_main", ["CCC", "C C", "CCC"], {"C": iin("minecraft:copper_ingot")}, 16), ("steel_main", ["CCC", "C C", "CCC"], {"C": iin("tfmg:steel_ingot")}, 16)):
     _all = {"P": _PL, "S": _S, **_key}
     RECIPES["crafting/" + _name] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": _pattern, "key": {k: v for k, v in _all.items() if any(k in row for row in _pattern)}, "result": {"id": P + _name, "count": _count}}
 # Selling, roads, plastic, plant dressing. What you place by the dozen stays cheap.
 _shaped = lambda name, pattern, key, count=1, cat="misc": RECIPES.__setitem__("crafting/" + name, {"type": "minecraft:crafting_shaped", "category": cat, "pattern": pattern, "key": {k: v for k, v in {"P": _PL, "S": _S, "M": _I, **key}.items() if any(k in r for r in pattern)}, "result": {"id": P + name, "count": count}})
 _shaped("metering_pump", [" E ", "PCP", " S "], {"E": iin("create:electron_tube"), "P": iin("create:fluid_pipe"), "C": iin("create:mechanical_pump"), "S": iin("tfmg:heavy_plate")})
-_shaped("feed_heater", ["CPC", "PFP", "SSS"], {"C": iin("create:copper_sheet"), "P": iin("create:fluid_pipe"), "F": iin("minecraft:furnace")})
 _shaped("metering_valve", [" G ", "BVB", " E "], {"G": iin("minecraft:gold_ingot"), "B": iin("create:brass_ingot"), "V": iin("control_valve"), "E": iin("create:electron_tube")})
 _shaped("control_tablet", ["BLB", "RER", "BAB"], {"B": iin("create:brass_ingot"), "L": iin("lcd_panel"), "R": iin("minecraft:redstone"), "E": iin("create:electron_tube"), "A": iin("minecraft:ender_pearl")})
 _shaped("road", ["AAA", "AAA"], {"A": iin("tfmg:asphalt")}, 8, "building")
@@ -669,6 +676,7 @@ _shaped("rotor", [" C ", "SSS", " C "], {"C": _COIL, "S": _SH})
 _shaped("transformer_core", ["PCP", "PCP", "PCP"], {"C": _COIL})
 _shaped("radiator", ["PFP", "PFP"], {"F": iin("create:fluid_pipe")}, 2)
 _shaped("bushings", ["III", "PPP"], {"I": _INS})
+_shaped("high_voltage_kit", ["III", "PCP", "PSP"], {"I": _INS, "C": _COIL})
 _shaped("power_duct", ["PPP", "CCC", "PPP"], {"C": iin("create:copper_sheet")}, 16)
 _LV, _TU = iin("minecraft:lever"), iin("create:electron_tube")
 _shaped("switchgear", ["PEP", "DLD", "PPP"], {"E": _TU, "L": _LV, "D": iin("power_duct")})
@@ -694,6 +702,7 @@ FOUNDATIONS = {
     "cold_box": ["PPPP", "PFFP", "PFFP", "PFFP", "PFFP", "TCPT"],                      # a tall box full of coils
     "generator": ["  PPP  ", " PWSWP ", "PWSCSWP", " PWSWP ", "TTTTTTT"],                    # round, with the shaft in the middle
     "small_generator": [" PPP ", "PWCWP", " PWP ", "TTTTT"],
+    "extra_large_motor": [" PPPPP ", "PWSWSWP", "PWSCSWP", " PPPPP ", "TT   TT"],                  # longer than high, on legs
     "unit_transformer": ["S S", "PWP", "PWP", "TTT"],                                      # a box with two bushings
     "big_transformer": ["S S S", "PWPWP", "PWPWP", "TTTTT"],
     "line_transformer": ["S S S", "S S S", "PWPWP", "PWPWP", "TTTTT"]}                    # the same with tall ones                # a dome over nothing
@@ -744,7 +753,7 @@ RECIPES["crafting/feeder_breaker"] = {"neoforge:conditions": [{"type": "neoforge
 for _r in ("mixing/fire_foam", "crafting/fire_monitor", "crafting/fire_extinguisher"): RECIPES[_r] = {"neoforge:conditions": [{"type": "tfmgpetro:fires_on"}], **RECIPES[_r]}
 RECIPES["crafting/control_valve"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" M ", "PVP"], "key": {"P": iin("create:fluid_pipe"), "V": iin("create:fluid_valve"), "M": iin("create:electron_tube")}, "result": {"id": P + "control_valve", "count": 1}}
 RECIPES["crafting/manifold"] = {"type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" P ", "PHP", " P "], "key": {"P": iin("create:fluid_pipe"), "H": iin("tfmg:heavy_plate")}, "result": {"id": P + "manifold", "count": 1}}
-for _b, _pat in (("pipe_trestle", ["S S", " S ", "S S"]), ("pipe_bridge", ["SSS", " S ", "SSS"])):
+for _b, _pat in (("pipe_bridge", ["SSS", " S ", "SSS"]),):
     RECIPES["crafting/" + _b] = {"type": "minecraft:crafting_shaped", "category": "building", "pattern": _pat, "key": {"S": iin("tfmg:steel_ingot")}, "result": {"id": P + _b, "count": 16}}
 RECIPES["crafting/sorting_valve"] = {
     "type": "minecraft:crafting_shaped", "category": "misc", "pattern": [" F ", "LVL", " P "],

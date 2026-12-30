@@ -105,7 +105,11 @@ public class FeederBlockEntity extends SmartBlockEntity implements IElectric, IE
 
     private void work(boolean sound) {
         boolean now = closed();
-        if (now && plus == null) wires.rebuildCircuit(false);
+        if (now && plus == null) {
+            // Two wires hooked on one terminal of an open breaker became one line that runs past it; it has to be cut there, or nothing gets into it.
+            GlobalElectricNetworks.prepareUnpaused(wires);
+            wires.rebuildCircuit(false);
+        }
         else if (plus != null) { plus.setState(now); minus.setState(now); }
         openFor = 0;
         BlockState s = getBlockState().setValue(FeederBlock.ON, now).setValue(FeederBlock.TRIPPED, tripped);
@@ -147,7 +151,7 @@ public class FeederBlockEntity extends SmartBlockEntity implements IElectric, IE
             work(true);
         }
         // A while after it opened the two sides are solved apart.
-        if (plus != null && !closed() && ++openFor >= 100) {
+        if (plus != null && !closed() && ++openFor >= 5) {
             GlobalElectricNetworks.getWorldNetworks(level).scheduleIslandDiscovery(plus.getNetwork());
             wires.rebuildCircuit(false);
         }

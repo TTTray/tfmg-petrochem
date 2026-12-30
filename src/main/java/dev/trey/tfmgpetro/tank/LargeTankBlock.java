@@ -109,18 +109,17 @@ public class LargeTankBlock extends Block implements IWrenchable, IProxyHovering
         return null;
     }
 
-    /** A burning arrow or fire charge that hits a tank of fuel lights it. */
+    /** A burning arrow or fire charge of a player that hits a tank of fuel lights it, and may leave a hole. */
     @Override
     protected void onProjectileHit(Level level, BlockState state, BlockHitResult hit, Projectile projectile) {
-        if (level.isClientSide || !projectile.isOnFire()) return;
-        LargeTankBlockEntity tank = TankIndex.of(level).get(hit.getBlockPos());
-        if (tank != null) TankFire.ignite(tank);
+        dev.trey.tfmgpetro.leak.Shots.hit(level, hit, projectile);
     }
 
-    /** Only cares about flarestacks set on or taken off the lid. */
+    /** Only cares about fires beside it, and flarestacks set on or taken off the lid. */
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moving) {
         super.neighborChanged(state, level, pos, block, from, moving);
+        dev.trey.tfmgpetro.leak.Leaks.beside(level, pos, from);
         if (level.isClientSide || from.getY() != pos.getY() + 1) return;
         if (!LargeTanks.isFlare(level.getBlockState(from)) && !LargeTanks.isFlare(block.defaultBlockState())) return;
         LargeTankBlockEntity tank = TankIndex.of(level).get(pos);

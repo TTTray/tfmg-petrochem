@@ -7,14 +7,10 @@ def add(out, P):
     Part, V, cyl, fl, ring, loft, ng, hub, beam, tube, wheel = P.Part, P.V, P.cyl, P.fl, P.ring, P.loft, P.ng, P.hub, P.beam, P.tube, P.wheel
     PIPE = "steel_pipes"
 
-    def tube(p, pts, r, mat):
-        """round pipe from point to point, one direction after the other"""
-        for a, b in zip(pts, pts[1:]):
-            at = list(a)
-            for k in sorted(range(3), key=lambda k: -abs(b[k] - a[k])):
-                if abs(b[k] - at[k]) < .01: continue
-                lo, hi = sorted((at[k], b[k])); c = {0: (at[2], at[1]), 1: (at[0], at[2]), 2: (at[0], at[1])}[k]
-                cyl(p, "xyz"[k], lo - r * .8, hi + r * .8, r, c, mat, 8); at[k] = b[k]
+    from unit_models import bent
+    def tube(p, pts, r, mat, **k):
+        """round pipe with round bends; both ends have to go into something"""
+        bent(P, p, pts, r, mat, **k)
 
     def skid(p, w, d):
         p.box((-w, 0, -d), (w, 4, d), "andesite", "frame")
@@ -48,10 +44,10 @@ def add(out, P):
 
     # ---- separator, 5 x 3 x 4
     p = out["unit_separator"] = Part(); skid(p, 38, 20); p.at("p0"); drum(p, 26, 0, 15, -38, 38, (-22, 22))
-    cyl(p, "y", 38, 50, 5, (18, 0), "rim", 8); tube(p, [(18, 50, 0), (18, 56, 0), (30, 56, 0)], 3.6, "steel" if False else "copper"); fl(p, "y", 44, 46, 6.4, (18, 0), 8, 6)
+    tube(p, [(8, 39, 0), (8, 56, 0), (20, 56, 0)], 4.6, "rim", R=8.5, seg=4); fl(p, "y", 41.6, 44, 6.6, (8, 0), 8, 8); fl(p, "x", 17.4, 19.8, 6.8, (0, 56), 8, 8); cyl(p, "y", 44, 45.6, 5.2, (8, 0), "copper", 8)
     cyl(p, "y", 38, 46, 3, (-18, 0), "brass", 8); wheel(p, (-18, 48, 0), 5)
     p.box((-9, 16, 14), (-6, 38, 16.6), "brass", "frame"); p.box((-8.4, 18, 16.6), (-6.6, 30, 16.8), "amber", "flat"); p.box((-8.4, 30, 16.6), (-6.6, 36, 16.8), "white", "flat")  # level glass
-    board(p, 6, 18, 18); tube(p, [(16, 14, -4), (16, 9, -4), (16, 9, -12)], 3, "copper"); tube(p, [(26, 14, 0), (30, 20, 0)], 3, "copper")
+    board(p, 6, 18, 18); cyl(p, "y", 5, 14, 5.4, (16, -3), "rim", 8); fl(p, "z", -14, -12, 6, (16, 8), 8, 6)  # what is heaviest leaves through the boot below
 
     # ---- amine tower, 5 x 3 x 12: the tall one takes the acid out of the gas, the other boils it out of the amine again
     p = out["unit_amine"] = Part(); skid(p, 39, 23); upright(p, -20, 0, 13, 4, 172, (52, 100, 148)); upright(p, 20, 0, 11, 4, 124, (46, 90))
@@ -68,9 +64,9 @@ def add(out, P):
     p = out["unit_expander"] = Part(); skid(p, 30, 15)
     for x, s in ((-14, -1), (14, 1)):
         p.at("p0" if s < 0 else "p1")
-        ring(p, "x", x - 6, x + 6, 0.1, 13, "rim", (0, 24), n=12); fl(p, "x", x - 7, x - 5, 14.4, (0, 24), 12, 12); fl(p, "x", x + 5, x + 7, 14.4, (0, 24), 12, 12); loft(p, ng(8, 9, (0, 24)), x + s * 6, ng(8, 5, (0, 24)), x + s * 14, "x", "copper")
+        ring(p, "x", x - 6, x + 6, 0.1, 13, "rim", (0, 24), n=12); fl(p, "x", x - 7, x - 5, 14.4, (0, 24), 12, 12); fl(p, "x", x + 5, x + 7, 14.4, (0, 24), 12, 12); loft(p, ng(8, 9.4, (0, 24)), x + s * 6, ng(8, 5.2, (-8, 24)), x + s * 13, "x", "copper"); fl(p, "x", *sorted((x + s * 12, x + s * 14)), 6.6, (-8, 24), 8, 6)
         cyl(p, "y", 34, 42, 5, (x, -4), "rim", 8); fl(p, "y", 41, 43, 6.6, (x, -4), 8, 6); beam(p, (x - 4, 4, -9), (x + 4, 13, 9), PIPE, 2, 4)
-    p.at("p2"); tube(p, [(-14, 43, -4), (-14, 47, -4), (14, 47, -4), (14, 43, -4)], 3, "copper"); cyl(p, "x", -8, 8, 6, (0, 24), "brass", 12); cyl(p, "z", 4, 16, 3, (8, 8), "iron", 8); p.box((2, 4, 4), (14, 15, 13), "iron", "frame"); board(p, -10, 5, 13, 8, 10)
+    p.at("p2"); tube(p, [(-14, 41, -4), (-14, 51, -4), (14, 51, -4), (14, 41, -4)], 3.4, "copper", R=7, seg=3); cyl(p, "x", -8, 8, 6, (0, 24), "brass", 12); p.box((2, 3.4, 3), (14, 13.6, 14.8), "andesite", "frame"); p.box((4, 13.6, 4), (12, 20, 9), "iron", "worn"); board(p, -10, 5, 13, 8, 10)
 
     # ---- cold box, 5 x 5 x 8: a tall insulated box full of coils
     p = out["unit_coldbox"] = Part(); p.box((-39, 0, -39), (39, 4, 39), "andesite", "frame"); p.box((-34, 4, -34), (34, 118, 34), "white", "coat")
@@ -79,23 +75,27 @@ def add(out, P):
     for y in (4, 40, 78, 116):
         for s in (-34, 34): beam(p, (-34, y, s - 2), (34, y + 4, s + 2), PIPE, 0, 4); beam(p, (s - 2, y, -34), (s + 2, y + 4, 34), PIPE, 2, 4)
     for y in (12, 50, 88):
-        for x in (-18, 0, 18): p.box((x - 7, y, 34), (x + 7, y + 22, 34.8), "blue" if x == 0 and y == 50 else "white", "bolt")
+        for x in (-18, 0, 18):
+            p.box((x - 7, y, 34), (x + 7, y + 22, 34.8), "blue" if x == 0 and y == 50 else "white", "bolt")
+            for a in (90, 180, 270): R = P.RY(a); P.quad(p, P.tex("white", "bolt", 14, 22), [R @ V(q) for q in ((x - 7, y, 34.4), (x + 7, y, 34.4), (x + 7, y + 22, 34.4), (x - 7, y + 22, 34.4))], R @ V((0, 0, 1)))
     for s in (-1, 1):
-        for z in (-18, 18): cyl(p, "x", *sorted((s * 34, s * 38)), 7, (z, 60), "rim", 8); fl(p, "x", *sorted((s * 37, s * 39)), 8.4, (z, 60), 8, 8); tube(p, [(s * 38.6, 60, z), (s * 38.6, 34, z), (s * 38.6, 34, 0), (s * 38.6, 26, 0)], 2.6, "copper")
-    ladder(p, 26, 35, 6, 128); beam(p, (-34, 120, -34), (34, 122, 34), PIPE, 0, 4); [cyl(p, "y", 122, 126 + i * 2, 5, (-18 + 18 * i, -8), "rim", 8) for i in range(3)]; tube(p, [(-18, 126, -8), (-18, 127.4, 10), (18, 127.4, 10), (18, 127, -8)], 1.8, "copper")
+        for z in (-18, 18): p.box((min(s * 34, s * 39.6), 60, z - 6), (max(s * 34, s * 39.6), 73, z + 6), "iron", "frame"); [P.hexa(p, "x", *sorted((s * 39.4, s * 40)), z + a, y, .9) for a in (-4.2, 4.2) for y in (61.8, 71.2)]; fl(p, "y", 57.8, 60, 4, (s * 36.8, z), 8, 6)
+        tube(p, [(s * 36.8, 60, -18), (s * 36.8, 39, -18), (s * 36.8, 39, 18), (s * 36.8, 60, 18)], 2.4, "copper", R=7, seg=3); cyl(p, "y", 27, 39, 2.4, (s * 36.8, 0), "copper", 8, ends=False); fl(p, "y", 28.4, 30.4, 4, (s * 36.8, 0), 8, 6); cyl(p, "z", -3.4, 3.4, 2.9, (s * 36.8, 39), "copper", 8)
+    ladder(p, -29, 35, 34, 128); beam(p, (-34, 120, -34), (34, 122, 34), PIPE, 0, 4); [cyl(p, "y", 122, 126 + i * 2, 5, (-18 + 18 * i, -8), "rim", 8) for i in range(3)]; tube(p, [(-18, 125, -8), (-18, 131.4, -8), (-18, 131.4, 9), (18, 131.4, 9), (18, 131.4, -8), (18, 128, -8)], 1.8, "copper", R=4)
     for h in (6, 12):
         for s in (-33.5, 33.5): p.box((-34, 122 + h * .45, s - .4), (34, 122.7 + h * .45, s + .4), "yellow", "worn"); p.box((s - .4, 122 + h * .45, -34), (s + .4, 122.7 + h * .45, 34), "yellow", "worn")
-    p.at("p0"); p.box((-12, 4, 34), (12, 15, 39), "iron", "frame"); cyl(p, "z", 38, 40, 3, (0, 8), "iron", 8); p.at(); board(p, -26, 14, 37, 10, 13)
+    p.at("p0"); p.box((-7, 2.6, 34), (7, 15, 38.8), "andesite", "frame"); p.box((-5, 15, 34), (5, 17, 37), "iron", "worn"); p.at(); board(p, -29, 14, 37, 9, 13)
 
     # ---- vaporizer, 4 x 2 x 3: panels of finned tubes the water runs down on
     p = out["unit_vaporizer"] = Part(); skid(p, 30, 15); p.box((-26, 4, -12), (26, 10, 12), "blue", "coat")
     for z in (-6, 6):
         p.at("p0" if z < 0 else "p1")
         for i in range(9): x = -22 + i * 5.5; cyl(p, "y", 10, 38, 1.6, (x, z), "white", 6); p.box((x - .3, 11, z - 3), (x + .3, 37, z + 3), "white", "flat")
-        cyl(p, "x", -26, 26, 3, (z, 11), "rim", 8); cyl(p, "x", -26, 26, 3, (z, 40), "rim", 8)
+        cyl(p, "x", -29 if z > 0 else -28, 26, 3, (z, 11), "rim", 8); cyl(p, "x", -26, 29 if z > 0 else 28, 3, (z, 40), "rim", 8)
     p.at("p2")
-    for x in (-26, 26): beam(p, (x - 2, 4, -9), (x + 2, 43, -5), PIPE, 1, 4); beam(p, (x - 2, 4, 5), (x + 2, 43, 9), PIPE, 1, 4); tube(p, [(x, 11 if x < 0 else 40, 6), (x, 24, 0)], 2.4, "copper")
-    p.box((-20, 42, -8), (20, 45, 8), "blue", "coat"); board(p, 0, 14, 13, 9, 10)
+    for x in (-26, 26): beam(p, (x - 2, 4, -9), (x + 2, 43, -5), PIPE, 1, 4); beam(p, (x - 2, 4, 5), (x + 2, 43, 9), PIPE, 1, 4)
+    for x, y in ((-28.4, 11), (28.4, 40)): tube(p, [(x, 24, -8), (x, y, -8), (x, y, 6)], 2.6, "copper", R=5); fl(p, "y", *((18, 20) if x < 0 else (28, 30)), 3.6, (x, -8), 8, 6)  # liquid in below, gas out on top
+    p.box((-20, 42, -8), (20, 45, 8), "blue", "frame"); board(p, 0, 14, 13, 9, 10)
 
     # ---- water treatment, 4 x 2 x 3: two filters and a settling tank
     p = out["unit_electrolyzer"] = Part(); skid(p, 30, 15) # 4 x 2 x 3: a stack of plates between two end plates, a drum for each gas, terminals at the front
@@ -105,12 +105,13 @@ def add(out, P):
     for y, z in ((10, -11), (24, -11), (10, 8.6), (24, 8.6)): cyl(p, "x", -29.6, 16.2, .9, (z, y), "iron", 6)
     p.at("p1")
     for z, c, y in ((-7.4, "blue", 33), (6, "red", 27)): upright(p, 23.4, z, 5.2, 4, y, (y - 5,)); p.box((18, 13, z - 1.6), (18.4, 17, z + 1.6), c, "flat")
-    tube(p, [(-8, 27, -4), (-8, 38, -4), (23.4, 38, -4), (23.4, 38, -7)], 1.8, "copper"); tube(p, [(2, 27, 3), (2, 33, 3), (23.4, 33, 3), (23.4, 33, 6)], 1.8, "copper")
-    p.at("p2"); p.box((1.6, 4, 9), (14.4, 13, 15.6), "brass", "frame")
-    for x, c in ((5, "red"), (11, "blue")): cyl(p, "z", 15.6, 17, 1.3, (x, 8), "white", 8); cyl(p, "z", 17, 18, .8, (x, 8), c, 8)
-    for x in (4, 12): tube(p, [(x, 12, 8), (x, 16, 8)], 1, "copper")
+    tube(p, [(-8, 27, -4), (-8, 38, -4), (23.4, 38, -4), (23.4, 38, -7)], 1.8, "copper"); tube(p, [(2, 27, 3), (2, 32, 3), (23.4, 32, 3), (23.4, 32, 8)], 1.8, "copper"); fl(p, "y", 26.8, 28, 3, (-8, -4), 8, 6); fl(p, "y", 26.8, 28, 3, (2, 3), 8, 6)
+    p.at("p2"); p.box((1.6, 4, 8), (14.4, 13, 12), "brass", "frame")
+    for x, c in ((5, "red"), (11, "blue")): cyl(p, "z", 12, 14, 1.3, (x, 8), "white", 8); cyl(p, "z", 14, 15, .8, (x, 8), c, 8)  # inside its own block, or half the clicks go past them
+    for x in (4, 12): cyl(p, "y", 12, 16, 1, (x, 9), "copper", 8)
 
     p = out["unit_treatment"] = Part(); skid(p, 30, 15)
-    for x in (4, 20): p.at("p0" if x == 4 else "p1"); upright(p, x, 0, 7.4, 4, 34, (14, 28)); tube(p, [(x, 42, 0), (x, 45, 0), (x + 8 if x < 10 else 28, 45, 0)], 2, "copper")
+    for x in (4, 20): p.at("p0" if x == 4 else "p1"); upright(p, x, 0, 7.4, 4, 34, (14, 28)); tube(p, [(x, 40, 0), (x, 46, 0), (x + 15.4, 46, 0)] if x < 10 else [(x, 40, 0), (x, 46, 0)], 2, "copper", R=4)
     p.at("p2"); ring(p, "y", 4, 30, 10.5, 12.5, "rim", (-16, 0), n=12); P.face(p, ng(12, 10.6, (-16, 0)), "y", 25, "blue", 1); ring(p, "y", 28, 30.6, 12, 13.4, "yellow", (-16, 0), n=12); p.box((-28, 30, -2), (-4, 32, 2), "iron", "frame"); cyl(p, "y", 24, 40, 1.4, (-16, 0), "iron", 8); p.box((-20, 38, -4), (-12, 44, 4), "brass", "frame")
-    tube(p, [(28, 45, 0), (28, 24, 0)], 2, "copper"); tube(p, [(-5, 12, 0), (0, 12, 0)], 2.4, "copper"); board(p, 12, 5, 13, 8, 10); p.box((2, 4, 6), (7, 13, 14), "iron", "frame"); cyl(p, "z", 13, 16, 3, (8, 8), "iron", 8)
+    tube(p, [(19.4, 46, 0), (28, 46, 0), (28, 46, -8), (28, 25, -8)], 2, "copper", R=4); fl(p, "y", 28, 30, 3.6, (28, -8), 8, 6)
+    p.box((1.6, 2.6, 9), (14.4, 14, 14.8), "andesite", "frame"); tube(p, [(3, 9.4, 12), (-4, 9.4, 12), (-13, 9.4, 12), (-13, 9.4, 6)], 2.2, "copper", R=4); tube(p, [(8, 13, 11.6), (8, 20, 11.6), (8, 20, 4)], 2.2, "copper", R=4); fl(p, "z", 6.6, 7.8, 3.4, (8, 20), 8, 6); board(p, 22, 5, 13, 8, 10)

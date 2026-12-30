@@ -1,0 +1,16 @@
+{
+  "parent": "create:block/fluid_pipe/ud_y",
+  "transform": {
+    "origin": "corner",
+    "scale": [
+      1.75,
+      1.75,
+      1.375
+    ],
+    "translation": [
+      -0.375,
+      -0.375,
+      -0.03125
+    ]
+  }
+}

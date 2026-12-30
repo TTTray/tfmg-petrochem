@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent / "src/main/resources/assets/tfmgp
 OBJ, NS = ROOT / "models/block/tower", "tfmgpetro"
 WALL = 3 / 16
 TEX = {"side": "tfmg:block/steel_fluid_tank", "inner": "tfmg:block/steel_fluid_tank_inner", "top": "tfmg:block/steel_fluid_tank_top", "frame": "tfmg:block/steel_frame", "base_top": "tfmg:block/steel_fluid_tank_inner", "tray": "create:block/fluid_tank_inner", "cap": "create:block/brass_block", "copper": "create:block/fluid_tank", "ladder": "tfmg:block/steel_block",
-       "glass": "minecraft:block/glass"}
+       "glass": "minecraft:block/glass", "brass": "create:block/brass_block", "plate": "minecraft:block/yellow_terracotta", "pipe": "tfmg:block/steel_block", "bolt": "minecraft:block/iron_block", "hole": "minecraft:block/black_concrete", "red": "minecraft:block/red_concrete", "lamp_ok": "minecraft:block/lime_concrete", "lamp_wrong": "minecraft:block/redstone_block"}
 
 
 class Part:
@@ -159,6 +159,23 @@ def parts():
                 m = min(abs(x + .5 - n / 2) + .25, R)
                 deep = n / 2 - (R if m <= R * math.tan(math.pi / 8) else R * math.sqrt(2) - m) + .05
                 q = Part(); round_box(q, .5, .5, .1, max(.16, deep), .25, "copper", axis="z"); round_box(q, .5, .5, 0, .1, .4, "copper", axis="z"); out[f"port_{n}_{x}"] = (q, "cutout")
+                # an output: a steel nozzle with a bolted flange one looks into, a copper collar, a red handwheel on its valve, a lamp, and a plate for the name above
+                q = Part(); e = max(.2, deep); at = lambda a, y, b: (.5 + a, .5 + y, b)
+                round_box(q, .5, .5, .09, e + .02, .235, "pipe", axis="z"); round_box(q, .5, .5, e - .05, e + .02, .31, "copper", axis="z"); round_box(q, .5, .5, .0, .09, .345, "pipe", axis="z")
+                for k in range(8):  # the hole, a little way in
+                    a0, a1 = math.radians(22.5 + 45 * k), math.radians(67.5 + 45 * k)
+                    for r0, r1, z, m in ((.215, .2, -.002, "copper"), (0, .2, -.004, "hole")): q.quad([at(math.cos(a0) * r0, math.sin(a0) * r0, z), at(math.cos(a1) * r0, math.sin(a1) * r0, z), at(math.cos(a1) * r1, math.sin(a1) * r1, z), at(math.cos(a0) * r1, math.sin(a0) * r1, z)] if r0 else [at(0, 0, z), at(0, 0, z), at(math.cos(a1) * r1, math.sin(a1) * r1, z), at(math.cos(a0) * r1, math.sin(a0) * r1, z)], [(.4, .4), (.6, .4), (.6, .6), (.4, .6)], m, (0, 0, -1))
+                    t = math.radians(45 * k); cx, cy = .278 * math.cos(t), .278 * math.sin(t); q.box((cx - .032, cy - .032, -.03), (cx + .032, cy + .032, .12), "bolt", at)
+                # the valve: a stem out of the nozzle to the right, and the wheel on it
+                q.box((.2, -.05, .1), (.36, .05, .17), "pipe", at); q.box((.33, -.07, .06), (.40, .07, .19), "brass", at); q.box((.40, -.018, .106), (.47, .018, .142), "bolt", at)
+                w = [(.17 * math.cos(math.radians(22.5 + 45 * k)), .17 * math.sin(math.radians(22.5 + 45 * k))) for k in range(8)]
+                for k in range(8):
+                    (y0, z0), (y1, z1) = w[k], w[(k + 1) % 8]; f = .76
+                    for x_, o_ in ((.455, -1), (.49, 1)): q.quad([at(x_, y0, .124 + z0 * .7), at(x_, y1, .124 + z1 * .7), at(x_, y1 * f, .124 + z1 * f * .7), at(x_, y0 * f, .124 + z0 * f * .7)], [(0, 0), (.3, 0), (.3, .2), (0, .2)], "red", (o_, 0, 0))
+                    for g, o_ in ((1, 1), (f, -1)): q.quad([at(.455, y0 * g, .124 + z0 * g * .7), at(.49, y0 * g, .124 + z0 * g * .7), at(.49, y1 * g, .124 + z1 * g * .7), at(.455, y1 * g, .124 + z1 * g * .7)], [(0, 0), (.1, 0), (.1, .3), (0, .3)], "red", (0, (y0 + y1) * o_, (z0 + z1) * o_))
+                q.box((.46, -.15, .112), (.485, .15, .136), "red", at); q.box((.46, -.012, .02), (.485, .012, .23), "red", at)
+                q.box((-.42, .365, e - .06), (.42, .495, e + .03), "brass", at); q.box((-.40, .38, e - .066), (.40, .48, e - .05), "plate", at); out[f"out_{n}_{x}"] = (q, "cutout")
+                for name, mat in (("ok", "lamp_ok"), ("wrong", "lamp_wrong")): g = Part(); g.box((-.44, .2, e - .09), (-.34, .31, e + .02), mat, at); g.box((-.455, .185, e - .05), (-.325, .325, e + .02), "pipe", at); out[f"out_{name}_{n}_{x}"] = (g, "cutout")
         # the way up: where it is, unit/Round.java says so too
         x = (n - 1) // 2 if n % 2 else n // 2  # as seen from the north; turned to the west
         c = lambda a, y, b: (.5 + b, y, n / 2 - (R - WALL - a))
@@ -174,7 +191,7 @@ def parts():
     f = Part(); f.box((.25, 0, 0), (1, 3 / 16, 1), "tray")
     for b in (.25, .75): f.box((.65, 3 / 16, b - .1), (.85, 5 / 16, b + .1), "cap")
     out["tray_notch"] = (f, "cutout")
-    t = Part(); round_box(t, .5, .5, .6, .9, .25, "copper"); round_box(t, .5, .5, .9, 1, .4, "copper"); out["head_port"] = (t, "cutout")
+    t = Part(); round_box(t, .5, .5, .6, .9, .25, "copper"); round_box(t, .5, .5, .9, 1, .4, "cap"); round_box(t, .5, .5, .84, .9, .33, "copper"); out["head_port"] = (t, "cutout")
     return out
 
 
@@ -199,6 +216,7 @@ def states():
     def ap(m, y=0): return {"model": f"{NS}:block/tower/{m}", **({"y": y} if y else {})}
     def when(n, a, b, **k): return {"size": size[n], "x": str(a), "z": str(b), **k}
     shell, hatch, base, head = [[{"when": {"size": "loose"}, "apply": {"model": f"{NS}:block/" + ("unit_twloose_base" if m == "base" else f"tower/loose_{m}")}}] for m in ("shell", "hatch", "base", "head")]
+    outlet = [{"when": {"size": "loose"}, "apply": {"model": f"{NS}:block/tower/loose_outlet"}}]
     tray = [{"when": {"size": "loose"}, "apply": {"model": f"{NS}:block/tower/tray"}}, *({"when": when(n, x, z), "apply": ap("tray_notch" if (x, z) == (1, (n - 1) // 2) else "tray")} for n in (3, 4, 5) for x in range(1, n - 1) for z in range(1, n - 1))]
     old = lambda m, y=0: {"model": f"{NS}:block/{m}", **({"y": y} if y else {})}  # out of plant_models.py, in the look of the other big units
     for n in (3, 4, 5):
@@ -220,6 +238,9 @@ def states():
             shell += [{"when": when(n, a, b, look="wall|port"), "apply": ap(f"inner_{n}_{x}", y)}, {"when": when(n, a, b, look="window"), "apply": ap(f"window_{n}_{x}", y)}, {"when": when(n, a, b, look="window"), "apply": ap(f"glass_{n}_{x}", y)}]
             if (a, b) != way: shell.append({"when": when(n, a, b, band="deck"), "apply": old(f"{tw}deck_{x}", y)})
             if x > 0: shell.append({"when": when(n, a, b, look="port"), "apply": ap(f"port_{n}_{x}", y)})
+            if x > 0 and (a, b) != way:
+                outlet += [{"when": when(n, a, b), "apply": old(f"{tw}plate1_{x}", y)}, {"when": when(n, a, b), "apply": ap(f"inner_{n}_{x}", y)}, {"when": when(n, a, b, tray="true"), "apply": ap(f"rim_{n}_{x}", y)}, {"when": when(n, a, b), "apply": ap(f"out_{n}_{x}", y)},
+                           {"when": when(n, a, b, wrong="false"), "apply": ap(f"out_ok_{n}_{x}", y)}, {"when": when(n, a, b, wrong="true"), "apply": ap(f"out_wrong_{n}_{x}", y)}]
             if (a, b) == way: base.append({"when": when(n, a, b), "apply": old(tw + "rungs", 270)})
             base.append({"when": when(n, a, b), "apply": old(f"{tw}base_{x}", y)}); base.append({"when": when(n, a, b), "apply": ap(f"base_top_{n}_{x}", y)})
             head += [{"when": when(n, a, b), "apply": old(f"{tw}top_{x}", y)}, {"when": when(n, a, b), "apply": ap(f"lid_{n}_{x}", y)}]
@@ -235,7 +256,7 @@ def states():
         for a in range(n):
             for b in range(n):
                 if (Path(__file__).resolve().parent.parent / f"art/plant/{tw}lamp_{a}{b}.obj").exists(): head.append({"when": when(n, a, b), "apply": old(f"{tw}lamp_{a}{b}")})
-        head.append({"when": when(n, n // 2, n // 2), "apply": ap("head_port")})
+        head.append({"when": when(n, n // 2, n // 2, tap="true"), "apply": ap("head_port")})
     def w(name, l):
         """Few states: the game's own multipart. Blocks with thousands of them get one model for all, client/TowerModel.java, or they would take hundreds of megabytes."""
         if len(l) < 50 and name not in ("tower_tray", "spray_ring", "packing", "drying_packing"): (ROOT / f"blockstates/{name}.json").write_text(json.dumps({"multipart": l}, indent=1) + "\n"); return
@@ -254,7 +275,7 @@ def states():
             boxes(m + notch, {"a": TEX["frame"], "b": grate if m == "drying" else "minecraft:block/copper_grate"}, [([e, 0, 0], [16, 2, 16], "a"), ([e, 2, .1], [16, 8, 15.9], "b"), ([e, 8, 0], [16, 9, 16], "a")])
     boxes("tubes", {"a": "minecraft:block/copper_block", "s": TEX["side"]}, [([1, y, z], [15, y + 2.4, z + 2.4], "a") for y in (4, 7, 10) for z in (3, 6.8, 10.6)] + [([x, 2.6, 1.6], [x + 1.4, 13.6, 14.4], "s") for x in (2, 7.3, 12.6)])
     for b in ("quench_tower", "amine_tower", "glycol_tower"): w(b, [{"when": {"size": size[n]}, "apply": m} for n in (3, 4, 5) for m in (old(f"unit_tw{n}_base_0"), ap(f"base_top_{n}_0"))])
-    w("tower_shell", shell); w("tower_hatch", hatch); w("tower_base", base); w("tower_tray", tray); w("tower_head", head)
+    w("tower_shell", shell); w("tower_hatch", hatch); w("tower_outlet", outlet); w("tower_base", base); w("tower_tray", tray); w("tower_head", head)
     w("distillation_column", [{"when": {"size": size[n]}, "apply": m} for n in (3, 4, 5) for m in (old(f"unit_tw{n}_base_0"), ap(f"base_top_{n}_0"))])
     cube = lambda side, top: {"parent": "minecraft:block/cube_column", "textures": {"side": side, "end": top}}
     for n, m in (("loose_shell", cube(TEX["side"], TEX["top"])), ("base_mid", {"parent": "minecraft:block/cube_all", "textures": {"all": TEX["base_top"]}}),
@@ -296,6 +317,14 @@ def ring():
     w.write("ring")
 
 
+def loose_outlet(all):
+    """An output as one holds it: the nozzle on a piece of wall."""
+    w = Part(); w.box((.02, .02, .2), (.98, .98, .36), "side")
+    for k in ("out_3_1", "out_ok_3_1"): w.f += all[k][0].f
+    w.f = [([(a, y, b + .28) for a, y, b in p], uv, n, m) for p, uv, n, m in w.f]
+    w.write("loose_outlet")
+
+
 def main():
     OBJ.mkdir(parents=True, exist_ok=True)
     for f in OBJ.glob("*"): f.unlink()
@@ -303,6 +332,7 @@ def main():
     for n, (p, k) in all.items(): p.write(n, k)
     states()
     loose_door()
+    loose_outlet(all)
     ring()
     return len(all)
 

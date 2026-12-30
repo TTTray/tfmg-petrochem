@@ -84,6 +84,31 @@ public class CabinetBlockEntity extends SmartBlockEntity implements IHaveGoggleI
         return null;
     }
 
+    private final java.util.Map<BlockPos, net.neoforged.neoforge.capabilities.BlockCapabilityCache<net.neoforged.neoforge.energy.IEnergyStorage, Direction>> right = new java.util.HashMap<>();
+    /** Something has power from it, and there is a line at its foot: for goggles. */
+    private boolean feeds, fed;
+
+    /** A motor cabinet also feeds what stands right at it, behind or on top: users first, batteries what is over. @return FE that went there */
+    private double direct(DuctNet a) {
+        Direction back = getBlockState().getValue(CabinetBlock.FACING).getOpposite();
+        double all = 0;
+        for (int i = 0; i < 3; i++) {
+            Direction d = i == 0 ? Direction.UP : back;
+            BlockPos q = (i == 2 ? worldPosition : worldPosition.above()).relative(d);
+            if (level.getBlockState(q).getBlock() instanceof DuctBlock || level.getBlockState(q).getBlock() instanceof DuctBlock.Plugged) continue;
+            var c = right.get(q);
+            if (c == null || c.context() != d.getOpposite()) right.put(q, c = net.neoforged.neoforge.capabilities.BlockCapabilityCache.create(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, (net.minecraft.server.level.ServerLevel) level, q, d.getOpposite()));
+            var e = c.getCapability();
+            if (e == null || !e.canReceive()) continue;
+            joined = true;
+            if (!closed() || a == null) continue;
+            int n = (int) Math.min(e.canExtract() ? a.energy() - a.room() * 0.75 : a.spare(), a.spare());
+            if (n > 0) all += a.take(Math.max(0, e.receiveEnergy(n, false)));
+        }
+        return all;
+    }
+    private boolean joined;
+
     @Override
     public void tick() {
         super.tick();
@@ -96,8 +121,11 @@ public class CabinetBlockEntity extends SmartBlockEntity implements IHaveGoggleI
             double x = Math.min(Math.abs(d) / (1 / a.room() + 1 / b.room()), Math.min(from.spare(), to.space()));
             if (x > 0) { to.put(from.take(x)); now = d > 0 ? x : -x; }
         }
+        joined = b != null && b != a;
+        if (!high()) now += direct(a);
         sum += now;
         if (++count < 10) return;
+        if (joined != feeds || fed != (a != null && a.size() > 1)) { feeds = joined; fed = a != null && a.size() > 1; sendData(); }
         double mean = sum / count, v = a == null ? 0 : a.volts();
         sum = count = 0;
         volts = v;
@@ -132,6 +160,9 @@ public class CabinetBlockEntity extends SmartBlockEntity implements IHaveGoggleI
         t.add(Component.literal("    ").append(status()));
         t.add(Component.literal("    ").append(Component.literal(String.join("   ", DuctNet.show(volts, "V"), String.format("%.1f A", amps), DuctNet.show(watts, "W"))).withStyle(ChatFormatting.AQUA)));
         t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.feeder.used", String.format("%,.2f", used)).withStyle(ChatFormatting.GRAY)));
+        String k = "tfmgpetro.cabinet." + (high() ? "duct" : "tray");
+        if (!fed) for (int i = 1; i < 3; i++) t.add(Component.literal("    ").append(Component.translatable(k + "_in" + i).withStyle(ChatFormatting.YELLOW)));
+        if (!feeds) for (int i = 1; i < 3; i++) t.add(Component.literal("    ").append(Component.translatable(k + "_out" + i).withStyle(ChatFormatting.YELLOW)));
         return true;
     }
 
@@ -141,7 +172,7 @@ public class CabinetBlockEntity extends SmartBlockEntity implements IHaveGoggleI
         t.putBoolean("Tripped", tripped);
         t.putBoolean("Held", held);
         t.putDouble("Used", used);
-        if (client) { t.putDouble("Volts", volts); t.putDouble("Amps", amps); t.putDouble("Watts", watts); }
+        if (client) { t.putDouble("Volts", volts); t.putDouble("Amps", amps); t.putDouble("Watts", watts); t.putBoolean("Feeds", feeds); t.putBoolean("Fed", fed); }
     }
     @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) {
         super.read(t, r, client);
@@ -149,6 +180,6 @@ public class CabinetBlockEntity extends SmartBlockEntity implements IHaveGoggleI
         tripped = t.getBoolean("Tripped");
         held = t.getBoolean("Held");
         used = t.getDouble("Used");
-        if (client) { volts = t.getDouble("Volts"); amps = t.getDouble("Amps"); watts = t.getDouble("Watts"); }
+        if (client) { volts = t.getDouble("Volts"); amps = t.getDouble("Amps"); watts = t.getDouble("Watts"); feeds = t.getBoolean("Feeds"); fed = t.getBoolean("Fed"); }
     }
 }

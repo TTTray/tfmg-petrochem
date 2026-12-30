@@ -82,6 +82,11 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
 
     // ---- what it is joined to
 
+    /** Whether a pipe on that side may join: not where somebody has cut it, and not beside a window. */
+    public static boolean open(BlockGetter l, BlockPos p, BlockState s, Direction d) {
+        return is(s) && (s.getValue(ARM.get(d)) || !s.getValue(GLASS) && !(s.getValue(CUT) && l.getBlockEntity(p) instanceof BigPipeBlockEntity b && (b.cuts() >> d.ordinal() & 1) == 1));
+    }
+
     static boolean is(BlockState s) { return s.getBlock() instanceof BigPipeBlock; }
 
     /** Whether something that is no big pipe can be joined on that side. */
@@ -100,7 +105,7 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
     /** @param on the side that was clicked; null if it is there already
      *  @param along how it lies as long as it is joined to nothing */
     private BlockState look(Level l, BlockPos p, BlockState s, @Nullable Direction on, Direction.Axis along) { return look(l, p, s, on, along, false); }
-    /** @param ground put on the ground and not onto a pipe: then it also joins ends beside it that lead nowhere yet */
+    /** A new piece also joins every end beside it that leads nowhere yet. @param ground put on the ground and not onto a pipe: then also the ends of lines that run the same way */
     private BlockState look(Level l, BlockPos p, BlockState s, @Nullable Direction on, Direction.Axis along, boolean ground) {
         boolean fresh = on != null, glass = s.getValue(GLASS);
         int cut = cuts(l, p, s);
@@ -113,7 +118,7 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
             BlockPos q = p.relative(d);
             if (!l.isLoaded(q)) { arm[i] = s.getValue(ARM.get(d)); rim[i] = arm[i] && s.getValue(NODE) == (d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? Rims.HIGH : Rims.LOW); if (arm[i]) { n++; one = d; } continue; }
             BlockState o = l.getBlockState(q);
-            boolean own = is(o), join = own ? fresh ? (d == on || !beside(l, p, d) || ground && loose(l, q, o)) && !(o.getValue(GLASS) && !o.getValue(ARM.get(d))) : o.getValue(ARM.get(d.getOpposite())) : (cut >> i & 1) == 0 && fits(l, p, d);
+            boolean own = is(o), join = own ? fresh ? (d == on || !beside(l, p, d) || loose(l, q, o) && (ground || !level(l, p, on, along, d, q, o))) && !(o.getValue(GLASS) && !o.getValue(ARM.get(d))) : o.getValue(ARM.get(d.getOpposite())) : (cut >> i & 1) == 0 && fits(l, p, d);
             if (!join) continue;
             arm[i] = true;
             rim[i] = !own || !o.is(this) || o.getValue(PAINT) != s.getValue(PAINT) && !fresh;
@@ -131,8 +136,28 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
         return s.setValue(NODE, Rims.of(rim[through.getOpposite().ordinal()], rim[through.ordinal()]));
     }
 
+    /** A side where the line just stops, though it looks as if it went on. Null if there is none. */
+    @Nullable
+    public static Direction end(BlockGetter l, BlockPos p, BlockState s) {
+        if (is(s)) for (Direction d : Direction.values()) if (s.getValue(ARM.get(d))) {
+            BlockState o = l.getBlockState(p.relative(d));
+            if (is(o) ? !o.getValue(ARM.get(d.getOpposite())) : o.canBeReplaced()) return d;
+        }
+        return null;
+    }
+
     /** Two lines side by side stay two: it joins a pipe that was clicked, one whose end looks here, and one it runs into. */
     private static boolean beside(Level l, BlockPos p, Direction d) { return !l.getBlockState(p.relative(d)).getValue(ARM.get(d.getOpposite())) && !is(l.getBlockState(p.relative(d, -1))); }
+
+    /** Two lines that run side by side the same way: the one that is being laid now goes past the end of the other. If they come from both sides, their ends meet. */
+    private static boolean level(Level l, BlockPos p, Direction on, Direction.Axis along, Direction d, BlockPos q, BlockState o) {
+        if (d.getAxis() == along) return false;
+        Direction from = null;
+        for (Direction x : Direction.values()) if (o.getValue(ARM.get(x)) && (is(l.getBlockState(q.relative(x))) ? l.getBlockState(q.relative(x)).getValue(ARM.get(x.getOpposite())) : fits(l, q, x))) from = x;
+        if (from == null || from.getAxis() != along) return false; // on its own, or round a corner
+        BlockPos b = p.relative(on);
+        return from != on.getOpposite() || !is(l.getBlockState(b)) && !fits(l, p, on);
+    }
 
     /** The end of a line, or a piece on its own: at most one of its sides is joined to anything. */
     private static boolean loose(Level l, BlockPos p, BlockState s) {
@@ -151,7 +176,7 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
         Direction face = c.getClickedFace();
         BlockState at = c.getLevel().getBlockState(c.getClickedPos().relative(face, -1));
         boolean on = is(at) || fits(c.getLevel(), c.getClickedPos(), face.getOpposite());
-        return look(c.getLevel(), c.getClickedPos(), defaultBlockState(), face.getOpposite(), on || face.getAxis().isHorizontal() ? face.getAxis() : c.getHorizontalDirection().getAxis(), !on);
+        return look(c.getLevel(), c.getClickedPos(), defaultBlockState(), face.getOpposite(), on || face.getAxis().isHorizontal() ? face.getAxis() : c.getHorizontalDirection().getAxis(), !on && face.getAxis().isVertical());
     }
 
     /** For tests and pictures: laid as if by hand. */
@@ -184,6 +209,11 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
     @Override protected void onPlace(BlockState s, Level l, BlockPos p, BlockState old, boolean moving) {
         super.onPlace(s, l, p, old, moving);
         if (l.isClientSide || s == old) return;
+        // Whatever it joins learns of it before anybody looks around: with several at once the first would make it let go of the others.
+        if (!old.is(this)) for (Direction d : Direction.values()) if (s.getValue(ARM.get(d))) {
+            BlockPos q = p.relative(d);
+            if (l.isLoaded(q) && is(l.getBlockState(q)) && !l.getBlockState(q).getValue(ARM.get(d.getOpposite())) && !l.getBlockState(q).getValue(GLASS)) l.setBlock(q, l.getBlockState(q).setValue(ARM.get(d.getOpposite()), true), UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
+        }
         BigPipes.touch(l, p);
         if (!old.is(this)) l.invalidateCapabilities(p);
     }
@@ -216,14 +246,15 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
         if (l.isClientSide) return InteractionResult.SUCCESS;
         Direction face = c.getClickedFace(), d = near(p, c);
         if (s.getValue(GLASS)) l.setBlock(p, look(l, p, s.setValue(GLASS, false), null, along(s)), UPDATE_ALL);
-        else if (is(l.getBlockState(p.relative(face)))) turn(l, p, s, face); // two lines side by side
+        else if (is(l.getBlockState(p.relative(face)))) turn(l, p, s, face, !s.getValue(ARM.get(face)) || !l.getBlockState(p.relative(face)).getValue(ARM.get(face.getOpposite()))); // two lines side by side
+        else if (d != null && is(l.getBlockState(p.relative(d))) && !(s.getValue(ARM.get(d)) && l.getBlockState(p.relative(d)).getValue(ARM.get(d.getOpposite())))) turn(l, p, s, d, true); // on the seam between two that do not know of each other
         else {
             Direction.Axis line = null;
             int arms = 0;
             for (Direction x : Direction.values()) if (s.getValue(ARM.get(x))) { arms++; if (s.getValue(ARM.get(x.getOpposite())) && (line == null || x.getAxis() == face.getClockWise(axis(face)).getAxis())) line = x.getAxis(); }
             boolean side = d != null && (s.getValue(ARM.get(d)) || is(l.getBlockState(p.relative(d))) || fits(l, p, d));
             if (line != null && line != face.getAxis() && (arms == 2 || !side || d.getAxis() == line)) window(l, p, s, line);
-            else if (side) turn(l, p, s, d);
+            else if (side) turn(l, p, s, d, !s.getValue(ARM.get(d)));
             else return InteractionResult.PASS;
         }
         IWrenchable.playRotateSound(l, p);
@@ -237,15 +268,15 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
         // what was joined beside it lets go
         l.setBlock(p, look(l, p, now, null, line), UPDATE_ALL);
         for (Direction x : Direction.values()) if (x.getAxis() != line) greet(l, p.relative(x));
+        l.invalidateCapabilities(p);
     }
 
     /** One arm off or on. */
-    private void turn(Level l, BlockPos p, BlockState s, Direction d) {
+    private void turn(Level l, BlockPos p, BlockState s, Direction d, boolean now) {
         BlockPos q = p.relative(d);
         BlockState n = l.getBlockState(q);
-        boolean now = !s.getValue(ARM.get(d));
         if (is(n)) {
-            if (n.getValue(GLASS)) return;
+            if (n.getValue(GLASS) && !(now && n.getValue(ARM.get(d.getOpposite())))) return;
             l.setBlock(q, n.setValue(ARM.get(d.getOpposite()), now), UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
             if (!now) l.setBlock(p, s.setValue(ARM.get(d), false), UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
         } else {
@@ -256,6 +287,8 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
         greet(l, p);
         greet(l, q);
         BigPipes.touch(l, p);
+        l.invalidateCapabilities(p);
+        l.updateNeighborsAt(p, this); // a pipe of Create on that side has to look again
     }
 
     @Override
@@ -266,7 +299,7 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level l, BlockPos p, Player player, BlockHitResult hit) {
         if (Hands.busy(player)) return InteractionResult.PASS; // whatever is in the hand gets its turn
-        if (!l.isClientSide && BigPipes.at(l, p) instanceof BigPipes.Net n) player.displayClientMessage(n.status(), true);
+        if (!l.isClientSide && BigPipes.at(l, p) instanceof BigPipes.Net n) player.displayClientMessage(end(l, p, s) instanceof Direction d ? n.status().copy().append(". ").append(net.minecraft.network.chat.Component.translatable("tfmgpetro.pipe.open_end")) : n.status(), true);
         return InteractionResult.sidedSuccess(l.isClientSide);
     }
 

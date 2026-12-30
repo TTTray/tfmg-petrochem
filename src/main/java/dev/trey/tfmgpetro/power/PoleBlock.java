@@ -3,10 +3,9 @@ package dev.trey.tfmgpetro.power;
 import dev.trey.tfmgpetro.duct.DuctBlock;
 import dev.trey.tfmgpetro.duct.DuctNet;
 import dev.trey.tfmgpetro.duct.Ducts;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -29,20 +28,15 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import javax.annotation.Nullable;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 
 /**
- * A pole that carries a duct (high) or a tray over the ground: electrically it is a piece of that line. The next one a player sets up is strung
- * to it by itself. With a lamp on its arm it is a light post as well.
+ * A pole that carries a duct (high) or a tray over the ground: electrically it is a piece of that line. How they are strung is in {@link Strung}.
+ * With a lamp on its arm it is a light post as well.
  */
-public class PoleBlock extends PostBlock implements DuctBlock.Plugged {
+public class PoleBlock extends PostBlock implements DuctBlock.Plugged, Strung {
     public static final BooleanProperty LAMP = BooleanProperty.create("lamp");
-    private static final VoxelShape STEM = box(6, 0, 6, 10, 16, 10), BASE = net.minecraft.world.phys.shapes.Shapes.or(box(4, 0, 4, 12, 4, 12), STEM), X = net.minecraft.world.phys.shapes.Shapes.or(box(0, 6, 7, 16, 9, 9), STEM), Z = net.minecraft.world.phys.shapes.Shapes.or(box(7, 6, 0, 9, 9, 16), STEM);
+    private static final VoxelShape STEM = box(6, 0, 6, 10, 16, 10), HIGH = net.minecraft.world.phys.shapes.Shapes.or(box(1, 0, 1, 15, 14, 15), STEM), LOW = net.minecraft.world.phys.shapes.Shapes.or(box(1, 0, 1, 15, 8, 15), STEM), X = net.minecraft.world.phys.shapes.Shapes.or(box(0, 6, 7, 16, 9, 9), STEM), Z = net.minecraft.world.phys.shapes.Shapes.or(box(7, 6, 0, 9, 9, 16), STEM);
     public final boolean high;
-    /** The pole a player set up or clicked last. */
-    private static final Map<UUID, net.minecraft.core.GlobalPos> LAST = new HashMap<>();
 
     public PoleBlock(Properties p, boolean high) {
         super(false, p);
@@ -52,30 +46,32 @@ public class PoleBlock extends PostBlock implements DuctBlock.Plugged {
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { super.createBlockStateDefinition(b); b.add(LAMP); }
     @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.MODEL; }
-    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(PART) == 0 ? BASE : s.getValue(PART) == 5 ? s.getValue(FACING).getAxis() == Direction.Axis.Z ? X : Z : STEM; }
+    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(PART) == 0 ? high ? HIGH : LOW : s.getValue(PART) == 5 ? s.getValue(FACING).getAxis() == Direction.Axis.Z ? X : Z : STEM; }
     @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return getShape(s, l, p, c); }
     @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return s.getValue(PART) == 0 ? new PoleBlockEntity(p, s) : null; }
     @Override public boolean high() { return high; }
     @Override public boolean fits(BlockState s, Direction side) { return s.getValue(PART) == 0 && side != Direction.UP; }
-    public int span() { return high ? 48 : 32; }
+    @Override public int span() { return high ? 48 : 32; }
 
     @Override
     public void setPlacedBy(Level l, BlockPos p, BlockState s, @Nullable LivingEntity by, ItemStack stack) {
         super.setPlacedBy(l, p, s, by, stack);
         if (l.isClientSide || !(by instanceof Player pl)) return;
         for (Direction d : Direction.values()) if (d != Direction.UP) DuctBlock.greet(l, p.relative(d), d.getOpposite());
-        if (!pl.isSecondaryUseActive()) join(l, p, pl, true);
-        LAST.put(pl.getUUID(), net.minecraft.core.GlobalPos.of(l.dimension(), p.immutable()));
+        if (l instanceof ServerLevel w) Strung.placed(w, p.immutable(), this, pl);
     }
 
-    /** @param quiet says nothing if there was none to join */
-    private void join(Level l, BlockPos p, Player pl, boolean quiet) {
-        var last = LAST.get(pl.getUUID());
-        String no = last == null || !last.dimension().equals(l.dimension()) || last.pos().equals(p) || !l.isLoaded(last.pos()) || !l.getBlockState(last.pos()).is(this) ? "none" : last.pos().distSqr(p) > span() * span() ? "far" : null;
-        if (no == null && l.getBlockEntity(last.pos()) instanceof PoleBlockEntity a && l.getBlockEntity(p) instanceof PoleBlockEntity b) {
-            if (!a.link(b)) { if (!a.wires().contains(p)) pl.displayClientMessage(Component.translatable("tfmgpetro.pole.many").withStyle(ChatFormatting.YELLOW), true); }
-            else l.playSound(null, p, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 1, 1);
-        } else if (!quiet || "far".equals(no)) pl.displayClientMessage(Component.translatable("tfmgpetro.pole." + no, span()).withStyle(ChatFormatting.YELLOW), true);
+    // ---- wires
+    @Override public BlockPos footOf(BlockState s, BlockPos p) { return foot(s, p); }
+    @Nullable @Override public java.util.List<BlockPos> wires(Level l, BlockPos foot) { return l.isLoaded(foot) && l.getBlockState(foot).is(this) && l.getBlockEntity(foot) instanceof PoleBlockEntity b ? b.wires() : null; }
+    @Override public void join(ServerLevel l, BlockPos a, BlockPos b) { if (l.getBlockEntity(a) instanceof PoleBlockEntity x && l.getBlockEntity(b) instanceof PoleBlockEntity y) x.link(y); }
+    @Override public void part(ServerLevel l, BlockPos a, BlockPos b) { if (l.getBlockEntity(a) instanceof PoleBlockEntity x && l.getBlockEntity(b) instanceof PoleBlockEntity y) x.unlink(y); }
+    @Nullable @Override public BlockPos nearest(ServerLevel l, BlockPos foot) {
+        BlockPos best = null;
+        int r = span() / 16 + 1;
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) if (l.getChunkSource().getChunkNow((foot.getX() >> 4) + x, (foot.getZ() >> 4) + z) instanceof net.minecraft.world.level.chunk.LevelChunk c)
+            for (BlockEntity e : c.getBlockEntities().values()) if (e instanceof PoleBlockEntity b && b.getBlockState().is(this) && !b.getBlockPos().equals(foot) && b.wires().size() < MOST && b.getBlockPos().distSqr(foot) <= span() * span() && (best == null || b.getBlockPos().distSqr(foot) < best.distSqr(foot))) best = b.getBlockPos();
+        return best;
     }
 
     @Override
@@ -87,19 +83,13 @@ public class PoleBlock extends PostBlock implements DuctBlock.Plugged {
             if (!l.isClientSide) { lamp(l, f, true); b.set(true, b.loads()); stack.consume(1, pl); l.playSound(null, p, SoundEvents.LANTERN_PLACE, SoundSource.BLOCKS, 1, 1); }
             return ItemInteractionResult.sidedSuccess(l.isClientSide);
         }
-        if (stack.is(Power.CABLE.get())) { // two poles that were not set up one after the other
-            if (!l.isClientSide) {
-                var was = LAST.get(pl.getUUID());
-                boolean second = was != null && pl.getPersistentData().getBoolean("tfmgpetroPole") && !was.pos().equals(f);
-                if (second) join(l, f, pl, false);
-                LAST.put(pl.getUUID(), net.minecraft.core.GlobalPos.of(l.dimension(), f.immutable()));
-                pl.getPersistentData().putBoolean("tfmgpetroPole", !second);
-                if (!second) pl.displayClientMessage(Component.translatable("tfmgpetro.pole.next").withStyle(ChatFormatting.AQUA), true);
-            }
+        if (stack.is(Power.CABLE.get())) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION; // the cable does the rest
+        if (stack.is(asItem())) { // the next one goes on from this
+            if (l instanceof ServerLevel w) Strung.point(w, f, this, pl);
             return ItemInteractionResult.sidedSuccess(l.isClientSide);
         }
         if (stack.is(Items.SHEARS)) {
-            if (!l.isClientSide && b.cut()) l.playSound(null, p, SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 1, 1);
+            if (!l.isClientSide) { int n = b.cut(); if (n > 0) l.playSound(null, p, SoundEvents.SHEEP_SHEAR, SoundSource.BLOCKS, 1, 1); if (!pl.hasInfiniteMaterials()) Strung.give(l, p, pl, n); }
             return ItemInteractionResult.sidedSuccess(l.isClientSide);
         }
         return super.useItemOn(stack, s, l, p, pl, hand, hit);
@@ -110,6 +100,7 @@ public class PoleBlock extends PostBlock implements DuctBlock.Plugged {
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level l, BlockPos p, Player pl, BlockHitResult hit) {
         if (s.getValue(LAMP)) return super.useWithoutItem(s, l, p, pl, hit);
+        if (dev.trey.tfmgpetro.Hands.busy(pl)) return InteractionResult.PASS; // or no duct could be put against it
         if (!l.isClientSide && DuctNet.at(l, foot(s, p)) instanceof DuctNet n) pl.displayClientMessage(DuctBlock.status(n), true);
         return InteractionResult.sidedSuccess(l.isClientSide);
     }
@@ -131,7 +122,7 @@ public class PoleBlock extends PostBlock implements DuctBlock.Plugged {
     @Override
     protected void onRemove(BlockState s, Level l, BlockPos p, BlockState next, boolean moving) {
         if (!next.is(this) && s.getValue(PART) == 0 && !l.isClientSide) {
-            if (l.getBlockEntity(p) instanceof PoleBlockEntity b) b.cut();
+            if (l.getBlockEntity(p) instanceof PoleBlockEntity b) { int n = b.cut(); if (!moving) Strung.give(l, p, null, n); }
             DuctNet.touch(l, p);
             DuctNet.gone(l, p);
         }

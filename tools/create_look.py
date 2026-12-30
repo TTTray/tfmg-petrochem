@@ -4,9 +4,11 @@ The front looks south, shafts go along x. Sizes in pixels."""
 C = "create:block/"
 
 
-def el(a, b, sides=None, **faces):
-    """a cuboid; sides is for all four, a face is (texture, uv) or a texture, which then lies on it by place"""
-    (x0, y0, z0), (x1, y1, z1) = a, b
+def el(a, b, sides=None, rot=None, **faces):
+    """a cuboid; sides is for all four, a face is (texture, uv) or a texture, which then lies on it by place. rot: degrees round the upright through the middle, 45 at most"""
+    # what lies in the next block starts from its texture's edge again, or it would be one stretched pixel
+    fit = lambda lo, hi: (lo % 16, lo % 16 + hi - lo) if (hi > 16 or lo < 0) and lo % 16 + hi - lo <= 16 else (0, hi - lo) if hi > 16 and hi - lo <= 16 and lo > 8 else (lo, hi)
+    (x0, x1), (y0, y1), (z0, z1) = (fit(p, q) for p, q in zip(a, b))
     place = {"north": [16 - x1, 16 - y1, 16 - x0, 16 - y0], "south": [x0, 16 - y1, x1, 16 - y0], "west": [z0, 16 - y1, z1, 16 - y0], "east": [16 - z1, 16 - y1, 16 - z0, 16 - y0], "up": [x0, z0, x1, z1], "down": [x0, 16 - z1, x1, 16 - z0]}
     out = {}
     for f in place:
@@ -14,7 +16,7 @@ def el(a, b, sides=None, **faces):
         if t is None: continue
         t, uv = t if isinstance(t, tuple) else (t, place[f])
         out[f] = {"uv": [max(0, min(16, v)) for v in uv], "texture": t if ":" in t else C + t}
-    return {"from": list(a), "to": list(b), "faces": out}
+    return {"from": list(a), "to": list(b), "faces": out, **({"rotation": {"origin": [8, 8, 8], "axis": "y", "angle": rot}} if rot else {})}
 
 
 def model(elements, particle):
@@ -73,15 +75,40 @@ def feeder(state):
 def models():
     m = {**studs(), **{f"feeder_breaker_{s}": feeder(s) for s in ("on", "off", "tripped")}}
     # The table of the rig: a casing like a press, with a hole right through for the drill string.
-    m["drilling_rig"] = model([el((0, 0, 0), (16, 16, 16), "mechanical_press_side", east="gearbox", west="gearbox", up="machine_base_top", down="machine_base_top")], "andesite_casing")
+    m["drilling_rig"] = model([el((0, 0, 0), (16, 16, 16), ("mechanical_press_side", [0, 0, 16, 14]), east="gearbox", west="gearbox", up="machine_base_top", down="machine_base_top")], "andesite_casing")
     m["drilling_table"] = model([el((3, 16, 3), (13, 18, 13), IRON, ends="industrial_iron_block_top"), el((5, 18, 5), (11, 20, 11), "andesite_casing_very_short", ends=("axis_top", [6, 6, 10, 10]))], "industrial_iron_block")
     m["drill_string"] = model([el((6, 0, 6), (10, 16, 10), "axis", ends="axis_top"), el((5.4, 6.5, 5.4), (10.6, 9.5, 10.6), IRON, ends=IRON)], "axis")
     # the string as blocks: a stem with a tool joint, and the ring that turns it, one block in front of its gearbox
-    m["drill_stem"] = model([el((5, 0, 5), (11, 16, 11), "axis", ends="axis_top"), el((4, 0, 4), (12, 3, 12), IRON, ends="industrial_iron_block_top"), el((4, 13, 4), (12, 16, 12), IRON, ends="industrial_iron_block_top")], "industrial_iron_block")
-    m["rotary_table"] = model([el((0, 0, 0), (16, 12, 16), "andesite_casing", north="gearbox", ends="gearbox_top"), el((1, 12, 1), (15, 13, 15), IRON, ends="industrial_iron_block_top"),
-                               el((0, 2, 16), (3, 7, 32), IRON, ends=IRON), el((13, 2, 16), (16, 7, 32), IRON, ends=IRON), el((3, 2, 29), (13, 7, 32), IRON, ends=IRON)], "andesite_casing")
-    ring = [el(a, b, "brass_casing", ends="brass_casing") for a, b in (((3, 6, 3), (13, 10, 5)), ((3, 6, 11), (13, 10, 13)), ((3, 6, 5), (5, 10, 11)), ((11, 6, 5), (13, 10, 11)))]
-    m["rotary_ring"] = model(ring + [el((x, 9.9, z), (x + 2, 11, z + 2), IRON, ends=IRON) for x, z in ((3, 3), (11, 3), (3, 11), (11, 11))], "brass_casing")
+    # Create's shaft is only four pixels of its texture wide, the rest is clear: those four go all the way round the thicker stem
+    m["drill_stem"] = model([el((5, 3, 5), (11, 13, 11), ("axis", [6, 0, 10, 16])), el((4, 0, 4), (12, 3, 12), IRON, ends="industrial_iron_block_top"), el((4, 13, 4), (12, 16, 12), IRON, ends="industrial_iron_block_top")], "industrial_iron_block")
+    TOP = "industrial_iron_block_top"; port = lambda a, b, f: el(a, b, ("pipes", [11, 11, 16, 11.5]), ends=("pipes", [11, 11, 16, 11.5]), **{f: RIM})
+    bolt = lambda x, y, z, r=.8: el((x - r, y, z - r), (x + r, y + .7, z + r), "axis_top", ends=("axis_top", [6, 6, 10, 10]))
+    for_bolt = lambda *p: {**bolt(*p), "faces": {k: {**f, "uv": [6, 6, 10, 10]} for k, f in bolt(*p)["faces"].items()}}
+    # its gearbox, with the mud's way in on top as high as the block, so a pump or pipe above meets it, and one on either side; the shaft has the back
+    body = [el((0, 0, 0), (16, 12, 16), "andesite_casing", north="gearbox", ends="gearbox_top"), el((1, 12, 1), (15, 13, 15), IRON, ends=TOP),
+            el((4, 13, 4), (12, 14.4, 12), ("pipes", [0, 0, 4, .7])), el((3, 14.4, 3), (13, 16, 13), ("pipes", [11, 14.9, 16, 15.7]), ends=RIM), port((-.3, 2, 3), (0, 12, 13), "west"), port((16, 2, 3), (16.3, 12, 13), "east")]
+    # the frame in front that reaches round the string: a channel of steel with a lip above and below, bolted together at the corners
+    frame = []
+    for (x0, z0), (x1, z1) in (((0, 16), (2, 32)), ((14, 16), (16, 32)), ((2, 30), (14, 32))):
+        frame.append(el((x0, 2.8, z0), (x1, 7.2, z1), IRON, ends=TOP))
+        g = [.4 if x0 == 0 else 0, .4 if x1 == 16 else 0]
+        for y in (2, 7.2): frame.append(el((x0 - g[0], y, z0), (x1 + g[1], y + .8, z1), TOP, ends=TOP))
+    for x in (1, 15):
+        for z in (19, 25, 31): frame.append(for_bolt(x, 8, z))
+    for x in (5, 11): frame.append(for_bolt(x, 8, 31))
+    frame += [el((-.4, 4.2, z), (0, 5.8, z + 1.6), ("axis_top", [6, 6, 10, 10])) for z in (18.2, 24.2, 30)] + [el((16, 4.2, z), (16.4, 5.8, z + 1.6), ("axis_top", [6, 6, 10, 10])) for z in (18.2, 24.2, 30)]
+    m["rotary_table"] = model(body + frame, "andesite_casing")
+    # the ring in it turns with the string: eight pieces make it round, with a steel edge on top and a bolt on every other one
+    ring = []
+    for r in (0, 45):
+        for turn_ in range(4):
+            lo, hi = 2.5, 4.1  # from the middle of the block: 5.5 outside, 3.9 inside
+            box = [((5.72, lo), (10.28, hi)), ((16 - hi, 5.72), (16 - lo, 10.28)), ((5.72, 16 - hi), (10.28, 16 - lo)), ((lo, 5.72), (hi, 10.28))][turn_]
+            (x0, z0), (x1, z1) = box
+            low = .06 if r else 0  # where two pieces overlap one lies lower, or they flicker
+            ring.append(el((x0, 4 + low, z0), (x1, 8.6, z1), "brass_block", rot=r, ends="brass_block")); ring.append(el((x0, 8.6, z0), (x1, 9.4 - low, z1), IRON, rot=r, ends=TOP))
+            if r == 0: ring.append(for_bolt((x0 + x1) / 2, 9.4, (z0 + z1) / 2, .6))
+    m["rotary_ring"] = model(ring, "brass_casing")
     # power duct: a square steel duct with a copper band, a flange at every joint; cable tray: rails, rungs and three cables
     DUCT, BAND = "tfmgpetro:block/duct", "tfmgpetro:block/duct_band"  # painted by gen_data.py
     m["power_duct_core"] = model([el((4, 4, 4), (12, 12, 12), DUCT, ends=DUCT)], "industrial_iron_block")
@@ -109,18 +136,34 @@ def models():
                                                     el((3, dy + 1.4, 16.4), (8, dy + 5.6, 16.7), BLACK, ends=BLACK), el((4.6, dy + (3.4 if shut else 1.6), 16.7), (6.4, dy + (5.4 if shut else 3.6), 18.4), RED, ends=RED), el((10.4, dy + 2.4, 16.4), (12.8, dy + 4.8, 17), lamp, ends=lamp)]
         G, Y = "minecraft:block/lime_concrete", "minecraft:block/orange_concrete"
         m[n + "_lower"] = model(low(), "industrial_iron_block"); m[n + "_on"] = model(up(G), "industrial_iron_block"); m[n + "_off"] = model(up(RED, 0, False), "industrial_iron_block"); m[n + "_trip"] = model(up(Y, 0, False), "industrial_iron_block"); m[n + "_item"] = model(low() + up(G, 16), "industrial_iron_block")
-    # poles: six blocks; the crossarm goes to the left and right of its front
-    m["pole_foot"] = model([el((4, 0, 4), (12, 4, 12), IRON, ends="industrial_iron_block_top"), el((6, 4, 6), (10, 16, 10), "axis", ends="axis_top")], "industrial_iron_block")
-    m["pole_stem"] = model([el((6, 0, 6), (10, 16, 10), "axis", ends="axis_top"), el((5.6, 7, 5.6), (10.4, 9, 10.4), IRON, ends=IRON)], "industrial_iron_block")
-    for n, body, n_ in (("high_pole", CLAY, 3), ("service_pole", "minecraft:block/brown_terracotta", 2)):
-        tips = [e for x in (1.3, 8, 14.7) for i in range(n_) for e in (el((x - 1.3, (13 if x == 8 else 9) + i * 1.6, 6.7), (x + 1.3, (13 if x == 8 else 9) + i * 1.6 + 1, 9.3), body, ends=body), el((x - .8, (13 if x == 8 else 9) + i * 1.6 + 1, 7.2), (x + .8, (13 if x == 8 else 9) + i * 1.6 + 1.6, 8.8), body, ends=body))]
-        m[n + "_top"] = model([el((6, 0, 6), (10, 13, 10), "axis", ends="axis_top"), el((0, 6, 7), (16, 9, 9), IRON, ends=IRON)] + tips, "industrial_iron_block")
+    # what a duct ends at where it goes into a machine, looking south; the long one reaches the box of a generator
+    for n, z in (("duct_stub", 12), ("duct_stub_long", -6)): m[n] = model([el((4, 4, z), (12, 12, 15), DUCT, ends=DUCT), el((3, 3, 15), (13, 13, 16), "industrial_iron_block", ends="industrial_iron_block"), el((3.6, 3.6, 12.6), (12.4, 12.4, 13.8), BAND, ends=BAND)], "industrial_iron_block")
+    # poles: six blocks; the crossarm goes to the left and right of its front, the cables up its back. The foot is a box with a place for a duct, or a tray, on every side
+    TURN = lambda a, b, d: {"north": (a, b), "south": ((a[0], a[1], 16 - b[2]), (b[0], b[1], 16 - a[2])), "west": ((a[2], a[1], a[0]), (b[2], b[1], b[0])), "east": ((16 - b[2], a[1], a[0]), (16 - a[2], b[1], b[0]))}[d]
+    SIDES = ("north", "south", "west", "east")
+    for n, wires in (("high_pole", [BLACK] * 3), ("service_pole", [BAND, BLACK, RED])):
+        up = lambda y0, y1: [el((6.2 + 1.3 * i, y0, 5), (7.2 + 1.3 * i, y1, 6), t, ends=t) for i, t in enumerate(wires)]
+        if n == "high_pole":
+            foot = [el((1, 0, 1), (15, 13, 15), "industrial_iron_block", ends="industrial_iron_block"), el((3, 13, 3), (13, 14, 13), IRON, ends=IRON)]
+            for d in SIDES: foot += [el(*TURN((3, 3, 0), (13, 13, 1), d), IRON, ends=IRON)]
+        else:
+            foot = [el((1, 0, 1), (15, 7, 15), "industrial_iron_block", ends="industrial_iron_block"), el((3, 7, 3), (13, 8, 13), IRON, ends=IRON)]
+            for d in SIDES: foot += [el(*TURN(a_, b_, d), t, ends=t) for a_, b_, t in [((2, 3.2, 0), (14, 6.4, 1), IRON), ((1.6, 0, 0), (2.9, 3.2, 1), IRON), ((13.1, 0, 0), (14.4, 3.2, 1), IRON)] + [((x, .8, 0), (x + 2, 2, 1), t) for x, t in cable]]
+        m[n + "_foot"] = model(foot + [el((6, 7, 6), (10, 16, 10), "axis", ends="axis_top")] + up(7, 16), "industrial_iron_block")
+        m[n + "_stem"] = model([el((6, 0, 6), (10, 16, 10), "axis", ends="axis_top"), el((5.6, 7, 4.6), (10.4, 9, 10.4), IRON, ends=IRON)] + up(0, 16), "industrial_iron_block")
+    for n, body, n_, wires in (("high_pole", CLAY, 3, [BLACK] * 3), ("service_pole", "minecraft:block/brown_terracotta", 2, [BAND, BLACK, RED])):
+        at_ = lambda xs: [e for x in xs for i in range(n_) for e in (el((x - 1.3, (13 if x == 8 else 9) + i * 1.6, 6.7), (x + 1.3, (13 if x == 8 else 9) + i * 1.6 + 1, 9.3), body, ends=body), el((x - .8, (13 if x == 8 else 9) + i * 1.6 + 1, 7.2), (x + .8, (13 if x == 8 else 9) + i * 1.6 + 1.6, 8.8), body, ends=body))]
+        arm, h = el((0, 6, 7), (16, 9, 9), IRON, ends=IRON), 9 + n_ * 1.6
+        # up to the arm, along it, and up to the wires that hang there
+        run = [el((6.2 + 1.3 * i, 0, 5), (7.2 + 1.3 * i, (7, h + 3.4, 7)[i], 6), t, ends=t) for i, t in enumerate(wires)] + [el((.8, 7, 5.6), (7.2, 8, 6.6), wires[0], ends=wires[0]), el((8.8, 7, 5.6), (15.2, 8, 6.6), wires[2], ends=wires[2]), el((.8, 8, 5.8), (1.8, h, 6.8), wires[0], ends=wires[0]), el((14.2, 8, 5.8), (15.2, h, 6.8), wires[2], ends=wires[2])]
+        m[n + "_top"] = model([el((6, 0, 6), (10, 13, 10), "axis", ends="axis_top"), arm] + at_((1.3, 8, 14.7)) + run, "industrial_iron_block")
+        m[n + "_cross"] = model([arm] + at_((1.3, 14.7)), "industrial_iron_block")  # the second arm of a corner
     for w, glow in (("on", "minecraft:block/glowstone"), ("off", "minecraft:block/white_concrete")): m["pole_lamp_" + w] = model([el((7.2, 3, 9), (8.8, 4.4, 17), IRON, ends=IRON), el((5.5, 1.6, 15), (10.5, 4.6, 24), IRON, ends=IRON), el((6, 1, 15.6), (10, 1.6, 23.4), glow, ends=glow)], "industrial_iron_block")
     m["drill_tip"] = {"parent": C + "mechanical_drill/head"}
     m["drill_collar"] = model([el((4, 4, 0), (12, 12, 3), IRON, ends=IRON, north="industrial_iron_block_top", south=IRON), el((3, 3, 3), (13, 13, 9), IRON, ends=IRON, north="industrial_iron_block_top", south="industrial_iron_block_top")], "industrial_iron_block")
     # Pump head: gearbox sides, copper at the front, three plungers that go up and down.
     sleeves = [el((x, 12, 3), (x + 4, 14, 7), IRON, ends=IRON) for x in (1, 6, 11)]
-    caps = [el((x, 11, 12), (x + 4, 14, 16), ("engine", [10, 0.5, 14, 3.5]), ends=("engine", [9.5, 0.5, 13.5, 5])) for x in (1, 6, 11)]
+    caps = [el((x, 11, 12), (x + 4, 14, 16), ("engine", [10, 1, 14, 4]), ends=("engine", [10, 1, 14, 5])) for x in (1, 6, 11)]
     m["frac_pump"] = model([el((0, 0, 0), (16, 12, 11), "andesite_casing", north="andesite_casing", east=("gearbox", [5, 4, 16, 16]), west=("gearbox", [0, 4, 11, 16]), up="gearbox_top", down="gearbox_top"),
                             el((0, 0, 11), (16, 11, 16), "copper_casing", south=("copper_casing", [0, 5, 16, 16]), up="copper_underside", down="copper_underside"),
                             el((0, 3, 10.9), (0.1, 13, 11), None)] + sleeves + caps, "andesite_casing")
@@ -133,7 +176,6 @@ def models():
     # Crude heater: an iron foot, a casing with a coil one can see, copper pipes in at the back and out in front (south).
     port = lambda z0, z1: [el((3, 5, z0), (13, 15, z1), ("pipes", [11, 11, 16, 12]), south=RIM, north=RIM, ends=("pipes", [11, 11, 16, 12]))]
     coil = [el((x0, y, 2.4), (x1, y + 2, 13.6), ("pipes", [0.5, 0, 3.5, 8]), ends=("pipes", [0.5, 0, 3.5, 8])) for y in (5, 8.5, 12) for x0, x1 in ((.6, 1.6), (14.4, 15.4))]
-    m["feed_heater"] = model([el((0, 0, 0), (16, 3, 16), IRON, ends="industrial_iron_block_top"), el((1, 3, 2), (15, 16, 14), "industrial_iron_block", ends="industrial_iron_block_top"), el((.8, 3.6, 3.4), (1.4, 15, 12.6), "minecraft:block/black_concrete", ends="minecraft:block/black_concrete"), el((14.6, 3.6, 3.4), (15.2, 15, 12.6), "minecraft:block/black_concrete", ends="minecraft:block/black_concrete")] + port(0, 2.1) + port(13.9, 16) + coil, "industrial_iron_block")
     # the inside of the creative pump: a purple block with a white arrow on every side, up is the way it pumps
     arrow = [(7, 4.4, 9, 8), (5, 8, 11, 9.2), (6, 9.2, 10, 10.4), (7, 10.4, 9, 11.6)]; WHITE = "minecraft:block/white_concrete"
     m["creative_pump_motor"] = model([el((3, 3, 3), (13, 13, 13), "creative_casing", ends="creative_casing")] + [el((a, y0, 2.7), (b, y1, 13.3), WHITE, ends=WHITE) for a, y0, b, y1 in arrow] + [el((2.7, y0, a), (13.3, y1, b), WHITE, ends=WHITE) for a, y0, b, y1 in arrow], "creative_casing")

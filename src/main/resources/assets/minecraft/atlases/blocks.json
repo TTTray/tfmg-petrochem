@@ -202,6 +202,14 @@
     },
     {
       "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/natural_gas_liquids_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/natural_gas_liquids_flow"
+    },
+    {
+      "type": "minecraft:single",
       "resource": "tfmgpetro:fluid/condensate_still"
     },
     {
@@ -423,6 +431,14 @@
     {
       "type": "minecraft:single",
       "resource": "tfmgpetro:fluid/chilled_coolant_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/preheated_crude_oil_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/preheated_crude_oil_flow"
     },
     {
       "type": "tfmgpetro:dyeable_tank"

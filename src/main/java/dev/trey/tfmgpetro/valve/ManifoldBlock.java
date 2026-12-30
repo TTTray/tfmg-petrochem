@@ -1,7 +1,6 @@
 package dev.trey.tfmgpetro.valve;
 
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
-import dev.trey.tfmgpetro.plant.ValuePanel;
 import dev.trey.tfmgpetro.steel.Dyeable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,8 +24,8 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
-/** One block for up to six pipes. The wrench makes a side an inlet or an outlet, a click sets the outlet's share. */
-public class ManifoldBlock extends Block implements EntityBlock, IWrenchable {
+/** One block for up to six pipes. The wrench makes a side an inlet or an outlet, a click opens a window with all six. */
+public class ManifoldBlock extends Block implements EntityBlock, IWrenchable, com.simibubi.create.api.contraption.transformable.TransformableBlock {
     public ManifoldBlock(Properties p) {
         super(p);
         BlockState s = defaultBlockState().setValue(Dyeable.COLOR, 0);
@@ -53,15 +52,31 @@ public class ManifoldBlock extends Block implements EntityBlock, IWrenchable {
         return level.isClientSide ? null : (l, p, st, be) -> { if (be instanceof ManifoldBlockEntity m) m.tick(); };
     }
 
+    /** Every side as it lies after a turn. The shares and dots go along in the block entity. */
+    private static BlockState turned(BlockState s, java.util.function.UnaryOperator<Direction> to) {
+        BlockState r = s;
+        for (Direction d : Direction.values()) r = r.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(to.apply(d)), inlet(s, d));
+        return r;
+    }
+
+    @Override protected BlockState rotate(BlockState s, net.minecraft.world.level.block.Rotation r) { return turned(s, r::rotate); }
+    @Override protected BlockState mirror(BlockState s, net.minecraft.world.level.block.Mirror m) { return turned(s, m::mirror); }
+    @Override public BlockState transform(BlockState s, com.simibubi.create.content.contraptions.StructureTransform t) { return turned(s, d -> ManifoldBlockEntity.turn(d, t)); }
+
+    static void inlet(Level level, BlockPos p, Direction d, boolean in) {
+        BlockState s = level.getBlockState(p);
+        if (!(s.getBlock() instanceof ManifoldBlock) || inlet(s, d) == in) return;
+        level.setBlock(p, s.setValue(PipeBlock.PROPERTY_BY_DIRECTION.get(d), in), Block.UPDATE_ALL);
+        level.invalidateCapabilities(p);
+        IWrenchable.playRotateSound(level, p);
+    }
+
     @Override
     public InteractionResult onWrenched(BlockState s, UseOnContext c) {
         Direction d = c.getClickedFace();
         if (!c.getLevel().isClientSide) {
-            BlockState next = s.cycle(PipeBlock.PROPERTY_BY_DIRECTION.get(d));
-            c.getLevel().setBlock(c.getClickedPos(), next, Block.UPDATE_ALL);
-            c.getLevel().invalidateCapabilities(c.getClickedPos());
-            IWrenchable.playRotateSound(c.getLevel(), c.getClickedPos());
-            if (c.getPlayer() != null) c.getPlayer().displayClientMessage(Component.translatable(inlet(next, d) ? "tfmgpetro.manifold.in" : "tfmgpetro.manifold.out", ManifoldBlockEntity.name(d)), true);
+            inlet(c.getLevel(), c.getClickedPos(), d, !inlet(s, d));
+            if (c.getPlayer() != null && c.getLevel().getBlockEntity(c.getClickedPos()) instanceof ManifoldBlockEntity m) c.getPlayer().displayClientMessage(m.side(d), true);
         }
         return InteractionResult.SUCCESS;
     }
@@ -74,9 +89,7 @@ public class ManifoldBlock extends Block implements EntityBlock, IWrenchable {
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (dev.trey.tfmgpetro.Hands.busy(player)) return InteractionResult.PASS;
-        Direction d = hit.getDirection();
-        if (!inlet(s, d)) ValuePanel.open(level, pos, player, d.get3DDataValue());
-        else if (!level.isClientSide) player.displayClientMessage(Component.translatable("tfmgpetro.manifold.in", ManifoldBlockEntity.name(d)), true);
+        ManifoldPanel.open(level, pos, player); // all sides at once: one with a tank on it cannot be clicked
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 }

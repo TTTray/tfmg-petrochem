@@ -60,8 +60,9 @@ public final class DuctNet {
     public double volts() { double f = fill(); return f < 0.002 ? 0 : (high ? Config.highVolts() : Config.lowVolts()) * Math.min(1, 0.9 + f / 6); }
     /** FE per tick as watts, as Power Grid is set, or as this pack has it without Power Grid. */
     public static double watts(double fe) { return fe / (dev.trey.tfmgpetro.power.Wires.ON ? dev.trey.tfmgpetro.power.Worth.fePerWatt() : 0.184); }
-    /** 13.8 kV, 480 V */
-    public static String show(double v, String unit) { return v >= 1e6 ? String.format("%.2f M%s", v / 1e6, unit) : v >= 1e4 ? String.format("%.1f k%s", v / 1e3, unit) : v >= 1e3 ? String.format("%.2f k%s", v / 1e3, unit) : Math.round(v) + " " + unit; }
+    /** 13.8 kV, 69 kV, 480 V */
+    public static String show(double v, String unit) { return v >= 1e6 ? cut(v / 1e6, 2) + " M" + unit : v >= 1e3 ? cut(v / 1e3, v >= 1e4 ? 1 : 2) + " k" + unit : Math.round(v) + " " + unit; }
+    private static String cut(double v, int most) { return java.math.BigDecimal.valueOf(v).setScale(most, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString(); }
 
     private DuctNet(ServerLevel level, boolean high) {
         this.level = level;
@@ -74,6 +75,9 @@ public final class DuctNet {
     public double fill() { return energy / room(); }
     public double energy() { return energy; }
     public int size() { return cells.size(); }
+    /** How many of its blocks are poles. */
+    public int poles() { return poles; }
+    private int poles;
     /** FE per tick that left it, over the last second. */
     public double flow() { return flow; }
     /** Somebody wanted more than there was in the last seconds. */
@@ -161,7 +165,7 @@ public final class DuctNet {
     }
 
     /** Whether the line goes out of this block there: along an arm, or through the bus of a cabinet. */
-    private static boolean open(BlockState s, Direction d, boolean high) {
+    public static boolean open(BlockState s, Direction d, boolean high) {
         return s.getBlock() instanceof DuctBlock b ? b.high == high && s.getValue(DuctBlock.ARM.get(d)) : s.getBlock() instanceof CabinetBlock c ? c.high == high && CabinetBlock.bus(s, d) : s.getBlock() instanceof PoleBlock x && x.high == high && x.fits(s, d);
     }
 
@@ -184,6 +188,7 @@ public final class DuctNet {
             if (h.at.put(p.asLong(), n) instanceof DuctNet old && old != n) h.all.remove(old);
             if (h.left.remove(p.asLong()) instanceof Double e) n.energy += e;
             boolean pole = s.getBlock() instanceof PoleBlock;
+            if (pole) n.poles++;
             if (pole && l.getBlockEntity(p) instanceof dev.trey.tfmgpetro.power.PoleBlockEntity b) for (BlockPos q : b.wires()) {
                 if (!l.isLoaded(q)) n.edges.add(ChunkPos.asLong(q));
                 else if (l.getBlockState(q).getBlock() instanceof PoleBlock x && x.high == kind && found.size() < LONGEST && seen.add(q.asLong())) found.add(q);
@@ -193,8 +198,8 @@ public final class DuctNet {
                 if (!l.isLoaded(q)) { n.edges.add(ChunkPos.asLong(q)); continue; }
                 BlockState o = l.getBlockState(q);
                 // Two rows of cabinets that do not look the same way are not one row.
-                if (open(o, d.getOpposite(), kind) && !(pole && !(o.getBlock() instanceof DuctBlock)) && !(s.getBlock() instanceof CabinetBlock && o.getBlock() instanceof CabinetBlock && s.getValue(CabinetBlock.FACING) != o.getValue(CabinetBlock.FACING))) { if (found.size() < LONGEST && seen.add(q.asLong())) found.add(q); }
-                else if (!kind && s.getBlock() instanceof DuctBlock && !(o.getBlock() instanceof DuctBlock.Plugged)) n.ends.add(BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, l, q, d.getOpposite()));
+                if (open(o, d.getOpposite(), kind) && !(pole && o.getBlock() instanceof PoleBlock) && !(s.getBlock() instanceof CabinetBlock && o.getBlock() instanceof CabinetBlock && s.getValue(CabinetBlock.FACING) != o.getValue(CabinetBlock.FACING))) { if (found.size() < LONGEST && seen.add(q.asLong())) found.add(q); }
+                else if (!kind && !(s.getBlock() instanceof CabinetBlock) && !(o.getBlock() instanceof DuctBlock) && !(o.getBlock() instanceof DuctBlock.Plugged t && !t.takesFe())) n.ends.add(BlockCapabilityCache.create(Capabilities.EnergyStorage.BLOCK, l, q, d.getOpposite()));
             }
         }
         n.energy = Math.min(n.energy, n.room());
@@ -256,5 +261,5 @@ public final class DuctNet {
     }
 
     /** Self-test only. */
-    static void testTick(ServerLevel l) { if (LEVELS.get(l) instanceof Here h) for (DuctNet n : List.copyOf(h.all)) n.tick(); }
+    public static void testTick(ServerLevel l) { if (LEVELS.get(l) instanceof Here h) for (DuctNet n : List.copyOf(h.all)) n.tick(); }
 }

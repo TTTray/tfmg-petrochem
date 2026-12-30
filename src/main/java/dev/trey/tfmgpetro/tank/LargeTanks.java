@@ -76,6 +76,12 @@ public final class LargeTanks {
     /** Blocks without a block entity that pipes should still connect to. */
     public static boolean takesPipes(BlockState state) { return isTank(state) || state.getBlock() instanceof dev.trey.tfmgpetro.flare.FlareInletBlock || dev.trey.tfmgpetro.flare.Flares.isFlare(state) || state.getBlock() instanceof dev.trey.tfmgpetro.pipeline.PipelineTerminalBlock; }
 
+    /** The same for one side: a big pipe takes pipes wherever nobody has cut it. */
+    public static boolean takesPipes(net.minecraft.world.level.BlockGetter l, net.minecraft.core.BlockPos p, net.minecraft.core.Direction side) {
+        BlockState s = l.getBlockState(p);
+        return takesPipes(s) || dev.trey.tfmgpetro.unit.BigPipeBlock.open(l, p, s, side);
+    }
+
     public static void register(IEventBus modBus) {
         BLOCK_ENTITIES.register(modBus);
         DISPLAY_SOURCES.register(modBus);

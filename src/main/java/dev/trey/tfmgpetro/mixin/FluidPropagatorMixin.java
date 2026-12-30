@@ -15,6 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class FluidPropagatorMixin {
     @Inject(method = "hasFluidCapability", at = @At("HEAD"), cancellable = true)
     private static void tfmgpetro$largeTank(BlockGetter world, BlockPos pos, Direction side, CallbackInfoReturnable<Boolean> cir) {
-        if (LargeTanks.takesPipes(world.getBlockState(pos))) cir.setReturnValue(true);
+        if (LargeTanks.takesPipes(world, pos, side)) cir.setReturnValue(true);
     }
 }

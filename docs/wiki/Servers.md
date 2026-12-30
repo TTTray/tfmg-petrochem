@@ -45,9 +45,9 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 
 | Setting | Default | |
 |---|---|---|
-| `mode` | OFF | OFF = nothing ever burns. SAFE = fire and bangs, hurts whoever stands close, never breaks or ignites blocks. FULL = explosions break blocks and fire spreads. |
+| `mode` | OFF | OFF = nothing ever burns. SAFE = fire and bangs, hurts whoever stands close, never breaks or ignites blocks. LEAKS = also: burning arrows and bullets of players punch holes, fuel runs out and burns on the ground. Still no block is ever broken. FULL = all of that, and explosions break blocks and fire spreads. A tank of gasoline that goes off is gone. |
 | `explosions` | true | Let gases and light fuels explode. If false they only burn, like oil. |
-| `explosionsIgniteTanks` | true | Explosions (creepers, TNT, shells) that hit a tank set it on fire. |
+| `explosionsIgniteTanks` | true | Explosions (TNT, shells) that hit a tank set it on fire. Those of creepers and other mobs never do. |
 | `burnSeconds` | 120 | How long something burns before the fire dies by itself. A water bucket puts it out at once. |
 | `fuseSeconds` | 5 | Seconds until gases and light fuels go off. Water or foam that comes down on them holds that up. |
 | `lightningIgnites` | true | Lightning lights what it hits. A lightning rod close by draws it away. |
@@ -57,6 +57,11 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 | `monitorRange` | 48 | How far away a fire monitor sees a fire, in blocks. |
 | `burnPercentPerSecond` | 0.25 | Percent of the tank's capacity a fire uses up per second. |
 | `maxExplosionPower` | 8.0 | Strongest explosion a full tank can make. TNT is 4, a charged creeper 6. |
+| `maxTankBlast` | 14.0 | Strongest explosion when a tank bursts in FULL. It grows with what is in it: a full 5 x 5 x 9 tank makes 10. |
+| `gunsAndCannons` | true | Bullets and cannon shots of players punch holes (LEAKS and FULL), and incendiary ones light what they hit. For NTGL, Create Gunsmithing and Create Big Cannons. |
+| `holesPerMachine` | 6 | Most holes one tank or machine can have. A Heavy Plate on a hole closes it. |
+| `holeRate` | 250 | mB per second out of a hole with one block of fluid above it. Four blocks make it twice that. |
+| `largestPuddle` | 300 | Most blocks of ground one puddle covers. |
 | `explosionFluidLossPercent` | 20 | Percent of its contents a tank loses when it explodes. |
 
 ### [towers]
@@ -201,6 +206,7 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 | `smallSuPerRpm` | 16 | Stress capacity in SU per RPM. |
 | `mediumSuPerRpm` | 160 | Stress capacity in SU per RPM. |
 | `largeSuPerRpm` | 384 | Stress capacity in SU per RPM. |
+| `idleOnFe` | 5.0 | The same for motors that get only FE, from cables or trays. |
 | `suPerFe` | 30.72 | SU one FE per tick is good for. The motors of Crafts & Additions and New Age give 34.1, their generators turn 34.1 to 45.5 SU back into one. |
 
 ### [powerGrid]
@@ -239,7 +245,8 @@ The spacing of each tall tower is under `[towers.pipesBetweenOutputs]`, one line
 | Setting | Default | |
 |---|---|---|
 | `pipesPerClick` | 3 | How many pipes one click adds to the end of a line. Hold the button to keep going, sneak to place one. |
-| `blocksPerPump` | 500 | Blocks of pipeline one Between-Bearings Pump can push through. Longer lines need more pumps along the way. |
+| `blocksPerPump` | 500 | Blocks of pipeline one Between-Bearings Pump is good for. Longer lines need more pumps along the way. |
+| `flowFallsWithLength` | lossesByDefault(fileAsItWas( | true = the longer a pipeline is for its pumps, the less it moves: all of it up to a tenth of what the pumps are good for, half at two fifths, a third at the very end, and beyond that ever less. More pumps share the length, so each one helps. false = the full flow up to blocksPerPump for every pump, and nothing at all beyond. A new config file starts with true. A file from before this setting existed gets false, so that pipelines which are there already run on as they did; set it to true to switch it on. |
 | `blocksPerSecond` | 40 | How fast the oil travels, in blocks per second. |
 | `keepLoaded` | true | Let pipelines keep the chunks at their start loaded. Off = no pipeline ever does; the oil field then only works while someone is near. A single line can be switched in game: sneak and click its terminal with empty hands. |
 | `keepLoadedRadius` | 1 | The sending terminal keeps its surroundings loaded so the pumpjack there keeps working: 0 = its own chunk, 1 = 3 x 3 chunks, 2 = 5 x 5. This is the only part of a pipeline that costs anything. -1 = never. |

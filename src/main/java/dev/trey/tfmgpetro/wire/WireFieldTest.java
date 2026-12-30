@@ -90,7 +90,7 @@ final class WireFieldTest {
         p.yHeadRotO = p.yHeadRot = p.getYRot();
     }
 
-    private static void click(ServerLevel l, FakePlayer p, BlockPos at, int i) {
+    static void click(ServerLevel l, FakePlayer p, BlockPos at, int i) {
         look(p, IElectric.getTerminalPos(l, at, i), 0.4, 2.2);
         if (p.pick(p.blockInteractionRange(), 0, false) instanceof BlockHitResult b && b.getType() == HitResult.Type.BLOCK) p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, b);
     }
@@ -106,7 +106,7 @@ final class WireFieldTest {
             tell(check, l, p, at, at, b.getName().getString(), d);
             l.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
         }
-        for (MotorKind k : MotorKind.values()) for (Direction d : Direction.Plane.HORIZONTAL) {
+        for (MotorKind k : MotorKind.LOOSE) for (Direction d : Direction.Plane.HORIZONTAL) {
             BlockPos core = at.above(k == MotorKind.LARGE ? 1 : 0);
             Motors.testPlace(k, l, core, d);
             tell(check, l, p, k == MotorKind.SMALL ? core : Wiring.under(k).at(core, d), core, k.id, d);
@@ -135,6 +135,7 @@ final class WireFieldTest {
         MotorBlockEntity m = (MotorBlockEntity) l.getBlockEntity(O.offset(9, 1, 4));
         ALL.add(m);
         m.set(16, true);
+        m.rate(480);
         ticks(l, 2);
         BlockPos roof = Wiring.under(MotorKind.LARGE).at(m.getBlockPos(), Direction.SOUTH);
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("powergrid:insulated_copper_wire")), 64));
@@ -153,7 +154,7 @@ final class WireFieldTest {
         clear(l);
     }
 
-    private static List<HangingWireEntity> hung(ServerLevel l) { return l.getEntitiesOfClass(HangingWireEntity.class, new AABB(O).inflate(40), e -> !e.isRemoved()); }
+    static List<HangingWireEntity> hung(ServerLevel l) { return l.getEntitiesOfClass(HangingWireEntity.class, new AABB(O).inflate(40), e -> !e.isRemoved()); }
 
     private static void tell(BiConsumer<String, Boolean> check, ServerLevel l, FakePlayer p, BlockPos at, BlockPos core, String name, Direction d) {
         how = "";
@@ -219,6 +220,9 @@ final class WireFieldTest {
         ALL.add(m);
         m.set(256, true);
         pair(l, rotor, m);
+        ticks(l, 10);
+        m.rate(480);
+        m.reset();
         ticks(l, 400);
         double lo = 1e9, hi = 0;
         for (int i = 0; i < 100; i++) { ticks(l, 1); lo = Math.min(lo, Wiring.volts(m)); hi = Math.max(hi, Wiring.volts(m)); }

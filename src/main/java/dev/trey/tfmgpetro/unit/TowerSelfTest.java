@@ -48,8 +48,8 @@ final class TowerSelfTest {
             t.cool.setFluid(Job.of(j.cold() ? "chilled_coolant" : "minecraft:water", 16_000));
             t.seconds(3);
             java.util.Set<Integer> found = new java.util.HashSet<>();
-            for (UnitPort p : t.ports()) if (p.role() == UnitPort.Role.OUT && (p.face() == UnitPort.Face.RIGHT || p.face() == UnitPort.Face.TOP)) found.add(p.out());
-            if (found.size() < t.made().size()) no.append(j.like().getFirst().getHoverName().getString()).append(' ').append(found.size()).append(" of ").append(t.made().size()).append(" with ").append(t.trays()).append(" trays, ");
+            for (UnitPort p : t.ports()) if (p.role() == UnitPort.Role.OUT) found.add(p.out());
+            if (found.size() < t.made().size() || t.taps().size() != found.size() || t.rate() == 0) no.append(j.like().getFirst().getHoverName().getString()).append(' ').append(found.size()).append(" of ").append(t.made().size()).append(" with ").append(t.trays()).append(" trays: ").append(t.look()).append(", ");
             wipe(l, o);
         }
         check.accept("tower: with the trays it needs every product has a flange of its own " + no, no.isEmpty());
@@ -152,6 +152,16 @@ final class TowerSelfTest {
         boolean stands = !l.getBlockState(o.offset(1, 3, 1)).getCollisionShape(l, o.offset(1, 3, 1), CollisionContext.empty()).isEmpty() && l.getBlockState(o.offset(3, 3, 2)).getValue(TowerBlock.Shell.TRAY);
         check.accept("tower: trays go in from inside, four at a time, not too close, the next one from the last; rungs lead up past them: " + few + close + trays + up, few && close && trays && up && stands);
 
+        // the outputs, clicked onto the wall like Trey does it: one on every floor, and one on the head
+        p.moveTo(o.getX() + 7, o.getY() + 1, o.getZ() + 1.5, 0, 0);
+        hold(new ItemStack(Units.OUTLET.get(), 6));
+        click(l, o.offset(0, 6, 1), Direction.WEST); // on the ladder
+        int ladder = held();
+        for (int y : new int[]{1, 3, 6, 9, 11}) click(l, o.offset(3, y, 1), Direction.EAST);
+        int left = held();
+        t.scan();
+        check.accept("tower: outputs go on the wall, not on the ladder: " + ladder + " " + left + " " + t.taps(), ladder == 6 && left == 1 && t.taps().size() == 5 && l.getBlockState(o.offset(3, 6, 1)).is(Units.OUTLET.get()));
+
         // the head, and closed
         hold(new ItemStack(Units.HEAD.get(), 2));
         click(l, o.offset(0, 12, 1), Direction.WEST);
@@ -159,6 +169,9 @@ final class TowerSelfTest {
         boolean open = t.look().contains("hatch");
         hold(ItemStack.EMPTY);
         click(l, o.offset(1, 1, 0), Direction.NORTH);
+        t.scan();
+        hold(new ItemStack(Units.OUTLET.get(), 1));
+        click(l, o.offset(2, 13, 2), Direction.UP);
         t.scan();
         t.seconds(1);
         check.accept("tower: one head closes the top; it waits while a hatch is open: " + t.look(), t.height() == 14 && open && t.lacks() == null);
@@ -181,24 +194,81 @@ final class TowerSelfTest {
         TfmgPetro.LOG.info("[tfmgpetro selftest] tower: {} makes {}, {}", crude, job.out(), t.look());
         check.accept("tower: burners under the base heat it: " + java.util.Arrays.toString(rate) + " mB per tick cold, smouldering, kindled and superheated", rate[0] == 20 && rate[2] == 40 && rate[3] == 60);
 
-        // a pipe on the wall: a flange that gives what is made at its height
-        ItemStack pipe = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:fluid_pipe")), 8);
-        hold(pipe);
+        // every output gives its own, heaviest at the bottom; nothing goes in there
+        boolean order = job.out().size() == 6 && t.taps().size() == 6, none = true;
+        for (int i = 0; i < t.taps().size() && order; i++) {
+            var x = t.taps().get(i);
+            IFluidHandler h = l.getCapability(Capabilities.FluidHandler.BLOCK, x.at(), x.out());
+            order = h != null && h.getFluidInTank(0).is(job.out().get(i).getFluid());
+            none &= h != null && h.fill(crude.copyWithAmount(100), IFluidHandler.FluidAction.SIMULATE) == 0;
+        }
+        check.accept("tower: six outputs give the six products of crude in order, and take nothing in: " + t.made(), order && none);
+
+        // a pipe on the wall and a pump that comes to stand against it: ways in, which also give back the warm water
+        hold(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:fluid_pipe")), 8));
         p.moveTo(o.getX() + 7, o.getY() + 1, o.getZ() + 1.5, 0, 0);
-        BlockPos low = o.offset(3, 2, 1), high = o.offset(3, 11, 1), top = o.offset(3, 12, 1);
-        for (BlockPos q : new BlockPos[]{low, high, top}) click(l, q, Direction.EAST);
+        BlockPos entry = o.offset(3, 7, 2), pumped = o.offset(3, 4, 2);
+        click(l, entry, Direction.EAST);
+        l.setBlock(pumped.east(), BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:mechanical_pump")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, Direction.WEST), 3);
         t.scan();
-        boolean joined = true;
-        for (BlockPos q : new BlockPos[]{low, high, top}) joined &= l.getBlockState(q.east()).getBlock() instanceof com.simibubi.create.content.fluids.pipes.FluidPipeBlock && l.getBlockState(q.east()).getValue(net.minecraft.world.level.block.PipeBlock.WEST) && com.simibubi.create.content.fluids.FluidPropagator.hasFluidCapability(l, q, Direction.EAST);
-        FluidStack heavy = give(l, low), light = give(l, high), ret = give(l, top), dome = l.getCapability(Capabilities.FluidHandler.BLOCK, o.offset(2, 13, 2), Direction.UP).getFluidInTank(0);
-        int last = job.out().size() - 1;
-        boolean right = heavy.is(job.out().getFirst().getFluid()) && (light.is(job.out().get(last).getFluid()) || light.is(job.out().get(last - 1).getFluid())) && dome.is(job.out().get(last).getFluid()) && ret.is(Job.fluid("warm_water"));
-        int in = l.getCapability(Capabilities.FluidHandler.BLOCK, low, Direction.EAST).fill(crude.copyWithAmount(100), IFluidHandler.FluidAction.SIMULATE);
-        hold(ItemStack.EMPTY);
-        t.turn(low);
-        t.turn(low);
-        boolean other = give(l, low).is(job.out().get(Math.min(1, last)).getFluid());
-        check.accept("tower: a pipe on the wall gets a flange; heavy low, light high, coolant back at the top ring, light on the head; a click chooses another: " + joined + right + in + other + " " + heavy + light + ret + dome, joined && right && in == 100 && other);
+        IFluidHandler in = l.getCapability(Capabilities.FluidHandler.BLOCK, entry, Direction.EAST), by = l.getCapability(Capabilities.FluidHandler.BLOCK, pumped, Direction.EAST);
+        t.feed.setFluid(FluidStack.EMPTY);
+        t.cool.setFluid(FluidStack.EMPTY);
+        int fed = in == null ? -1 : in.fill(crude.copyWithAmount(100), IFluidHandler.FluidAction.EXECUTE), wet = by == null ? -1 : by.fill(Job.of("minecraft:water", 100), IFluidHandler.FluidAction.EXECUTE);
+        t.back.setFluid(Job.of("warm_water", 500));
+        boolean warm = in != null && in.drain(200, IFluidHandler.FluidAction.EXECUTE).is(Job.fluid("warm_water"));
+        check.accept("tower: a pipe on the wall and a pump against it let feed and water in and warm water out: " + fed + " " + wet + " " + warm, fed == 100 && wet == 100 && warm && t.feed.getFluidAmount() == 100 && t.cool.getFluidAmount() == 100);
+
+        // the wrong number: it stands still, says so, and uses nothing up
+        ItemStack tool = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:wrench")));
+        hold(tool);
+        for (int y : new int[]{3, 6, 9, 11}) click(l, o.offset(3, y, 1), Direction.EAST);
+        click(l, o.offset(2, 13, 2), Direction.UP);
+        t.scan();
+        t.feed.setFluid(crude.copyWithAmount(8000));
+        t.cool.setFluid(Job.of("minecraft:water", 8000));
+        t.seconds(3);
+        boolean single = t.taps().size() == 1 && t.rate() == 0 && t.feed.getFluidAmount() == 8000 && t.look().contains("outputs") && l.getBlockState(o.offset(3, 1, 1)).getValue(TowerBlock.Outlet.WRONG), stays = l.getBlockState(o.offset(3, 6, 1)).is(Units.SHELL.get());
+        String said = t.look();
+        hold(new ItemStack(Units.OUTLET.get(), 6));
+        click(l, o.offset(3, 3, 1), Direction.EAST);
+        click(l, o.offset(3, 4, 1), Direction.EAST); // the same floor as the one below it
+        t.scan();
+        t.seconds(1);
+        boolean near = t.rate() == 0 && t.feed.getFluidAmount() == 8000 && t.look().contains("between");
+        hold(tool);
+        click(l, o.offset(3, 4, 1), Direction.EAST);
+        t.scan();
+        t.seconds(1);
+        boolean two = t.rate() > 0 && t.made().size() == 2 && !l.getBlockState(o.offset(3, 1, 1)).getValue(TowerBlock.Outlet.WRONG);
+        check.accept("tower: one output is too few, two on one floor too near, two apart make two products; idle it uses no feed: " + single + stays + near + two + " " + said, single && stays && near && two);
+        hold(new ItemStack(Units.OUTLET.get(), 6));
+        for (int y : new int[]{6, 9, 11}) click(l, o.offset(3, y, 1), Direction.EAST);
+        click(l, o.offset(2, 13, 2), Direction.UP);
+        t.scan();
+
+        // hot crude, buckets, and a walkway
+        t.feed.setFluid(Job.of("hot_crude_oil", 8000));
+        for (var x : t.out) x.setFluid(FluidStack.EMPTY);
+        t.back.setFluid(FluidStack.EMPTY);
+        t.cool.setFluid(Job.of("minecraft:water", 8000));
+        for (int x = 0; x < 2; x++) for (int z = 0; z < 2; z++) l.setBlock(o.offset(1 + x, -1, 1 + z), Blocks.AIR.defaultBlockState(), 3);
+        t.seconds(1);
+        int hot = t.rate();
+        t.cool.setFluid(FluidStack.EMPTY);
+        hold(new ItemStack(net.minecraft.world.item.Items.WATER_BUCKET));
+        click(l, o.offset(2, 5, 0), Direction.NORTH);
+        boolean bucket = t.cool.getFluidAmount() == 1000 && p.getMainHandItem().is(net.minecraft.world.item.Items.BUCKET);
+        check.accept("tower: hot crude goes twice as fast without burners: " + hot + "; a bucket on the wall goes into it: " + bucket, hot == 80 && bucket);
+        boolean own = false;
+        for (int y = 1; y <= 12; y++) own |= l.getBlockState(o.offset(1, y, 3)).getValue(TowerBlock.Shell.BAND) == TowerBlock.Shell.Band.DECK;
+        hold(new ItemStack(dev.trey.tfmgpetro.tank.LargeTanks.CATWALK.get(), 1));
+        click(l, o.offset(1, 8, 3), Direction.SOUTH);
+        t.scan();
+        boolean blocked = l.getBlockState(o.offset(1, 8, 3)).getValue(TowerBlock.Shell.BAND) == TowerBlock.Shell.Band.DECK;
+        check.accept("tower: it finds a free ring for its walkway, one can put one up or take it off: " + own + " " + blocked, own || blocked);
+        l.setBlock(entry.east(), Blocks.AIR.defaultBlockState(), 3);
+        l.setBlock(pumped.east(), Blocks.AIR.defaultBlockState(), 3);
 
         hold(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:wrench"))));
         BlockPos pane = o.offset(2, 5, 0);
@@ -250,7 +320,7 @@ final class TowerSelfTest {
         boolean again = t.rate() > 0;
         click(l, handle, Direction.NORTH);
         t.scan();
-        t.seconds(9);
+        t.seconds(20);
         boolean dry = t.tanks().stream().allMatch(net.neoforged.neoforge.fluids.capability.templates.FluidTank::isEmpty) && !t.pours();
         hold(wrench);
         click(l, handle, Direction.NORTH);
@@ -271,6 +341,33 @@ final class TowerSelfTest {
         var tag = t.saveWithFullMetadata(l.registryAccess());
         TowerBlockEntity copy = (TowerBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(o, l.getBlockState(o), tag, l.registryAccess());
         check.accept("tower: size, trays, chosen flanges and contents survive a save", copy != null && copy.rings() == 12 && copy.trays() == 4 && copy.height() == 14 && copy.out[0].getFluidAmount() == t.out[0].getFluidAmount() && copy.feed.getFluidAmount() == t.feed.getFluidAmount());
+
+        // a tower from before the outputs were blocks: what had a pipe on it goes on giving what it gave
+        {
+            BlockPos q = o.offset(24, 0, 0);
+            TowerBlockEntity c = TowerBlockEntity.raise(l, q, 4, 14, 3, false);
+            BlockState pump = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:mechanical_pump")).defaultBlockState();
+            var looks = net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING;
+            for (int y : new int[]{1, 2, 5, 8, 11, 14}) TowerBlock.Shell.look(l, q.offset(3, y, 1), l.getBlockState(q.offset(3, y, 1)), TowerBlock.Shell.Look.PORT);
+            for (int y : new int[]{1, 2, 5, 11}) l.setBlock(q.offset(4, y, 1), pump.setValue(looks, Direction.EAST), 3); // nothing on 8, that one was not wanted
+            l.setBlock(q.offset(2, 16, 2), pump.setValue(looks, Direction.UP), 3);
+            l.setBlock(q.offset(1, 1, -1), pump.setValue(looks, Direction.SOUTH), 3);
+            c.feed.setFluid(crude.copyWithAmount(8000));
+            c.seconds(1);
+            var was = c.saveWithoutMetadata(l.registryAccess());
+            for (String k : new String[]{"Outputs", "Dome", "Decks", "Bare"}) was.remove(k);
+            c.suits = false;
+            for (var x : c.taps()) if (x.at().equals(c.dome())) c.dome(false); else TowerBlock.Outlet.off(l, x.at(), null);
+            c.loadWithComponents(was, l.registryAccess());
+            c.scan();
+            StringBuilder rings = new StringBuilder();
+            for (var x : c.taps()) rings.append(x.ring()).append(' ');
+            boolean feeds = l.getCapability(Capabilities.FluidHandler.BLOCK, q.offset(1, 1, 0), Direction.NORTH) != null, plain = TowerBlock.Shell.look(l.getBlockState(q.offset(3, 8, 1))) == TowerBlock.Shell.Look.WALL;
+            check.accept("tower: an old one keeps its products where pipes are: rings " + rings + feeds + plain, rings.toString().equals("1 2 5 11 15 ") && feeds && plain);
+            for (int y : new int[]{1, 2, 5, 11}) l.setBlock(q.offset(4, y, 1), Blocks.AIR.defaultBlockState(), 3);
+            l.setBlock(q.offset(2, 16, 2), Blocks.AIR.defaultBlockState(), 3);
+            wipe(l, q);
+        }
 
         // what it costs
         long ns = System.nanoTime();
@@ -315,7 +412,6 @@ final class TowerSelfTest {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static BlockState set(BlockState b, net.minecraft.world.level.block.state.properties.Property p, String v) { return (BlockState) p.getValue(v).map(x -> b.setValue(p, (Comparable) x)).orElse(b); }
-    private static FluidStack give(ServerLevel l, BlockPos q) { return l.getCapability(Capabilities.FluidHandler.BLOCK, q, Direction.EAST).getFluidInTank(0); }
     private static int count(ServerLevel l, BlockPos o, net.minecraft.world.item.Item i) { return l.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(20)).stream().filter(e -> e.getItem().is(i)).mapToInt(e -> e.getItem().getCount()).sum(); }
     static void wipe(ServerLevel l, BlockPos o) { for (int y = 80; y >= -1; y--) for (int x = -1; x < 6; x++) for (int z = -1; z < 6; z++) if (!l.getBlockState(o.offset(x, y, z)).isAir()) l.setBlock(o.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2); }
     private TowerSelfTest() {}

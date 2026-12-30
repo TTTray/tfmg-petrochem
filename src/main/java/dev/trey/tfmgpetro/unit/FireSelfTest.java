@@ -53,7 +53,7 @@ public final class FireSelfTest {
         Config.setTankFires(Config.TankFires.OFF);
         boolean cold = !c.fire.light() && FireGear.testStrike(l, c.box()) == 0;
         m.testStep(l);
-        check.accept("fire: switched off nothing burns, not even from lightning, and a monitor stands still", cold && m.aim() == null && !m.sees() && !Fires.any(l));
+        check.accept("fire: switched off nothing burns, not even from lightning, and a monitor stands still: " + cold + (m.aim() == null) + !m.sees() + !Fires.any(l), cold && m.aim() == null && !m.sees() && !Fires.any(l));
 
         Config.setTankFires(Config.TankFires.SAFE);
         UnitBlockEntity tower = unit(l, UnitKind.COOLING, o.offset(20, 0, 0), 1);
@@ -143,6 +143,7 @@ public final class FireSelfTest {
         for (UnitBlockEntity u : new UnitBlockEntity[]{c, d, tower}) l.setBlock(u.getBlockPos(), Blocks.AIR.defaultBlockState(), 3);
         for (BlockPos q : BlockPos.betweenClosed(o.offset(-4, -5, -10), o.offset(24, 3, 24))) l.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
         l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(o).inflate(60)).forEach(net.minecraft.world.entity.Entity::discard);
+        LeakSelfTest.run(l, check);
     }
 
     /** Water right out of one of its heat exchangers, through a cooling tower and back. */

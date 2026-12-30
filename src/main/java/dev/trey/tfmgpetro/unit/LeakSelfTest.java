@@ -1,0 +1,411 @@
+package dev.trey.tfmgpetro.unit;
+
+import com.mojang.authlib.GameProfile;
+import dev.trey.tfmgpetro.Config;
+import dev.trey.tfmgpetro.TfmgPetro;
+import dev.trey.tfmgpetro.fire.Fires;
+import dev.trey.tfmgpetro.leak.Leaks;
+import dev.trey.tfmgpetro.leak.Source;
+import dev.trey.tfmgpetro.leak.Spill;
+import dev.trey.tfmgpetro.tank.LargeTankBlockEntity;
+import dev.trey.tfmgpetro.tank.LargeTanks;
+import dev.trey.tfmgpetro.tank.TankBox;
+import dev.trey.tfmgpetro.tank.TankBuilder;
+import dev.trey.tfmgpetro.tank.TankIndex;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
+
+import java.util.UUID;
+import java.util.function.BiConsumer;
+
+/** Holes, spills and burning puddles, played with real arrows, doors, flint and steel, and tanks set block by block. */
+final class LeakSelfTest {
+    private static ServerLevel l;
+    private static FakePlayer p;
+
+    private static FluidStack fluid(String id, int n) { return new FluidStack(BuiltInRegistries.FLUID.get(ResourceLocation.parse(id)), n); }
+    private static LargeTankBlockEntity tank(BlockPos at, int w, int h, String fluid, int percent) {
+        for (BlockPos q : new TankBox(at.getX(), at.getY(), at.getZ(), w, h, w).cells()) l.setBlock(q, LargeTanks.TANK.get().defaultBlockState(), 3);
+        TankBuilder.of(l).endOfTick();
+        LargeTankBlockEntity t = TankIndex.of(l).get(at);
+        if (percent > 0) t.fill(fluid(fluid, (int) (t.getTankCapacity(0) / 100L * percent)), FluidAction.EXECUTE);
+        return t;
+    }
+    /** As the level ticks it. */
+    @SuppressWarnings("unchecked")
+    private static void ticks(LargeTankBlockEntity t, int n) {
+        var ticker = (BlockEntityTicker<LargeTankBlockEntity>) ((EntityBlock) t.getBlockState().getBlock()).getTicker(l, t.getBlockState(), t.getType());
+        for (int i = 0; i < n && !t.isRemoved(); i++) ticker.tick(l, t.getBlockPos(), t.getBlockState(), t);
+    }
+    /** An arrow flies until it hits something. */
+    private static Arrow arrow(LivingEntity who, Vec3 from, Vec3 to, boolean burning) {
+        Arrow a = new Arrow(l, who, Items.ARROW.getDefaultInstance(), null);
+        return fly(a, from, to, burning);
+    }
+    private static <T extends Projectile> T fly(T a, Vec3 from, Vec3 to, boolean burning) {
+        a.setPos(from);
+        if (burning) a.igniteForSeconds(100);
+        Vec3 d = to.subtract(from);
+        a.shoot(d.x, d.y, d.z, 2, 0);
+        for (int i = 0; i < 40 && !a.isRemoved() && (i < 2 || a.getDeltaMovement().lengthSqr() > 0.01); i++) a.tick();
+        a.discard();
+        return a;
+    }
+    private static void click(BlockPos at, Direction side, Vec3 where, ItemStack with) {
+        p.setItemInHand(InteractionHand.MAIN_HAND, with);
+        p.gameMode.useItemOn(p, l, with, InteractionHand.MAIN_HAND, new BlockHitResult(where, side, at, false));
+    }
+    private static void click(BlockPos at, Direction side, ItemStack with) { click(at, side, at.getCenter().relative(side, 0.5), with); }
+    private static Spill spill(LargeTankBlockEntity t) { return Leaks.testAt(l, Source.at(l, t.getBlockPos())); }
+    private static int count(BlockPos at, int w, int h) { int n = 0; for (BlockPos q : new TankBox(at.getX(), at.getY(), at.getZ(), w, h, w).cells()) if (LargeTanks.isTank(l.getBlockState(q))) n++; return n; }
+    private static void clear(BlockPos o) {
+        Leaks.testClear(l);
+        for (BlockPos q : BlockPos.betweenClosed(o.offset(-24, 0, -24), o.offset(24, 20, 24))) if (!l.getBlockState(q).isAir()) l.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+        for (BlockPos q : BlockPos.betweenClosed(o.offset(-24, -3, -24), o.offset(24, -1, 24))) l.setBlock(q, Blocks.STONE.defaultBlockState(), 2);
+        TankBuilder.of(l).endOfTick();
+        Leaks.testClear(l);
+        l.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(60)).forEach(Entity::discard);
+    }
+    private static ItemStack plates(int n) { return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("tfmg:heavy_plate")), n); }
+
+    static void run(ServerLevel level, BiConsumer<String, Boolean> check) {
+        l = level;
+        p = new FakePlayer(l, new GameProfile(new UUID(7, 8), "Archer"));
+        BlockPos o = new BlockPos(1800, 80, 400);
+        for (int x = -48; x <= 48; x += 16) for (int z = -48; z <= 48; z += 16) l.getChunk(o.offset(x, 0, z));
+        p.setPos(o.getX() + 0.5, o.getY() + 5, o.getZ() - 20);
+        var was = Config.tankFires();
+        UnitBlockEntity.testing = true; // doors open at once, nobody ticks them here
+        try { arrows(o, check); doors(o, check); beside(o, check); bangs(o, check); mods(o, check); }
+        finally { UnitBlockEntity.testing = false; Config.setTankFires(Config.TankFires.OFF); clear(o); Config.setTankFires(was); }
+    }
+
+    private static void arrows(BlockPos o, BiConsumer<String, Boolean> check) {
+        clear(o);
+        BlockPos at = o.offset(-2, 0, -2);
+        LargeTankBlockEntity t = tank(at, 5, 6, "tfmg:diesel", 100);
+        int full = t.fluid().getAmount();
+        Vec3 from = new Vec3(o.getX() + 0.5, o.getY() + 1.6, o.getZ() - 10), to = new Vec3(o.getX() + 0.5, o.getY() + 1.6, o.getZ());
+        var skeleton = EntityType.SKELETON.create(l);
+        skeleton.setPos(from);
+
+        Config.setTankFires(Config.TankFires.OFF);
+        arrow(p, from, to, true);
+        l.setBlock(o.offset(0, 0, -3), Blocks.FIRE.defaultBlockState(), 3);
+        Leaks.testBeside(l);
+        check.accept("leak: OFF: a burning arrow and a fire beside it do nothing to a tank, and nothing is kept in mind", !t.burning() && Leaks.testCount(l) == 0 && t.fluid().getAmount() == full);
+        l.removeBlock(o.offset(0, 0, -3), false);
+
+        Config.setTankFires(Config.TankFires.SAFE);
+        arrow(p, from, to, true);
+        boolean lit = t.burning();
+        t.putOut();
+        check.accept("leak: SAFE: the arrow lights the tank and leaves no hole", lit && Leaks.testCount(l) == 0);
+
+        Config.setTankFires(Config.TankFires.LEAKS);
+        arrow(skeleton, from, to, true);
+        boolean mob = t.burning() || Leaks.testCount(l) > 0;
+        arrow(p, from, to, false);
+        check.accept("leak: a skeleton's burning arrow and a plain arrow do nothing", !mob && !t.burning() && Leaks.testCount(l) == 0);
+
+        arrow(p, from, to, true);
+        Spill s = spill(t);
+        boolean hole = s != null && s.holes().size() == 1 && Math.abs(s.holes().getFirst().at().y - to.y) < 0.6 && s.holes().getFirst().out() == Direction.NORTH;
+        Leaks.testSeconds(l, 2);
+        int small = s == null ? 0 : s.size();
+        boolean jet = s != null && s.burning() && s.jets().size() == 1 && s.jets().getFirst().burns() && s.jets().getFirst().range() >= 0.5;
+        Leaks.testSeconds(l, 20);
+        ticks(t, 200);
+        check.accept("leak: LEAKS: a player's burning arrow makes a hole, a burning jet and a burning puddle that grows (" + small + " to " + (s == null ? 0 : s.size()) + " blocks), and diesel does not go off", hole && jet && t.burning() && t.extras().fuse() == 0 && s.size() > small && count(at, 5, 6) == 150);
+        if (s == null) return;
+
+        // it hurts whoever stands in it
+        var cow = EntityType.COW.create(l);
+        cow.setPos(BlockPos.of(s.ground().at.getLong(0)).getBottomCenter());
+        l.addFreshEntity(cow);
+        float health = cow.getHealth();
+        Leaks.testSeconds(l, 1);
+        check.accept("leak: the burning puddle hurts and lights what stands in it", cow.isOnFire() && cow.getHealth() < health);
+        cow.discard();
+
+        // patched, but only once it is out
+        Vec3 h = s.holes().getFirst().at();
+        ItemStack plates = plates(3);
+        click(BlockPos.containing(h.x, h.y, h.z + 0.5), Direction.NORTH, h, plates);
+        boolean no = s.holes().size() == 1 && plates.getCount() == 3;
+        BlockPos wet = BlockPos.of(s.ground().at.getLong(Math.min(2, s.size() - 1)));
+        l.setBlock(wet, Blocks.WATER.defaultBlockState(), 3);
+        for (int i = 0; i < 20 && s.burning(); i++) Leaks.testSeconds(l, 1);
+        boolean out = !s.burning();
+        l.setBlock(wet, Blocks.AIR.defaultBlockState(), 3);
+        click(at, Direction.WEST, new ItemStack(Items.WATER_BUCKET));
+        out &= !t.burning();
+        Leaks.testSeconds(l, 1);
+        int before = t.fluid().getAmount();
+        Leaks.testSeconds(l, 1);
+        int high = before - t.fluid().getAmount();
+        click(BlockPos.containing(h.x, h.y, h.z + 0.5), Direction.NORTH, h, plates);
+        before = t.fluid().getAmount();
+        Leaks.testSeconds(l, 3);
+        check.accept("leak: water puts puddle and tank out, then a Heavy Plate closes the hole, not before: " + no + out + " " + s.holes().size() + ", " + plates.getCount() + " plates left", no && out && s.holes().isEmpty() && plates.getCount() == 2 && t.fluid().getAmount() == before && s.jets().isEmpty());
+
+        // the rate goes by what is above the hole
+        clear(o);
+        t = tank(at, 5, 6, "minecraft:water", 100);
+        Leaks.tear(l, Source.at(l, at), at.offset(4, 1, 2), Direction.EAST);
+        int a = drained(t);
+        t.drain((int) (t.getTankCapacity(0) * 0.6), FluidAction.EXECUTE);
+        int b = drained(t);
+        t.drain((int) (t.getTankCapacity(0) * 0.2), FluidAction.EXECUTE);
+        int c = drained(t);
+        check.accept("leak: a full tank leaks harder than a low one, and not at all below the hole: " + high + ", " + a + ", " + b + ", " + c + " mB a second", high > 0 && a > b && b > 0 && c == 0);
+        for (int i = 0; i < 12; i++) Leaks.tear(l, Source.at(l, at), at.offset(0, i / 5, i % 5), Direction.WEST);
+        boolean most = spill(t).holes().size() == Config.holesPerMachine();
+        var saved = Leaks.testSaved(l);
+        long now = System.nanoTime();
+        t.fill(fluid("minecraft:water", 9_000_000), FluidAction.EXECUTE);
+        Leaks.testSeconds(l, 200);
+        TfmgPetro.LOG.info("[tfmgpetro selftest] leak: {} us a second for six holes and a puddle of {} blocks", (System.nanoTime() - now) / 200_000, spill(t).size());
+        check.accept("leak: at most " + Config.holesPerMachine() + " holes, and they survive a save", most && !saved.isEmpty() && saved.getList("All", 10).size() == 1);
+        // the piece of wall with a hole in it is taken out
+        for (BlockPos q : new TankBox(at.getX(), at.getY(), at.getZ(), 5, 6, 5).cells()) l.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
+        TankBuilder.of(l).endOfTick();
+        int n = 0;
+        while (Leaks.testCount(l) > 0 && n < 3000) { Leaks.testSeconds(l, 1); n++; }
+        check.accept("leak: without the tank only a puddle is left, and that dries up after " + n + " s", n > 60 && n < 3000);
+    }
+    private static int drained(LargeTankBlockEntity t) { int n = t.fluid().getAmount(); Leaks.testSeconds(l, 1); return n - t.fluid().getAmount(); }
+
+    /** Oil out of the open door of a tower, and somebody with flint and steel. */
+    private static void doors(BlockPos o, BiConsumer<String, Boolean> check) {
+        clear(o);
+        Config.setTankFires(Config.TankFires.OFF);
+        TowerBlockEntity t = TowerBlockEntity.raise(l, o, 5, 12, 3, false);
+        BlockPos door = o.offset(2, 1, 0);
+        ItemStack hatches = new ItemStack(Units.HATCH.get(), 2);
+        click(door, Direction.NORTH, hatches);
+        click(door.above(), Direction.NORTH, hatches);
+        t.scan();
+        t.feed.setFluid(fluid("tfmg:crude_oil", 16_000));
+        click(door, Direction.NORTH, ItemStack.EMPTY);
+        t.scan();
+        t.seconds(1);
+        Leaks.testSeconds(l, 1);
+        Spill s = Leaks.testAt(l, t.fire);
+        if (s == null) { check.accept("leak: an open tower door makes a puddle", false); return; }
+        int one = s.size();
+        for (int i = 0; i < 20; i++) { t.seconds(1); Leaks.testSeconds(l, 1); }
+        int all = s.size();
+        Leaks.testSeconds(l, 60);
+        int later = s.size();
+        BlockPos floor = BlockPos.of(s.ground().at.getLong(0)).below();
+        click(floor, Direction.UP, new ItemStack(Items.FLINT_AND_STEEL));
+        Leaks.testSeconds(l, 2);
+        check.accept("leak: out of an open door the puddle grows with what ran out and is still there a minute later, also with fires OFF, where it does not burn: " + one + ", " + all + ", " + later + " blocks", one > 0 && all > one * 2 && later > all / 3 && !s.burning());
+        l.setBlock(floor.above(), Blocks.AIR.defaultBlockState(), 3);
+
+        // less in it, a smaller puddle
+        Leaks.testClear(l);
+        t.feed.setFluid(fluid("tfmg:crude_oil", 3000));
+        for (int i = 0; i < 20; i++) { t.seconds(1); Leaks.testSeconds(l, 1); }
+        int few = Leaks.testAt(l, t.fire).size();
+
+        // lit at its edge
+        Config.setTankFires(Config.TankFires.LEAKS);
+        t.feed.setFluid(fluid("tfmg:crude_oil", 16_000));
+        t.seconds(1);
+        Leaks.testSeconds(l, 1);
+        s = Leaks.testAt(l, t.fire);
+        BlockPos rim = BlockPos.of(s.ground().at.getLong(s.size() - 1));
+        click(rim.below(), Direction.UP, new ItemStack(Items.FLINT_AND_STEEL));
+        boolean flame = l.getBlockState(rim).getBlock() instanceof BaseFireBlock;
+        boolean burns = false, tower = false;
+        for (int i = 0; i < 6; i++) { t.seconds(1); Leaks.testSeconds(l, 1); burns |= s.burning(); tower |= t.burns(); }
+        int one2 = 0;
+        for (Spill x : Leaks.testAll(l)) if (x.burning()) one2++;
+        check.accept("leak: flint and steel at its edge sets all of it on fire, one fire, and that runs up to the door and lights the tower: " + few + " blocks from a little, " + flame + burns + tower, few < all && flame && burns && tower && one2 == 1);
+        click(door, Direction.NORTH, ItemStack.EMPTY);
+        t.scan();
+        int n = 0;
+        for (; n < 200 && (t.burns() || s.burning()); n++) { t.seconds(1); Leaks.testSeconds(l, 1); }
+        check.accept("leak: with the door shut the tower goes out, and the puddle once it has burned off: after " + n + " s", n < 150 && !t.burns());
+
+        // gasoline goes off
+        Leaks.testClear(l);
+        for (var x : t.tanks()) x.setFluid(FluidStack.EMPTY);
+        t.feed.setFluid(fluid("tfmg:gasoline", 16_000));
+        click(door, Direction.NORTH, ItemStack.EMPTY);
+        t.scan();
+        t.seconds(2);
+        Leaks.testSeconds(l, 1);
+        s = Leaks.testAt(l, t.fire);
+        double had = s.amount();
+        var cow = EntityType.COW.create(l);
+        cow.setPos(BlockPos.of(s.ground().at.getLong(0)).getBottomCenter());
+        l.addFreshEntity(cow);
+        float health = cow.getHealth();
+        rim = BlockPos.of(s.ground().at.getLong(s.size() - 1));
+        arrow(p, new Vec3(rim.getX() + 0.5, rim.getY() + 8, rim.getZ() - 1), rim.getBottomCenter(), true);
+        check.accept("leak: a burning arrow into a gasoline puddle: a bang, no block lost, and it burns", s.burning() && cow.getHealth() < health && s.amount() < had && t.complete() && l.getBlockState(rim.below()).is(Blocks.STONE));
+        cow.discard();
+        Fires.hose(l, s, 1_000_000, false);
+        check.accept("leak: a fire monitor or extinguisher puts the puddle out", !s.burning());
+
+        // the door of a machine
+        clear(o);
+        UnitBlockEntity u = UnitSelfTest.put(l, UnitKind.FURNACE, o, Direction.NORTH, 1);
+        u.feed.setFluid(fluid("tfmg:diesel", 16_000));
+        BlockPos d = u.doorCells().getFirst();
+        u.bolt(d, null);
+        click(d, u.side(Site.way(UnitKind.FURNACE).face()), ItemStack.EMPTY);
+        u.seconds(3);
+        Leaks.testSeconds(l, 1);
+        s = Leaks.testAt(l, u.fire);
+        check.accept("leak: the door of a furnace spills the same way: " + (s == null ? "nothing" : s.size() + " blocks"), u.door() == 3 && s != null && s.size() > 3 && s.jets().size() >= 1);
+    }
+
+    private static void beside(BlockPos o, BiConsumer<String, Boolean> check) {
+        clear(o);
+        Config.setTankFires(Config.TankFires.SAFE);
+        LargeTankBlockEntity t = tank(o.offset(-8, 0, 0), 3, 3, "tfmg:diesel", 50);
+        TowerBlockEntity w = TowerBlockEntity.raise(l, o.offset(4, 0, 0), 5, 8, 3, false);
+        w.feed.setFluid(fluid("tfmg:diesel", 8000));
+        click(o.offset(-7, -1, -1), Direction.UP, new ItemStack(Items.FLINT_AND_STEEL));
+        click(o.offset(6, -1, -1), Direction.UP, new ItemStack(Items.FLINT_AND_STEEL));
+        boolean fires = l.getBlockState(o.offset(-7, 0, -1)).getBlock() instanceof BaseFireBlock && l.getBlockState(o.offset(6, 0, -1)).getBlock() instanceof BaseFireBlock;
+        Leaks.testSeconds(l, 1);
+        boolean wait = !t.burning() && !w.burns();
+        Leaks.testBeside(l);
+        check.accept("leak: a real fire beside a sealed tank and a sealed tower lights all of it after a few seconds: " + fires + wait + t.burning() + w.burns(), fires && wait && t.burning() && w.burns());
+        t.putOut();
+        w.fire.putOut();
+        l.removeBlock(o.offset(-7, 0, -1), false);
+        l.removeBlock(o.offset(6, 0, -1), false);
+        Leaks.testBeside(l);
+        check.accept("leak: once that fire is gone nobody looks any more", !t.burning() && !w.burns() && Leaks.testCount(l) == 0);
+        // a creeper
+        var creeper = EntityType.CREEPER.create(l);
+        creeper.setPos(o.getX() - 6.5, o.getY(), o.getZ() - 1.5);
+        l.explode(creeper, creeper.getX(), creeper.getY(), creeper.getZ(), 3, Level.ExplosionInteraction.NONE);
+        boolean mob = t.burning();
+        l.explode(null, creeper.getX(), creeper.getY(), creeper.getZ(), 3, Level.ExplosionInteraction.NONE);
+        check.accept("leak: a creeper does not light a tank, TNT does", !mob && t.burning());
+        t.putOut();
+    }
+
+    private static void bangs(BlockPos o, BiConsumer<String, Boolean> check) {
+        // LEAKS: nothing breaks, but it spills
+        clear(o);
+        Config.setTankFires(Config.TankFires.LEAKS);
+        BlockPos at = o.offset(-2, 0, -2);
+        LargeTankBlockEntity t = tank(at, 5, 5, "tfmg:gasoline", 100);
+        click(at.offset(2, 1, 0), Direction.NORTH, new ItemStack(Items.FLINT_AND_STEEL));
+        ticks(t, Config.fuseSeconds() * 20 + 2);
+        Leaks.testSeconds(l, 5);
+        Spill s = spill(t);
+        check.accept("leak: LEAKS: a tank of gasoline goes off, no block is lost, it is torn and the spill burns", count(at, 5, 5) == 125 && s != null && s.holes().size() == 2 && s.burning() && t.extras().fuse() == 0);
+
+        // FULL: Trey's burning 5 x 5 tank
+        Config.setTankFires(Config.TankFires.FULL);
+        int[] left = new int[2], hurt = new int[2];
+        for (int i = 0; i < 2; i++) {
+            clear(o);
+            t = tank(at, 5, 9, "tfmg:gasoline", i == 0 ? 10 : 100);
+            LargeTankBlockEntity next = tank(o.offset(9, 0, -1), 3, 3, "tfmg:diesel", 50);
+            click(at.offset(2, 1, 0), Direction.NORTH, new ItemStack(Items.FLINT_AND_STEEL));
+            long now = System.nanoTime();
+            ticks(t, Config.fuseSeconds() * 20 + 2);
+            TankBuilder.of(l).endOfTick();
+            now = System.nanoTime() - now;
+            left[i] = count(at, 5, 9);
+            for (BlockPos q : BlockPos.betweenClosed(o.offset(-24, -3, -24), o.offset(24, -1, 24))) if (l.getBlockState(q).isAir() || l.getBlockState(q).getBlock() instanceof BaseFireBlock) hurt[i]++;
+            if (i == 0) continue;
+            int items = l.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(30)).size();
+            s = Leaks.testAll(l).stream().filter(Spill::burning).findFirst().orElse(null);
+            int wide = s == null ? 0 : s.size();
+            Leaks.testSeconds(l, 20);
+            boolean lit = next.isRemoved() || next.burning() || TankIndex.of(l).get(o.offset(9, 0, -1)) == null;
+            check.accept("leak: FULL: a full 5 x 5 x 9 tank of gasoline is gone (" + left[1] + " of 225 blocks left), what is left burns on " + wide + " blocks, neighbor on fire " + lit + ", still burning after 20 s " + (s != null && s.burning()) + ", items " + items, left[1] < 40 && wide > 60 && s.burning() && lit && items < 60);
+            TfmgPetro.LOG.info("[tfmgpetro selftest] leak: that explosion took {} ms, {} blocks of ground", now / 1_000_000, hurt[1]);
+        }
+        check.accept("leak: more fuel is a bigger bang: " + hurt[0] + " blocks of ground with a tenth, " + hurt[1] + " full", left[0] < 40 && hurt[1] > hurt[0] * 1.5);
+
+        // TNT at a tank of diesel: what no longer fits lies outside
+        clear(o);
+        t = tank(at, 5, 5, "tfmg:diesel", 100);
+        l.explode(null, at.getX() + 2.5, at.getY() + 1.5, at.getZ() - 0.6, 4, Level.ExplosionInteraction.TNT);
+        TankBuilder.of(l).endOfTick();
+        Leaks.testSeconds(l, 1);
+        int lost = 125 - count(at, 5, 5);
+        check.accept("leak: TNT breaks " + lost + " blocks out of a tank, what was in them runs out and burns", lost > 0 && Leaks.testAll(l).stream().anyMatch(x -> x.burning() && x.size() > 5));
+    }
+
+    /** The guns and cannons, if they are here. */
+    private static void mods(BlockPos o, BiConsumer<String, Boolean> check) {
+        BlockPos at = o.offset(-2, 0, -2);
+        Vec3 from = new Vec3(o.getX() + 0.5, o.getY() + 1.6, o.getZ() - 10), to = new Vec3(o.getX() + 0.5, o.getY() + 1.6, o.getZ());
+        Config.setTankFires(Config.TankFires.LEAKS);
+        for (String id : new String[]{"ntgl:projectile", "cgs:incendiary", "createbigcannons:ap_shot", "createbigcannons:machine_gun_bullet", "createbigcannons:ap_autocannon"}) {
+            ResourceLocation key = ResourceLocation.parse(id);
+            if (!ModList.get().isLoaded(key.getNamespace())) continue;
+            var type = BuiltInRegistries.ENTITY_TYPE.getOptional(key).orElse(null);
+            if (type == null) { TfmgPetro.LOG.info("[tfmgpetro selftest] leak: no {}, there are {}", id, BuiltInRegistries.ENTITY_TYPE.keySet().stream().filter(k -> k.getNamespace().equals(key.getNamespace())).toList()); continue; }
+            clear(o);
+            LargeTankBlockEntity t = tank(at, 5, 6, "tfmg:diesel", 100);
+            Entity shot = type.create(l);
+            String what = "";
+            try { what = shoot(shot, from, to); } catch (Throwable x) { what = x.toString(); }
+            Spill s = Leaks.testAll(l).stream().findFirst().orElse(null);
+            check.accept("leak: " + id + ": " + (s == null ? "no hole" : s.holes().size() + " holes, burning " + t.burning()) + ", " + (150 - count(at, 5, 6)) + " blocks lost " + what, s != null && (s.holes().size() > 0 || s.size() > 0 || count(at, 5, 6) < 150));
+        }
+    }
+    private static String shoot(Entity shot, Vec3 from, Vec3 to) throws ReflectiveOperationException {
+        shot.setPos(from);
+        Vec3 d = to.subtract(from).normalize().scale(4);
+        if (shot instanceof Projectile a) {
+            for (Class<?> c = shot.getClass(); c != null; c = c.getSuperclass()) if (c.getSimpleName().equals("AbstractCannonProjectile")) c.getMethod("setChargePower", float.class).invoke(shot, 4F);
+            a.setOwner(p);
+            for (Class<?> c = shot.getClass(); c != null; c = c.getSuperclass()) if (c.getSimpleName().equals("AbstractAutocannonProjectile")) c.getMethod("setLifetime", int.class).invoke(shot, 100);
+        } else for (Class<?> c = shot.getClass(); c != null; c = c.getSuperclass()) if (c.getSimpleName().equals("ProjectileEntity")) {
+            var owner = c.getDeclaredField("owner");
+            owner.setAccessible(true);
+            owner.set(shot, p);
+            // its own way of telling everybody what it hits
+            var hit = c.getDeclaredMethod("onHit", net.minecraft.world.phys.HitResult.class, Vec3.class, Vec3.class);
+            hit.setAccessible(true);
+            var ray = l.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, shot));
+            try { hit.invoke(shot, ray, from, to); } catch (java.lang.reflect.InvocationTargetException x) { return "(the shot itself: " + x.getCause() + ")"; } // it was made without a gun
+            return "";
+        }
+        shot.setDeltaMovement(d);
+        for (int i = 0; i < 12 && !shot.isRemoved(); i++) shot.tick();
+        shot.discard();
+        return "";
+    }
+
+    private LeakSelfTest() {}
+}

@@ -24,14 +24,16 @@ public record LineEnd(BlockPos next, Direction ahead) {
 
     /** True if the click was meant for the line. Same answer on both sides. Sneaking places a block the ordinary way. */
     public static boolean wants(BlockPlaceContext c) {
-        return c.getPlayer() != null && !c.getPlayer().isSecondaryUseActive() && isLine(c);
+        if (c.getPlayer() == null || c.getPlayer().isSecondaryUseActive() || !isLine(c)) return false;
+        BlockState s = c.getLevel().getBlockState(clicked(c)); // on a tap with nothing on it there is no line yet that could end
+        return !(s.getBlock() instanceof TapBlock) || Pipelines.isPipe(c.getLevel().getBlockState(clicked(c).relative(s.getValue(TapBlock.FACING))).getBlock());
     }
 
     /** Whether the click hit any part of a line. */
     static boolean isLine(BlockPlaceContext c) {
         if (c.replacingClickedOnBlock()) return false;
         Block b = c.getLevel().getBlockState(clicked(c)).getBlock();
-        return Pipelines.isPipe(b) || b instanceof PipelineTerminalBlock || b instanceof BigPumpBlock k && !k.kind.bent || b instanceof BigPumpPartBlock x && !x.kind.bent;
+        return Pipelines.isPipe(b) || b instanceof PipelineTerminalBlock || b instanceof TapBlock || b instanceof BigPumpBlock k && !k.kind.bent || b instanceof BigPumpPartBlock x && !x.kind.bent;
     }
 
     @Nullable
@@ -42,6 +44,10 @@ public record LineEnd(BlockPos next, Direction ahead) {
         Direction look = c.getHorizontalDirection();
         if (s.getBlock() instanceof PipelineTerminalBlock) {
             Direction d = s.getValue(PipelineTerminalBlock.FACING);
+            return follow(level, data, p.relative(d), d, look);
+        }
+        if (s.getBlock() instanceof TapBlock) {
+            Direction d = s.getValue(TapBlock.FACING);
             return follow(level, data, p.relative(d), d, look);
         }
         if (s.getBlock() instanceof BigPumpPartBlock) {

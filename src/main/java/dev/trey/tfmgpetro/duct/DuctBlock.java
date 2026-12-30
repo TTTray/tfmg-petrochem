@@ -29,7 +29,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import java.util.Map;
 
 /** Power Duct (high) and Cable Tray: laid like a pipe, they join up with their own kind and with what they fit. The numbers are in {@link DuctNet}. */
-public class DuctBlock extends Block implements IWrenchable {
+public class DuctBlock extends Block implements IWrenchable, net.minecraft.world.level.block.EntityBlock {
     public static final Map<Direction, BooleanProperty> ARM = PipeBlock.PROPERTY_BY_DIRECTION;
     /** Not just straight on: drawn as a box. */
     public static final BooleanProperty NODE = BooleanProperty.create("node");
@@ -78,7 +78,8 @@ public class DuctBlock extends Block implements IWrenchable {
         if (!l.isLoaded(q)) return false;
         BlockState s = l.getBlockState(q);
         if (s.isAir() || s.getBlock() instanceof DuctBlock) return false;
-        if (s.getBlock() instanceof Plugged t) return t.high() == high && t.fits(s, d.getOpposite());
+        if (s.getBlock() instanceof Plugged t) { if (t.high() == high) return t.fits(s, d.getOpposite()); if (!t.takesFe() || high) return false; }
+        if (dev.trey.tfmgpetro.motor.MotorPartBlock.plug(l, q, d.getOpposite())) return high;
         int port = ElectricBlockEntity.portAt(l, q, d.getOpposite());
         if (port != 0) return port == (high ? 1 : 2);
         if (high || ElectricBlockEntity.is(l, q)) return false;
@@ -86,7 +87,33 @@ public class DuctBlock extends Block implements IWrenchable {
         return e != null && (e.canReceive() || e.canExtract());
     }
     /** Something of ours that a duct or tray can end at. */
-    public interface Plugged { boolean high(); boolean fits(BlockState s, Direction side); }
+    public interface Plugged { boolean high(); boolean fits(BlockState s, Direction side); /** a tray may go there as well */ default boolean takesFe() { return false; } }
+
+    /** Ends, corners and branches tell in goggles what goes on; straight pieces are only blocks. */
+    @javax.annotation.Nullable @Override public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos p, BlockState s) { return s.getValue(NODE) ? new DuctEndBlockEntity(p, s) : null; }
+    @javax.annotation.Nullable @Override public <T extends net.minecraft.world.level.block.entity.BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level l, BlockState s, net.minecraft.world.level.block.entity.BlockEntityType<T> t) {
+        return l.isClientSide ? null : (w, p, x, b) -> { if ((w.getGameTime() + p.hashCode()) % 20 == 0 && b instanceof DuctEndBlockEntity e) e.second(); };
+    }
+    static int arms(BlockState s) { int n = 0; for (var a : ARM.values()) if (s.getValue(a)) n++; return n; }
+
+    /** Why the end of a line does not join what stands beside it, as a key for the texts; empty if nothing does. */
+    String misses(Level l, BlockPos p, BlockState s) {
+        String no = "";
+        for (Direction d : Direction.values()) {
+            BlockPos q = p.relative(d);
+            if (s.getValue(ARM.get(d)) || !l.isLoaded(q)) continue;
+            BlockState o = l.getBlockState(q);
+            if (o.isAir()) continue;
+            if (o.getBlock() instanceof DuctBlock b) no = b.high == high ? no.isEmpty() ? "apart" : no : high ? "tray" : "duct";
+            else if (fits(l, p, d)) no = "apart";
+            else if (o.getBlock() instanceof dev.trey.tfmgpetro.power.Strung t && !t.footOf(o, q).equals(q)) return "foot";
+            else if (o.getBlock() instanceof CabinetBlock c && c.high == high) return CabinetBlock.lower(o) ? "front" : "top";
+            else if (o.getBlock() instanceof Plugged t) { if (t.high() != high) return high ? "tray" : "duct"; }
+            else if (ElectricBlockEntity.is(l, q)) { int port = ElectricBlockEntity.portAt(l, q, d.getOpposite()); return port == 1 ? "duct" : port == 2 ? "tray" : "flange"; }
+            else if (high && l.getCapability(Capabilities.EnergyStorage.BLOCK, q, d.getOpposite()) != null) return "fe";
+        }
+        return no;
+    }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext c) {
@@ -119,6 +146,12 @@ public class DuctBlock extends Block implements IWrenchable {
     public static void greet(Level l, BlockPos p, Direction to) {
         BlockState s = l.getBlockState(p);
         if (s.getBlock() instanceof DuctBlock b && !s.getValue(ARM.get(to)) && b.fits(l, p, to)) l.setBlock(p, fix(s.setValue(ARM.get(to), true)), UPDATE_ALL);
+    }
+
+    /** What stood there does not take one any more. */
+    public static void leave(Level l, BlockPos p, Direction to) {
+        BlockState s = l.getBlockState(p);
+        if (s.getBlock() instanceof DuctBlock b && s.getValue(ARM.get(to)) && !l.getBlockState(p.relative(to)).is(b) && !b.fits(l, p, to)) l.setBlock(p, fix(s.setValue(ARM.get(to), false)), UPDATE_ALL);
     }
 
     @Override protected void onPlace(BlockState s, Level l, BlockPos p, BlockState old, boolean moving) { super.onPlace(s, l, p, old, moving); if (!l.isClientSide && s != old) { DuctNet.touch(l, p); l.invalidateCapabilities(p); } }

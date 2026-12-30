@@ -50,7 +50,7 @@ final class Hull {
         int[] at = u.inside(p); // right, up, back
         UnitKind k = u.kind;
         Map<String, long[]> m = ALL.get(k);
-        if (m == null || k == UnitKind.ELECTROLYZER) return Shapes.block(); // its terminals lie on the whole block
+        if (m == null) return Shapes.block();
         int n = u.sections(), r = at[0], w = k.section == null ? 1 : n;
         if (r < 0 || at[1] < 0 || at[2] < 0 || r >= k.wide * w || at[1] >= k.high || at[2] >= k.deep) return Shapes.block(); // still being built
         int i = (at[1] * k.deep + at[2]) * k.wide + r % k.wide;
@@ -63,9 +63,10 @@ final class Hull {
             Site.Way d = Site.way(k);
             boolean back = d.face() == UnitPort.Face.BEHIND;
             if (r == d.r() && at[1] >= d.u() && at[1] < d.u() + d.tall() && at[2] == (back ? k.deep - 1 : 0)) l = at[1] == d.u() ? l & 0x000F_000F_000F_000FL : 0;
+            else if (k == UnitKind.COOLING && r == d.r() && at[1] == d.tall() && at[2] == k.deep - 1) l &= ~0x000F_000F_000F_000FL; // one goes in on a sill, so there has to be some room over the head
         } else if (u.isDoor(p)) l |= pad(Site.way(k).face());
         for (UnitPort x : u.ports()) if (x.r() == r && x.u() == at[1] && x.b() == at[2]) l |= pad(x.face());
-        if (p.equals(u.getBlockPos())) l |= pad(UnitPort.Face.FRONT);
+        if (p.equals(u.getBlockPos())) l = k == UnitKind.ELECTROLYZER ? l & 0x000F_FFFF_FFFF_FFFFL : l | pad(UnitPort.Face.FRONT); // that one has no shaft but terminals, with small boxes of their own: Wiring.unit
         if (u instanceof ElectricBlockEntity e) l |= e.pads(p) != null ? pad(e.pads(p)) : 0;
         return shape(l, u.facing());
     }

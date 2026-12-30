@@ -15,6 +15,10 @@ public final class TankRemote {
         return t == null ? null : t.getBlockPos();
     }
 
+    /** The tank a block belongs to, as something that can leak. */
+    @Nullable
+    public static dev.trey.tfmgpetro.leak.Source source(Level level, BlockPos piece) { return TankIndex.of(level).get(piece) instanceof LargeTankBlockEntity t && !t.isRemoved() ? new TankFire.Leaky(t) : null; }
+
     /** 1 while it burns. */
     public static int fire(Level level, BlockPos controller) { return level.getBlockEntity(controller) instanceof LargeTankBlockEntity t && t.burning() ? 1 : 0; }
 

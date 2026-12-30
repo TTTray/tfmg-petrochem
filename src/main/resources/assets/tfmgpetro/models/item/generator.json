@@ -1,5 +1,5 @@
 {
-  "parent": "tfmgpetro:block/unit_generator",
+  "parent": "tfmgpetro:block/unit_found_generator",
   "display": {
     "gui": {
       "rotation": [
@@ -9,13 +9,13 @@
       ],
       "translation": [
         0,
-        -5,
+        -1,
         0
       ],
       "scale": [
-        0.1,
-        0.1,
-        0.1
+        0.72,
+        0.72,
+        0.72
       ]
     },
     "ground": {
@@ -25,16 +25,16 @@
         0
       ],
       "scale": [
-        0.06,
-        0.06,
-        0.06
+        0.432,
+        0.432,
+        0.432
       ]
     },
     "fixed": {
       "scale": [
-        0.1,
-        0.1,
-        0.1
+        0.72,
+        0.72,
+        0.72
       ]
     },
     "thirdperson_righthand": {
@@ -44,9 +44,9 @@
         0
       ],
       "scale": [
-        0.06,
-        0.06,
-        0.06
+        0.432,
+        0.432,
+        0.432
       ]
     },
     "firstperson_righthand": {
@@ -56,9 +56,9 @@
         0
       ],
       "scale": [
-        0.06,
-        0.06,
-        0.06
+        0.432,
+        0.432,
+        0.432
       ]
     }
   }

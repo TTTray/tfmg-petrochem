@@ -39,6 +39,7 @@ public final class TfmgPetro {
         dev.trey.tfmgpetro.well.Wells.init();
         PetroRegistry.register(modBus);
         dev.trey.tfmgpetro.fire.FireGear.register(modBus);
+        dev.trey.tfmgpetro.leak.Leaks.register(modBus);
         dev.trey.tfmgpetro.well.Wells.register(modBus);
         LargeTanks.register(modBus);
         dev.trey.tfmgpetro.flare.Flares.register(modBus);

@@ -39,14 +39,58 @@ def add(out, P):
         for i in range(9): m = q0 + (q1 - q0) * (i + .5) / 9; p.box((-R * .53, y0 + 1.5, m - .9 * k), (R * .53, y1 - 1.5, m + .9 * k), "dark", "flat")
         for m in (q0 * .7 + q1 * .3, q0 * .3 + q1 * .7): cyl(p, "y", y1, y1 + .8, R * .2, (0, m), "dark", 12)
         p.at(f"p{stators + 2}")  # where the power goes out
-        h = ay - R * .5; p.box((-W * .62, 5, -L + 3), (W * .62, h, -L + 30 * k + 3), "rim", "frame")
+        h = max(ay - R * .5, yb + 7); p.box((-W * .62, 5, -L + 3), (W * .62, h, -L + 30 * k + 3), "rim", "frame")
         for s in (-1, 1):
-            flange(p, (s * W * .62, -L + 8), "x", s, s * W, yb)
+            a, q = sorted((s * W * .62, s * (W * .62 + 1.2))); p.box((a, yb - 4.8, -L + 3.2), (q, yb + 4.8, -L + 12.8), "iron", "bolt")  # a blind cover; the game puts a stub with a flange on it where a duct is joined (UnitRenderer)
             p.box((s * W * .62 - (0 if s > 0 else 1), h * .5, -L + 16 * k + 2), (s * W * .62 + (1 if s > 0 else 0), h * .5 + 8 * k, -L + 28 * k + 2), "lcd", "flat")
-        flange(p, (0, -L + 3), "z", -1, -L, yb)
+        p.box((-4.8, yb - 4.8, -L + 1.8), (4.8, yb + 4.8, -L + 3), "iron", "bolt")
 
     generator("generator", 56, 72, 56, 47, 3, 24)
     generator("small_generator", 40, 48, 40, 31, 2, 24)
+
+    def traybox(p, axis, s, c, wall, to, y0):
+        """what a cable tray goes into: a box with a mouth just as wide as the tray, its three cables seen in it. c: middle across, y0: where the tray lies"""
+        def bx(u0, u1, y, y1, a, b, m, st):
+            a, b = sorted((s * a, s * b)); p.box((a, y, c + u0) if axis == "x" else (c + u0, y, a), (b, y1, c + u1) if axis == "x" else (c + u1, y1, b), m, st)
+        if wall < to - 2: bx(-7, 7, y0 + 4, y0 + 11, wall, to - 2, "rim", "flat")
+        bx(-7.8, 7.8, y0 + 3.4, y0 + 12, to - 2, to, "iron", "bolt")
+        for u in (-7.8, 5.3): bx(u, u + 2.5, y0, y0 + 3.4, to - (1 if y0 == 0 else 2), to, "iron", "flat")
+        for u, m in ((-3.5, "copper"), (-1, "dark"), (1.5, "red")): bx(u, u + 2, y0 + .8, y0 + 2, to - (1 if y0 == 0 else 2), to, m, "flat")
+
+    def big_motor(W=40, L=56, ay=40, R=31):
+        """The Extra Large Motor: finned like the smaller ones, on steel legs, shaft out at the front, power in at the back or on the two insulators in front."""
+        p = out["unit_big_motor"] = Part(); c = (0, ay)
+        p.box((-W + 1, 0, -L + 1), (W - 1, 4, L - 1), "iron", "bolt")
+        for x in (-W * .62, W * .62): p.box((x - 3, 4, -L + 6), (x + 3, 5.4, L - 6), "steel", "worn")
+        for i, (z0, z1) in enumerate(((2, 36), (-32, 2))):
+            p.at(f"p{i}"); cyl(p, "z", z0, z1, R * .88, c, "works", 16)
+            for n in range(28): a = 360 / 28 * (n + .5); p.box((-.6, ay + R * .8, z0 + 1), (.6, ay + R, z1 - 1), "works", "flat", rot=(2, a, (0, ay, 0)))
+            e0, e1 = (32, 37) if i == 0 else (-33, -28); cyl(p, "z", e0, e1, R * 1.02, c, "iron", 16)
+            m = (z0 + z1) / 2 + (6 if i == 0 else -6)
+            for s in (-1, 1):
+                a, b = sorted((s * R * .36, s * R * .84)); p.box((a, 6, m - 5), (b, ay - R * .5, m + 5), "steel", "frame"); a, b = sorted((s * R * .84, s * R * 1.0)); p.box((a, 6, m - 1), (b, ay - R * .72, m + 1), "steel", "worn")
+                a, b = sorted((s * R * .26, s * R * 1.12)); p.box((a, 4, m - 8), (b, 6, m + 8), "iron", "bolt"); [P.hexa(p, "y", 6, 7.2, x, z, 1.1) for x in (s * R * .32, s * R * 1.05) for z in (m - 6.4, m + 6.4)]
+        p.at("p2")  # rotor, end bells, bearings, fan cowl
+        loft(p, ng(16, R * .9, c), 37, ng(16, R * .5, c), 47, "z", "works"); cyl(p, "z", 47, 53.6, R * .36, c, "iron", 16); bolts(p, "z", 36.6, 38.4, R * .82, c, 12, 1.5); bolts(p, "z", 53.4, 54.4, R * .27, c, 6, 1)
+        cyl(p, "z", -46, -33, R * .94, c, "works", 16)
+        for r, g, q in ((.74, .5, "iron"), (.5, .8, "dark"), (.28, 1.1, "iron")): cyl(p, "z", -46 - g, -46, R * r, c, q, 16)
+        p.at("p3")  # high voltage: a box at the back with three flanges, and two insulators low at the front
+        p.box((-W * .62, 4, -L + 3), (W * .62, 31, -L + 9.5), "rim", "frame"); p.box((-W * .62, 4, -L + 9.5), (W * .62, 14, -L + 20), "rim", "frame")
+        for s in (-1, 1): flange(p, (s * W * .62, -L + 8), "x", s, s * W, 24)
+        flange(p, (0, -L + 3), "z", -1, -L, 24)
+        p.box((-9, 4, L - 14), (9, 13.6, L - 5), "steel", "frame"); p.box((-2, 6, L - 5), (2, 11, L - 4.8), "yellow", "worn")
+        for x, m in ((-4, "red"), (4, "blue")):
+            z = L - 5
+            for r in (2.1, 1.9, 1.7): cyl(p, "z", z, z + 1.1, r, (x, 8.4), "white", 10); cyl(p, "z", z + 1.1, z + 1.7, r * .65, (x, 8.4), "white", 10); z += 1.7
+            cyl(p, "z", z, z + 1.6, .9, (x, 8.4), "copper", 8); p.box((x - 1.6, 11.6, L - 5), (x + 1.6, 12.6, L - 4.7), m, "flat")
+        p.at("p4")  # the box with the display, see MotorRenderer and MotorKind for what is written on it
+        y0, y1 = ay + R * .82, 79.4; p.box((-16, y0, 2), (16, y1 - 1, 30), "iron", "bolt"); p.box((-16.6, y1 - 1, 1.4), (16.6, y1, 30.6), "steel", "frame")
+        for s in (-1, 1):
+            a, b = sorted((s * 16, s * 16.7)); p.box((a, 66.4, 5.2), (b, 78, 26.8), "brass", "flat"); a, b = sorted((s * 16.7, s * 16.76)); p.box((a, 67, 5.8), (b, 77.4, 26.2), "lcd", "flat")
+        p.box((-9, 69, 30), (9, 76, 30.5), "brass", "flat"); p.box((-8.4, 69.6, 30.5), (8.4, 75.4, 30.56), "lcd", "flat")
+        for z in (-20, 20): P.eye(p, 0, ay + R * .95, z, 1.6) if z < 0 else None
+
+    big_motor()
 
     def transformer(name, W, D, H, cores, ribs, top, line=False):
         """W, D: half the footprint; H: height of the tank; top: blocks high"""
@@ -76,10 +120,21 @@ def add(out, P):
         cyl(p, "x", -w * .8, w * .8, 3.6, (-d + 4 if top == 4 else -d + 3, y + 5), "works", 12) if top == 4 else None
         flange(p, (0, -d), "z", -1, -D, 24)
         p.at(f"p{n + 1}")  # the low side: a box with a screen, and a tray socket on three sides
-        p.box((-8, 4, d), (8, 33, D - 2), "rim", "frame"); p.box((-6, 19, D - 2), (6, 26, D), "iron", "bolt"); p.box((-4.4, 20.4, D), (4.4, 24.6, D + .1), "copper", "flat"); lcd(p, 0, 28, D - 2, 9, 3.6)
+        p.box((-8, 4, d), (8, 33, D - 2), "rim", "frame"); traybox(p, "z", 1, 0, D, D, 16); lcd(p, 0, 28.6, D - 2, 9, 3)
         zs = 0 if top == 3 else 8
-        for s in (-1, 1): a, b = sorted((s * w, s * W)); p.box((a, 4.6, zs - 4.4), (b, 9.6, zs + 4.4), "rim", "flat"); a, b = sorted((s * (W - 1.4), s * W)); p.box((a, 3.4, zs - 6), (b, 10.4, zs + 6), "iron", "bolt")
+        for s in (-1, 1): traybox(p, "x", s, zs, w, W, 0)
 
     transformer("transformer", 24, 24, 33, 1, 2, 3)
     transformer("big_transformer", 40, 32, 46, 2, 4, 4)
     transformer("line_transformer", 40, 32, 46, 2, 4, 5, True)
+
+    # as one holds them: the rotor with its windings, and a fan in its ring; pieces of the machines look like nothing on their own
+    from math import cos, sin, pi
+    p = out["unit_kit_rotor"] = Part(); cyl(p, "z", -27, 27, 2.6, (0, 0), "iron", 12); cyl(p, "z", -13, 13, 9.4, (0, 0), "dark", 16)
+    for i in range(8): a = pi * i / 4 + pi / 8; cyl(p, "z", -14, 14, 2.3, (9 * cos(a), 9 * sin(a)), "copper", 8)
+    for s in (-1, 1): a, b = sorted((s * 13.5, s * 16.5)); cyl(p, "z", a, b, 11.6, (0, 0), "works", 16); a, b = sorted((s * 16.5, s * 18)); cyl(p, "z", a, b, 6, (0, 0), "iron", 12)
+    for z in (20, 23): cyl(p, "z", z, z + 1.8, 4.6, (0, 0), "brass", 12)
+    p = out["unit_kit_fan"] = Part(); blade = Part(); blade.box((3, -.7, -4), (17.6, .7, 4), "yellow", "flat"); blade = Part().add(blade, (0, 0, 0), P.RX(28))
+    for i in range(6): p.add(blade, (0, 0, 0), P.RY(60 * i))
+    cyl(p, "y", -4.5, 4.5, 4.6, (0, 0), "iron", 12); cyl(p, "y", 4.5, 5.6, 3, (0, 0), "copper", 12); ring(p, "y", -5, 5, 18.4, 20.4, "works", (0, 0), 20)
+    for y in (-5.6, 4.4): ring(p, "y", y, y + 1.2, 18, 21.4, "iron", (0, 0), 20)

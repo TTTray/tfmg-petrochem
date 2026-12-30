@@ -148,9 +148,9 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         return false;
     }
 
-    private static boolean mine(BlockState s) { return s.is(Units.PART.get()) || s.is(Units.SHAFT.get()); }
+    private static boolean mine(BlockState s) { return s.is(Units.PART.get()) || s.is(Units.SHAFT.get()) || BigMotorBlockEntity.core(s); }
     /** What stands at a place of it: nearly always a plain part. */
-    private BlockState cell(BlockPos p) { return this instanceof ElectricBlockEntity e && (p.equals(e.shaftAt()) || p.equals(e.shaftEnd())) ? Units.SHAFT.get().defaultBlockState().setValue(ShaftBlock.FACING, p.equals(e.shaftAt()) ? facing() : facing().getOpposite()) : Units.PART.get().defaultBlockState(); }
+    private BlockState cell(BlockPos p) { return this instanceof BigMotorBlockEntity m ? m.cellAt(p, sections > 0 || pieces == kit().all()) : this instanceof ElectricBlockEntity e && (p.equals(e.shaftAt()) || p.equals(e.shaftEnd())) ? Units.SHAFT.get().defaultBlockState().setValue(ShaftBlock.FACING, p.equals(e.shaftAt()) ? facing() : facing().getOpposite()) : Units.PART.get().defaultBlockState(); }
 
     /** Puts the blocks of the section that is being built where its parts are. */
     private void refit() {
@@ -365,7 +365,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             if (!level.isClientSide) fire.putOut();
             return true;
         }
-        if (stack.is(net.minecraft.world.item.Items.FLINT_AND_STEEL) || stack.is(net.minecraft.world.item.Items.FIRE_CHARGE)) return !level.isClientSide && fire.light();
+        if (stack.is(net.minecraft.world.item.Items.FLINT_AND_STEEL) || stack.is(net.minecraft.world.item.Items.FIRE_CHARGE)) return !level.isClientSide && fire.light(false);
         if (this instanceof TowerBlockEntity) return false;
         boolean shell = stack.is(Units.SHELL.get().asItem()), hatch = stack.is(Units.HATCH.get().asItem()), part = needs(stack), piece = !part && Site.pieces(kind) > 0 && stack.is(Site.piece(kind));
         // a part that has no place here any more still gets an answer
@@ -395,6 +395,74 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         }
         if (no != null) player.displayClientMessage(no.withStyle(ChatFormatting.YELLOW), true);
         return true;
+    }
+
+    // ---- with a bucket
+
+    /** How much of its filling it needs before it works. */
+    private int once() { return Gear.of(kind) instanceof Gear g ? g.fill() : kind == UnitKind.QUENCH ? CHARGE / 2 : filling(); }
+    static int buckets(int mB) { return (mB + 999) / 1000; }
+
+    /**
+     * A click with a bucket or anything else Create can empty or fill: full it goes into the tank it belongs in, empty it is filled at a flange that gives.
+     * Towers and machines alike, players and Deployers alike.
+     * @param at the flange that was clicked, null if it was none
+     * @return whether that was it; if not, the item does what it does anywhere else
+     */
+    public boolean pour(ItemStack stack, Player player, net.minecraft.world.InteractionHand hand, @Nullable UnitPort at) {
+        if (stack.isEmpty() || !player.mayBuild()) return false;
+        return com.simibubi.create.content.fluids.transfer.GenericItemEmptying.canItemBeEmptied(level, stack) ? pourIn(stack, player, hand, at) : takeOut(stack, player, hand, at);
+    }
+
+    private boolean pourIn(ItemStack stack, Player player, net.minecraft.world.InteractionHand hand, @Nullable UnitPort at) {
+        FluidStack f = com.simibubi.create.content.fluids.transfer.GenericItemEmptying.emptyItem(level, stack.copy(), true).getFirst();
+        if (f.isEmpty()) return false;
+        FluidTank t = belongs(f, at != null && at.role() == UnitPort.Role.FUEL);
+        if (t == null) t = belongs(f, true);
+        boolean whole = this instanceof TowerBlockEntity || sections > 0;
+        if (t == null && stack.getItem() instanceof net.minecraft.world.item.BlockItem) return false; // a full tank one wants to put down here
+        if (level.isClientSide) return true; // never on the floor
+        Component name = f.getHoverName();
+        MutableComponent no = t == null ? Component.translatable("tfmgpetro.bucket.no_use", name) : !whole ? Component.translatable("tfmgpetro.bucket.build_first")
+                : lip() != null ? Component.translatable("tfmgpetro.bucket.door") : !in(t, f) ? Component.translatable("tfmgpetro.bucket.other", t.getFluid().getHoverName(), name)
+                : t.getSpace() < f.getAmount() ? Component.translatable("tfmgpetro.bucket.full", name) : null;
+        if (no != null) { player.displayClientMessage(no.withStyle(ChatFormatting.YELLOW), true); return true; }
+        ItemStack left = stack.copy();
+        var done = com.simibubi.create.content.fluids.transfer.GenericItemEmptying.emptyItem(level, left, false);
+        t.fill(f, IFluidHandler.FluidAction.EXECUTE);
+        give(player, hand, left, done.getSecond());
+        level.playSound(null, at == null ? worldPosition : at(at), com.simibubi.create.foundation.fluid.FluidHelper.getEmptySound(f), SoundSource.BLOCKS, 0.7F, 1);
+        int want = t == charge ? once() : t.getCapacity(), has = t.getFluidAmount();
+        player.displayClientMessage((t == charge && has >= want ? Component.translatable("tfmgpetro.bucket.enough", has / 1000, name) : Component.translatable("tfmgpetro.bucket.in", has / 1000, buckets(want), name)).withStyle(ChatFormatting.GREEN), true);
+        changed();
+        return true;
+    }
+
+    private boolean takeOut(ItemStack stack, Player player, net.minecraft.world.InteractionHand hand, @Nullable UnitPort at) {
+        if (!com.simibubi.create.content.fluids.transfer.GenericItemFilling.canItemBeFilled(level, stack)) return false;
+        boolean bucket = stack.is(net.minecraft.world.item.Items.BUCKET), out = at != null && gives(at);
+        if (!bucket && !out) return false;
+        if (level.isClientSide) return true;
+        FluidTank t = out ? tank(at) : null;
+        int n = t == null || t.isEmpty() ? -1 : com.simibubi.create.content.fluids.transfer.GenericItemFilling.getRequiredAmountForItem(level, stack, t.getFluid().copy());
+        MutableComponent no = t == null ? Component.translatable("tfmgpetro.bucket.where") : t.isEmpty() || n > t.getFluidAmount() ? Component.translatable("tfmgpetro.bucket.little") : n <= 0 ? Component.translatable("tfmgpetro.bucket.cannot") : null;
+        if (no != null) { player.displayClientMessage(no.withStyle(ChatFormatting.YELLOW), true); return true; }
+        FluidStack f = t.getFluid().copy();
+        ItemStack left = stack.copy(), full = com.simibubi.create.content.fluids.transfer.GenericItemFilling.fillItem(level, n, left, f.copy());
+        t.drain(n, IFluidHandler.FluidAction.EXECUTE);
+        give(player, hand, left, full);
+        level.playSound(null, at(at), com.simibubi.create.foundation.fluid.FluidHelper.getFillSound(f), SoundSource.BLOCKS, 0.7F, 1);
+        player.displayClientMessage(f.getHoverName().copy().withStyle(ChatFormatting.GREEN), true);
+        changed();
+        return true;
+    }
+
+    /** What is left of the stack stays in the hand, the bucket goes there too if there is room. */
+    private static void give(Player player, net.minecraft.world.InteractionHand hand, ItemStack left, ItemStack now) {
+        if (player.isCreative()) return;
+        if (left.isEmpty()) { player.setItemInHand(hand, now); return; }
+        player.setItemInHand(hand, left);
+        player.getInventory().placeItemBackInInventory(now);
     }
 
     // ---- the door
@@ -440,56 +508,15 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         return new Lip(p, out, Vec3.atBottomCenterOf(p).add(out.getStepX() * 0.5, 0, out.getStepZ() * 0.5));
     }
     private FluidStack spill = FluidStack.EMPTY;
-    private int drop;
-    /** Client: how far the puddle has spread, 0 to 1, of what, and where from. */
-    public float puddle;
-    public FluidStack puddleOf = FluidStack.EMPTY;
-    @Nullable public Lip puddleAt;
-    /** For the renderer: the wet squares, and for which size of the puddle they were worked out. */
-    @Nullable public float[] wet;
-    public int wetFor;
+    int drop;
     public int drop() { return drop; }
     public boolean pours() { return !spill.isEmpty(); }
 
     /** An open door lets everything out within seconds, and stops the unit until somebody shuts it and starts it again. */
     void leak() {
         FluidStack was = spill;
-        spill = FluidStack.EMPTY;
-        if (lip() instanceof Lip e && level instanceof net.minecraft.server.level.ServerLevel l) {
-            boolean gas = false, any = false;
-            for (FluidTank t : tanks()) {
-                if (t.isEmpty()) continue;
-                any = true;
-                if (t.getFluid().is(Job.GAS)) gas = true;
-                else if (spill.isEmpty() || t.getFluidAmount() > spill.getAmount()) spill = t.getFluid().copy();
-            }
-            if (any) {
-                if (trip.isEmpty()) { trip = "door"; l.playSound(null, e.at, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 3, 0.6F); }
-                for (FluidTank t : tanks()) t.drain(Math.max(250, (t.getCapacity() + 7) / 8), IFluidHandler.FluidAction.EXECUTE);
-                BlockPos q = e.at.relative(e.out);
-                for (drop = 0; drop < 24 && l.getBlockState(q.below(drop)).getCollisionShape(l, q.below(drop)).isEmpty(); drop++);
-                if (!spill.isEmpty()) l.playSound(null, e.at, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.5F, 0.6F);
-                if (gas) {
-                    l.playSound(null, e.at, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1, 0.5F);
-                    l.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, q.getX() + 0.5, q.getY() + 1, q.getZ() + 0.5, 12, 0.3, 0.6, 0.3, 0.05);
-                }
-            }
-        }
+        spill = lip() instanceof Lip e && level instanceof net.minecraft.server.level.ServerLevel l ? fire.door(l, e) : FluidStack.EMPTY;
         if (was.isEmpty() != spill.isEmpty()) sendData();
-    }
-    /** Client: it spreads while something pours out, and dries up after. */
-    private void spread() {
-        if (spill.isEmpty()) { puddle = Math.max(0, puddle - 0.008F); return; }
-        Lip e = lip();
-        if (e == null) return;
-        puddleOf = spill;
-        puddleAt = e;
-        puddle = Math.min(1, puddle + 0.015F);
-        var data = new com.simibubi.create.content.fluids.particle.FluidParticleData(com.simibubi.create.AllParticleTypes.FLUID_PARTICLE.get(), spill);
-        for (int i = 0; i < 2; i++) {
-            double a = level.random.nextDouble() - 0.5, d = 0.2 + level.random.nextDouble() * 0.4;
-            level.addParticle(data, e.edge.x + e.out.getStepX() * d + e.out.getStepZ() * a, e.edge.y + 0.15 - (i == 0 ? 0 : drop - 1.1), e.edge.z + e.out.getStepZ() * d + e.out.getStepX() * a, e.out.getStepX() * 0.06 + a * 0.05, i * 0.12, e.out.getStepZ() * 0.06 + a * 0.05);
-        }
     }
 
     // ---- taking it down
@@ -509,6 +536,13 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     void giveBack(Player player) {
         java.util.function.Consumer<ItemStack> give = s -> player.getInventory().placeItemBackInInventory(s);
         if (store > 0) { give.accept(Units.SHELL.toStack(Math.min(64, store))); store -= Math.min(64, store); changed(); return; }
+        if (sections + layers + pieces == 0 && door + insides > 0) { // the door and what is inside have waited for the part that was missing
+            if (door > 0) give.accept(Units.HATCH.toStack());
+            if (insides > 0) give.accept(new ItemStack(Site.piece(kind), insides));
+            door = insides = 0;
+            changed();
+            return;
+        }
         if (sections == 0 && layers == 0 && pieces == 0) {
             busy = false;
             if (!player.isCreative()) give.accept(Units.of(kind).item().get().getDefaultInstance());
@@ -530,11 +564,20 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             give.accept(Units.SHELL.toStack(Site.ring(kind) - (sections + layers == 0 ? 1 : 0)));
         }
         if (open()) refit();
-        if (door > 0 && sections == 0) { door = 0; give.accept(Units.HATCH.toStack()); }
-        int most = sections == 0 ? 0 : wanted();
+        int most = Site.pieces(kind) * Math.max(1, sections + (layers + pieces > 0 ? 1 : 0));
         if (insides > most) { give.accept(new ItemStack(Site.piece(kind), insides - most)); insides = most; }
         doorsFor = -1;
         changed();
+    }
+
+    /** A player breaks a block of it: only the last part comes off, as with a wrench, and what is in it stays. All of it goes with its foundation, sneaking. @return whether the block itself goes */
+    boolean broken(BlockPos p, Player player) {
+        if (this instanceof TowerBlockEntity || player.isShiftKeyDown() && p.equals(worldPosition)) return true;
+        if (level.isClientSide) return false;
+        boolean bare = store + sections + layers + pieces + door + insides == 0;
+        giveBack(player);
+        if (!bare) player.displayClientMessage(say("one_part").withStyle(ChatFormatting.YELLOW), true);
+        return false;
     }
 
     /** Somebody broke a piece of it: everything comes down as what it was made from. */
@@ -619,7 +662,6 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             float wide = door == 3 ? 1 : 0;
             swung = swing < 0 ? wide : swing;
             swing = swing < 0 ? wide : swing < wide ? Math.min(wide, swing + 0.16F) : Math.max(wide, swing - 0.16F);
-            spread();
             return;
         }
         if (look && !(this instanceof TowerBlockEntity)) { look = false; if (sections < kind.most && ringed()) build(ItemStack.EMPTY, null); }
@@ -689,7 +731,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     /** Only with the setting: a unit that loses the water it ran with shuts itself down. */
     private void watch() {
         if (!cool.isEmpty() && runs) cooled = true;
-        dry = cooled && cool.isEmpty() && !feed.isEmpty() && !stopped && kind != UnitKind.COOLING ? dry + 1 : 0;
+        dry = cooled && cool.isEmpty() && !feed.isEmpty() && !stopped && kind != UnitKind.COOLING && !(kind.furnace() && Job.crude(feed.getFluid())) ? dry + 1 : 0;
         if (dry == 0 || !Config.unitTrips() || !trip.isEmpty() || dry < Config.unitTripSeconds()) return;
         trip = "cooling";
         runs = false;
@@ -792,6 +834,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         return null;
     }
 
+    /** What is wrong with how it is built for this feed, null if nothing. */
+    @Nullable Component unfit() { return null; }
     /** How hard a split it can do, in blocks of the old columns: three for every tray. */
     int tall() { return Integer.MAX_VALUE; }
     /** What it still lacks before it can work, null if nothing. */
@@ -799,7 +843,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     Component lacks() {
         if (sections == 0) return layers < kit().walls() ? say("site", layers, kind.high) : say("part_first", missing());
         if (Site.way(kind) == null) return insides < wanted() ? say("no_insides_open", wanted() - insides, new ItemStack(Site.piece(kind)).getHoverName()) : null;
-        if (door == 0) return say("no_door");
+        if (door == 0 && (kind != UnitKind.COOLING || insides < wanted())) return say("no_door"); // those from before they had one go on
         if (door == 3 && insides >= wanted()) return say("open");
         if (insides < wanted()) return say(door == 3 ? "no_insides_door" : "no_insides", wanted() - insides, new ItemStack(Site.piece(kind)).getHoverName());
         return null;
@@ -822,6 +866,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         Gear gear = Gear.of(kind);
         if (kind.furnace()) burn();
         if (feed.isEmpty()) return stop("no_feed");
+        if (unfit() instanceof Component c) { why = c; return false; }
         Job j = job();
         if (j == null) {
             int needed = Job.all(level, kind).stream().filter(x -> x.feed().test(feed.getFluid())).mapToInt(Job::blocks).min().orElse(0);
@@ -833,7 +878,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         float turn = testing ? 1 : Math.min(1, Math.abs(getSpeed()) / 256);
         if (gear != null) {
             if (gear.stress() > 0 && turn == 0) return stop("no_rotation");
-            if (gear.fills() != null && charge.getFluidAmount() < gear.fill()) return stop("wants_filling", gear.fill(), Job.of(gear.fills(), 1).getHoverName());
+            if (gear.fills() != null && charge.getFluidAmount() < gear.fill()) return stop("wants_filling", buckets(gear.fill()), Job.of(gear.fills(), 1).getHoverName());
             if (gear.helper() != null && (cool.isEmpty() || !cool.getFluid().is(Job.fluid(gear.helper())) && !(kind == UnitKind.VAPORIZER && cool.getFluid().is(Job.fluid("warm_water"))))) return stop("wants_helper", Job.of(gear.helper(), 1).getHoverName());
             most = gear.rate() * 20 * (gear.stress() > 0 ? turn : 1);
             water = gear.helper() == null ? 0 : gear.ratio();
@@ -855,14 +900,18 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             }
             case FURNACE, BIG_FURNACE -> {
                 if (heat < 0.9F) return stop(fuel.isEmpty() ? "no_fuel" : "warming", Math.round(heat * 100));
-                most = Config.unitFurnaceRate() * 20 * sections * kind.fires();
-                water = cool.getFluid().is(Job.fluid("steam")) ? 0.5 : 0.25;
+                boolean oil = Job.crude(feed.getFluid());
+                most = Config.unitFurnaceRate() * 20 * sections * kind.fires() * (oil ? Job.HEATS : 1);
+                water = oil ? 0 : cool.getFluid().is(Job.fluid("steam")) ? 0.5 : 0.25;
                 returns = FluidStack.EMPTY; // it leaves with the gas
             }
             case EXCHANGER -> {
                 most = Config.unitExchangerRate() * 20;
-                water = 0.25;
-                returns = FluidStack.EMPTY; // it leaves as steam
+                boolean oil = Job.crude(feed.getFluid());
+                if (cool.getFluid().is(Job.fluid("steam")) != oil) cool.setFluid(FluidStack.EMPTY); // from the other feed
+                if (cool.isEmpty()) return stop(oil ? "wants_steam" : "no_water");
+                water = oil ? 0.5 : 0.25;
+                returns = FluidStack.EMPTY; // it leaves as steam, or the steam as water
             }
             case COOLING -> {
                 if (turn == 0) return stop("no_rotation");
@@ -872,7 +921,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             default -> {
                 if (turn == 0) return stop("no_rotation");
                 charge.setCapacity(filling());
-                if (charge.getFluidAmount() < filling()) return stop("no_refrigerant", filling());
+                if (charge.getFluidAmount() < filling()) return stop("no_refrigerant", buckets(filling()));
                 boolean best = charge.getFluid().is(Job.fluid("tfmg:propylene")) || charge.getFluid().is(Job.fluid("tfmg:ethylene"));
                 most = (kind == UnitKind.TRAIN ? Config.unitTrainRate() * sections : Config.unitChillerRate()) * 20 * turn * (best ? 1 : 0.6);
                 water = 2;
@@ -949,6 +998,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         int wants = Config.unitFurnaceFuel() * 20 * sections * kind.fires() / (waiting && heat >= 1 ? 5 : 1);
         if (limit < 100) wants = Math.max(wants / 5, wants * limit / 100);
         if (cool.getFluid().is(Job.fluid("steam"))) wants = wants * 4 / 5; // it does not have to boil its own
+        if (feed.getFluid().is(Job.fluid("preheated_crude_oil"))) wants = wants * 2 / 3; // the exchanger has done a part of the work
         if (fuel.getFluidAmount() >= wants) {
             fuel.drain(wants, IFluidHandler.FluidAction.EXECUTE);
             heat = Math.min(1, heat + 1 / 60F);
@@ -971,21 +1021,25 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
 
     /** The tank this fluid belongs in, null if it has no use for it. @param behind through its back */
     @Nullable
-    FluidTank tankFor(FluidStack f, boolean behind) {
+    FluidTank tankFor(FluidStack f, boolean behind) { return belongs(f, behind) instanceof FluidTank t && in(t, f) ? t : null; }
+    /** The same, whatever is in that tank now. */
+    @Nullable
+    private FluidTank belongs(FluidStack f, boolean behind) {
         if (f.isEmpty()) return null;
         boolean plain = f.isComponentsPatchEmpty();
         if (Gear.of(kind) instanceof Gear g) {
-            if (g.fills() != null && f.is(Job.fluid(g.fills()))) return in(charge, f) ? charge : null;
-            if (g.helper() != null && plain && (f.is(Job.fluid(g.helper())) || kind == UnitKind.VAPORIZER && f.is(Job.fluid("warm_water")))) return in(cool, f) ? cool : null;
+            if (g.fills() != null && f.is(Job.fluid(g.fills()))) return charge;
+            if (g.helper() != null && plain && (f.is(Job.fluid(g.helper())) || kind == UnitKind.VAPORIZER && f.is(Job.fluid("warm_water")))) return cool;
         }
-        if (kind.furnace() && f.is(Job.fluid("steam"))) return in(cool, f) ? cool : null;
-        if (kind != UnitKind.COOLING && Gear.of(kind) == null && plain && (f.is(Job.WATER) || kind == UnitKind.COLUMN && f.is(Job.fluid("chilled_coolant")))) return in(cool, f) ? cool : null;
+        if (kind.furnace() && f.is(Job.fluid("steam"))) return cool;
+        if (kind == UnitKind.EXCHANGER && plain && (f.is(Job.WATER) || f.is(Job.fluid("steam")))) return feed.isEmpty() || Job.crude(feed.getFluid()) == f.is(Job.fluid("steam")) ? cool : null; // water for hot gas, steam for crude
+        if (kind != UnitKind.COOLING && Gear.of(kind) == null && plain && (f.is(Job.WATER) || kind == UnitKind.COLUMN && f.is(Job.fluid("chilled_coolant")))) return cool;
         if (kind == UnitKind.QUENCH && f.is(Job.fluid("pyrolysis_fuel_oil"))) return charge;
         if (kind == UnitKind.TRAIN) charge.setCapacity(filling());
-        if (kind == UnitKind.CHILLER || kind == UnitKind.TRAIN) for (String s : new String[]{"tfmg:propane", "tfmg:propylene", "ethane", "tfmg:ethylene"}) if (f.is(Job.fluid(s))) return in(charge, f) ? charge : null;
-        if (kind.furnace() && behind) return f.is(Job.FUEL) && in(fuel, f) ? fuel : null;
-        for (Job j : Job.all(level, kind)) if (j.feed().test(f)) return in(feed, f) ? feed : null;
-        return kind.furnace() && f.is(Job.FUEL) && in(fuel, f) ? fuel : null;
+        if (kind == UnitKind.CHILLER || kind == UnitKind.TRAIN) for (String s : new String[]{"tfmg:propane", "tfmg:propylene", "ethane", "tfmg:ethylene"}) if (f.is(Job.fluid(s))) return charge;
+        if (kind.furnace() && behind) return f.is(Job.FUEL) ? fuel : null;
+        for (Job j : Job.all(level, kind)) if (j.feed().test(f)) return feed;
+        return kind.furnace() && f.is(Job.FUEL) ? fuel : null;
     }
 
     /** How many products there are ports for: as many as the feed makes, or as there still are. */
@@ -1033,6 +1087,9 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     }
     private Component purpose(UnitPort p) {
         Gear g = Gear.of(kind);
+        Job now = level == null || this instanceof TowerBlockEntity ? null : job(); // what is in it decides
+        if (now != null && p.role() == UnitPort.Role.OUT) return p.out() < now.out().size() ? now.out().get(p.out()).getHoverName() : Component.translatable("tfmgpetro.port.nothing");
+        if (now != null && kind == UnitKind.EXCHANGER && p.role() == UnitPort.Role.COOL) return Job.of(Job.crude(feed.getFluid()) ? "steam" : "minecraft:water", 1).getHoverName();
         String k = kind.name().toLowerCase(java.util.Locale.ROOT);
         var jobs = level == null ? List.<Job>of() : Job.all(level, kind);
         FluidStack one = switch (p.role()) {
@@ -1046,7 +1103,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         Component c = !one.isEmpty() ? one.getHoverName() : Component.translatable("tfmgpetro.port." + switch (p.role()) {
             case OUT -> (kind == UnitKind.BIG_FURNACE ? "furnace" : k) + ".out" + p.out();
             case FEED -> (kind == UnitKind.BIG_FURNACE ? "furnace" : k) + ".feed";
-            case COOL -> kind.furnace() ? "steam" : "water";
+            case COOL -> kind.furnace() ? "steam" : kind == UnitKind.EXCHANGER ? "exchanger.cool" : "water";
             case CHARGE -> kind == UnitKind.QUENCH ? "quench_oil" : "refrigerant";
             default -> "fuel";
         });
@@ -1140,18 +1197,20 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     @Override
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        if (!(this instanceof TowerBlockEntity) && flange(eye.get()) instanceof UnitPort p) t.add(Component.literal("     ").append(label(p).copy().withStyle(gives(p) ? ChatFormatting.AQUA : ChatFormatting.GOLD)));
         if (kind.most > 1) t.add(Component.literal("     ").append(Component.translatable(kind.tower ? "tfmgpetro.unit.tall" : "tfmgpetro.unit.long", sections, kind.most, kind.tower ? sections * kind.high : sections * kind.wide).withStyle(ChatFormatting.GRAY)));
         if (layers > 0 && sections > 0) t.add(Component.literal("     ").append(say("next", layers, kind.high).withStyle(ChatFormatting.GRAY)));
         if (started() && !free(null).isEmpty() && (sections > 0 || layers < kit().walls())) t.add(Component.literal("     ").append(say("parts", missing()).withStyle(ChatFormatting.GOLD)));
         if (door == 1) t.add(Component.literal("     ").append(say("loose").withStyle(ChatFormatting.YELLOW)));
         t.add(Component.literal("     ").append(status()));
+        dev.trey.tfmgpetro.leak.Shown.tell(t, box());
         if (runs && !why.getString().isEmpty()) t.add(Component.literal("     ").append(why.copy().withStyle(ChatFormatting.YELLOW)));
         if (kind.furnace() && sections > 0) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.heat", Math.round(heat * 100)).withStyle(ChatFormatting.GOLD)));
         if (needs > 0) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.needs", String.format("%,d", needs)).withStyle(ChatFormatting.GRAY)));
         if (limit < 100) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.limit", limit).withStyle(ChatFormatting.GRAY)));
         if (ready < 1) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.ready", ready()).withStyle(ChatFormatting.GOLD)));
         line(t, "in", feed);
-        line(t, "cooling", cool);
+        line(t, cool.getFluid().is(Job.fluid("steam")) || kind == UnitKind.VAPORIZER ? "heating" : kind.furnace() || kind == UnitKind.EXCHANGER || kind == UnitKind.ELECTROLYZER ? "water" : "cooling", cool);
         line(t, "fuel", fuel);
         line(t, "charge", charge);
         for (int i = 0; i < OUTS; i++) if (!out[i].isEmpty()) {
@@ -1160,12 +1219,31 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             if (up > 0) t.set(t.size() - 1, t.getLast().copy().append(Component.translatable("tfmgpetro.unit.up", up).withStyle(ChatFormatting.DARK_GRAY)));
         }
         line(t, "return", back);
-        UnitPort p = lookedAt == null ? null : port(lookedAt, null);
-        if (p != null) t.add(Component.literal("     ").append(label(p).copy().withStyle(gives(p) ? ChatFormatting.AQUA : ChatFormatting.GOLD)));
         if (!runs && !(this instanceof TowerBlockEntity) && !(this instanceof ElectricBlockEntity) && sections > 0) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.does." + kind.name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GRAY)));
+        if (kind.furnace() && sections > 0 && feed.isEmpty()) recipes(t);
         super.addToGoggleTooltip(t, sneaking);
+        dev.trey.tfmgpetro.GoggleText.wrap(t);
         return true;
     }
+    /** Before anything is in it: what it makes of what, a line for each feed. */
+    private void recipes(List<Component> t) {
+        for (Job j : Job.all(level, kind)) {
+            if (j.like().isEmpty()) continue;
+            MutableComponent c = Component.literal("     ").append(j.like().getFirst().getHoverName().copy().withStyle(ChatFormatting.GOLD)).append(Component.literal(": ").withStyle(ChatFormatting.DARK_GRAY));
+            for (int i = 0; i < j.out().size(); i++) c.append(Component.literal(i > 0 ? ", " : "").withStyle(ChatFormatting.DARK_GRAY)).append(brief(j.out().get(i)).withStyle(ChatFormatting.GRAY));
+            t.add(c);
+        }
+    }
+    private static MutableComponent brief(FluidStack f) {
+        String key = "tfmgpetro.short." + net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(f.getFluid()).getPath();
+        return net.minecraft.locale.Language.getInstance().has(key) ? Component.translatable(key) : f.getHoverName().copy();
+    }
+
+    /** Client: what the crosshair is on. */
+    public static java.util.function.Supplier<net.minecraft.world.phys.BlockHitResult> eye = () -> null;
+    /** The flange one looks straight at. */
+    @Nullable
+    UnitPort flange(@Nullable net.minecraft.world.phys.BlockHitResult h) { return h == null ? null : port(h.getBlockPos(), h.getDirection()); }
 
     // ---- saving
 

@@ -20,7 +20,8 @@ import java.util.Map;
 /** The turning shaft end and what the little display says. */
 final class MotorRenderer implements BlockEntityRenderer<MotorBlockEntity> {
     static final Map<MotorKind, ModelResourceLocation> SHAFTS = new EnumMap<>(MotorKind.class);
-    static { for (MotorKind k : MotorKind.values()) SHAFTS.put(k, BigPumpRenderer.model(k.id + "_shaft")); }
+    static { for (MotorKind k : MotorKind.values()) SHAFTS.put(k, BigPumpRenderer.model(k.id.replace("_core", "") + "_shaft")); }
+    static final ModelResourceLocation KIT = BigPumpRenderer.model("large_motor_kit");
     private static final int GREEN = 0xFF56D678, AMBER = 0xFFFFB240, RED = 0xFFEE4E3E, DIM = 0xFF78909A;
 
     @Override
@@ -35,6 +36,12 @@ final class MotorRenderer implements BlockEntityRenderer<MotorBlockEntity> {
         pose.translate(-0.5, -0.5, -0.5);
         BigPumpRenderer.draw(SHAFTS.get(motor.kind), pose, buffers, light, overlay);
         pose.popPose();
+        if (motor.kit()) {
+            pose.pushPose();
+            pose.translate(-0.5, -0.5, -0.5);
+            BigPumpRenderer.draw(KIT, pose, buffers, light, overlay);
+            pose.popPose();
+        }
         var camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         if (motor.getLevel() != Minecraft.getInstance().level || camera.distanceToSqr(motor.getBlockPos().getCenter()) < 32 * 32) for (int side = 0; side < 2; side++) {
             MotorKind k = motor.kind;
@@ -43,10 +50,19 @@ final class MotorRenderer implements BlockEntityRenderer<MotorBlockEntity> {
             if (side == 1) pose.mulPose(Axis.YP.rotationDegrees(180));
             float s = k.lcdScale / 16;
             pose.scale(s, -s, s);
-            boolean stopped = motor.wanted() == 0;
+            boolean stopped = motor.wanted() == 0, bad = motor.fault() != MotorBlockEntity.Fault.NONE;
             int rpm = Math.round(Math.abs(motor.getSpeed()));
-            line(motor.running() ? Integer.toString(rpm) : stopped ? "OFF" : "---", -9, motor.running() ? motor.isOverStressed() ? RED : GREEN : stopped ? RED : AMBER, pose, buffers);
-            line("RPM", 1, DIM, pose, buffers);
+            line(bad ? motor.tripped() ? "TRIP" : "LOW" : motor.running() ? Integer.toString(rpm) : stopped ? "OFF" : "---", -9, bad ? RED : motor.running() ? motor.isOverStressed() ? RED : GREEN : stopped ? RED : AMBER, pose, buffers);
+            line(bad && motor.fault() != MotorBlockEntity.Fault.JAM ? "VOLTS" : "RPM", 1, DIM, pose, buffers);
+            pose.popPose();
+            if (side == 1) continue;
+            // the name plate looks the way the shaft does
+            pose.pushPose();
+            pose.translate(0.5 - k.plateBack / 16, (k.lcdUp - 8) / 16 - k.up, 0);
+            pose.mulPose(Axis.YP.rotationDegrees(90));
+            float t = k.plateScale / 16;
+            pose.scale(t, -t, t);
+            line(MotorBlockEntity.show(motor.rated()), -4, AMBER, pose, buffers);
             pose.popPose();
         }
         pose.popPose();

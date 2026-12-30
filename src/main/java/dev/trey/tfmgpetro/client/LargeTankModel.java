@@ -37,7 +37,7 @@ import java.util.function.Function;
  */
 final class LargeTankModel extends BakedModelWrapper<BakedModel> {
     private static final int UP = 1, DOWN = 2, LEFT = 4, RIGHT = 8; // outer edges of the tank
-    private static final int WINDOW_SHIFT = 4, INSIDE = 64, PANEL_DYED = 128, TRIM_DYED = 256;
+    private static final int WINDOW_SHIFT = 4, INSIDE = 64, PANEL_DYED = 128, TRIM_DYED = 256, INNER = 2048;
     private static final int WHOLE = 1, HOLE_RIGHT = 2, HOLE_LEFT = 3;
     private record Spot(TankBox box, BlockPos pos, boolean windows, boolean panelDyed, boolean trimDyed) {}
     private static final ModelProperty<Spot> SPOT = new ModelProperty<>();
@@ -104,10 +104,20 @@ final class LargeTankModel extends BakedModelWrapper<BakedModel> {
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data,
                                     @Nullable RenderType type) {
         if (state == null) return super.getQuads(null, side, rand, data, type);
-        if (side == null) return List.of();
         Spot spot = data.get(SPOT);
+        if (side == null) { // the inner walls belong to no side: the game leaves a side out where a block covers it, like the ground under the floor
+            if (spot == null || !spot.windows) return List.of();
+            List<BakedQuad> all = null;
+            for (Direction d : Direction.values()) if (edge(spot.box, spot.pos, d)) {
+                int look = look(spot, d);
+                List<BakedQuad> part = cache.computeIfAbsent(d.ordinal() << 12 | INNER | look, k -> bake(d, look, true));
+                if (all == null) all = part;
+                else (all = new ArrayList<>(all)).addAll(part);
+            }
+            return all == null ? List.of() : all;
+        }
         int look = spot == null ? 0 : look(spot, side);
-        return cache.computeIfAbsent(side.ordinal() << 12 | look, k -> bake(side, look));
+        return cache.computeIfAbsent(side.ordinal() << 12 | look, k -> bake(side, look, false));
     }
 
     private static int look(Spot s, Direction face) {
@@ -141,40 +151,36 @@ final class LargeTankModel extends BakedModelWrapper<BakedModel> {
         return face.getAxis() == Direction.Axis.Y ? Direction.EAST : face.getCounterClockWise();
     }
 
-    private List<BakedQuad> bake(Direction face, int look) {
+    /** @param inside what one sees from in the tank, else what one sees from out of it */
+    private List<BakedQuad> bake(Direction face, int look, boolean inside) {
         Painter p = new Painter(face, look);
-        boolean inside = (look & INSIDE) != 0;
         if (face.getAxis() == Direction.Axis.Y) {
-            p.wall(top, 0, 0, 16, 16, 0, false);
-            if (inside) p.wall(inner, 0, 0, 16, 16, 4, true);
+            if (!inside) p.wall(top, 0, 0, 16, 16, 0, false);
+            else p.wall(inner, 0, 0, 16, 16, 4, true);
             return p.out;
         }
         int window = look >> WINDOW_SHIFT & 3;
         if (window == 0) {
-            p.wall(side, 0, 0, 16, 16, 0, false);
-            if (inside) p.wall(side, 0, 0, 16, 16, 1, true);
+            p.wall(side, 0, 0, 16, 16, inside ? 1 : 0, inside);
             return p.out;
         }
         boolean atTop = (look & UP) != 0, atBottom = (look & DOWN) != 0;
         int x0 = window == HOLE_RIGHT ? 12 : window == HOLE_LEFT ? 0 : 4, x1 = window == HOLE_RIGHT ? 16 : window == HOLE_LEFT ? 4 : 12;
         int y0 = atTop ? 4 : 0, y1 = atBottom ? 12 : 16;
-        for (boolean in : new boolean[]{false, true}) {
-            int depth = in ? 1 : 0;
-            p.wall(side, 0, 0, x0, 16, depth, in);
-            p.wall(side, x1, 0, 16, 16, depth, in);
-            p.wall(side, x0, 0, x1, y0, depth, in);
-            p.wall(side, x0, y1, x1, 16, depth, in);
-        }
+        int depth = inside ? 1 : 0;
+        p.wall(side, 0, 0, x0, 16, depth, inside);
+        p.wall(side, x1, 0, 16, 16, depth, inside);
+        p.wall(side, x0, 0, x1, y0, depth, inside);
+        p.wall(side, x0, y1, x1, 16, depth, inside);
         // the one pixel of wall you see around the opening
-        if (x0 > 0) p.jamb(side, x0, y0, x0, y1, true);
-        if (x1 < 16) p.jamb(side, x1, y1, x1, y0, false);
-        if (y0 > 0) p.jamb(side, x1, y0, x0, y0, true);
-        if (y1 < 16) p.jamb(side, x0, y1, x1, y1, false);
+        if (!inside && x0 > 0) p.jamb(side, x0, y0, x0, y1, true);
+        if (!inside && x1 < 16) p.jamb(side, x1, y1, x1, y0, false);
+        if (!inside && y0 > 0) p.jamb(side, x1, y0, x0, y0, true);
+        if (!inside && y1 < 16) p.jamb(side, x0, y1, x1, y1, false);
         // glass: the ends of the pane are rounded, a one block tall tank has its own small pane
         boolean single = atTop && atBottom;
         int u = (window == HOLE_LEFT ? 4 : 0) + (atTop || atBottom ? 0 : 8), v = single ? 0 : atBottom ? 4 : 0;
-        for (boolean in : new boolean[]{false, true})
-            p.quad(single ? glassSingle : glass, x0, y0, x1, y1, u, v, u + x1 - x0, v + y1 - y0, 16, 1, in, -1, false);
+        p.quad(single ? glassSingle : glass, x0, y0, x1, y1, u, v, u + x1 - x0, v + y1 - y0, 16, 1, inside, -1, false);
         return p.out;
     }
 

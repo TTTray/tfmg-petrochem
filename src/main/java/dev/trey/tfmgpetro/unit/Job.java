@@ -42,17 +42,42 @@ public record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, 
 
     private static List<FluidStack> seen(FluidIngredient what, int n) { return java.util.Arrays.stream(what.getStacks()).filter(s -> s.getFluid().isSource(s.getFluid().defaultFluidState())).map(s -> s.copyWithAmount(n)).toList(); }
 
+    /** How much more crude than cracking feed a furnace takes: it only has to get hot. Two sections keep a 4 x 4 tower going at twice its rate. */
+    public static final int HEATS = 4;
+    /** What a furnace makes hot for a tower. */
+    public static boolean crude(FluidStack f) { return f.is(fluid("tfmg:crude_oil")) || f.is(fluid("preheated_crude_oil")); }
+
     static Fluid fluid(String id) { return BuiltInRegistries.FLUID.get(ResourceLocation.parse(id.contains(":") ? id : "tfmgpetro:" + id)); }
     public static FluidStack of(String id, int n) { return new FluidStack(fluid(id), n); }
     private static Job fixed(String in, int n, FluidStack... out) { Fluid f = fluid(in); return new Job(s -> s.is(f), n, List.of(out), 0, false, List.of(new FluidStack(f, n))); }
 
-    private static final Map<Object, Map<UnitKind, List<Job>>> KNOWN = new WeakHashMap<>();
-
-    /** Worked out from the recipes once; /reload makes a new recipe manager's worth of them. */
-    public static synchronized List<Job> all(Level level, UnitKind kind) {
-        var recipes = level.getRecipeManager().getRecipes();
-        return KNOWN.computeIfAbsent(recipes, r -> new java.util.EnumMap<>(UnitKind.class)).computeIfAbsent(kind, k -> make(level, k));
+    /** The recipes a manager had when its jobs were worked out: how many, and the first of them. After a /reload or a new sync both are others. */
+    private static final class Known {
+        final int many;
+        final Object first;
+        final Map<UnitKind, List<Job>> jobs = new java.util.EnumMap<>(UnitKind.class);
+        long looked;
+        Known(int many, Object first, long now) { this.many = many; this.first = first; looked = now; }
     }
+    private static final Map<net.minecraft.world.item.crafting.RecipeManager, Known> KNOWN = new WeakHashMap<>();
+
+    /** Worked out from the recipes once. Asked for all the time, and in a big pack every call for the recipes may hand out a new copy of them: so that is looked at once a second. */
+    public static synchronized List<Job> all(Level level, UnitKind kind) {
+        var manager = level.getRecipeManager();
+        long now = level.getGameTime();
+        Known k = KNOWN.get(manager);
+        if (k == null || now < k.looked || now >= k.looked + 20) {
+            var recipes = manager.getRecipes();
+            Object first = recipes.isEmpty() ? null : recipes.iterator().next();
+            if (k == null || k.many != recipes.size() || k.first != first) KNOWN.put(manager, k = new Known(recipes.size(), first, now));
+            k.looked = now;
+        }
+        List<Job> l = k.jobs.get(kind);
+        if (l == null) { made++; k.jobs.put(kind, l = make(level, kind)); }
+        return l;
+    }
+    /** For tests: how often the recipes were gone through. */
+    static int made;
 
     private static List<Job> make(Level level, UnitKind kind) {
         List<Job> jobs = new ArrayList<>();
@@ -66,6 +91,7 @@ public record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, 
             case EXCHANGER -> {
                 jobs.add(fixed("hot_light_charge_gas", 200, of("tempered_light_charge_gas", 200), of("steam", 100)));
                 jobs.add(fixed("hot_heavy_charge_gas", 200, of("tempered_heavy_charge_gas", 200), of("steam", 100)));
+                jobs.add(fixed("tfmg:crude_oil", 200, of("preheated_crude_oil", 200), new FluidStack(Fluids.WATER, 50)));
             }
             case COOLING -> jobs.add(fixed("warm_water", 100, new FluidStack(Fluids.WATER, 98)));
             case SEPARATOR -> jobs.add(fixed("raw_gas", 1000, of("sour_gas", 880), of("condensate", 60), of("produced_water", 60)));
@@ -87,11 +113,11 @@ public record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, 
                         FluidStack like = what.getStacks().length == 0 ? FluidStack.EMPTY : what.getStacks()[0];
                         int space = TowerRules.spacing(like), outs = r.getFluidResults().size();
                         int high = (int) Math.round((3 * TowerRules.height(outs, space) - 24) * Config.columnTallness() / 3.0) * 3;
-                        Fluid hot = fluid("hot_crude_oil");
+                        Fluid hot = fluid("hot_crude_oil"), warm = fluid("preheated_crude_oil");
                         boolean crude = what.test(of("tfmg:crude_oil", 1));
                         List<FluidStack> feeds = new ArrayList<>(seen(what, in.amount()));
-                        if (crude) feeds.add(new FluidStack(hot, in.amount()));
-                        jobs.add(new Job(f -> what.test(f) || crude && f.is(hot), in.amount(), r.getFluidResults().stream().map(FluidStack::copy).toList(), Math.clamp(high, 12, 72), space >= 4, List.copyOf(feeds)));
+                        if (crude) { feeds.add(new FluidStack(warm, in.amount())); feeds.add(new FluidStack(hot, in.amount())); }
+                        jobs.add(new Job(f -> what.test(f) || crude && (f.is(hot) || f.is(warm)), in.amount(), r.getFluidResults().stream().map(FluidStack::copy).toList(), Math.clamp(high, 12, 72), space >= 4, List.copyOf(feeds)));
                     } else if (kind.furnace() && h.id().getPath().contains("cracking/") && h.id().getNamespace().equals("tfmgpetro")) {
                         // The vat's own recipe. Its steam the furnace makes itself, and the gas is still hot.
                         Fluid steam = fluid("steam");
@@ -104,6 +130,7 @@ public record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, 
                         }).toList(), 0, false, seen(what, feed.amount())));
                     }
                 }
+                if (kind.furnace()) for (String s : new String[]{"tfmg:crude_oil", "preheated_crude_oil"}) jobs.add(fixed(s, 100, of("hot_crude_oil", 100)));
                 // The tower with more products comes first where two split the same feed.
                 jobs.sort(java.util.Comparator.comparingInt((Job j) -> -j.out.size()));
             }

@@ -105,7 +105,8 @@ public final class PowerSelfTest {
         boolean all = m[0].energy() > 0 && m[1].energy() > 0 && m[2].energy() > 0 && m[3].energy() > 0;
         check.accept("power: the panel fills all four and loses nothing, " + given + " FE", all && given == has);
         // The motors want more than there is: new ones, a trickle of power.
-        for (int i = 0; i < 4; i++) {
+        for (int round = 0; round < 3; round++) for (int i = 0; i < 4; i++) { // three times, they hold only a second's worth
+            while (i == 0 && p.stored() > 0) { int before = p.stored(); p.tick(); if (p.stored() == before) break; }
             BlockPos at2 = o.relative(BreakerBlock.side(level.getBlockState(o), i));
             level.setBlock(at2, Blocks.AIR.defaultBlockState(), 3);
             Motors.testPlace(MotorKind.SMALL, level, at2, Direction.EAST);

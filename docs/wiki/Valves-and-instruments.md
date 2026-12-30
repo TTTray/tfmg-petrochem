@@ -10,8 +10,9 @@
   `CV-1.open = 40` opens it to 40 percent, `CV-1.on = 0` shuts it, and `CV-1.amount = 200` never lets more than 200 mB per tick through. The lowest of these counts. A comparator reads the flow, a click says how far it is open.
 - **Flow Meter with a cut-off**: click the meter and set how many buckets may pass. When they have, it **shuts the Control Valve on the same line**, up to 32 pipes away, and its comparator gives full signal. A redstone pulse or a new setting starts
   again. With a valve, metering pump or pipeline on the line it counts to the drop, on Create pipes alone it goes by the pressure. In a control system: `FT-1.batch = 8`, and `FT-1.total` reads what has passed.
-- **Manifold**: one block for up to six pipes. The wrench makes a side an inlet (green collar) or an outlet, a click on an outlet sets its share. What a
-  full outlet cannot take goes to the others. A control system can set the shares too.
+- **Manifold**: one block for up to six pipes. Click it anywhere for a window with all six sides, also those with a tank on them: what is connected, in or out, and
+  the share, typed or scrolled. Every side has a **colored dot**, the same in the window, with goggles and on the block, and the side you point at in the window lights up. The wrench switches in and out as well. What a
+  full outlet cannot take goes to the others. A control system can set the shares too; it calls the sides up, down, north and so on.
 
 ## Metering valve
 

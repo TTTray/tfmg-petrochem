@@ -29,6 +29,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -48,8 +49,16 @@ public class TowerBlockEntity extends UnitBlockEntity {
     @Nullable private BlockPos door;
     /** The first gap in the wall, null if there is none. */
     @Nullable private BlockPos gap;
-    /** Flanges for which somebody chose what they give: 1 and up a product, -1 the coolant. The others go by their height. */
-    private final Map<BlockPos, Integer> chosen = new TreeMap<>();
+    /** An output: where, its ring, how many trays are below it, and which way it points. */
+    public record Tap(BlockPos at, int ring, int floor, Direction out) {}
+    /** From below. */
+    private List<Tap> taps = List.of();
+    /** Whether something sits on the head. */
+    private boolean dome;
+    /** Rings somebody put a walkway around, and those where it was taken off. */
+    private final BitSet decks = new BitSet(), bare = new BitSet();
+    /** A tower saved before the outputs were blocks of their own: what its flanges gave, while it is looked over for the first time. */
+    @Nullable private Map<BlockPos, Integer> before;
     private List<UnitPort> ports = List.of();
     /** What it makes or made last, lightest last. For the client, which shows it on the trays. */
     private final List<FluidStack> made = new ArrayList<>();
@@ -154,7 +163,8 @@ public class TowerBlockEntity extends UnitBlockEntity {
         int had = rings, hadTrays = trays.cardinality(), up = 1;
         boolean hadHead = head, hadOpen = open;
         trays.clear();
-        ports = new ArrayList<>();
+        List<UnitPort> ways = new ArrayList<>();
+        List<Tap> found = new ArrayList<>();
         gap = null;
         open = loose = false;
         door = null;
@@ -177,16 +187,15 @@ public class TowerBlockEntity extends UnitBlockEntity {
                 UnitKind k = ((TowerBlock.Tray) level.getBlockState(at(1, up, 1)).getBlock()).makes;
                 if (is == null) is = k; else mixed |= is != k;
             }
-            boolean fresh = false, bare = true;
-            for (int[] c : ring) { BlockState s = level.getBlockState(at(c[0], up, c[1])); bare &= !(s.getBlock() instanceof TowerBlock.Hatch) && TowerBlock.Shell.look(s) != TowerBlock.Shell.Look.PORT; }
+            boolean fresh = false, deck = whole && deck(ring, up);
             for (int[] c : ring) {
                 BlockPos p = at(c[0], up, c[1]);
                 BlockState s = level.getBlockState(p);
                 if (!(s.getBlock() instanceof TowerBlock.Shell b)) continue;
                 fresh |= whole && TowerBlock.size(s) == 0;
                 BlockState t = b.cut(s, whole ? n : 0, c[0], c[1]);
-                if (whole && auto(c, up, tray) && TowerBlock.Shell.look(t) != TowerBlock.Shell.Look.PORT && t.is(Units.SHELL.get())) t = t.setValue(TowerBlock.Shell.LOOK, TowerBlock.Shell.Look.PORT);
-                if (whole) { t = t.setValue(TowerBlock.Shell.TRAY, tray); if (t.hasProperty(TowerBlock.Shell.BAND)) t = t.setValue(TowerBlock.Shell.BAND, TowerBlock.Shell.Band.at(up, bare)); }
+                if (before != null && whole) t = renew(p, t, Round.out(n, c[0], c[1]));
+                if (whole) { t = t.setValue(TowerBlock.Shell.TRAY, tray); if (t.hasProperty(TowerBlock.Shell.BAND)) t = t.setValue(TowerBlock.Shell.BAND, deck ? TowerBlock.Shell.Band.DECK : TowerBlock.Shell.Band.at(up)); }
                 if (whole && t.hasProperty(TowerBlock.Hatch.DOOR)) {
                     t = t.setValue(TowerBlock.Hatch.LINK, TowerBlock.Hatch.Link.of(level.getBlockState(p.above()).is(Units.HATCH.get()), level.getBlockState(p.below()).is(Units.HATCH.get())));
                     if (t.getValue(TowerBlock.Hatch.DOOR) == TowerBlock.Hatch.Door.OPEN && door == null) door = p;
@@ -196,7 +205,8 @@ public class TowerBlockEntity extends UnitBlockEntity {
                 put(p, s, t);
                 TowerBlock.Shell.Look l = TowerBlock.Shell.look(t);
                 if (l == TowerBlock.Shell.Look.WINDOW) windows++;
-                if (l == TowerBlock.Shell.Look.PORT) ports.add(new UnitPort(UnitPort.Role.OUT, c[0], up, c[1], face(Round.out(n, c[0], c[1])), 0));
+                if (l == TowerBlock.Shell.Look.PORT) ways.add(new UnitPort(UnitPort.Role.FEED, c[0], up, c[1], face(Round.out(n, c[0], c[1])), 0));
+                if (whole && t.getBlock() instanceof TowerBlock.Outlet) found.add(new Tap(p, up, trays.get(0, up + 1).cardinality(), Round.out(n, c[0], c[1])));
             }
             for (int x = 1; x < n - 1; x++) for (int z = 1; z < n - 1; z++) {
                 BlockState s = level.getBlockState(at(x, up, z));
@@ -209,23 +219,25 @@ public class TowerBlockEntity extends UnitBlockEntity {
         for (int x = 0; x < n && head; x++) for (int z = 0; z < n && head; z++) head = level.getBlockState(at(x, up, z)).is(Units.HEAD.get());
         if (head) {
             for (int x = 0; x < n; x++) for (int z = 0; z < n; z++) { BlockState s = level.getBlockState(at(x, up, z)); put(at(x, up, z), s, Units.HEAD.get().cut(s, n, x, z)); }
-            ports.add(new UnitPort(UnitPort.Role.OUT, n / 2, up, n / 2, UnitPort.Face.TOP, 0));
+            BlockPos mid = at(n / 2, up, n / 2);
+            if (before != null) dome = before.getOrDefault(mid, 0) > 0 && !level.getBlockState(mid.above()).isAir();
+            BlockState m = level.getBlockState(mid);
+            if (m.getValue(TowerBlock.Head.TAP) != dome) { put(mid, m, m.setValue(TowerBlock.Head.TAP, dome)); level.invalidateCapabilities(mid); }
+            if (dome) found.add(new Tap(mid, up, trays.cardinality() + 1, Direction.UP));
         }
         if (is != null && is != kind) { become(is); return; }
-        if (head && kind == UnitKind.COLUMN && rings > 1) { // the coolant comes back at the top, on the side of the products
-            BlockPos p = at(n - 1, rings, (n - 1) / 2);
-            BlockState s = level.getBlockState(p);
-            if (s.is(Units.SHELL.get()) && TowerBlock.Shell.look(s) != TowerBlock.Shell.Look.PORT) {
-                put(p, s, s.setValue(TowerBlock.Shell.LOOK, TowerBlock.Shell.Look.PORT));
-                ports.add(new UnitPort(UnitPort.Role.OUT, n - 1, rings, (n - 1) / 2, UnitPort.Face.RIGHT, 0));
-            }
-        }
-        if (made.isEmpty() && !trays.isEmpty()) expect();
+        before = null;
+        found.sort(Comparator.comparingInt(Tap::ring));
+        boolean others = !found.equals(taps);
+        taps = List.copyOf(found);
+        inlets = List.copyOf(ways);
+        fits = null;
+        if (others) made.clear();
         loosen(up + (head ? 1 : 0), Math.max(had, up) + 2);
-        chosen.keySet().removeIf(p -> !(TowerBlock.Shell.look(level.getBlockState(p)) == TowerBlock.Shell.Look.PORT));
         roles();
+        lamps();
         UnitIndex.of(level).put(this);
-        if (fresh) for (UnitPort p : ports) level.invalidateCapabilities(at(p)); // a pipe may still hold on to what stood here before this chunk was loaded again
+        if (fresh || others) for (UnitPort p : ports) level.invalidateCapabilities(at(p)); // a pipe may still hold on to what stood here before this chunk was loaded again
         fresh = false;
         if (open != hadOpen) leak();
         setChanged();
@@ -268,12 +280,12 @@ public class TowerBlockEntity extends UnitBlockEntity {
 
     /** @return whether this belongs on a tower; then it was placed, or a line says why not */
     boolean build(Block b, ItemStack stack, Player player, BlockPos clicked) {
-        boolean shell = b instanceof TowerBlock.Shell, hatch = b instanceof TowerBlock.Hatch;
+        boolean shell = b instanceof TowerBlock.Shell, hatch = b instanceof TowerBlock.Hatch, tap = b instanceof TowerBlock.Outlet;
         if (!shell && !(b instanceof TowerBlock.Tray) && !(b instanceof TowerBlock.Head)) return false;
         if (level.isClientSide) return true;
         int y = clicked.getY() - worldPosition.getY();
         BlockState at = level.getBlockState(clicked);
-        MutableComponent no = hatch ? hatch(clicked, at, stack, player) : shell ? ring(y, stack, player) : b instanceof TowerBlock.Tray inner ? tray(inner, y, at, stack, player) : head(y, stack, player);
+        MutableComponent no = tap ? outlet(clicked, at, stack, player) : hatch ? hatch(clicked, at, stack, player) : shell ? ring(y, stack, player) : b instanceof TowerBlock.Tray inner ? tray(inner, y, at, stack, player) : head(y, stack, player);
         if (no != null) player.displayClientMessage(no.withStyle(ChatFormatting.YELLOW), true);
         else scan();
         return true;
@@ -360,90 +372,222 @@ public class TowerBlockEntity extends UnitBlockEntity {
     @Override public Direction side(UnitPort.Face f) { return switch (f) { case LEFT -> Direction.WEST; case RIGHT -> Direction.EAST; case FRONT -> Direction.NORTH; case BEHIND -> Direction.SOUTH; case TOP -> Direction.UP; }; }
     @Override public BlockPos at(UnitPort p) { return at(p.r(), p.u(), p.b()); }
     @Override public List<UnitPort> ports() { return ports; }
-    // The tower brings its own: on the side away from the rungs one for what is on every tray and one at the bottom, on the north side two for what goes in.
-    private boolean outlet(int x, int z) { return x == size() - 1 && z == (size() - 1) / 2; }
-    private boolean inlet(int x, int z) { return x == (size() - 1) / 2 && z == 0; }
-    private boolean auto(int[] c, int y, boolean tray) {
-        if (inlet(c[0], c[1])) return y <= 2;
-        return outlet(c[0], c[1]) && (y == 1 || tray);
+    /** The ways in. */
+    private List<UnitPort> inlets = List.of();
+
+    /** Around which ring there is a walkway: every fourth section, on the next free ring if something sticks out there, and wherever somebody wants one. */
+    private boolean deck(List<int[]> ring, int y) {
+        if (decks.get(y)) return true;
+        if (bare.get(y)) return false;
+        for (int s = 0; s * 12 + 8 <= HIGH; s++) for (int off : new int[]{0, -3, 3, -6}) {
+            int at = s * 12 + 8 + off;
+            if (!clear(ring, at)) continue;
+            if (at == y) return true;
+            break;
+        }
+        return false;
     }
-    /** Client: a sign over each of those. @param gives 0 for a way in, otherwise which product */
-    public record Sign(BlockPos at, Direction out, int gives) {}
-    public List<Sign> signs = List.of();
-    public Component text(Sign s) {
-        int y = s.at.getY() - worldPosition.getY();
-        if (s.gives == 0) return Component.translatable(y == 1 ? "tfmgpetro.tower.in" : "tfmgpetro.tower.in_water");
-        if (s.gives < 0) return Component.translatable("tfmgpetro.tower.out_water");
-        if (s.out == Direction.UP) return Component.translatable("tfmgpetro.tower.on_top", s.gives <= made.size() ? made.get(s.gives - 1).getHoverName() : Component.translatable("tfmgpetro.tower.product", s.gives));
-        return s.gives <= made.size() ? made.get(s.gives - 1).getHoverName() : Component.translatable("tfmgpetro.tower.product", s.gives);
+    /** Nothing sticks out of the wall at this ring, and it is not one of the seams between two sections. */
+    private boolean clear(List<int[]> ring, int y) {
+        if (y < 3 || bare.get(y)) return false;
+        for (int[] c : ring) {
+            BlockState s = level.getBlockState(at(c[0], y, c[1]));
+            if (!(s.getBlock() instanceof TowerBlock.Shell) || s.getBlock() instanceof TowerBlock.Hatch || s.getBlock() instanceof TowerBlock.Outlet || TowerBlock.Shell.look(s) == TowerBlock.Shell.Look.PORT) return false;
+        }
+        return true;
+    }
+    /** Clicked with a catwalk: puts one around this ring, or takes it off. */
+    MutableComponent deck(int y) {
+        List<int[]> ring = Round.ring(size());
+        if (y < 1 || y > rings) return say("no_wall");
+        y = Math.min(rings, (y - 1) / 3 * 3 + 2); // in the middle of a section, clear of its seams
+        boolean on = deck(ring, y);
+        if (!on && !clear(ring, y)) return say("deck_blocked").withStyle(ChatFormatting.YELLOW);
+        decks.set(y, !on);
+        bare.set(y, on);
+        look = true;
+        return say(on ? "deck_off" : "deck_on").withStyle(ChatFormatting.GREEN);
     }
 
-    /** How many things it makes now, or still has. */
-    private int kinds() { int n = made.size(); for (int i = 0; i < OUTS; i++) if (!out[i].isEmpty()) n = Math.max(n, i + 1); return n == 0 && kind == UnitKind.COLUMN ? OUTS : n; }
-
-    /** Before it has seen a feed its flanges are named after what crude oil gives. */
-    private void expect() {
-        FluidStack crude = Job.of("tfmg:crude_oil", 1);
-        Job k = null;
-        for (Job j : Job.all(level, kind)) if (k == null && j.blocks() <= tall() && j.feed().test(crude)) k = j;
-        if (kind != UnitKind.COLUMN) k = Job.all(level, kind).stream().findFirst().orElse(null);
-        else if (k == null) k = simpler(crude);
-        if (k == null) return;
-        for (FluidStack f : k.out()) made.add(f.copyWithAmount(1));
-        shownKinds = made.size();
+    /** What becomes of the flanges of a tower from before: one output for each product something is joined to, a way in for the rest that is in use. */
+    private BlockState renew(BlockPos p, BlockState t, @Nullable Direction out) {
+        if (TowerBlock.Shell.look(t) != TowerBlock.Shell.Look.PORT || out == null) return t;
+        int gave = before.getOrDefault(p, 0);
+        if (level.getBlockState(p.relative(out)).isAir()) return t.setValue(TowerBlock.Shell.LOOK, TowerBlock.Shell.Look.WALL);
+        if (gave <= 0) return t;
+        for (var e : before.entrySet()) if (e.getValue() == gave && e.getKey().getY() < p.getY() && level.getBlockState(e.getKey()).is(Units.OUTLET.get())) return t.setValue(TowerBlock.Shell.LOOK, TowerBlock.Shell.Look.WALL);
+        BlockState o = Units.OUTLET.get().defaultBlockState();
+        return Units.OUTLET.get().cut(o, size(), t.getValue(Round.X), t.getValue(Round.Z));
     }
-
-    /** What leaves at a height: the more trays are below, the lighter. Right under the head the coolant comes back. */
-    private int by(int y) {
-        int n = Math.max(1, kinds());
+    /** The same for a tower that kept no list: heaviest below all trays, lightest above them, as it was then. */
+    private int gave(int y, int rings, int n) {
         if (y == rings && rings > 1 && (kind == UnitKind.COLUMN || kind == UnitKind.QUENCH)) return -1;
         int rank = y > rings ? n : 1 + share(y, n);
-        return kind == UnitKind.COLUMN ? rank : n + 1 - rank; // the others count what they are for first: the gas, which leaves at the top
+        return kind == UnitKind.COLUMN ? rank : n + 1 - rank;
     }
     /** Which of so many products there is at a height: the heaviest below all trays, the lightest above them. */
     private int share(int y, int of) {
-        int all = Math.max(1, trays.cardinality()), steps = Math.max(0, all < of - 1 ? of - 2 : of - 1); // with a tray too few the lightest has only the flange on top, but none is left out
+        int all = Math.max(1, trays.cardinality()), steps = Math.max(0, all < of - 1 ? of - 2 : of - 1);
         return (trays.get(0, y + 1).cardinality() * steps * 2 + all) / (2 * all);
     }
-    private int gives(BlockPos p) { Integer c = chosen.get(p); return c == null ? inlet(p.getX() - worldPosition.getX(), p.getZ() - worldPosition.getZ()) && p.getY() - worldPosition.getY() <= 2 ? 0 : by(p.getY() - worldPosition.getY()) : c > 0 ? Math.min(c, OUTS) : c; }
+
+    // ---- outputs
+
+    /** The outputs, lowest first. */
+    public List<Tap> taps() { return taps; }
+    @Nullable BlockPos dome() { return dome ? at(size() / 2, rings + 1, size() / 2) : null; }
+    void dome(boolean on) { dome = on; look = true; setChanged(); }
+
+    /** Put on a piece of wall, or on the head. */
+    @Nullable
+    private MutableComponent outlet(BlockPos p, BlockState s, ItemStack stack, Player player) {
+        if (s.is(Units.HEAD.get())) {
+            if (dome) return say("has_output");
+            dome = true;
+        } else {
+            if (s.is(Units.OUTLET.get())) return say("has_output");
+            if (!s.is(Units.SHELL.get()) || TowerBlock.size(s) == 0 || TowerBlock.Shell.out(s) == null || Round.ladder(size(), s.getValue(Round.X), s.getValue(Round.Z))) return say("output_where");
+            if (TowerBlock.Shell.look(s) == TowerBlock.Shell.Look.PORT) level.removeBlockEntity(p);
+            level.setBlock(p, Units.OUTLET.get().defaultBlockState(), Block.UPDATE_ALL);
+            level.invalidateCapabilities(p);
+            if (!player.isCreative()) player.getInventory().placeItemBackInInventory(Units.SHELL.toStack());
+        }
+        stack.consume(1, player);
+        sound(p);
+        return null;
+    }
+
+    /** What it would make of a feed with the outputs it has, and what is wrong if nothing. */
+    private record Fit(@Nullable Job job, @Nullable Component wrong, List<Integer> bad) {}
+    @Nullable private Fit fits;
+    private FluidStack fitsFor = FluidStack.EMPTY;
+    /** Tests and pictures: it puts on the outputs a feed wants by itself. */
+    boolean suits;
+    private Fit fit() {
+        if (suits && (fits == null || !FluidStack.isSameFluidSameComponents(fitsFor, feed.getFluid()))) {
+            int k = Job.all(level, kind).stream().filter(j -> j.feed().test(feed.getFluid()) && j.blocks() <= tall()).mapToInt(j -> j.out().size()).max().orElse(0);
+            if (k == 0) k = kind != UnitKind.COLUMN || Job.all(level, kind).stream().anyMatch(j -> j.feed().test(feed.getFluid()) && !j.cold()) ? Math.min(3, trays.cardinality() + 1) : Job.all(level, kind).stream().filter(j -> j.feed().test(feed.getFluid())).mapToInt(j -> j.out().size()).max().orElse(2);
+            if (k != taps.size() || fit(feed.getFluid()).wrong != null) flanges(k);
+        }
+        if (fits == null || !FluidStack.isSameFluidSameComponents(fitsFor, feed.getFluid())) { fitsFor = feed.getFluid().copy(); fits = fit(feed.getFluid()); lamps(); if (fits.job != null) named(fits.job); sendData(); }
+        return fits;
+    }
+    private Fit fit(FluidStack f) {
+        int k = taps.size();
+        List<Job> all = Job.all(level, kind).stream().filter(j -> j.feed().test(f)).toList();
+        if (all.isEmpty()) return new Fit(null, null, List.of());
+        Component name = f.getHoverName();
+        int most = all.stream().mapToInt(j -> j.out().size()).max().orElse(0);
+        Job j = all.stream().filter(x -> x.out().size() == k).findFirst().orElse(null);
+        // A warm feed can be cut more roughly: what lies between two outputs leaves with one of them.
+        Job rough = kind != UnitKind.COLUMN ? null : all.stream().filter(x -> !x.cold() && x.out().size() > k).max(Comparator.comparingInt(x -> x.out().size())).orElse(null);
+        if (j == null && k >= 2 && rough != null) j = rough.fewer(k);
+        else if (j != null && j.blocks() > tall()) { Job r = k >= 2 && rough != null ? rough.fewer(k) : null; if (r == null) return new Fit(null, say("few_trays", name, (j.blocks() + 2) / 3, trays.cardinality()), List.of()); j = r; }
+        if (j == null) {
+            String may = rough != null || all.stream().anyMatch(x -> !x.cold() && x.out().size() > 2) && kind == UnitKind.COLUMN ? "2 to " + most : all.stream().map(x -> x.out().size()).distinct().sorted().map(String::valueOf).collect(java.util.stream.Collectors.joining(" or "));
+            return new Fit(null, say("outputs", name, may, k), List.of());
+        }
+        boolean whole = kind == UnitKind.COLUMN && all.contains(j);
+        int needs = whole ? Math.max(1, j.blocks() / 3 / Math.max(1, k - 1)) : 1;
+        for (int i = 1; i < k; i++) if (taps.get(i).floor - taps.get(i - 1).floor < needs) return new Fit(null, say("too_near", out(j, i).getHoverName(), out(j, i - 1).getHoverName(), needs), List.of(i - 1, i));
+        return new Fit(j, null, List.of());
+    }
+    /** What the output that is number i from below gives. The towers for gas count what they are for first, and that leaves at the top. */
+    private FluidStack out(Job j, int i) { return j.out().get(nth(i, j.out().size())); }
+    private int nth(int i, int of) { return kind == UnitKind.COLUMN ? i : of - 1 - i; }
+
+    /** Before it has seen a feed its outputs are named after what crude oil gives. */
+    private void expect() {
+        List<FluidStack> like = feed.isEmpty() ? kind == UnitKind.COLUMN ? List.of(Job.of("tfmg:crude_oil", 1)) : Job.all(level, kind).stream().findFirst().map(Job::like).orElse(List.of()) : List.of(feed.getFluid());
+        Fit f = like.isEmpty() ? null : fit(like.getFirst());
+        if (f == null || f.job == null) return;
+        for (FluidStack x : f.job.out()) made.add(x.copyWithAmount(1));
+        shownKinds = made.size();
+    }
+
+    private void named(Job j) { made.clear(); for (FluidStack x : j.out()) made.add(x.copyWithAmount(1)); shownKinds = made.size(); roles(); }
+
+    /** What leaves there: 1 and up a product, 0 a way in, which also gives back the coolant. */
+    private int gives(BlockPos p) {
+        for (int i = 0; i < taps.size(); i++) if (taps.get(i).at.equals(p)) return 1 + Math.min(OUTS - 1, nth(i, Math.max(taps.size(), i + 1)));
+        return 0;
+    }
     private void roles() {
-        List<UnitPort> l = new ArrayList<>();
-        for (UnitPort p : ports) { int g = gives(at(p)); l.add(new UnitPort(g < 0 ? UnitPort.Role.BACK : g == 0 ? p.u() == 1 ? UnitPort.Role.FEED : UnitPort.Role.COOL : UnitPort.Role.OUT, p.r(), p.u(), p.b(), p.face(), Math.max(0, g - 1))); }
+        if (made.isEmpty()) expect();
+        List<UnitPort> l = new ArrayList<>(inlets);
+        for (Tap t : taps) l.add(new UnitPort(UnitPort.Role.OUT, t.at.getX() - worldPosition.getX(), t.ring, t.at.getZ() - worldPosition.getZ(), face(t.out), gives(t.at) - 1));
         ports = List.copyOf(l);
     }
-    private static final FluidTank NONE = new FluidTank(0);
-    private FluidTank from(BlockPos p) { int g = gives(p); return g < 0 ? back : g == 0 ? NONE : out[g - 1]; }
-
-    /** The next thing this flange can give. */
-    MutableComponent turn(BlockPos p) {
-        Integer c = chosen.get(p);
-        int most = Math.max(1, kinds());
-        if (c == null) chosen.put(p.immutable(), 1);
-        else if (c > 0 && c < most) chosen.put(p.immutable(), c + 1);
-        else if (c > 0) chosen.put(p.immutable(), -1);
-        else chosen.remove(p);
-        roles();
-        level.invalidateCapabilities(p);
-        level.playSound(null, p, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.5F, 1.2F);
-        setChanged();
-        sendData();
-        return what(p);
+    /** Red where it does not fit. */
+    private void lamps() {
+        if (level == null || level.isClientSide) return;
+        Fit f = fits;
+        for (int i = 0; i < taps.size(); i++) {
+            BlockState s = level.getBlockState(taps.get(i).at);
+            boolean wrong = f != null && f.wrong != null && (f.bad.isEmpty() || f.bad.contains(i));
+            if (s.is(Units.OUTLET.get()) && s.getValue(TowerBlock.Outlet.WRONG) != wrong) level.setBlock(taps.get(i).at, s.setValue(TowerBlock.Outlet.WRONG, wrong), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        }
     }
+    private static final FluidTank NONE = new FluidTank(0);
+    private FluidTank from(BlockPos p) { int g = gives(p); return g == 0 ? back : out[g - 1]; }
+
+    private Component product(int g) { return g <= made.size() ? made.get(g - 1).getHoverName() : say("product", g); }
     MutableComponent what(BlockPos p) {
         int g = gives(p);
-        if (g == 0) return say(p.getY() - worldPosition.getY() == 1 ? "in" : "in_water").withStyle(ChatFormatting.AQUA);
-        Component f = g < 0 ? Component.translatable("tfmgpetro.tower.coolant") : g <= made.size() ? made.get(g - 1).getHoverName() : Component.translatable("tfmgpetro.tower.product", g);
-        return say(chosen.containsKey(p) ? "chosen" : "by_height", f).withStyle(chosen.containsKey(p) ? ChatFormatting.AQUA : ChatFormatting.GREEN);
+        if (g == 0) return say("way_in", wants()).withStyle(ChatFormatting.AQUA);
+        return say("gives", product(g)).withStyle(ChatFormatting.GREEN);
+    }
+    /** What goes in, by name. */
+    private Component wants() {
+        List<FluidStack> l = kind == UnitKind.COLUMN ? List.of() : Job.all(level, kind).stream().findFirst().map(Job::like).orElse(List.of());
+        return l.isEmpty() ? say("any_feed") : l.getFirst().getHoverName();
     }
 
-    /** Every flange takes whatever the tower can use, and gives what it stands for. */
+    /** Client: a plate at each output. @param gives which product */
+    public record Sign(BlockPos at, Direction out, int gives) {}
+    public List<Sign> signs = List.of();
+    public Component text(Sign s) { return product(s.gives); }
+
+    /** Client: good places for the outputs that are still missing, for whoever holds one: ring, and what would leave there. */
+    public List<Map.Entry<Integer, Component>> ghosts() {
+        List<Job> all = Job.all(level, kind);
+        FluidStack f = !feed.isEmpty() ? feed.getFluid() : kind == UnitKind.COLUMN ? Job.of("tfmg:crude_oil", 1) : all.isEmpty() ? FluidStack.EMPTY : all.getFirst().like().getFirst();
+        Job j = all.stream().filter(x -> x.feed().test(f) && x.blocks() <= tall()).max(Comparator.comparingInt(x -> x.out().size())).orElse(null);
+        if (j == null || rings == 0) return List.of();
+        int k = Math.min(j.out().size(), trays.cardinality() + 2);
+        List<Map.Entry<Integer, Component>> l = new ArrayList<>();
+        for (int i = 0; i < k; i++) {
+            int ring = spot(i, k);
+            if (taps.stream().noneMatch(t -> t.ring == ring)) l.add(Map.entry(ring, out(k == j.out().size() ? j : j.fewer(k), i).getHoverName()));
+        }
+        return l;
+    }
+    /** The ring for output i of k, spread over the trays; the last goes on the head if there are not enough. */
+    private int spot(int i, int k) {
+        int floors = trays.cardinality() + (k > trays.cardinality() + 1 ? 1 : 0), f = k < 2 ? 0 : (int) Math.round((double) i * floors / (k - 1));
+        if (f > trays.cardinality()) return rings + 1;
+        int y = 1;
+        for (int n = 0, t = trays.nextSetBit(0); n < f; n++, t = trays.nextSetBit(t + 1)) y = t;
+        return y;
+    }
+
+    /** What is not a pipe and holds something: into whatever tank wants it; at an output an empty one is filled. */
+    boolean pour(ItemStack stack, Player player, net.minecraft.world.InteractionHand hand, BlockPos p) {
+        if (com.simibubi.create.content.fluids.transfer.GenericItemEmptying.canItemBeEmptied(level, stack)) return pour(stack, player, hand, (UnitPort) null);
+        if (stack.isEmpty() || stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM) == null) return false;
+        if (level.isClientSide) return true;
+        if (net.neoforged.neoforge.fluids.FluidUtil.interactWithFluidHandler(player, hand, new Flange(this, p))) { setChanged(); sendData(); }
+        return true;
+    }
+
+    /** An output only gives its product. Every other flange takes whatever the tower can use, and gives back the coolant. */
     record Flange(TowerBlockEntity t, BlockPos p) implements IFluidHandler {
         @Override public int getTanks() { return 1; }
         @Override public FluidStack getFluidInTank(int i) { return t.from(p).getFluid(); }
         @Override public int getTankCapacity(int i) { return ROOM; }
-        @Override public boolean isFluidValid(int i, FluidStack f) { return t.tankFor(f, false) != null; }
+        @Override public boolean isFluidValid(int i, FluidStack f) { return t.gives(p) == 0 && t.tankFor(f, false) != null; }
         @Override public int fill(FluidStack f, FluidAction a) {
-            FluidTank x = t.isRemoved() ? null : t.tankFor(f, false);
+            FluidTank x = t.isRemoved() || t.gives(p) != 0 ? null : t.tankFor(f, false);
             int n = x == null ? 0 : x.fill(f, a);
             if (n > 0 && a.execute()) t.setChanged();
             return n;
@@ -457,14 +601,14 @@ public class TowerBlockEntity extends UnitBlockEntity {
     }
     @Nullable
     static IFluidHandler flange(Level l, BlockPos p, BlockState s, @Nullable Direction side) {
-        boolean wall = TowerBlock.Shell.look(s) == TowerBlock.Shell.Look.PORT && s.getBlock() instanceof TowerBlock.Shell, top = s.getBlock() instanceof TowerBlock.Head && TowerBlock.Head.middle(s);
-        if (!wall && !top || side != null && side != (top ? Direction.UP : TowerBlock.Shell.out(s))) return null;
+        boolean top = s.getBlock() instanceof TowerBlock.Head, wall = s.getBlock() instanceof TowerBlock.Outlet && TowerBlock.size(s) > 0 || s.getBlock() instanceof TowerBlock.Shell && TowerBlock.Shell.look(s) == TowerBlock.Shell.Look.PORT;
+        if (!wall && !(top && TowerBlock.Head.middle(s) && s.getValue(TowerBlock.Head.TAP)) || side != null && side != (top ? Direction.UP : TowerBlock.Shell.out(s))) return null;
         return UnitIndex.of(l).get(p) instanceof TowerBlockEntity t ? new Flange(t, p.immutable()) : null;
     }
 
     /** How far up the first flange for a product is, 0 if there is none. */
     @Override int up(int product) {
-        for (UnitPort p : ports) if (gives(at(p)) == product + 1) return p.u();
+        for (Tap t : taps) if (gives(t.at) == product + 1) return t.ring;
         return 0;
     }
 
@@ -477,24 +621,9 @@ public class TowerBlockEntity extends UnitBlockEntity {
         if (level.isClientSide) bubble();
     }
     @Override void doors(List<UnitPort> all) {}
-    /** With enough trays the whole split, with fewer a simple one. */
-    @Override
-    @Nullable
-    Job job() {
-        Job j = super.job();
-        return j != null || kind != UnitKind.COLUMN || feed.isEmpty() ? j : simpler(feed.getFluid());
-    }
-    /** What it makes of a feed it has too few trays for. */
-    @Nullable
-    private Job simpler(FluidStack f) {
-        Job j = null;
-        for (Job x : Job.all(level, kind)) if (!x.cold() && x.feed().test(f) && (j == null || x.blocks() < j.blocks())) j = x;
-        if (j == null) return null;
-        simple = j.blocks() / 3;
-        return j.fewer(Math.max(2, trays.cardinality() * j.out().size() / Math.max(1, simple)));
-    }
-    /** Trays it would take for all products, 0 if it has them. */
-    private int simple;
+    /** What it does with this feed goes by its outputs. */
+    @Override @Nullable Job job() { return feed.isEmpty() ? null : fit().job; }
+    @Override @Nullable Component unfit() { return feed.isEmpty() ? null : fit().wrong; }
 
     @Override int tall() { return kind == UnitKind.COLUMN ? trays.cardinality() * 3 : Integer.MAX_VALUE; }
     /** Pumps for reflux and products: the more trays, the higher they have to lift. */
@@ -510,6 +639,8 @@ public class TowerBlockEntity extends UnitBlockEntity {
         if (!head) return say("no_head");
         if (open) return say("open");
         if (mixed) return say("mixed");
+        if (suits && !feed.isEmpty()) fit();
+        if (taps.isEmpty()) return say("no_outputs");
         if (trays.cardinality() < kind.layers()) return kind == UnitKind.COLUMN ? say("few", kind.layers(), trays.cardinality()) : say("few_in", kind.layers(), Units.of(kind).item().get().getDescription(), trays.cardinality());
         return null;
     }
@@ -529,15 +660,14 @@ public class TowerBlockEntity extends UnitBlockEntity {
     public static double wide(int n) { return n == 3 ? 0.5 : n == 4 ? 1 : 2; }
     @Override
     double flow(Job j) {
-        if (kind == UnitKind.COLUMN && j.blocks() > tall()) hint(say("simple", simple, trays.cardinality()));
         made.clear();
         for (FluidStack f : j.out()) made.add(f.copyWithAmount(1));
         if (shownKinds != made.size()) { shownKinds = made.size(); roles(); }
         if (kind == UnitKind.QUENCH) return wide(size()) / 2; // the full rate of a wide one
         if (kind != UnitKind.COLUMN) return wide(size());
         feel();
-        if (feed.getFluid().is(Job.fluid("hot_crude_oil"))) heatNow = Math.max(1, heatNow); // it has been through a heater
-        double warm = j.cold() ? 1 : heatNow <= 0 ? 0.5 : heatNow < 1 ? 0.75 : heatNow < 2 ? 1 : 1.5;
+        // Crude that has been through a furnace flashes as it comes in: twice the rate, and no burners.
+        double warm = j.cold() ? 1 : feed.getFluid().is(Job.fluid("hot_crude_oil")) ? 2 : heatNow <= 0 ? 0.5 : heatNow < 1 ? 0.75 : heatNow < 2 ? 1 : 1.5;
         if (warm < 1) hint(say("heat", size()));
         return wide(size()) * warm;
     }
@@ -573,9 +703,13 @@ public class TowerBlockEntity extends UnitBlockEntity {
         super.addToGoggleTooltip(t, sneaking);
         List<Component> mine = new ArrayList<>();
         mine.add(line(say(kind == UnitKind.COLUMN ? "built" : "built_in", size(), size(), rings, trays(), Units.of(kind).item().get().getDescription()).withStyle(ChatFormatting.GRAY)));
-        if (lookedAt != null && TowerBlock.Shell.look(level.getBlockState(lookedAt)) == TowerBlock.Shell.Look.PORT || lookedAt != null && TowerBlock.Head.middle(level.getBlockState(lookedAt)) && level.getBlockState(lookedAt).is(Units.HEAD.get())) mine.add(line(what(lookedAt)));
+        if (lookedAt != null && (TowerBlock.Shell.look(level.getBlockState(lookedAt)) == TowerBlock.Shell.Look.PORT || level.getBlockState(lookedAt).is(Units.OUTLET.get()) || lookedAt.equals(dome()))) {
+            mine.add(line(what(lookedAt)));
+            if (gives(lookedAt) == 0 && (kind == UnitKind.COLUMN || kind == UnitKind.QUENCH)) mine.add(line(say("way_back").withStyle(ChatFormatting.GRAY)));
+        }
         if (loose) mine.add(line(say("loose").withStyle(ChatFormatting.YELLOW)));
         t.addAll(Math.min(1, t.size()), mine);
+        dev.trey.tfmgpetro.GoggleText.wrap(t);
         return true;
     }
     private static Component line(Component c) { return Component.literal("     ").append(c); }
@@ -589,15 +723,16 @@ public class TowerBlockEntity extends UnitBlockEntity {
         t.putLongArray("Trays", trays.toLongArray());
         t.putBoolean("Head", head);
         t.putBoolean("Open", open);
-        ListTag l = new ListTag();
-        chosen.forEach((p, c) -> { CompoundTag x = new CompoundTag(); BlockPos d = p.subtract(worldPosition); x.putIntArray("At", new int[]{d.getX(), d.getY(), d.getZ()}); x.putInt("Gives", c); l.add(x); });
-        t.put("Chosen", l);
+        t.putBoolean("Dome", dome);
+        t.putLongArray("Decks", decks.toLongArray());
+        t.putLongArray("Bare", bare.toLongArray());
+        t.putInt("Outputs", 1); // since the outputs are blocks of their own
         ListTag m = new ListTag();
         for (FluidStack f : made) m.add(f.saveOptional(r));
         t.put("Made", m);
         if (!client) return;
         t.putInt("Windows", windows);
-        t.putIntArray("Signs", ports.stream().flatMapToInt(p -> java.util.stream.IntStream.of(p.r() | p.u() << 4 | p.b() << 12 | p.face().ordinal() << 16, gives(at(p)))).toArray());
+        t.putIntArray("Signs", ports.stream().filter(p -> p.role() == UnitPort.Role.OUT).flatMapToInt(p -> java.util.stream.IntStream.of(p.r() | p.u() << 4 | p.b() << 12 | p.face().ordinal() << 16, gives(at(p)))).toArray());
         t.putBoolean("Loose", loose);
         if (door != null) t.putLong("Door", door.subtract(worldPosition).asLong());
         if (gap != null) t.putLong("Gap", gap.subtract(worldPosition).asLong());
@@ -611,21 +746,39 @@ public class TowerBlockEntity extends UnitBlockEntity {
         trays.or(BitSet.valueOf(t.getLongArray("Trays")));
         head = t.getBoolean("Head");
         open = t.getBoolean("Open");
-        chosen.clear();
-        for (Tag x : t.getList("Chosen", Tag.TAG_COMPOUND)) { int[] d = ((CompoundTag) x).getIntArray("At"); if (d.length == 3) chosen.put(at(d[0], d[1], d[2]), ((CompoundTag) x).getInt("Gives")); }
+        dome = t.getBoolean("Dome");
+        decks.clear();
+        decks.or(BitSet.valueOf(t.getLongArray("Decks")));
+        bare.clear();
+        bare.or(BitSet.valueOf(t.getLongArray("Bare")));
         made.clear();
         for (Tag x : t.getList("Made", Tag.TAG_COMPOUND)) { FluidStack f = FluidStack.parseOptional(r, (CompoundTag) x); if (!f.isEmpty()) made.add(f); }
+        if (!client && rings > 0 && !t.contains("Outputs")) old(t);
         if (!client) return;
         windows = t.getInt("Windows");
         int[] g = t.getIntArray("Signs");
         List<Sign> l = new ArrayList<>();
         for (int i = 0; i + 1 < g.length; i += 2) l.add(new Sign(at(g[i] & 15, g[i] >> 4 & 255, g[i] >> 12 & 15), side(UnitPort.Face.values()[g[i] >> 16]), g[i + 1]));
         signs = List.copyOf(l);
+        List<Tap> up = new ArrayList<>();
+        for (Sign x : signs) up.add(new Tap(x.at, x.at.getY() - worldPosition.getY(), 0, x.out));
+        up.sort(Comparator.comparingInt(Tap::ring));
+        taps = List.copyOf(up);
         loose = t.getBoolean("Loose");
         door = t.contains("Door") ? BlockPos.of(t.getLong("Door")).offset(worldPosition) : null;
 
         gap = t.contains("Gap") ? BlockPos.of(t.getLong("Gap")).offset(worldPosition) : null;
         if (had != height() && level != null) { UnitIndex.of(level).put(this); invalidateRenderBoundingBox(); }
+    }
+
+    /** What the flanges of a tower gave that was saved before the outputs were blocks. */
+    private void old(CompoundTag t) {
+        before = new TreeMap<>();
+        int n = size(), kinds = Math.max(made.size(), kind == UnitKind.COLUMN ? 2 : 1);
+        for (int y = 1; y <= rings; y++) for (int[] c : Round.ring(n)) if (Round.out(n, c[0], c[1]) != null) before.put(at(c[0], y, c[1]), c[0] == (n - 1) / 2 && c[1] == 0 && y <= 2 ? 0 : gave(y, rings, kinds));
+        before.put(at(n / 2, rings + 1, n / 2), gave(rings + 1, rings, kinds));
+        for (Tag x : t.getList("Chosen", Tag.TAG_COMPOUND)) { int[] d = ((CompoundTag) x).getIntArray("At"); if (d.length == 3) before.put(at(d[0], d[1], d[2]), ((CompoundTag) x).getInt("Gives")); }
+        look = true;
     }
 
     // ---- tests and pictures
@@ -643,20 +796,24 @@ public class TowerBlockEntity extends UnitBlockEntity {
         for (int x = 0; x < n; x++) for (int z = 0; z < n; z++) l.setBlock(o.offset(x, rings + 1, z), Units.HEAD.get().defaultBlockState(), 3);
         t.scan();
         t = (TowerBlockEntity) l.getBlockEntity(o);
-        if (ports) t.flanges(1);
+        t.suits = !ports;
+        if (ports) t.flanges(0); else t.ways();
         return t;
     }
-    /** Flanges on the east side, one for every product and one for the coolant, and one on the west for what goes in. */
+    /** Outputs on the east side where they belong, as many as asked for or as crude oil gives, and two ways in on the north side. */
     void flanges(int count) {
-        int n = size(), z = n / 2;
-        for (int i = 0; i <= count; i++) flange(at(n - 1, i == count ? rings : 1 + i * Math.max(1, (rings - 2) / Math.max(1, count - 1)), z), i == count ? null : i + 1);
-        flange(at(n / 2, 5, 0), null);
-        scan();
+        int n = size(), k = count > 0 ? count : kind == UnitKind.COLUMN ? Math.min(6, trays.cardinality() + 2) : Job.all(level, kind).getFirst().out().size();
+        for (Tap t : taps) if (t.at.equals(dome())) dome = false; else TowerBlock.Outlet.off(level, t.at, null);
+        for (int i = 0; i < k; i++) {
+            int y = spot(i, k);
+            if (y > rings) { dome = true; continue; }
+            level.setBlock(at(n - 1, y, n / 2), Units.OUTLET.get().defaultBlockState(), 3);
+        }
+        ways();
     }
-    private void flange(BlockPos p, @Nullable Integer gives) {
-        BlockState s = level.getBlockState(p);
-        TowerBlock.Shell.look(level, p, s, TowerBlock.Shell.Look.PORT);
-        if (gives != null) chosen.put(p, gives);
+    private void ways() {
+        for (int y = 1; y <= 2; y++) { BlockPos p = at((size() - 1) / 2, y, 0); if (level.getBlockState(p).is(Units.SHELL.get())) TowerBlock.Shell.look(level, p, level.getBlockState(p), TowerBlock.Shell.Look.PORT); }
+        scan();
     }
     /** Ponder only. */
     public void show(int rings, int[] trays, boolean head, boolean works, List<FluidStack> made) {

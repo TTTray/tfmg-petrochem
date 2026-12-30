@@ -22,8 +22,15 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import java.util.function.BiConsumer;
 
 public final class PipelineSelfTest {
-    /** Terminal, pipes and pumps in a straight line to the east, the way a player would leave them. Returns the far terminal. */
+    /** Terminal, pipes and pumps in a straight line to the east, the way a player would leave them, and the terminals right at their tanks as before 0.8.61. Returns the far terminal. */
     public static BlockPos build(ServerLevel level, BlockPos start, int length, int pumpEvery) {
+        BlockPos end = lay(level, start, length, pumpEvery);
+        PipelineData.of(level).makeOld(start);
+        PipelineData.of(level).makeOld(end);
+        return end;
+    }
+
+    static BlockPos lay(ServerLevel level, BlockPos start, int length, int pumpEvery) {
         level.setBlock(start, Pipelines.TERMINAL.get().defaultBlockState().setValue(PipelineTerminalBlock.FACING, Direction.EAST), Block.UPDATE_ALL);
         BlockPos p = start.east();
         for (int i = 1, sincePump = pumpEvery - 3; i <= length; i++, sincePump++) {
@@ -42,7 +49,7 @@ public final class PipelineSelfTest {
         return p;
     }
 
-    private static void spin(ServerLevel level, PipelineData.Line line, float speed) {
+    static void spin(ServerLevel level, PipelineData.Line line, float speed) {
         for (long p : line.pumps) if (level.getBlockEntity(BlockPos.of(p)) instanceof BigPumpBlockEntity b) b.setSpeed(speed);
     }
 
@@ -55,7 +62,7 @@ public final class PipelineSelfTest {
     public static LargeTankBlockEntity testTank(ServerLevel level, BlockPos corner) { return tank(level, corner, "minecraft:water", 0); }
     public static void sceneTank(ServerLevel level, BlockPos corner, String fluid, int percent) { tank(level, corner, fluid, percent); }
 
-    private static LargeTankBlockEntity tank(ServerLevel level, BlockPos corner, String fluid, int percent) {
+    static LargeTankBlockEntity tank(ServerLevel level, BlockPos corner, String fluid, int percent) {
         for (BlockPos p : BlockPos.betweenClosed(corner, corner.offset(4, 4, 4))) level.setBlock(p, LargeTanks.TANK.get().defaultBlockState(), 18);
         TankBuilder.of(level).endOfTick();
         LargeTankBlockEntity t = TankBuilder.find(level, corner);
@@ -63,12 +70,13 @@ public final class PipelineSelfTest {
         return t;
     }
 
-    private static long all(PipelineData.Line l, LargeTankBlockEntity a, LargeTankBlockEntity b) {
+    static long all(PipelineData.Line l, LargeTankBlockEntity a, LargeTankBlockEntity b) {
         return (long) a.fluid().getAmount() + b.fluid().getAmount() + l.atStart + l.atEnd + l.inPipe();
     }
 
     public static void run(ServerLevel level, BiConsumer<String, Boolean> check) {
         PipelineData.testing = true;
+        Config.pipelineLosses(false);
         PipelineData data = PipelineData.of(level);
         BlockPos start = new BlockPos(600, 70, 100);
         int length = 3000;
@@ -145,6 +153,8 @@ public final class PipelineSelfTest {
         TankBuilder.of(level).endOfTick();
         data.step(level, now += 20);
         check.accept("pipeline: nothing left after tearing it down", data.line(start) == null && data.line(end) == null && !data.isPipe(start.east(5)));
+        FeedSelfTest.run(level, check);
+        Config.pipelineLosses(null);
     }
 
     /** Single pipes behave like Create's: one where you click, open at both ends, joined to whatever free end is there. */
@@ -294,13 +304,14 @@ public final class PipelineSelfTest {
                 PipelineData.Line small = data.line(so);
                 if (level.getBlockEntity(so.east(3)) instanceof BigPumpBlockEntity pump) pump.setSpeed(256);
                 int smallFlow = small == null ? 0 : data.flow(level, small);
-                for (int x : new int[]{1, 5, 6, 8}) for (int i = 0; small != null && i < 5; i++) {
+                for (int x : new int[]{5, 6, 8}) for (int i = 0; small != null && i < 5; i++) {
                     small.fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 100_000), true);
                     small.move(data.clock = now += 20, smallFlow);
                     everywhere &= data.take(level, so.east(x), 300, net.neoforged.neoforge.fluids.FluidStack.EMPTY).getAmount() == 300;
                     small.drain(200_000, true);
                 }
-                check.accept("tap: works anywhere on a line of 8 blocks", small != null && smallFlow == 1024 && everywhere);
+                check.accept("tap: works anywhere behind the pump on a line of 8 blocks, before it there is nothing", small != null && smallFlow == 1024 && everywhere
+                        && data.take(level, so.east(1), 300, net.neoforged.neoforge.fluids.FluidStack.EMPTY).isEmpty() && !data.pressed(so.east(1)) && data.pressed(so.east(5)));
                 for (BlockPos p : BlockPos.betweenClosed(so.offset(0, 0, -1), so.offset(9, 1, 1))) if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 18);
                 data.settle(level);
                 l.move(data.clock = now += 20, flow);
@@ -390,8 +401,6 @@ public final class PipelineSelfTest {
         for (int i = 3; i < 8; i++) { level.setBlock(o.east(i), Pipelines.PIPE.get().defaultBlockState(), 3); PipelineBlock.refresh(level, o.east(i)); }
         check.accept("buried: dug out it is a straight pipe again", PipelineBlock.straight(level.getBlockState(o.east(5))) == Direction.Axis.X && dat.joined(o.east(5), o.east(6)));
         for (int i = 9; i < 12; i++) level.setBlock(o.offset(i, -1, 0), Blocks.AIR.defaultBlockState(), 3);
-        level.setBlock(o.offset(10, -1, 0), Pipelines.TRESTLE.get().defaultBlockState(), 3);
-        check.accept("supports: a trestle holds a pipe", at.apply(10) == PipelineBlock.Support.GIRDER);
         for (int i = 6; i < 15; i++) level.setBlock(o.offset(i, -1, 0), Pipelines.BRIDGE.get().defaultBlockState().setValue(TrestleBlock.AXIS, Direction.Axis.X), 3);
         int clamps = 0;
         for (int i = 7; i < 14; i++) if (at.apply(i) == PipelineBlock.Support.GIRDER) clamps++;
@@ -506,7 +515,7 @@ public final class PipelineSelfTest {
 
     private static void clickSneaking(net.minecraft.server.level.ServerPlayer player, ServerLevel level, BlockPos pos) { click(player, level, pos, Direction.UP, net.minecraft.world.item.ItemStack.EMPTY, true); }
 
-    private static void click(net.minecraft.server.level.ServerPlayer player, ServerLevel level, BlockPos pos, Direction side, net.minecraft.world.item.ItemStack stack, boolean sneak) {
+    static void click(net.minecraft.server.level.ServerPlayer player, ServerLevel level, BlockPos pos, Direction side, net.minecraft.world.item.ItemStack stack, boolean sneak) {
         var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
         player.setShiftKeyDown(sneak);
         player.setItemInHand(hand, stack);

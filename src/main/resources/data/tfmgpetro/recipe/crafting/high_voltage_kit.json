@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "PCP",
+    "PSP"
+  ],
+  "key": {
+    "P": {
+      "item": "tfmg:heavy_plate"
+    },
+    "S": {
+      "item": "tfmg:steel_ingot"
+    },
+    "I": {
+      "item": "tfmg:glass_insulator_segment"
+    },
+    "C": {
+      "tag": "tfmgpetro:coils"
+    }
+  },
+  "result": {
+    "id": "tfmgpetro:high_voltage_kit",
+    "count": 1
+  }
+}

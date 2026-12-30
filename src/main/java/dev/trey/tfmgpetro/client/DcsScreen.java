@@ -239,6 +239,7 @@ final class DcsScreen extends Screen {
             case SETUP -> {
                 field = addRenderableWidget(new EditBox(font, x + 8, y + 62, 150, 16, Component.empty()));
                 field.setMaxLength(24);
+                field.setHint(Component.literal("name or player").withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
                 button("Rename plant", x + 164, y + 60, 90, () -> send("name", field.getValue())).active = may();
                 button("Add / take off player", x + 258, y + 60, Math.min(120, w - 264), () -> send("member", field.getValue())).active = may();
                 boolean on = view.data().getBoolean("Linked");
@@ -731,6 +732,12 @@ final class DcsScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         int tx = tabX();
+        if (naming(mx, my)) { // the name in the header: straight to where it is changed
+            endEdit();
+            go(Tab.SETUP);
+            if (field != null) { field.setValue(view.data().getString("Name")); setInitialFocus(field); setFocused(field); }
+            return true;
+        }
         if (my >= y + 2 && my < y + 15) for (Tab t : Tab.values()) {
             int tw = font.width(t.name()) + 7;
             if (mx >= tx && mx < tx + tw) {
@@ -953,6 +960,8 @@ final class DcsScreen extends Screen {
         return x + w - 4 - all;
     }
 
+    private boolean naming(double mx, double my) { return may() && my >= y + 2 && my < y + 15 && mx >= x + 2 && mx < Math.min(tabX() - 2, x + 9 + font.width(view.data().getString("Name") + "  " + view.data().getInt("Code"))); }
+
     @Override
     public void renderBackground(GuiGraphics g, int mx, int my, float partial) {
         g.fill(x - 3, y - 3, x + w + 3, y + h + 3, 0xFF6E4E26);
@@ -962,7 +971,8 @@ final class DcsScreen extends Screen {
         Lcd.Canvas c = canvas(g);
         int tx = tabX();
         String whole = view.data().getString("Name") + "  " + view.data().getInt("Code"), code = "" + view.data().getInt("Code");
-        g.drawString(font, font.width(whole) <= tx - x - 10 ? whole : font.width(code) <= tx - x - 10 ? code : "", x + 5, y + 5, Lcd.TEXT, false);
+        g.drawString(font, font.width(whole) <= tx - x - 10 ? whole : font.width(code) <= tx - x - 10 ? code : "", x + 5, y + 5, naming(mx, my) ? Lcd.BLUE : Lcd.TEXT, false);
+        if (naming(mx, my)) setTooltipForNextRenderPass(Component.literal("Click to give this plant a name"));
         for (Tab t : Tab.values()) {
             int tw = font.width(t.name()) + 7;
             boolean on = t == tab, bell = t == Tab.ALARMS && view.data().getInt("Unseen") > 0 && Lcd.blink();

@@ -26,9 +26,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Opened and closed by redstone and the control room, from back to front. */
+/** Opened and closed by redstone and the control room, for either direction. */
 public class ControlValveBlock extends Block implements EntityBlock, IWrenchable {
-    /** The way it flows. */
+    /** The way it lies. It flows whichever way a pump wants. */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final VoxelShape Z = box(2, 2, 0, 14, 16, 16), X = box(0, 2, 2, 16, 16, 14);
 
@@ -41,10 +41,9 @@ public class ControlValveBlock extends Block implements EntityBlock, IWrenchable
     @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(FACING).getAxis() == Direction.Axis.Z ? Z : X; }
     @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new ControlValveBlockEntity(p, s); }
 
-    /** Away from what it is put against, otherwise the way you look. */
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext c) {
-        return defaultBlockState().setValue(FACING, c.getClickedFace().getAxis().isHorizontal() ? c.getClickedFace() : c.getHorizontalDirection());
+        return defaultBlockState().setValue(FACING, Way.placed(c));
     }
 
     @Override

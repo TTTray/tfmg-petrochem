@@ -37,12 +37,21 @@ final class ValueScreen extends Screen {
 
             @Override
             protected void applyValue() {
-                value = Math.clamp(Math.round(value() * most / view.step()) * (long) view.step(), 0, most);
+                // The slider has a field of its own that is called value, where its handle is: 0 to 1.
+                ValueScreen.this.value = ValuePanel.snap(value, most, view.step());
                 dirty = true;
             }
 
-            private double value() { return super.value; }
-            { updateMessage(); }
+            @Override
+            public boolean mouseScrolled(double x, double y, double sx, double sy) {
+                int now = Math.clamp(ValueScreen.this.value + (sy > 0 ? 1L : -1L) * view.step(), 0, most);
+                if (now == ValueScreen.this.value) return true;
+                ValueScreen.this.value = now;
+                value = now / (double) most;
+                dirty = true;
+                updateMessage();
+                return true;
+            }
         });
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, b -> onClose()).bounds(x + w / 2 - 50, y + 30, 100, 20).build());
     }

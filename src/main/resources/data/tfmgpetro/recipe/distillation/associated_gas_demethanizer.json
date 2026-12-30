@@ -1,0 +1,21 @@
+{
+  "type": "tfmg:distillation",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "fluid": "tfmgpetro:associated_gas",
+      "amount": 200
+    }
+  ],
+  "processing_time": 300,
+  "results": [
+    {
+      "id": "tfmgpetro:natural_gas_liquids",
+      "amount": 90
+    },
+    {
+      "id": "tfmgpetro:methane",
+      "amount": 110
+    }
+  ]
+}

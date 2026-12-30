@@ -12,9 +12,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** What you get for clicking a motor with an empty hand. Changes apply at once. */
 final class MotorScreen extends Screen {
-    private static final int W = 230, H = 150;
+    private static final int W = 230, H = 174;
     private MotorPanel.View view;
-    private int speed, age;
+    private int speed, age, rated;
     private boolean on, dirty;
 
     private MotorScreen(MotorPanel.View v) {
@@ -22,6 +22,7 @@ final class MotorScreen extends Screen {
         view = v;
         speed = v.speed();
         on = v.on();
+        rated = v.rated();
     }
 
     static void show(MotorPanel.View v) {
@@ -49,7 +50,15 @@ final class MotorScreen extends Screen {
                 send();
             }).bounds(x + i * (b + 3), y + 24, b, 20).build());
         }
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, btn -> onClose()).bounds(x + w / 2 - 50, y + 62, 100, 20).build());
+        // The volts it is made for: the same steps as on the dial at the motor.
+        int[] volts = minecraft.level != null && minecraft.level.getBlockEntity(view.at()) instanceof dev.trey.tfmgpetro.motor.MotorBlockEntity m ? m.kind.steps(view.kit()) : dev.trey.tfmgpetro.motor.MotorKind.LARGE.steps(view.kit());
+        for (int i = 0, each = (w + 3) / volts.length; i < volts.length; i++) {
+            int v = volts[i];
+            Button one = Button.builder(Component.literal(dev.trey.tfmgpetro.motor.MotorBlockEntity.show(v)), btn -> { rated = v; dirty = true; send(); rebuildWidgets(); }).bounds(x + i * each, y + 60, each - 3, 20).build();
+            one.active = v != rated;
+            addRenderableWidget(one);
+        }
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, btn -> onClose()).bounds(x + w / 2 - 50, y + 86, 100, 20).build());
     }
 
     @Override
@@ -58,7 +67,7 @@ final class MotorScreen extends Screen {
     }
 
     private void send() {
-        PacketDistributor.sendToServer(new MotorPanel.Edit(view.at(), dirty, speed, on));
+        PacketDistributor.sendToServer(new MotorPanel.Edit(view.at(), dirty, speed, on, rated));
         dirty = false;
     }
 
@@ -83,7 +92,9 @@ final class MotorScreen extends Screen {
         super.render(g, mx, my, partial);
         int y = (height - H) / 2;
         g.drawCenteredString(font, title, width / 2, y + 5, 0xFFFFFF);
-        g.drawCenteredString(font, view.status(), width / 2, y + 24, 0xFFFFFF);
+        var status = font.split(view.status(), W - 16);
+        for (int i = 0; i < Math.min(2, status.size()); i++) g.drawCenteredString(font, status.get(i), width / 2, y + (status.size() > 1 ? 19 + 9 * i : 24), 0xFFFFFF);
+        g.drawCenteredString(font, text("dial"), width / 2, y + 106, 0xFFA8B0B4);
         g.drawCenteredString(font, text("stored", view.energy(), view.buffer()), width / 2, y + 40, 0xFFFFFF);
     }
 

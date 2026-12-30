@@ -36,13 +36,14 @@ public final class Site {
         Way(int r, int u, UnitPort.Face face, int tall, double inset) { this(r, u, face, tall, inset, 1, 0, 0); }
     }
 
-    /** null for everything but furnaces and cold boxes: the others are closed machines, what goes inside is clicked on from outside */
+    /** null for everything but furnaces, cooling towers and cold boxes: the others are closed machines, what goes inside is clicked on from outside */
     @Nullable
     public static Way way(UnitKind k) {
         return switch (k) {
             case FURNACE -> new Way(1, 2, UnitPort.Face.FRONT, 2, 2);
             case BIG_FURNACE -> new Way(2, 2, UnitPort.Face.FRONT, 2, 2);
-            case COLDBOX -> new Way(3, 0, UnitPort.Face.FRONT, 2, 4);
+            case COLDBOX -> new Way(3, 0, UnitPort.Face.FRONT, 2, 4, 1, 3, 0);
+            case COOLING -> new Way(2, 0, UnitPort.Face.BEHIND, 2, 7);
             default -> null;
         };
     }

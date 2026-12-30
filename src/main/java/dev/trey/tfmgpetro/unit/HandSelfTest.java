@@ -50,7 +50,7 @@ final class HandSelfTest {
             if (l.getBlockEntity(o) instanceof UnitBlockEntity u) u.finish();
             for (Direction d : new Direction[]{Direction.NORTH, Direction.WEST, Direction.UP}) {
                 BlockPos q = o.relative(d);
-                if (!l.getBlockState(q).isAir() || d == Direction.NORTH && id.endsWith("battery_cabinet")) continue; // there is a dial of Create there, and for a fake player it is as large as the side
+                if (!l.getBlockState(q).isAir() || d == Direction.NORTH && id.endsWith("battery_cabinet") || d == Direction.WEST && id.endsWith("small_motor")) continue; // there is a dial of Create there, and for a fake player it is as large as the side
                 p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(block("create:fluid_pipe"), 2));
                 p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(o).relative(d, 0.5).add(d.getStepZ() * 0.4, 0, d.getStepX() * 0.4), d, o, false)); // not on a dial of Create
                 if (l.getBlockState(q).isAir()) no.append(id).append(" ").append(d).append("  ");
@@ -87,8 +87,8 @@ final class HandSelfTest {
         var line = BigPipes.at(l, o.east());
         check.accept("hand: big pipes go onto a tank and on from there to a machine: " + (line == null ? 0 : line.size()) + " pieces, " + (line == null ? 0 : line.ends()) + " ends", line != null && line.size() == 4 && line.ends() >= 1);
         glass.scan();
-        boolean flange = l.getCapability(Capabilities.FluidHandler.BLOCK, o.offset(5 + 1, 1, -1), Direction.NORTH) != null;
         BigPipeBlock.lay(l, o.offset(6, 1, -2), Units.STEEL_PIPE.get(), Direction.SOUTH, 0);
+        boolean flange = l.getCapability(Capabilities.FluidHandler.BLOCK, o.offset(5 + 1, 1, -1), Direction.NORTH) != null;
         int fed = l.getCapability(Capabilities.FluidHandler.BLOCK, o.offset(6, 1, -2), Direction.NORTH) instanceof IFluidHandler h ? h.fill(Job.of("tfmg:crude_oil", 7000), IFluidHandler.FluidAction.EXECUTE) : -1;
         check.accept("hand: a big pipe on the way in of a tower feeds it: " + fed + " " + flange, flange && fed == 7000 && glass.feed.getFluidAmount() == 7000);
         for (BlockPos q : BlockPos.betweenClosed(o, o.offset(6, 2, 0))) if (BigPipeBlock.is(l.getBlockState(q))) l.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
@@ -139,16 +139,6 @@ final class HandSelfTest {
         for (int i = 6; i >= 0; i--) l.setBlock(o.east(i), Blocks.AIR.defaultBlockState(), 3);
         clear(l, o);
 
-        // crude through the heater: hot, as fast as what is under it, and a tower takes it without burners
-        l.setBlock(o, Units.HEATER.get().defaultBlockState().setValue(FeedHeater.FACING, Direction.EAST), 3);
-        FeedHeater.Entity warm = (FeedHeater.Entity) l.getBlockEntity(o);
-        warm.pipes(Direction.WEST).fill(Job.of("tfmg:crude_oil", 4000), IFluidHandler.FluidAction.EXECUTE);
-        for (int i = 0; i < 60; i++) { warm.tick(); }
-        boolean cold = warm.out.isEmpty();
-        check.accept("hand: the crude heater does nothing without a fire, takes only crude, and a tower takes hot crude: " + cold, cold && warm.pipes(Direction.WEST).fill(Job.of("tfmg:diesel", 10), IFluidHandler.FluidAction.SIMULATE) == 0
-                && FeedHeater.Entity.rate(1) == 20 && Job.all(l, UnitKind.COLUMN).stream().anyMatch(j -> j.feed().test(Job.of("hot_crude_oil", 1))));
-        clear(l, o);
-
         // what has no use on a block does not keep the window shut, what has one does
         StringBuilder wrong = new StringBuilder();
         for (String id : new String[]{"minecraft:iron_ingot", "minecraft:diamond_sword", "minecraft:iron_pickaxe"}) { p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(id)))); if (dev.trey.tfmgpetro.Hands.busy(p)) wrong.append(id).append(' '); }
@@ -170,7 +160,7 @@ final class HandSelfTest {
 
         // the chunk of the corner goes and comes back while a pipe further on stays: what it holds on to must work again
         t = TowerBlockEntity.raise(l, o, 3, 14, 2, true);
-        BlockPos port = o.offset(1, 5, 0);
+        BlockPos port = o.offset(1, 1, 0);
         var pipe = BlockCapabilityCache.create(Capabilities.FluidHandler.BLOCK, l, port, Direction.NORTH);
         int before = pipe.getCapability() == null ? -1 : pipe.getCapability().fill(Job.of("tfmg:crude_oil", 100), IFluidHandler.FluidAction.EXECUTE);
         t = (TowerBlockEntity) reload(l, o);

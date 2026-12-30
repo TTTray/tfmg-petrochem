@@ -79,7 +79,7 @@ public final class PipelineData extends SavedData {
         FluidStack fluid = FluidStack.EMPTY, endFluid = FluidStack.EMPTY;
         /** Ends in a sorting valve, as far as anybody has seen. */
         boolean mixed;
-        int atStart, atEnd, moved;
+        int atStart, atEnd, moved, tapped;
         final ArrayDeque<Batch> moving = new ArrayDeque<>();
         final Set<ChunkPos> kept = new HashSet<>();
 
@@ -138,6 +138,7 @@ public final class PipelineData extends SavedData {
 
         /** One second of pumping at {@code flow} mB per tick. */
         void move(long now, int flow) {
+            tapped = 0;
             if (flow <= 0) {
                 for (Batch b : moving) b.due += PERIOD; // no pressure, nothing moves
                 moved = 0;
@@ -165,6 +166,14 @@ public final class PipelineData extends SavedData {
     private final List<Run> runs = new ArrayList<>();
     private final Long2ObjectOpenHashMap<Run> byPipe = new Long2ObjectOpenHashMap<>();
     private final Set<Long> terminals = new HashSet<>();
+    /** Those of them that are taps: a branch line may start there, but none ends there. */
+    private final Set<Long> taps = new HashSet<>();
+    /** Terminals from before 0.8.61. They still take straight from the tank beside them, all others want a booster pump. */
+    private final Set<Long> old = new HashSet<>();
+    /** What was last seen between a tank and a terminal. */
+    private final Map<Long, Booster> boosters = new HashMap<>();
+    /** Pressure a receiving terminal puts into Create pipes; worked out again after loading. */
+    private final Map<Long, dev.trey.tfmgpetro.valve.Push.Side[]> outlets = new HashMap<>();
     /** Terminals with a redstone signal: their line stands still. */
     private final Set<Long> held = new HashSet<>();
     /** Terminals the control room has stopped. */
@@ -356,6 +365,10 @@ public final class PipelineData extends SavedData {
             if (level.isLoaded(at)) {
                 unpainted.remove(p);
                 did |= paintOne(level, at, color);
+                for (Direction d : Direction.Plane.HORIZONTAL) { // and the taps on it
+                    BlockState t = level.isLoaded(at.relative(d)) ? level.getBlockState(at.relative(d)) : null;
+                    if (t != null && t.getBlock() instanceof TapBlock && t.getValue(TapBlock.FACING) == d) did |= level.setBlock(at.relative(d), t.setValue(Dyeable.COLOR, color), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                }
             } else unpainted.put(p, color);
         }
         setDirty();
@@ -421,10 +434,45 @@ public final class PipelineData extends SavedData {
 
     void addTerminal(BlockPos p) { if (terminals.add(p.asLong())) touch(); }
 
+    /** One that stands in the world but was never reported: from version 0.7.0. */
+    void findTerminal(BlockPos p) {
+        if (!terminals.contains(p.asLong())) old.add(p.asLong());
+        addTerminal(p);
+    }
+
+    /** @return whether it is news */
+    boolean addTap(BlockPos p) {
+        if (!taps.add(p.asLong())) return false;
+        addTerminal(p);
+        return true;
+    }
+
+    boolean isOld(BlockPos terminal) { return old.contains(terminal.asLong()); }
+    /** Self-test only: as if it had been there before. */
+    void makeOld(BlockPos terminal) { old.add(terminal.asLong()); }
+    boolean isTap(long terminal) { return taps.contains(terminal); }
+
+    /** What feeds this terminal. An old one and a tap need nothing. */
+    Booster booster(BlockPos terminal) {
+        return isOld(terminal) || isTap(terminal.asLong()) ? FED : boosters.getOrDefault(terminal.asLong(), Booster.NOTHING);
+    }
+    private static final Booster FED = new Booster(Booster.State.FED, 0);
+
+    /** Looks for the pump again. */
+    void lookForBooster(ServerLevel level, BlockPos terminal) {
+        if (isOld(terminal) || isTap(terminal.asLong())) return;
+        Booster now = Booster.look(level, terminal);
+        if (!now.equals(boosters.put(terminal.asLong(), now))) setDirty();
+    }
+
     void removeTerminal(ServerLevel level, BlockPos p) {
         asleep.remove(p.asLong());
         held.remove(p.asLong());
         stopped.remove(p.asLong());
+        taps.remove(p.asLong());
+        old.remove(p.asLong());
+        boosters.remove(p.asLong());
+        outlets.remove(p.asLong());
         if (!terminals.remove(p.asLong())) return;
         lines.removeIf(l -> {
             boolean mine = l.start == p.asLong() || l.end == p.asLong();
@@ -470,6 +518,7 @@ public final class PipelineData extends SavedData {
                 if (r == null) break;
                 length += r.pipes.size();
                 Joint to = r.first.equals(from) ? r.last : r.first;
+                if (to.kind == 1 && taps.contains(to.pos)) break; // nothing can be pushed into a tap from its open end
                 if (to.kind == 1 && to.pos != t) {
                     // The pumps say which way it flows; without one there is no telling, and no line.
                     if (!pumps.isEmpty()) complete(level, t, to.pos, length, pumps);
@@ -548,7 +597,7 @@ public final class PipelineData extends SavedData {
     public record Reading(FluidStack fluid, int flow, int most, float pressure, @Nullable net.minecraft.core.Direction way) {}
 
     /** @param along blocks from the start of the line */
-    private record Spot(Line line, int along, float pressure, @Nullable net.minecraft.core.Direction way) {}
+    private record Spot(Line line, int along, float pressure, @Nullable net.minecraft.core.Direction way, boolean pushed) {}
 
     /** Null if this pipe is not part of a finished line. */
     @Nullable
@@ -565,8 +614,19 @@ public final class PipelineData extends SavedData {
      */
     FluidStack take(ServerLevel level, BlockPos pipe, int most, FluidStack like) {
         Spot s = spot(pipe);
-        if (s == null || flow(level, s.line) == 0 || s.line.moving.isEmpty()) return FluidStack.EMPTY;
+        if (s == null || flow(level, s.line) == 0) return FluidStack.EMPTY;
         Line l = s.line;
+        if (!s.pushed) {
+            // Before the first pump there is only what the booster brings and the line does not take.
+            int n = Math.min(Math.min(most, spare(l)), l.atStart);
+            if (n <= 0 || !like.isEmpty() && !FluidStack.isSameFluidSameComponents(like, l.fluid)) return FluidStack.EMPTY;
+            FluidStack out = l.fluid.copyWithAmount(n);
+            l.atStart -= n;
+            l.tapped += n;
+            setDirty();
+            return out;
+        }
+        if (l.moving.isEmpty()) return FluidStack.EMPTY;
         long left = (long) ((l.length - s.along) * 20.0 / Config.pipelineSpeed());
         for (Batch b : l.moving) {
             long passes = b.due - left; // some time before the next step, or it may be out of the line by then
@@ -580,6 +640,39 @@ public final class PipelineData extends SavedData {
             return out;
         }
         return FluidStack.EMPTY;
+    }
+
+    /** mB this second that a booster pump brings on top of what the pumps of the line move. */
+    private int spare(Line l) {
+        Booster b = booster(BlockPos.of(l.start));
+        return b.state() != Booster.State.OK ? 0 : Math.max(0, b.rate() * PERIOD - l.moved - l.tapped);
+    }
+
+    /** Whether there is any pressure at this pipe: a pump before it, or a booster with something to spare. True as well if it is on no line. */
+    boolean pressed(BlockPos pipe) {
+        Spot s = spot(pipe);
+        return s == null || s.pushed || spare(s.line) > 0;
+    }
+
+    /** The way a pipe goes straight through, also for a buried one; null for bends and pieces on their own. */
+    @Nullable
+    Direction.Axis through(BlockPos p) {
+        Run r = byPipe.get(p.asLong());
+        if (r == null) return null;
+        Direction.Axis one = null;
+        int n = 0;
+        for (Direction d : Direction.values()) {
+            boolean bolted = r.first.kind != 0 && r.pipes.getLong(0) == p.asLong() && toward(p, r.first, d) || r.last.kind != 0 && r.pipes.getLong(r.pipes.size() - 1) == p.asLong() && toward(p, r.last, d);
+            if (!bolted && !joined(p, p.relative(d))) continue;
+            if (n++ > 0 && one != d.getAxis()) return null;
+            one = d.getAxis();
+        }
+        return one;
+    }
+
+    private static boolean toward(BlockPos p, Joint j, Direction d) {
+        BlockPos q = BlockPos.of(j.pos);
+        return Direction.getNearest(q.getX() - p.getX(), q.getY() - p.getY(), q.getZ() - p.getZ()) == d;
     }
 
     /** The fluid closest to this place in the line. */
@@ -602,7 +695,8 @@ public final class PipelineData extends SavedData {
         for (Line l : lines) {
             if (!l.whole || !belongs(r, l)) continue;
             Joint from = new Joint(1, l.start);
-            float reach = 0;
+            // With losses the whole pressure is used up on the way, however short the line: that is what makes a short one faster.
+            float reach = 0, falls = Config.pipelineLosses() ? 0.9F * (float) Math.min(10, reach(l) / (double) Math.max(1, l.length)) : 0.9F;
             int before = 0;
             for (int guard = 0; guard < 1000; guard++) {
                 Run at = bolted.get(from);
@@ -613,7 +707,7 @@ public final class PipelineData extends SavedData {
                     // From this pipe to the next, or from the one before if it is the last.
                     int n = r.pipes.size(), j = forward ? i + 1 : i - 1, a = j >= 0 && j < n ? i : forward ? i - 1 : i + 1, b = j >= 0 && j < n ? j : i;
                     var way = n < 2 ? null : net.minecraft.core.Direction.fromDelta(BlockPos.getX(r.pipes.get(b)) - BlockPos.getX(r.pipes.get(a)), BlockPos.getY(r.pipes.get(b)) - BlockPos.getY(r.pipes.get(a)), BlockPos.getZ(r.pipes.get(b)) - BlockPos.getZ(r.pipes.get(a)));
-                    return new Spot(l, before + along, reach == 0 ? 0.06F : Math.max(0.08F, 1 - 0.9F * along / reach), way);
+                    return new Spot(l, before + along, reach == 0 ? 0.06F : Math.max(0.08F, 1 - falls * along / reach), way, reach > 0);
                 }
                 Joint to = forward ? at.last : at.first;
                 if (to.kind != 2) return null;
@@ -678,7 +772,10 @@ public final class PipelineData extends SavedData {
         clock = now;
         if (changed) solve(level);
         if (now % 40 == 0) paintLoaded(level);
-        if (lines.isEmpty()) return;
+        if (lines.isEmpty()) {
+            for (long t : terminals) if (!taps.contains(t)) PipelineTerminalBlock.Sign.write(level, BlockPos.of(t));
+            return;
+        }
         int keeping = 0;
         for (Line l : lines) {
             boolean keep = l.whole && !asleep.contains(l.start) && Config.pipelineKeepRadius() >= 0 && keeping < Config.pipelineKeepLimit();
@@ -686,7 +783,12 @@ public final class PipelineData extends SavedData {
             if (keep == l.kept.isEmpty()) keepLoaded(level, l, keep);
             int flow = flow(level, l);
             BlockPos start = BlockPos.of(l.start), end = BlockPos.of(l.end);
-            if (l.whole && flow > 0 && level.isLoaded(start)) pull(level, l, start, flow * PERIOD);
+            if (level.isLoaded(start) && (now / PERIOD + l.start) % 5 == 0) lookForBooster(level, start);
+            if (level.isLoaded(start) && outlets.containsKey(l.start)) { // turned around: it no longer pushes out here
+                press(level, start, 0);
+                outlets.remove(l.start);
+            }
+            if (l.whole && flow > 0 && level.isLoaded(start) && !isTap(l.start)) pull(level, l, start, flow * PERIOD, isOld(start));
             if (l.whole) l.move(now, flow);
             if (!level.isLoaded(end)) continue;
             l.mixed = false;
@@ -695,11 +797,23 @@ public final class PipelineData extends SavedData {
                 if (s.getBlock() instanceof SorterBlock && s.getValue(SorterBlock.FACING) == d) l.mixed = true;
             }
             if (l.atEnd > 0) push(level, l, end);
+            if (!isOld(end)) press(level, end, l.whole ? flow : 0);
         }
+        for (long t : terminals) if (!taps.contains(t)) PipelineTerminalBlock.Sign.write(level, BlockPos.of(t));
         setDirty();
     }
 
-    /** mB per tick: the weakest pump decides, and there must be enough of them for the distance. */
+    /** How much of what its pumps can do a line still moves at this length. Past a tenth of what they are good for it falls with the square root. */
+    static double share(double length, double reach) { return reach <= 0 ? 0 : 10 * length <= reach ? 1 : Math.sqrt(reach / (10 * length)); }
+
+    /** mB per tick with one more standard pump as fast as the slowest one; as much as now if that changes nothing. */
+    int flowWithOneMore(ServerLevel level, Line l) {
+        int now = flow(level, l);
+        if (now == 0 || !Config.pipelineLosses()) return now;
+        return (int) Math.round(now / share(l.length, reach(l)) * share(l.length + PumpKind.STANDARD.length(), reach(l) + PumpKind.STANDARD.pipeline()));
+    }
+
+    /** mB per tick: the weakest pump decides, and the distance they have to push it. */
     int flow(ServerLevel level, Line l) {
         if (!l.whole || isHeld(l)) return 0;
         int least = Integer.MAX_VALUE;
@@ -709,20 +823,23 @@ public final class PipelineData extends SavedData {
             if (level.isLoaded(pos) && (testing || level.shouldTickBlocksAt(pos)) && level.getBlockEntity(pos) instanceof BigPumpBlockEntity pump) pumpFlow.put(p, (int) (Math.abs(pump.getSpeed()) / 2));
             least = Math.min(least, pumpFlow.getOrDefault(p, 0));
         }
-        return l.pumps.isEmpty() || reach(l) < l.length ? 0 : least;
+        if (l.pumps.isEmpty()) return 0;
+        if (Config.pipelineLosses()) return least == 0 ? 0 : Math.max(1, (int) Math.round(least * share(l.length, reach(l))));
+        return reach(l) < l.length ? 0 : least;
     }
 
-    private static void pull(ServerLevel level, Line l, BlockPos at, int most) {
+    /** @param all from any tank, as before there were booster pumps; otherwise only from what pushes by itself, like a pumpjack */
+    private static void pull(ServerLevel level, Line l, BlockPos at, int most, boolean all) {
         // Goes on with the same fluid as long as there is some; then the next may follow, if the line is made for it.
         boolean next = l.mixed && l.atStart == 0;
         if (next && !l.fluid.isEmpty()) for (Direction d : Direction.values()) {
-            IFluidHandler tank = neighbour(level, at, d);
+            IFluidHandler tank = all || level.getBlockState(at.relative(d)).is(Booster.PUSHES) ? neighbour(level, at, d) : null;
             if (tank != null && !tank.drain(l.fluid.copyWithAmount(1000), FluidAction.SIMULATE).isEmpty()) next = false;
         }
         for (Direction d : Direction.values()) {
             int room = Math.min(most, BUFFER - l.atStart);
             if (room <= 0) return;
-            IFluidHandler tank = neighbour(level, at, d);
+            IFluidHandler tank = all || level.getBlockState(at.relative(d)).is(Booster.PUSHES) ? neighbour(level, at, d) : null;
             if (tank == null) continue;
             FluidStack want = l.empty() || next && l.atStart == 0 ? tank.drain(room, FluidAction.SIMULATE) : tank.drain(l.fluid.copyWithAmount(room), FluidAction.SIMULATE);
             int n = l.fill(want, false);
@@ -735,6 +852,14 @@ public final class PipelineData extends SavedData {
             IFluidHandler tank = l.atEnd > 0 ? neighbour(level, at, d) : null;
             if (tank != null) l.drain(tank.fill(l.endFluid.copyWithAmount(l.atEnd), FluidAction.EXECUTE), true);
         }
+    }
+
+    /** The pumps of the line also push it on through the Create pipes behind the far terminal, as far as one of Create's pumps would. */
+    private void press(ServerLevel level, BlockPos at, int flow) {
+        BlockState s = level.getBlockState(at);
+        if (!(s.getBlock() instanceof PipelineTerminalBlock)) return;
+        var sides = outlets.computeIfAbsent(at.asLong(), k -> java.util.stream.Stream.generate(dev.trey.tfmgpetro.valve.Push.Side::new).limit(6).toArray(dev.trey.tfmgpetro.valve.Push.Side[]::new));
+        for (Direction d : Direction.values()) if (d != s.getValue(PipelineTerminalBlock.FACING)) sides[d.ordinal()].want(level, at, d, false, flow);
     }
 
     /** Tanks and machines touching the terminal. Create pipes are left to their own pumps. */
@@ -826,6 +951,12 @@ public final class PipelineData extends SavedData {
         tag.put("Stopped", new LongArrayTag(stopped.stream().mapToLong(Long::longValue).toArray()));
         tag.put("Held", new LongArrayTag(held.stream().mapToLong(Long::longValue).toArray()));
         tag.put("Asleep", new LongArrayTag(asleep.stream().mapToLong(Long::longValue).toArray()));
+        tag.put("Taps", new LongArrayTag(taps.stream().mapToLong(Long::longValue).toArray()));
+        // A file without this one is from before the booster pumps, see load.
+        tag.put("NoBooster", new LongArrayTag(old.stream().mapToLong(Long::longValue).toArray()));
+        CompoundTag bt = new CompoundTag();
+        boosters.forEach((pos, b) -> bt.putIntArray(Long.toString(pos), new int[]{b.state().ordinal(), b.rate()}));
+        tag.put("Boosters", bt);
         tag.put("Terminals", new LongArrayTag(terminals.stream().mapToLong(Long::longValue).toArray()));
         return tag;
     }
@@ -869,6 +1000,12 @@ public final class PipelineData extends SavedData {
         for (Tag x : tag.getList("Pumps", Tag.TAG_COMPOUND)) d.pumpFlow.put(((CompoundTag) x).getLong("Pos"), ((CompoundTag) x).getInt("Flow"));
         for (long p : tag.getLongArray("Terminals")) d.terminals.add(p);
         for (long p : tag.getLongArray("Asleep")) d.asleep.add(p);
+        for (long p : tag.getLongArray("Taps")) d.taps.add(p);
+        // Lines that ran without a booster pump go on without one.
+        if (tag.contains("NoBooster")) for (long p : tag.getLongArray("NoBooster")) d.old.add(p);
+        else d.old.addAll(d.terminals);
+        CompoundTag b = tag.getCompound("Boosters");
+        for (String k : b.getAllKeys()) if (b.getIntArray(k) instanceof int[] v && v.length == 2 && v[0] >= 0 && v[0] < Booster.State.values().length) d.boosters.put(Long.parseLong(k), new Booster(Booster.State.values()[v[0]], v[1]));
         return d;
     }
 }

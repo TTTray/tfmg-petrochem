@@ -37,6 +37,7 @@ public final class Valves {
 
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
+        modBus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent e) -> ManifoldPanel.register(e.registrar("1").optional()));
         modBus.addListener((RegisterCapabilitiesEvent e) -> {
             e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, VALVE_ENTITY.get(), ControlValveBlockEntity::pipes);
             e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, MANIFOLD_ENTITY.get(), ManifoldBlockEntity::pipes);

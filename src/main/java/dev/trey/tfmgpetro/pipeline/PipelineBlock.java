@@ -75,7 +75,7 @@ public class PipelineBlock extends Block implements IWrenchable, EntityBlock {
     record Put(Direction back, boolean straight) {}
     static final Map<Long, Put> PUT_AGAINST = new HashMap<>();
 
-    static BooleanProperty side(Direction d) { return PipeBlock.PROPERTY_BY_DIRECTION.get(d); }
+    public static BooleanProperty side(Direction d) { return PipeBlock.PROPERTY_BY_DIRECTION.get(d); }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {

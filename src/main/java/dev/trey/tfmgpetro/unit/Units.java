@@ -40,6 +40,7 @@ public final class Units {
     public static final DeferredBlock<TowerBlock.Base> BASE = PetroRegistry.BLOCKS.registerBlock("tower_base", TowerBlock.Base::new, steel());
     public static final DeferredBlock<TowerBlock.Shell> SHELL = PetroRegistry.BLOCKS.registerBlock("tower_shell", TowerBlock.Shell::new, steel());
     public static final DeferredBlock<TowerBlock.Hatch> HATCH = PetroRegistry.BLOCKS.registerBlock("tower_hatch", TowerBlock.Hatch::new, steel());
+    public static final DeferredBlock<TowerBlock.Outlet> OUTLET = PetroRegistry.BLOCKS.registerBlock("tower_outlet", TowerBlock.Outlet::new, steel());
     public static final DeferredBlock<TowerBlock.Tray> TRAY = PetroRegistry.BLOCKS.registerBlock("tower_tray", p -> new TowerBlock.Tray(UnitKind.COLUMN, p), steel().sound(SoundType.COPPER));
     public static final DeferredBlock<TowerBlock.Tray> SPRAY = PetroRegistry.BLOCKS.registerBlock("spray_ring", p -> new TowerBlock.Tray(UnitKind.QUENCH, p), steel().sound(SoundType.COPPER));
     public static final DeferredBlock<TowerBlock.Tray> PACKING = PetroRegistry.BLOCKS.registerBlock("packing", p -> new TowerBlock.Tray(UnitKind.AMINE, p), steel().sound(SoundType.COPPER_GRATE));
@@ -52,7 +53,7 @@ public final class Units {
     static Item part(String name) { return name.equals("tube_bundle") ? TUBES.get() : MACHINE.get(name).get(); }
     public static final DeferredBlock<TowerBlock.Head> HEAD = PetroRegistry.BLOCKS.registerBlock("tower_head", TowerBlock.Head::new, steel());
     private static final DeferredItem<BlockItem> BASE_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(BASE);
-    private static final List<DeferredItem<BlockItem>> TOWER = List.of(PetroRegistry.ITEMS.registerSimpleBlockItem(SHELL), PetroRegistry.ITEMS.registerSimpleBlockItem(HATCH), PetroRegistry.ITEMS.registerSimpleBlockItem(TRAY), PetroRegistry.ITEMS.registerSimpleBlockItem(HEAD));
+    private static final List<DeferredItem<BlockItem>> TOWER = List.of(PetroRegistry.ITEMS.registerSimpleBlockItem(SHELL), PetroRegistry.ITEMS.registerSimpleBlockItem(HATCH), PetroRegistry.ITEMS.registerSimpleBlockItem(OUTLET), PetroRegistry.ITEMS.registerSimpleBlockItem(TRAY), PetroRegistry.ITEMS.registerSimpleBlockItem(HEAD));
     private static final DeferredItem<BlockItem> SPRAY_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(SPRAY), PACKING_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(PACKING), DRYING_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(DRYING);
 
     static {
@@ -72,14 +73,14 @@ public final class Units {
             () -> BlockEntityType.Builder.of(dev.trey.tfmgpetro.power.Wires.<BlockEntityType.BlockEntitySupplier<UnitBlockEntity>>or(() -> dev.trey.tfmgpetro.wire.Wiring::unit, () -> Units::make), KINDS.values().stream().map(s -> s.block.get()).toArray(Block[]::new)).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BigPipeBlockEntity>> PIPE_ENTITY = ENTITIES.register("water_main", () -> BlockEntityType.Builder.of(BigPipeBlockEntity::new, PIPE.get(), STEEL_PIPE.get()).build(null));
 
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DoorBlockEntity>> DOOR_ENTITY = ENTITIES.register("door", () -> BlockEntityType.Builder.of(DoorBlockEntity::new, PART.get(), SHELL.get(), HEAD.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DoorBlockEntity>> DOOR_ENTITY = ENTITIES.register("door", () -> BlockEntityType.Builder.of(DoorBlockEntity::new, PART.get(), SHELL.get(), OUTLET.get(), HEAD.get()).build(null));
 
     /** Steam and smoke, set by the client. */
     public static Consumer<UnitBlockEntity> puff = u -> {};
 
     private static BlockBehaviour.Properties steel() { return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(4, 12).sound(SoundType.NETHERITE_BLOCK).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false); }
 
-    public static UnitBlockEntity make(net.minecraft.core.BlockPos p, net.minecraft.world.level.block.state.BlockState s) { return s.getBlock() instanceof TowerBlock.Core ? new TowerBlockEntity(p, s) : ElectricBlockEntity.electric(((UnitBlock) s.getBlock()).kind) ? new ElectricBlockEntity(p, s) : new UnitBlockEntity(p, s); }
+    public static UnitBlockEntity make(net.minecraft.core.BlockPos p, net.minecraft.world.level.block.state.BlockState s) { return s.getBlock() instanceof TowerBlock.Core ? new TowerBlockEntity(p, s) : ((UnitBlock) s.getBlock()).kind == UnitKind.BIG_MOTOR ? new BigMotorBlockEntity(p, s) : ElectricBlockEntity.electric(((UnitBlock) s.getBlock()).kind) ? new ElectricBlockEntity(p, s) : new UnitBlockEntity(p, s); }
 
     public static Set of(UnitKind k) { return KINDS.get(k); }
 
@@ -87,31 +88,27 @@ public final class Units {
         List<Item> l = new ArrayList<>();
         for (Set s : KINDS.values()) { if (s.item == BASE_ITEM) { l.add(BASE_ITEM.get()); for (var i : TOWER) l.add(i.get()); continue; } l.add(s.item.get()); }
         l.add(TUBES.get());
-        l.add(HEATER_ITEM.get());
         for (var m : MACHINE.values()) l.add(m.get());
         l.add(PIPE_ITEM.get());
         l.add(STEEL_PIPE_ITEM.get());
         return l;
     }
 
-    public static final DeferredBlock<FeedHeater> HEATER = PetroRegistry.BLOCKS.registerBlock("feed_heater", FeedHeater::new, pipe());
-    public static final DeferredItem<BlockItem> HEATER_ITEM = PetroRegistry.ITEMS.registerSimpleBlockItem(HEATER);
-    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<FeedHeater.Entity>> HEATER_ENTITY = ENTITIES.register("feed_heater", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(FeedHeater.Entity::new, HEATER.get()).build(null));
 
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
         modBus.addListener((RegisterCapabilitiesEvent e) -> {
-            e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> TowerBlockEntity.flange(l, p, s, side), SHELL.get(), HEAD.get());
+            e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> TowerBlockEntity.flange(l, p, s, side), SHELL.get(), OUTLET.get(), HEAD.get());
             Block[] all = java.util.stream.Stream.concat(KINDS.values().stream().map(s -> (Block) s.block.get()), java.util.stream.Stream.of(PART.get(), SHAFT.get())).toArray(Block[]::new);
             e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && u.port(p, side) instanceof UnitPort x ? new UnitBlockEntity.Access(u, x) : null, all);
             e.registerBlock(Capabilities.ItemHandler.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && !(u instanceof TowerBlockEntity) ? new UnitBlockEntity.Hatch(u) : null, all);
             e.registerBlock(Capabilities.EnergyStorage.BLOCK, (l, p, s, be, side) -> UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && u.kind == UnitKind.ELECTROLYZER ? new UnitBlockEntity.Socket(u) : null, of(UnitKind.ELECTROLYZER).block.get(), PART.get());
-            e.registerBlockEntity(Capabilities.FluidHandler.BLOCK, HEATER_ENTITY.get(), FeedHeater.Entity::pipes);
             e.registerBlock(Capabilities.FluidHandler.BLOCK, (l, p, s, be, side) -> BigPipes.tap(l, p, side), PIPE.get(), STEEL_PIPE.get());
         });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> BigPipes.chunk(e));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Unload e) -> BigPipes.chunk(e));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(BigPipes::unload);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> { if (!e.getLevel().isClientSide) BigPipes.tick(e.getLevel()); });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> { if (e.getLevel() instanceof net.minecraft.world.level.Level l) UnitIndex.forget(l); });
     }
 

@@ -2,18 +2,80 @@
   "multipart": [
     {
       "when": {
-        "part": "0"
+        "part": "0",
+        "facing": "south"
       },
       "apply": {
-        "model": "tfmgpetro:block/pole_foot"
+        "model": "tfmgpetro:block/service_pole_foot"
       }
     },
     {
       "when": {
-        "part": "1|2|3|4"
+        "part": "0",
+        "facing": "west"
       },
       "apply": {
-        "model": "tfmgpetro:block/pole_stem"
+        "model": "tfmgpetro:block/service_pole_foot",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/service_pole_foot",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "0",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/service_pole_foot",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "part": "1|2|3|4",
+        "facing": "south"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/service_pole_stem"
+      }
+    },
+    {
+      "when": {
+        "part": "1|2|3|4",
+        "facing": "west"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/service_pole_stem",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "part": "1|2|3|4",
+        "facing": "north"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/service_pole_stem",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "part": "1|2|3|4",
+        "facing": "east"
+      },
+      "apply": {
+        "model": "tfmgpetro:block/service_pole_stem",
+        "y": 270
       }
     },
     {

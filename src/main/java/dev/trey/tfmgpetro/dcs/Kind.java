@@ -33,9 +33,10 @@ import java.util.Map;
 
 /** What can be linked to a control system, and what it can read and set there. The first reading is the main one, so is the first setting. */
 public enum Kind {
-    MOTOR("M", "RPM", 256, List.of("rpm", "speed", "on", "power", "load", "energy", "volts", "cut"), List.of("speed", "on")),
+    MOTOR("M", "RPM", 256, List.of("rpm", "speed", "on", "power", "load", "energy", "volts", "cut", "trip", "rated"), List.of("speed", "on", "rated")),
     PUMP("P", "mB/t", 3072, List.of("flow", "rpm", "on", "dry"), List.of("on")),
-    LINE("PL", "mB/t", 3072, List.of("flow", "most", "on"), List.of("on")),
+    /** dry: the booster pump at its start is missing, stands still or is too far from its tank */
+    LINE("PL", "mB/t", 3072, List.of("flow", "most", "on", "dry"), List.of("on")),
     TAP("TP", "mB/t", 3072, List.of("flow", "amount", "on"), List.of("amount", "on")),
     TANK("TK", "%", 100, List.of("level", "amount", "most", "fire"), List.of()),
     /** total: buckets since it last began to count; batch: how many it lets pass before it shuts the valve, 0 for no end. Setting it begins anew. */
@@ -111,7 +112,7 @@ public enum Kind {
     }
 
     double span(String prop) { if (this == VALVE && prop.equals("open")) return 100; if (prop.equals("volts")) return 500; if (this == FEEDER && !prop.equals("power")) return prop.equals("on") || prop.equals("trip") ? 1 : 100; if (this == ENERGY) return 100; if (this == UNIT && !prop.equals("flow")) return prop.equals("speed") ? 256 : prop.equals("on") || prop.equals("trip") || prop.equals("fire") ? 1 : 100;
-        return switch (prop) { case "speed", "rpm" -> 256; case "load", "energy", "level", "start", "charge" -> 100; case "stored" -> 1e7; case "fire", "dry", "match", "joined", "run", "short" -> 1; case "batch" -> 1000; case "most" -> this == TANK ? 1_000_000 : span; case "amount" -> this == TANK ? 1_000_000 : span; case "on" -> 1; default -> span; }; }
+        return switch (prop) { case "speed", "rpm" -> 256; case "trip", "cut" -> 1; case "rated" -> 500; case "load", "energy", "level", "start", "charge" -> 100; case "stored" -> 1e7; case "fire", "dry", "match", "joined", "run", "short" -> 1; case "batch" -> 1000; case "most" -> this == TANK ? 1_000_000 : span; case "amount" -> this == TANK ? 1_000_000 : span; case "on" -> 1; default -> span; }; }
 
     /** A device by the block it is read from. */
     public record At(Kind kind, BlockPos pos, String prefix) { At(Kind kind, BlockPos pos) { this(kind, pos, kind.prefix); } }
@@ -142,6 +143,7 @@ public enum Kind {
         if (b instanceof dev.trey.tfmgpetro.well.RigBlock || b instanceof dev.trey.tfmgpetro.well.RotaryTableBlock) return new At(RIG, p.immutable());
         if (b instanceof SirenBlock) return new At(SIREN, p.immutable());
         if (b instanceof dev.trey.tfmgpetro.duct.CabinetBlock c) return new At(CABINET, dev.trey.tfmgpetro.duct.CabinetBlock.foot(s, p).immutable(), c.high ? "SG" : "MC");
+        if (dev.trey.tfmgpetro.unit.UnitBlockEntity.of(level, p) instanceof dev.trey.tfmgpetro.unit.BigMotorBlockEntity m) return m.motor() == null ? null : new At(MOTOR, m.motor().getBlockPos());
         if (dev.trey.tfmgpetro.unit.UnitBlockEntity.of(level, p) instanceof dev.trey.tfmgpetro.unit.ElectricBlockEntity e) return new At(e.generator() ? GENERATOR : TRANSFORMER, e.getBlockPos());
         if (b instanceof dev.trey.tfmgpetro.unit.UnitBlock || b instanceof dev.trey.tfmgpetro.unit.UnitPartBlock || b instanceof dev.trey.tfmgpetro.unit.TowerBlock) return dev.trey.tfmgpetro.unit.UnitBlockEntity.of(level, p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u ? new At(UNIT, u.getBlockPos().immutable(), u.kind.prefix()) : null;
         if (Wires.ON && dev.trey.tfmgpetro.wire.Links.kind(level, p) instanceof Kind k) return new At(k, p.immutable());
@@ -189,7 +191,7 @@ public enum Kind {
         switch (this) {
             case MOTOR -> {
                 if (!(level.getBlockEntity(p) instanceof MotorBlockEntity m)) return false;
-                put(to, m.running() ? Math.abs(m.getSpeed()) : 0, m.target(), m.on() ? 1 : 0, m.use(), m.load() * 100, m.energy() * 100.0 / m.kind.buffer(), volts(m), Wires.ON && dev.trey.tfmgpetro.wire.Wiring.cut(m) ? 1 : 0);
+                put(to, m.running() ? Math.abs(m.getSpeed()) : 0, m.target(), m.on() ? 1 : 0, m.use(), m.load() * 100, m.energy() * 100.0 / m.kind.buffer(), Math.round(m.terminalVolts()), m.none() || Wires.ON && dev.trey.tfmgpetro.wire.Wiring.cut(m) ? 1 : 0, m.fault().ordinal(), m.rated());
             }
             case PUMP -> {
                 if (!(level.getBlockEntity(p) instanceof BigPumpBlockEntity b)) return false;
@@ -198,7 +200,7 @@ public enum Kind {
             case LINE -> {
                 if (level.isLoaded(p) && !(level.getBlockState(p).getBlock() instanceof PipelineTerminalBlock)) return false;
                 double[] v = PipelineTerminalBlock.remoteRead(level, p);
-                put(to, v[0], v[1], v[2]);
+                put(to, v[0], v[1], v[2], PipelineTerminalBlock.remoteBoosterDry(level, p) ? 1 : 0);
             }
             case TAP -> {
                 if (!(level.getBlockEntity(p) instanceof TapBlockEntity t)) return false;
@@ -332,7 +334,7 @@ public enum Kind {
         boolean on = v != 0;
         switch (this) {
             case FLOW -> { if (level.getBlockEntity(p) instanceof InstrumentBlockEntity i) i.dial(n); }
-            case MOTOR -> { if (level.getBlockEntity(p) instanceof MotorBlockEntity m) m.set(prop.equals("speed") ? n : m.target(), prop.equals("on") ? on : m.on()); }
+            case MOTOR -> { if (level.getBlockEntity(p) instanceof MotorBlockEntity m) if (prop.equals("rated")) m.rate(Math.max(1, n)); else m.set(prop.equals("speed") ? n : m.target(), prop.equals("on") ? on : m.on()); }
             case PUMP -> { if (level.getBlockEntity(p) instanceof BigPumpBlockEntity b) b.stop(!on); }
             case LINE -> PipelineTerminalBlock.remoteStop(level, p, !on);
             case TAP -> { if (level.getBlockEntity(p) instanceof TapBlockEntity t) if (prop.equals("on")) t.stop(!on); else t.dial(n); }

@@ -37,6 +37,7 @@ public class PipelineItem extends BlockItem {
                 PipelineBlock.PUT_AGAINST.put(c.getClickedPos().asLong(), new PipelineBlock.Put(c.getClickedFace().getOpposite(), false));
             boolean middle = c.getLevel() instanceof ServerLevel s && c.getPlayer() != null && PipelineData.of(s).isPipe(against) && !PipelineData.of(s).canJoin(against);
             InteractionResult r = super.place(c);
+            if (r.consumesAction() && !middle && c.getLevel() instanceof ServerLevel s && againstTank(s, c.getClickedPos())) LineEnd.say(s, c.getPlayer(), "no_terminal");
             if (r.consumesAction() && middle) c.getPlayer().displayClientMessage(Component.translatable("tfmgpetro.pipeline.branch").withStyle(ChatFormatting.YELLOW), true);
             if (r.consumesAction() && c.getLevel() instanceof ServerLevel s && c.getPlayer() != null) BuriedPipeBlock.bury(s, c.getClickedPos(), c.getPlayer().getOffhandItem(), c.getPlayer());
             if (!r.consumesAction()) PipelineBlock.PUT_AGAINST.remove(c.getClickedPos().asLong());
@@ -67,6 +68,15 @@ public class PipelineItem extends BlockItem {
         var sound = state.getSoundType();
         level.playSound(null, end.next(), sound.getPlaceSound(), SoundSource.BLOCKS, 1, sound.getPitch() * 0.8F);
         return InteractionResult.CONSUME;
+    }
+
+    /** Its open end meets a tank or a machine: that looks joined, but only a terminal lets anything in or out. */
+    private static boolean againstTank(ServerLevel level, BlockPos p) {
+        BlockState s = level.getBlockState(p);
+        if (!(s.getBlock() instanceof PipelineBlock)) return false;
+        for (Direction d : Direction.values()) if (s.getValue(PipelineBlock.side(d)) && !Pipelines.goesOn(level.getBlockState(p.relative(d)))
+                && level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, p.relative(d), d.getOpposite()) != null) return true;
+        return false;
     }
 
     @Override

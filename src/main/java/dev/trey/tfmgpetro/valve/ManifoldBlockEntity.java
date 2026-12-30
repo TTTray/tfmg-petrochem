@@ -3,7 +3,6 @@ package dev.trey.tfmgpetro.valve;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.fluids.FluidPropagator;
 import dev.trey.tfmgpetro.arm.ArmBlockEntity;
-import dev.trey.tfmgpetro.plant.ValuePanel;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,7 +26,7 @@ import javax.annotation.Nullable;
 import java.util.List;
 
 /** A small tank behind every outlet. What comes in is dealt out by share; what a full outlet cannot take goes to the others. */
-public class ManifoldBlockEntity extends BlockEntity implements ValuePanel.Parts, IHaveGoggleInformation {
+public class ManifoldBlockEntity extends BlockEntity implements IHaveGoggleInformation, com.simibubi.create.api.contraption.transformable.TransformableBlockEntity {
     static final int ROOM = 8_000;
 
     private final class Outlet extends FluidTank {
@@ -40,6 +39,10 @@ public class ManifoldBlockEntity extends BlockEntity implements ValuePanel.Parts
     /** What each outlet is still owed from rounding, in mB. */
     private final double[] owed = new double[6];
     private final boolean[] used = new boolean[6];
+    /** Every side has a dot. It belongs to the pipe there and not to a point of the compass, so it goes along when the block is turned. */
+    private final int[] dot = {5, 4, 0, 1, 3, 2};
+    /** Red, green, blue, yellow, white, orange. */
+    public static final int[] DOTS = {0xE0443A, 0x4CC552, 0x3F7BE8, 0xF2CF3A, 0xF4F4F4, 0xF08A2C};
     private int moved, flow;
     private long looked = Long.MIN_VALUE;
 
@@ -175,37 +178,72 @@ public class ManifoldBlockEntity extends BlockEntity implements ValuePanel.Parts
         changed();
     }
 
+    public int dot(Direction d) { return DOTS[dot[d.get3DDataValue()]]; }
+
+    static Direction turn(Direction d, com.simibubi.create.content.contraptions.StructureTransform t) { return t.rotateFacing(t.mirrorFacing(d)); }
+
+    /** Put down again by a contraption, maybe turned. */
     @Override
-    public ValuePanel.Dial part(int i) {
-        if (i < 0 || i > 5) return null;
-        return new ValuePanel.Dial() {
-            @Override public int value() { return share[i]; }
-            @Override public void dial(int v) { share(i, v); }
-            @Override public int most() { return 100; }
-            @Override public int step() { return 1; }
-            @Override public Component title() { return Component.translatable("tfmgpetro.manifold.title", name(Direction.from3DDataValue(i))); }
-            @Override public String unit() { return "tfmgpetro.manifold.unit"; }
-            @Override public Component status() { return ManifoldBlockEntity.this.status(i); }
-        };
+    public void transform(BlockEntity be, com.simibubi.create.content.contraptions.StructureTransform t) {
+        int[] s = share.clone(), c = dot.clone();
+        double[] o = owed.clone();
+        FluidStack[] f = java.util.Arrays.stream(tanks).map(x -> x.getFluid().copy()).toArray(FluidStack[]::new);
+        for (Direction d : Direction.values()) {
+            int from = d.get3DDataValue(), to = turn(d, t).get3DDataValue();
+            share[to] = s[from];
+            dot[to] = c[from];
+            owed[to] = o[from];
+            tanks[to].setFluid(f[from]);
+        }
+        looked = Long.MIN_VALUE;
+        changed();
     }
 
-    /** The share in percent of all outlets that lead somewhere. */
-    private Component status(int i) {
-        if (level != null && !level.isClientSide) look();
-        if (level != null && !level.isClientSide && !used[i]) return Component.translatable("tfmgpetro.manifold.nothing").withStyle(ChatFormatting.GRAY);
+    /** The share in percent of all outlets that lead somewhere, -1 if this one does not. */
+    int percent(Direction d) {
+        look();
+        if (!used[d.get3DDataValue()]) return -1;
         int sum = 0;
         for (int k = 0; k < 6; k++) if (used[k] && !ManifoldBlock.inlet(getBlockState(), Direction.from3DDataValue(k))) sum += share[k];
-        return Component.translatable("tfmgpetro.manifold.gets", sum == 0 ? 0 : Math.round(share[i] * 100F / sum)).withStyle(ChatFormatting.GREEN);
+        return sum == 0 ? 0 : Math.round(share[d.get3DDataValue()] * 100F / sum);
+    }
+
+    /** What is connected there: the block itself, or what the pipes there lead to. */
+    @Nullable
+    Component leads(Direction d) {
+        BlockPos p = worldPosition.relative(d);
+        if (level == null || !level.isLoaded(p) || level.getBlockState(p).isAir()) return null;
+        if (FluidPropagator.getPipe(level, p) == null) return ControlValveBlockEntity.beside(level, worldPosition, d) == null ? null : level.getBlockState(p).getBlock().getName();
+        var todo = new java.util.ArrayDeque<BlockPos>(List.of(p));
+        var seen = new java.util.HashSet<BlockPos>(List.of(p, worldPosition));
+        while (!todo.isEmpty() && seen.size() < 40) {
+            BlockPos q = todo.poll();
+            var pipe = FluidPropagator.getPipe(level, q);
+            for (Direction x : FluidPropagator.getPipeConnections(level.getBlockState(q), pipe)) {
+                BlockPos n = q.relative(x);
+                if (!level.isLoaded(n) || !seen.add(n)) continue;
+                var next = FluidPropagator.getPipe(level, n);
+                if (next != null ? next.canHaveFlowToward(level.getBlockState(n), x.getOpposite()) : ControlValveBlockEntity.beside(level, q, x) != null) {
+                    if (next == null || level.getBlockEntity(n) instanceof com.simibubi.create.content.fluids.pump.PumpBlockEntity) return level.getBlockState(n).getBlock().getName();
+                    todo.add(n);
+                }
+            }
+        }
+        return level.getBlockState(p).getBlock().getName();
+    }
+
+    /** One line for a side: its dot, what is there, in or its share. */
+    Component side(Direction d) {
+        boolean in = ManifoldBlock.inlet(getBlockState(), d);
+        Component what = leads(d);
+        return Component.literal("\u25CF ").withStyle(x -> x.withColor(dot(d))).append((what == null ? Component.translatable("tfmgpetro.manifold.free").withStyle(ChatFormatting.DARK_GRAY)
+                : in ? Component.translatable("tfmgpetro.manifold.in", what).withStyle(ChatFormatting.AQUA) : Component.translatable("tfmgpetro.manifold.line", what, share[d.get3DDataValue()]).withStyle(ChatFormatting.GRAY)));
     }
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
-        for (Direction d : Direction.values()) {
-            boolean in = ManifoldBlock.inlet(getBlockState(), d);
-            tooltip.add(Component.literal("    ").append(in ? Component.translatable("tfmgpetro.manifold.in", name(d)).withStyle(ChatFormatting.AQUA)
-                    : Component.translatable("tfmgpetro.manifold.line", name(d), share[d.get3DDataValue()]).withStyle(ChatFormatting.GRAY)));
-        }
+        for (Direction d : Direction.values()) tooltip.add(Component.literal("    ").append(side(d)));
         return true;
     }
 
@@ -216,6 +254,7 @@ public class ManifoldBlockEntity extends BlockEntity implements ValuePanel.Parts
         for (FluidTank t : tanks) l.add(t.writeToNBT(r, new CompoundTag()));
         tag.put("Tanks", l);
         tag.putIntArray("Share", share);
+        tag.putIntArray("Dots", dot);
         tag.putInt("Flow", flow);
     }
 
@@ -226,6 +265,8 @@ public class ManifoldBlockEntity extends BlockEntity implements ValuePanel.Parts
         for (int i = 0; i < 6; i++) tanks[i].readFromNBT(r, l.getCompound(i));
         int[] s = tag.getIntArray("Share");
         if (s.length == 6) System.arraycopy(s, 0, share, 0, 6);
+        int[] c = tag.getIntArray("Dots"); // not there before 0.8.61
+        if (c.length == 6 && java.util.Arrays.stream(c).allMatch(x -> x >= 0 && x < 6)) System.arraycopy(c, 0, dot, 0, 6);
         flow = tag.getInt("Flow");
     }
 

@@ -3,6 +3,7 @@ package dev.trey.tfmgpetro.mixin;
 import com.simibubi.create.content.fluids.FluidPropagator;
 import dev.trey.tfmgpetro.Config;
 import dev.trey.tfmgpetro.pump.BigPumpBlockEntity;
+import dev.trey.tfmgpetro.valve.CreativePump;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,7 +25,7 @@ abstract class PumpRangeMixin {
     /** News of a changed pipe must travel as far as the pumps reach, or a long line would never notice being finished. */
     @Inject(method = "propagateChangedPipe", at = @At("HEAD"))
     private static void tfmgpetro$tellFarPumps(LevelAccessor world, BlockPos pos, BlockState state, CallbackInfo ci) {
-        if (BigPumpBlockEntity.used && BigPumpBlockEntity.reach == 0) BigPumpBlockEntity.reach = -1 - Config.bigPumpRange();
+        if (BigPumpBlockEntity.reach == 0 && (BigPumpBlockEntity.used || CreativePump.used)) BigPumpBlockEntity.reach = -1 - Math.max(BigPumpBlockEntity.used ? Config.bigPumpRange() : 0, CreativePump.used ? CreativePump.REACH : 0);
     }
 
     @Inject(method = "propagateChangedPipe", at = @At("RETURN"))

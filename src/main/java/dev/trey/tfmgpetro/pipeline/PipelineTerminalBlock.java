@@ -1,5 +1,15 @@
 package dev.trey.tfmgpetro.pipeline;
 
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import dev.trey.tfmgpetro.Config;
 import dev.trey.tfmgpetro.pump.BigPumpBlock;
@@ -35,10 +45,56 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Either end of a pipeline. The pumps decide which end sends. The sending end takes from tanks that touch it, the
- * receiving end fills them; Create pipes can be connected too. Right-click to read the line's state.
+ * Either end of a pipeline. The pumps decide which end sends. A booster pump brings the
+ * oil from a tank to the sending end; the receiving end fills tanks that touch it or that Create pipes lead to. Right-click to read the line's state.
  */
-public class PipelineTerminalBlock extends Block implements IWrenchable {
+public class PipelineTerminalBlock extends Block implements IWrenchable, EntityBlock {
+    /** Shows with goggles what a click says in the chat, only shorter. The line itself is in {@link PipelineData}. */
+    public static final class Sign extends BlockEntity implements IHaveGoggleInformation {
+        private List<Component> lines = List.of();
+        public Sign(BlockPos p, BlockState s) { super(Pipelines.SIGN_ENTITY.get(), p, s); }
+
+        /** Once a second, if there is anybody to read it. */
+        static void write(ServerLevel level, BlockPos p) {
+            if (!level.isLoaded(p) || !dev.trey.tfmgpetro.Near.anybody(level, p) || !(level.getBlockEntity(p) instanceof Sign s)) return;
+            s.tell(brief(level, p));
+        }
+
+        private void tell(List<Component> now) {
+            if (now.equals(lines)) return;
+            lines = now;
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+
+        @Override
+        public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
+            t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+            for (Component c : lines) t.add(Component.literal("    ").append(c));
+            return true;
+        }
+
+        @Override
+        public CompoundTag getUpdateTag(HolderLookup.Provider r) {
+            CompoundTag t = saveWithoutMetadata(r);
+            ListTag l = new ListTag();
+            for (Component c : lines) l.add(StringTag.valueOf(Component.Serializer.toJson(c, r)));
+            t.put("Lines", l);
+            return t;
+        }
+
+        @Override
+        protected void loadAdditional(CompoundTag t, HolderLookup.Provider r) {
+            super.loadAdditional(t, r);
+            List<Component> l = new ArrayList<>();
+            for (var x : t.getList("Lines", net.minecraft.nbt.Tag.TAG_STRING)) if (Component.Serializer.fromJson(x.getAsString(), r) instanceof Component c) l.add(c);
+            lines = l;
+        }
+
+        @Override public Packet<ClientGamePacketListener> getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
+    }
+
+    @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new Sign(p, s); }
+
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     public PipelineTerminalBlock(Properties p) {
@@ -95,6 +151,7 @@ public class PipelineTerminalBlock extends Block implements IWrenchable {
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel server) {
+            PipelineData.of(server).lookForBooster(server, pos);
             report(server, pos).forEach(player::sendSystemMessage);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
@@ -131,6 +188,10 @@ public class PipelineTerminalBlock extends Block implements IWrenchable {
     }
 
     private static void reverseLine(ServerLevel level, PipelineData data, PipelineData.Line l, @Nullable Player player) {
+        if (data.isTap(l.start)) { // nothing can be pushed back through a tap
+            LineEnd.say(level, player, "tap_way");
+            return;
+        }
         for (long p : l.pumps) BigPumpBlock.reverse(level, BlockPos.of(p)); // loads the few chunks they are in
         data.settle(level);
         if (player == null) return;
@@ -197,6 +258,15 @@ public class PipelineTerminalBlock extends Block implements IWrenchable {
         return l == null ? null : l.moved == 0 && l.atStart == 0;
     }
 
+    /** For the control room: whether the booster pump of a line fails it. As it was last seen, if its chunk is not loaded. */
+    public static boolean remoteBoosterDry(ServerLevel level, BlockPos terminal) {
+        PipelineData data = PipelineData.of(level);
+        PipelineData.Line l = data.line(terminal);
+        if (l == null || !l.whole) return false;
+        Booster.State s = data.booster(BlockPos.of(l.start)).state();
+        return s != Booster.State.OK && s != Booster.State.FED;
+    }
+
     public static void remoteStop(ServerLevel level, BlockPos terminal, boolean stop) { PipelineData.of(level).stop(terminal, stop); }
 
     /** 1 kept loaded, 0 not, -1 no line. */
@@ -215,7 +285,7 @@ public class PipelineTerminalBlock extends Block implements IWrenchable {
         PipelineData data = PipelineData.of(level);
         PipelineData.Line l = data.line(pos);
         if (l == null || !l.whole) {
-            data.addTerminal(pos);
+            data.findTerminal(pos);
             PipelineData.repairLine(level, pos, level.getBlockState(pos).getValue(FACING));
             data.settle(level);
             l = data.line(pos);
@@ -240,13 +310,49 @@ public class PipelineTerminalBlock extends Block implements IWrenchable {
         if (!l.whole) out.add(line("broken").withStyle(ChatFormatting.RED));
         else if (data.isStopped(l)) out.add(Component.translatable("tfmgpetro.dcs.held").withStyle(ChatFormatting.RED));
         else if (data.isHeld(l)) out.add(line("held").withStyle(ChatFormatting.YELLOW));
-        else if (PipelineData.of(level).reach(l) < l.length) out.add(line("pumps", l.pumps.size(), PipelineData.of(level).reach(l), l.length).withStyle(ChatFormatting.RED));
+        else if (!Config.pipelineLosses() && data.reach(l) < l.length) out.add(line("pumps", l.pumps.size(), PipelineData.of(level).reach(l), l.length).withStyle(ChatFormatting.RED));
         else if (flow == 0) out.add(line("stopped").withStyle(ChatFormatting.RED));
         else out.add(line("flow", l.moved / PipelineData.PERIOD, flow).withStyle(ChatFormatting.GREEN));
+        if (l.whole && start) out.addAll(booster(data.booster(pos), flow));
+        if (l.whole && Config.pipelineLosses() && flow > 0) out.add(line("one_more", data.flowWithOneMore(level, l)).withStyle(ChatFormatting.GRAY));
         out.add(line("oil", l.empty() ? Component.translatable("tfmgpetro.large_tank.empty") : l.fluid.getHoverName(), l.inPipe() / 1000, l.capacity() / 1000,
                 l.length / Config.pipelineSpeed()).withStyle(ChatFormatting.GRAY));
         if (l.mixed) out.add(line("mixed").withStyle(ChatFormatting.GRAY));
         if (start) out.add(line(l.kept.isEmpty() ? "asleep" : "awake", l.kept.size()).withStyle(ChatFormatting.GRAY));
+        return out;
+    }
+
+    /** What is wrong with the pump between tank and terminal, or what it brings. */
+    private static List<Component> booster(Booster b, int flow) {
+        return switch (b.state()) {
+            case FED -> List.of();
+            case NONE -> List.of(line("booster_none").withStyle(ChatFormatting.RED), line("booster_none2").withStyle(ChatFormatting.GRAY));
+            case FAR -> List.of(line("booster_dry").withStyle(ChatFormatting.RED), line("booster_far").withStyle(ChatFormatting.GRAY));
+            case HIGH -> List.of(line("booster_dry").withStyle(ChatFormatting.RED), line("booster_high").withStyle(ChatFormatting.GRAY));
+            case STILL -> List.of(line("booster_still").withStyle(ChatFormatting.RED));
+            case OK -> flow <= 0 ? List.of() : List.of(line("booster", b.rate()).withStyle(ChatFormatting.GRAY), line(b.rate() < flow ? "booster_holds" : "line_holds").withStyle(ChatFormatting.GRAY));
+        };
+    }
+
+    /** For goggles: at most about 45 letters a line. */
+    static List<Component> brief(ServerLevel level, BlockPos pos) {
+        PipelineData data = PipelineData.of(level);
+        PipelineData.Line l = data.line(pos);
+        if (l == null) return List.of(line("none").withStyle(ChatFormatting.YELLOW));
+        boolean start = l.start == pos.asLong();
+        int flow = data.flow(level, l);
+        List<Component> out = new ArrayList<>();
+        if (!l.whole) out.add(line("brief_broken").withStyle(ChatFormatting.RED));
+        else if (data.isStopped(l)) out.add(Component.translatable("tfmgpetro.dcs.held").withStyle(ChatFormatting.RED));
+        else if (data.isHeld(l)) out.add(line("brief_held").withStyle(ChatFormatting.YELLOW));
+        else if (!Config.pipelineLosses() && data.reach(l) < l.length) out.add(line("brief_pumps", data.reach(l), l.length).withStyle(ChatFormatting.RED));
+        else if (flow == 0) out.add(line("brief_stopped").withStyle(ChatFormatting.RED));
+        else {
+            out.add(line(start ? "brief_sends" : "brief_receives", l.moved / PipelineData.PERIOD).withStyle(ChatFormatting.GREEN));
+            out.add(line("brief_most", flow, l.length).withStyle(ChatFormatting.GRAY));
+            if (Config.pipelineLosses()) out.add(line("one_more", data.flowWithOneMore(level, l)).withStyle(ChatFormatting.GRAY));
+        }
+        if (start && l.whole) out.addAll(booster(data.booster(pos), flow));
         return out;
     }
 

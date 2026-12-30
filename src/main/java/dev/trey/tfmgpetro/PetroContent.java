@@ -33,6 +33,7 @@ public final class PetroContent {
             new FluidDef("sweet_gas", "Sweet Gas", 0xC8E0D0, true, 310, -100, 200),
             new FluidDef("natural_gas", "Natural Gas", 0xB8DCE8, true, 300, -100, 200),
             new FluidDef("cold_gas", "Cold Gas", 0x90C8F0, true, 190, -100, 200),
+            new FluidDef("natural_gas_liquids", "Natural Gas Liquids", 0xD8E0A0, false, 240, -100, 200),
             new FluidDef("condensate", "Condensate", 0xE8D890, false, 300, 700, 700),
             new FluidDef("produced_water", "Produced Water", 0x6E7A5A, false, 320, 1060, 1100),
             new FluidDef("drilling_mud", "Drilling Mud", 0x6B5640, false, 300, 1300, 3000),
@@ -60,7 +61,8 @@ public final class PetroContent {
             new FluidDef("premium_gasoline", "Premium Gasoline", 0xF08040, false, 300, 740, 700),
             new FluidDef("warm_water", "Warm Water", 0x5C8CB0, false, 320, 990, 900),
             new FluidDef("fire_foam", "Firefighting Foam", 0xF2F6F8, false, 300, 600, 2500),
-            new FluidDef("chilled_coolant", "Chilled Coolant", 0x9CE8F4, false, 230, 1050, 1400)
+            new FluidDef("chilled_coolant", "Chilled Coolant", 0x9CE8F4, false, 230, 1050, 1400),
+            new FluidDef("preheated_crude_oil", "Preheated Crude Oil", 0x3A2418, false, 450, 840, 2800)
     );
 
     /** Create: Flight Control thrusters: fluid id -> mB per minute at full thrust. */
@@ -74,6 +76,7 @@ public final class PetroContent {
             new Spacing("tfmgpetro:c2_cut", "c2Splitter", 25, "Ethylene from ethane: 15 degrees apart"),
             new Spacing("tfmgpetro:c3_cut", "c3Splitter", 29, "Propylene from propane: 6 degrees apart, the tallest tower in any refinery"),
             new Spacing("tfmgpetro:associated_gas", "gasPlant", 2, "Methane, ethane, propane and butane from associated gas"),
+            new Spacing("tfmgpetro:natural_gas_liquids", "deethanizer", 5, "Ethane from LPG"),
             new Spacing("tfmgpetro:cold_gas", "coldPlant", 4, "Methane from ethane in gas from a turboexpander: far below zero"),
             new Spacing("tfmg:lpg", "lpgSplitter", 9, "Propane from butane"),
             new Spacing("tfmgpetro:reformate", "aromatics", 3, "Benzene, toluene and xylene"));

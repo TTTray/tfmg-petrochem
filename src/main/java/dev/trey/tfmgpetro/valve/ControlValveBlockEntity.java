@@ -37,9 +37,9 @@ public class ControlValveBlockEntity extends BlockEntity implements IHaveGoggleI
     /** What a flow meter still lets through, mB; -1 if there is none that wants to stop it. */
     private long quota = -1;
     private long passed;
-    private final Push.Side outlet = new Push.Side(), inlet = new Push.Side();
+    private final Way way = new Way();
     private final Push.Draw draw = new Push.Draw();
-    private List<IFluidHandler> before() { return beside(level, worldPosition, getBlockState().getValue(ControlValveBlock.FACING).getOpposite()) instanceof IFluidHandler h ? List.of(h) : List.of(); }
+    @Nullable private IFluidHandler beside(Direction d) { return beside(level, worldPosition, d); }
 
     @Override public long passed() { return passed; }
     public boolean cut() { return quota == 0; }
@@ -74,14 +74,10 @@ public class ControlValveBlockEntity extends BlockEntity implements IHaveGoggleI
         open = p;
         changed();
     }
-    /** What the pump in front of it can do, 0 if that cannot be told. */
-    private int brings(Direction in) {
-        BlockPos q = worldPosition.relative(in);
-        if (!level.isLoaded(q)) return 0;
-        if (level.getBlockEntity(q) instanceof com.simibubi.create.content.fluids.pump.PumpBlockEntity p) return (int) (Math.abs(p.getSpeed()) / 2);
-        if (level.getBlockEntity(q) instanceof ControlValveBlockEntity v) return v.asked();
-        var pipe = FluidPropagator.getPipe(level, q);
-        return pipe != null && pipe.getConnection(in.getOpposite()) instanceof com.simibubi.create.content.fluids.PipeConnection c ? (int) (c.getPressure().getSecond() / 2) : 0;
+    /** What the pump that moves it can do, 0 if that cannot be told. */
+    private int brings() {
+        BlockPos q = worldPosition.relative(way.out(getBlockState().getValue(ControlValveBlock.FACING)).getOpposite());
+        return way.force() == 0 && level.isLoaded(q) && level.getBlockEntity(q) instanceof ControlValveBlockEntity v ? v.asked() : way.force();
     }
     public boolean stopped() { return stopped; }
     /** mB per tick over the last second. */
@@ -119,16 +115,15 @@ public class ControlValveBlockEntity extends BlockEntity implements IHaveGoggleI
     void tick() {
         // What nobody took is not saved up for long, or a later rush would break the limit.
         allowed = Math.min(allowed + asked(), asked() * 5);
-        Direction out = getBlockState().getValue(ControlValveBlock.FACING);
-        IFluidHandler to = beside(level, worldPosition, out);
+        Direction facing = getBlockState().getValue(ControlValveBlock.FACING);
         if ((level.getGameTime() + worldPosition.hashCode()) % 10 == 0) {
-            int pushed = brings(out.getOpposite()) - Math.max(0, inlet.last()), drawn = draw.by(level, worldPosition, out, outlet);
-            brings = Math.max(Math.max(0, pushed), drawn);
-            // Whoever stands on one side does for the other side too. Only one of the two is ours to press.
-            outlet.want(level, worldPosition, out, false, drawn > 0 && pushed <= 0 ? 0 : asked());
-            inlet.want(level, worldPosition, out.getOpposite(), true, pushed > 0 ? 0 : drawn > 0 ? Math.min(drawn, asked()) : draw.lately(level) ? Math.min(Push.Draw.SOME, asked()) : 0);
+            boolean was = way.back();
+            way.look(level, worldPosition, facing, () -> { brings = brings(); return asked(); });
+            brings = brings();
+            if (was != way.back()) changed();
         }
-        if (to != null && may() > 0) went(ArmBlockEntity.move(tank, to, may()));
+        IFluidHandler to = beside(level, worldPosition, way.out(facing));
+        if (to != null && may() > 0 && way.on(level)) went(ArmBlockEntity.move(tank, to, may()));
         if ((level.getGameTime() + worldPosition.hashCode()) % 20 != 0) return;
         int now = Math.round(moved / 20F);
         moved = 0;
@@ -151,25 +146,30 @@ public class ControlValveBlockEntity extends BlockEntity implements IHaveGoggleI
 
     @Nullable
     IFluidHandler pipes(@Nullable Direction side) {
-        Direction out = getBlockState().getValue(ControlValveBlock.FACING);
-        if (side == null || side.getAxis() != out.getAxis()) return null;
-        boolean in = side != out;
+        Direction facing = getBlockState().getValue(ControlValveBlock.FACING);
+        if (side == null || side.getAxis() != facing.getAxis()) return null;
         return new IFluidHandler() {
-            @Override public int getTanks() { return 1; }
-            @Override public FluidStack getFluidInTank(int i) { return in || !tank.isEmpty() || may() <= 0 ? tank.getFluid() : draw.through(level, () -> before(), tank, null, 1000, FluidAction.SIMULATE); }
-            @Override public int getTankCapacity(int i) { return tank.getCapacity(); }
-            @Override public boolean isFluidValid(int i, FluidStack f) { return in; }
-            @Override public int fill(FluidStack f, FluidAction a) { return in ? tank.fill(f, a) : 0; }
-            @Override public FluidStack drain(FluidStack f, FluidAction a) { return in ? FluidStack.EMPTY : take(f, f.getAmount(), a); }
-
-            @Override
-            public FluidStack drain(int n, FluidAction a) { return in ? FluidStack.EMPTY : take(null, n, a); }
-            private FluidStack take(@Nullable FluidStack like, int n, FluidAction a) {
-                if (may() <= 0) return FluidStack.EMPTY;
-                FluidStack got = draw.through(level, () -> before(), tank, like, Math.min(n, may()), a);
-                if (a.execute() && !got.isEmpty()) { if (!FluidStack.isSameFluidSameComponents(last, got)) last = got.copyWithAmount(1); went(got.getAmount()); }
+            private boolean in() { return way.in(level, facing, side); }
+            /** What comes from there comes in at the other side. */
+            private FluidStack take(@Nullable FluidStack like, int n, FluidAction a, boolean asks) {
+                if (may() <= 0 || !way.out(level, facing, side)) return FluidStack.EMPTY;
+                if (asks) way.took(level, worldPosition, facing, side, false);
+                FluidStack got = draw.through(level, () -> beside(side.getOpposite()) instanceof IFluidHandler h ? List.of(h) : List.of(), tank, like, Math.min(n, may()), a);
+                if (a.execute() && !got.isEmpty()) { way.took(level, worldPosition, facing, side, true); if (!FluidStack.isSameFluidSameComponents(last, got)) last = got.copyWithAmount(1); went(got.getAmount()); }
                 return got;
             }
+            @Override public int getTanks() { return 1; }
+            @Override public FluidStack getFluidInTank(int i) { return !tank.isEmpty() || side != way.out(facing) ? tank.getFluid() : take(null, 1000, FluidAction.SIMULATE, false); }
+            @Override public int getTankCapacity(int i) { return tank.getCapacity(); }
+            @Override public boolean isFluidValid(int i, FluidStack f) { return in(); }
+            @Override public int fill(FluidStack f, FluidAction a) {
+                if (f.isEmpty() || !in()) return 0;
+                int n = tank.fill(f, a);
+                way.gave(level, worldPosition, facing, side, n > 0 && a.execute()); // also while it is full: somebody still wants to
+                return n;
+            }
+            @Override public FluidStack drain(FluidStack f, FluidAction a) { return f.isEmpty() ? FluidStack.EMPTY : take(f, f.getAmount(), a, true); }
+            @Override public FluidStack drain(int n, FluidAction a) { return take(null, n, a, true); }
         };
     }
 
@@ -206,6 +206,7 @@ public class ControlValveBlockEntity extends BlockEntity implements IHaveGoggleI
         tag.put("Tank", tank.writeToNBT(r, new CompoundTag()));
         if (!last.isEmpty()) tag.put("Last", last.save(r));
         tag.putInt("Limit", wanted);
+        tag.putBoolean("Back", way.back());
         tag.putInt("Open", open);
         tag.putInt("Redstone", redstone);
         tag.putInt("Flow", flow);
@@ -222,6 +223,7 @@ public class ControlValveBlockEntity extends BlockEntity implements IHaveGoggleI
         if (tag.contains("Limit")) wanted = tag.getInt("Limit");
         if (tag.contains("Open")) open = tag.getInt("Open");
         redstone = tag.getInt("Redstone");
+        way.back(tag.getBoolean("Back"));
         flow = tag.getInt("Flow");
         stopped = tag.getBoolean("Stopped");
         quota = tag.contains("Quota") ? tag.getLong("Quota") : -1;

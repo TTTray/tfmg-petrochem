@@ -207,7 +207,7 @@ public class LargeTankBlockEntity extends BlockEntity implements IFluidHandler, 
 
     void serverTick() {
         if (level instanceof ServerLevel server && box != null) {
-            if (extras.fire() > 0) TankFire.tick(this, server);
+            if (extras.fire() > 0) { TankFire.tick(this, server); if (isRemoved()) return; }
             long now = server.getGameTime();
             if (now % 10 == 0) vent(server);
         }
@@ -334,6 +334,7 @@ public class LargeTankBlockEntity extends BlockEntity implements IFluidHandler, 
                 .withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.large_tank.size", box.w(), box.d(), box.h()))
                 .withStyle(ChatFormatting.DARK_GRAY));
+        dev.trey.tfmgpetro.leak.Shown.tell(tooltip, hot());
         return true;
     }
 }

@@ -1,6 +1,7 @@
 package dev.trey.tfmgpetro.valve;
 
 import com.simibubi.create.content.fluids.FluidPropagator;
+import com.simibubi.create.content.fluids.PipeConnection;
 import com.simibubi.create.content.fluids.pump.PumpBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,7 +32,7 @@ public final class Push extends PumpBlockEntity {
 
     /** What a pump that stands behind something of ours draws out of it. It is passed on to the side in front, so a pump works before a valve or after it. */
     public static final class Draw {
-        private long asked = Long.MIN_VALUE;
+        private long asked = -100;
         private boolean busy;
 
         /** mB per tick a pump draws on that side, from the pressure in Create's pipes. @param own what we press into that pipe ourselves */
@@ -40,7 +41,7 @@ public final class Push extends PumpBlockEntity {
             if (!l.isLoaded(q)) return 0;
             if (l.getBlockEntity(q) instanceof PumpBlockEntity b) return b.getBlockState().getValue(com.simibubi.create.content.fluids.pump.PumpBlock.FACING) == out ? (int) (Math.abs(b.getSpeed()) / 2) : 0;
             var pipe = FluidPropagator.getPipe(l, q);
-            if (pipe != null) return pipe.getConnection(out.getOpposite()) instanceof com.simibubi.create.content.fluids.PipeConnection c ? Math.max(0, (int) (c.getPressure().getFirst() / 2) - Math.max(0, own.last)) : 0;
+            if (pipe != null) return own.fresh() ? 0 : Math.max(0, -own.felt(l, p, out));
             return 0;
         }
         /** Whether something that is no pipe of Create, like a big pipe or a pipeline, has just asked for some. It does not say how much. */
@@ -67,25 +68,61 @@ public final class Push extends PumpBlockEntity {
         }
     }
 
+    /** The end of a pipe or pump of Create that looks at that side of a block, or null. */
+    @javax.annotation.Nullable
+    public static PipeConnection pipe(Level l, BlockPos p, Direction d) {
+        BlockPos q = p.relative(d);
+        if (!l.isLoaded(q)) return null;
+        var pipe = FluidPropagator.getPipe(l, q);
+        return pipe == null ? null : pipe.getConnection(d.getOpposite());
+    }
+    /** All pressure in that pipe goes, and the pumps on it give theirs again by themselves. */
+    public static void afresh(Level l, BlockPos q) { if (l.isLoaded(q)) FluidPropagator.propagateChangedPipe(l, q, l.getBlockState(q)); }
+
     /** One side of a block. */
     public static final class Side {
         private int last = -1;
-        /** What we press or draw there now. */
-        public int last() { return last; }
+        /** How much of the pressure in the pipe there is ours, and which way. */
+        private float mine;
+        private boolean draws;
+        public boolean pushes() { return mine > 0 && !draws; }
+        public boolean draws() { return mine > 0 && draws; }
+        /** Not looked at since the world was loaded: what is in the pipe may still be ours. */
+        public boolean fresh() { return last < 0; }
+
+        /** mB per tick that others push in from that side, negative if they draw. What we do ourselves is left out. */
+        public int felt(Level l, BlockPos p, Direction d) {
+            if (!(pipe(l, p, d) instanceof PipeConnection c)) return 0;
+            float out = c.getPressure().getFirst() - (pushes() ? mine : 0), in = c.getPressure().getSecond() - (draws() ? mine : 0);
+            return Math.round((Math.max(0, in) - Math.max(0, out)) / 2);
+        }
 
         /** Now and then. @param pull draws from there instead of pushing into it  @param mb per tick, 0 for no pressure */
         public void want(Level l, BlockPos p, Direction d, boolean pull, int mb) {
             BlockPos q = p.relative(d);
             if (!l.isLoaded(q)) return;
-            var pipe = FluidPropagator.getPipe(l, q);
-            if (pipe == null || l.getBlockEntity(q) instanceof PumpBlockEntity || !(pipe.getConnection(d.getOpposite()) instanceof com.simibubi.create.content.fluids.PipeConnection c)) { last = -1; return; }
+            if (l.getBlockEntity(q) instanceof PumpBlockEntity || !(pipe(l, p, d) instanceof PipeConnection c)) { mine = last = 0; return; }
+            if (last < 0) { // the pipe has kept it when the world was saved, we have not
+                last = 0;
+                mine = 0;
+                if (c.hasPressure()) { afresh(l, q); return; }
+            }
+            if (mb == 0) {
+                if (mine > 0) afresh(l, q);
+                mine = last = 0;
+                return;
+            }
             float have = pull ? c.getPressure().getSecond() : c.getPressure().getFirst(), need = mb * 2;
-            boolean other = last >= 0 && last != mb;
+            boolean other = mine > 0 && (draws != pull || mb > last || mb * 2 < last);
+            if (!other && have >= (mine > 0 ? mine : need) * 0.9F) return;
+            if (other) { // real pumps on that line give theirs again by themselves
+                afresh(l, q);
+                have = 0;
+            }
+            new Push(l, p, pull ? d.getOpposite() : d, need).distributePressureTo(d);
+            mine = (pull ? c.getPressure().getSecond() : c.getPressure().getFirst()) - have; // less where the pipe branches off at once
+            draws = pull;
             last = mb;
-            if (other ? have == need : have >= need * 0.9F) return;
-            // What is there of an old setting goes; real pumps on that line give theirs again by themselves.
-            if (have > 0) FluidPropagator.propagateChangedPipe(l, q, l.getBlockState(q));
-            if (mb > 0) new Push(l, p, pull ? d.getOpposite() : d, need).distributePressureTo(d);
         }
     }
 

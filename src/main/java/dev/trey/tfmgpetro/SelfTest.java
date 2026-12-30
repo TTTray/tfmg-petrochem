@@ -66,12 +66,13 @@ public final class SelfTest {
             String part = System.getProperty("tfmgpetro.selftest.part", "");
             if (part.equals("wires")) { dev.trey.tfmgpetro.wire.WireSelfTest.run(server.overworld(), (n, ok) -> TfmgPetro.LOG.info("[tfmgpetro selftest] {}: {}", ok ? "pass" : "FAIL", n)); }
             else if (part.equals("hand")) dev.trey.tfmgpetro.unit.UnitSelfTest.hand(server.overworld(), (n, ok) -> TfmgPetro.LOG.info("[tfmgpetro selftest] {}: {}", ok ? "pass" : "FAIL", n));
+            else if (part.equals("pipes")) { java.util.function.BiConsumer<String, Boolean> c = (n, ok) -> TfmgPetro.LOG.info("[tfmgpetro selftest] {}: {}", ok ? "pass" : "FAIL", n); dev.trey.tfmgpetro.unit.UnitSelfTest.pipes(server.overworld(), c); dev.trey.tfmgpetro.valve.ValveSelfTest.run(server.overworld(), c); }
             else if (part.equals("units")) { java.util.function.BiConsumer<String, Boolean> c = (n, ok) -> TfmgPetro.LOG.info("[tfmgpetro selftest] {}: {}", ok ? "pass" : "FAIL", n); dev.trey.tfmgpetro.unit.UnitSelfTest.run(server.overworld(), c); dev.trey.tfmgpetro.unit.GasSelfTest.run(server.overworld(), c); dev.trey.tfmgpetro.unit.FireSelfTest.run(server.overworld(), c); }
             else if (!part.equals("plant")) {
                 SelfTestMachines.run(server.overworld());
                 dev.trey.tfmgpetro.tank.SelfTestTanks.run(server.overworld());
             }
-            if (!part.equals("refinery") && !part.equals("wires") && !part.equals("units") && !part.equals("hand")) dev.trey.tfmgpetro.tank.SelfTestTanks.plant(server.overworld());
+            if (!part.equals("refinery") && !part.equals("wires") && !part.equals("units") && !part.equals("pipes") && !part.equals("hand")) dev.trey.tfmgpetro.tank.SelfTestTanks.plant(server.overworld());
         } catch (Throwable t) {
             TfmgPetro.LOG.error("[tfmgpetro selftest] machine checks FAILED to run", t);
         }

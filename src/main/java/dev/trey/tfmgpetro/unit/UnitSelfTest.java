@@ -18,14 +18,15 @@ import java.util.function.BiConsumer;
 /** The units on real blocks: from hot gas to ethylene, and the water round and round. */
 public final class UnitSelfTest {
     /** Only what a hand, a hopper and a chunk that comes and goes do to them. */
-    public static void hand(ServerLevel l, BiConsumer<String, Boolean> check) { TowerSelfTest.run(l, check); SiteSelfTest.run(l, check); HandSelfTest.run(l, check); }
+    public static void pipes(ServerLevel l, BiConsumer<String, Boolean> check) { PipeSelfTest.run(l, check); HandSelfTest.run(l, check); }
+    public static void hand(ServerLevel l, BiConsumer<String, Boolean> check) { TowerSelfTest.run(l, check); SiteSelfTest.run(l, check); HandSelfTest.run(l, check); MachineSelfTest.run(l, check); }
 
     /** A finished unit. Towers stand with their north west corner at p; a column gets so many trays. */
     static UnitBlockEntity put(ServerLevel l, UnitKind k, BlockPos p, Direction front, int sections) {
         if (k.walls()) {
             int layers = k == UnitKind.COLUMN ? sections : k.layers();
             TowerBlockEntity t = TowerBlockEntity.raise(l, p, k == UnitKind.QUENCH ? 5 : 4, layers * 2 + 2, 2, false, switch (k) { case QUENCH -> Units.SPRAY.get(); case AMINE -> Units.PACKING.get(); case GLYCOL -> Units.DRYING.get(); default -> Units.TRAY.get(); });
-            t.flanges(k == UnitKind.QUENCH || k == UnitKind.GLYCOL ? 2 : 3);
+            if (k != UnitKind.COLUMN) t.flanges(0);
             return t;
         }
         BlockState s = Units.of(k).block().get().defaultBlockState().setValue(UnitBlock.FACING, front);
@@ -57,12 +58,20 @@ public final class UnitSelfTest {
 
     public static void run(ServerLevel l, BiConsumer<String, Boolean> check) {
         UnitBlockEntity.testing = UnitBlockEntity.pushing = true;
+        for (UnitKind k : UnitKind.values()) Job.all(l, k);
+        int made = Job.made;
+        long asked = System.nanoTime();
+        for (int i = 0; i < 1000; i++) for (UnitKind k : UnitKind.values()) Job.all(l, k);
+        asked = (System.nanoTime() - asked) / (1000L * UnitKind.values().length);
+        check.accept("units: what a machine can make is worked out once and then only looked up: " + (Job.made - made) + " times more, " + asked + " ns each", Job.made == made && asked < 20_000);
         BlockPos o = new BlockPos(900, 80, 400);
         for (int x = o.getX() - 48; x <= o.getX() + 48; x += 16) for (int z = o.getZ() - 48; z <= o.getZ() + 48; z += 16) l.getChunk(new BlockPos(x, 80, z));
 
         TowerSelfTest.run(l, check);
         SiteSelfTest.run(l, check);
         HandSelfTest.run(l, check);
+        PipeSelfTest.run(l, check);
+        MachineSelfTest.run(l, check);
         UnitBlockEntity.testing = UnitBlockEntity.pushing = true;
 
         // cracking: naphtha to hot gas, quenched

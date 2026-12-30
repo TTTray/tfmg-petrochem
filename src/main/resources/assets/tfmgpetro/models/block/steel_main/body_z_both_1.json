@@ -1,0 +1,16 @@
+{
+  "parent": "tfmg:block/steel_pipe/ud_y",
+  "transform": {
+    "origin": "corner",
+    "scale": [
+      1.75,
+      1.75,
+      0.75
+    ],
+    "translation": [
+      -0.375,
+      -0.375,
+      0.125
+    ]
+  }
+}
