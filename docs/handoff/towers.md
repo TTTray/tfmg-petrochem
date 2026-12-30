@@ -1,0 +1,12 @@
+# Towers
+
+**What it does.** Base, shells, hatches, trays, head. Products leave through **Distillation Outputs** that the player puts on the wall. Their number picks the recipe, their order from below the product. A tray has to be between two of them, more for hard splits. If they do not fit, the tower stands still, uses nothing and says why; the lamps turn red.
+
+**Code.** `unit/TowerBlock.java` (blocks and clicks; `Outlet` is the output), `unit/TowerBlockEntity.java` (`Tap`, `fit()`, `ghosts()`, `renew()` for old saves), `unit/Job.java` (recipes), `client/TowerRenderer.java` (name plates, green boxes), `tools/tower_models.py`, `tools/lang.d/towers.json`.
+
+**Decided.** Wrong outputs: idle with a warning, not a worse split (Trey). Warm feeds (crude) may run with fewer outputs than products, with loss; gases may not. Hot crude runs at twice the rate. Preheated crude counts as ordinary crude. Pipes or pumps against a flat wall are ways in.
+
+**Traps.** `fits` is cached: set it to null on every scan. A save without the tag `Outputs` is an old tower and goes through `renew()`, which keeps products where pipes are.
+
+**Tests.** `TowerSelfTest`, `HandSelfTest`, `UnitSelfTest` (part `units`). **Seen in the game:** crude tower with six outputs, green boxes, plates.
+**Open.** Names on the plates are small from a distance. Trey has not played it yet.

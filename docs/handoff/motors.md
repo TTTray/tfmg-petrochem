@@ -1,0 +1,12 @@
+# Motors and breakers
+
+**What it does.** Electric motors in small, medium, large and extra large. Volts have to fit: too many trip the motor with a bang and it says so. A High Voltage Kit changes the rating. The Feeder Breaker cuts all wires behind it.
+
+**Code.** `motor/*`, `wire/FeederBlockEntity.java`, `wire/Plug.java` (what a machine draws), `wire/Wiring.java`, `client/MotorRenderer.java`, `tools/lang.d/motors.json`.
+
+**Decided.** A motor does not run on for minutes after the breaker opens (77). Idling costs something. Extra Large runs on high voltage from the start (83).
+
+**Traps.** Two wires on one terminal of an open breaker become one line that runs past it in Power Grid. `FeederBlockEntity.work` cuts it with `prepareUnpaused` before the circuit is built; without that everything behind the breaker stays dead (78).
+
+**Tests.** `BreakerSelfTest`, `VoltsSelfTest`, `WireSelfTest` (part `wires`), `PowerSelfTest`.
+**Open.** Looks, hitboxes and the bang have only been checked in renders.
