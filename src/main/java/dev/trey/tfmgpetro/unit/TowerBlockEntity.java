@@ -204,6 +204,11 @@ public class TowerBlockEntity extends UnitBlockEntity {
                 }
                 put(p, s, t);
                 TowerBlock.Shell.Look l = TowerBlock.Shell.look(t);
+                Direction away = whole && TowerBlock.size(s) == 0 && l == TowerBlock.Shell.Look.WALL ? Round.out(n, c[0], c[1]) : null;
+                if (away != null && t.hasProperty(TowerBlock.Shell.LOOK) && TowerBlock.Shell.meets(level, p.relative(away), away.getOpposite())) { // the pump or pipe was there before the wall
+                    TowerBlock.Shell.look(level, p, t, TowerBlock.Shell.Look.PORT);
+                    l = TowerBlock.Shell.Look.PORT;
+                }
                 if (l == TowerBlock.Shell.Look.WINDOW) windows++;
                 if (l == TowerBlock.Shell.Look.PORT) ways.add(new UnitPort(UnitPort.Role.FEED, c[0], up, c[1], face(Round.out(n, c[0], c[1])), 0));
                 if (whole && t.getBlock() instanceof TowerBlock.Outlet) found.add(new Tap(p, up, trays.get(0, up + 1).cardinality(), Round.out(n, c[0], c[1])));
@@ -634,13 +639,17 @@ public class TowerBlockEntity extends UnitBlockEntity {
     @Override boolean watched() { for (int y = 12; y < rings + 12; y += 12) if (dev.trey.tfmgpetro.Near.anybody(level, at(0, Math.min(y, rings + 1), 0))) return true; return false; }
     @Override net.minecraft.network.chat.MutableComponent waits() {
         if (kind != UnitKind.COLUMN && kind != UnitKind.QUENCH) return super.waits();
-        for (UnitPort x : inlets) { // nothing in it, and a pump on the wall that would only draw
+        BlockPos wrong = null; // a pump on the wall that only draws; fine for the warm water, but none pushes anything in
+        for (UnitPort x : inlets) {
             BlockPos q = at(x);
             Direction out = TowerBlock.Shell.out(level.getBlockState(q));
             if (out == null) continue;
             BlockState b = level.getBlockState(q.relative(out));
-            if (com.simibubi.create.content.fluids.pump.PumpBlock.isPump(b) && b.getValue(com.simibubi.create.content.fluids.pump.PumpBlock.FACING) == out) return say("pump_away", q.relative(out).toShortString());
+            if (!com.simibubi.create.content.fluids.pump.PumpBlock.isPump(b)) { wrong = null; break; }
+            if (b.getValue(com.simibubi.create.content.fluids.pump.PumpBlock.FACING) != out) { wrong = null; break; }
+            if (wrong == null) wrong = q.relative(out);
         }
+        if (wrong != null) return say("pump_away", wrong.toShortString());
         return say("wait_" + kind.name().toLowerCase(java.util.Locale.ROOT));
     }
 

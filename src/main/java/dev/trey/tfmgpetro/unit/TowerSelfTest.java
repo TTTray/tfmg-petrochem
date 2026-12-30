@@ -367,6 +367,13 @@ final class TowerSelfTest {
             c.scan();
             String yes = c.waits().getString();
             check.accept("tower: says which pump points the wrong way while it is empty: " + no + " / " + yes, no.contains(at.toShortString()) && !yes.contains(at.toShortString()));
+            // the pump stood there first, the wall comes after it
+            l.setBlock(wall, Blocks.AIR.defaultBlockState(), 3);
+            c.scan();
+            l.setBlock(wall, Units.SHELL.get().defaultBlockState(), 3);
+            c.scan();
+            c.scan();
+            check.accept("tower: a wall put behind a pump that is there already lets it in", TowerBlock.Shell.look(l.getBlockState(wall)) == TowerBlock.Shell.Look.PORT && l.getCapability(Capabilities.FluidHandler.BLOCK, wall, Direction.EAST) != null);
             l.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
             wipe(l, q);
         }

@@ -181,7 +181,7 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
             return super.useItemOn(stack, s, level, p, player, hand, hit);
         }
         /** Whether what stands there ends at the wall: a big pipe with its arm this way, or a pump that points at it or away from it. */
-        private static boolean meets(Level level, BlockPos p, Direction to) {
+        static boolean meets(Level level, BlockPos p, Direction to) {
             BlockState o = level.getBlockState(p);
             return BigPipeBlock.is(o) ? o.getValue(BigPipeBlock.ARM.get(to)) : o.getBlock() instanceof PumpBlock && o.getValue(PumpBlock.FACING).getAxis() == to.getAxis();
         }
