@@ -1,9 +1,8 @@
 """Numbered signs, markers and starter pipes for the test world. guide.py [full] > g.txt; full: every pipe is laid, to prove that the way works."""
 import sys,json
 FULL="full" in sys.argv
-from world import *
-C.clear()
-SX=lambda n: {17:684,18:748,19:792}.get(n,at(n))
+src=open("world.py").read().split("# ---- 0 start")[0]; exec(src); C.clear()
+SX=lambda n: {17:684,18:728,19:800}.get(n) or at(n)
 go=lambda n:f"/tp @s {SX(n)+8.5} -60 5.5 180 5"
 def px(t,bold=False): return sum({**dict.fromkeys("i.:;,!|'",2),"l":3,**dict.fromkeys("It []",4),**dict.fromkeys('fk<>(){}*"',5),"@":7,"~":7}.get(q,6)+bold for q in t)
 def wrap(t,most):
@@ -24,7 +23,7 @@ def post(x,z,head,text,color,rot=0,y=Y,cmds=(),wood="oak"):
     t=",".join("'"+a.replace("\\","\\\\").replace("'","\\'")+"'" for a in l)
     sb(x,y,z,f'minecraft:{wood}_sign[rotation={rot}]{{is_waxed:1b,front_text:{{messages:[{t}],has_glowing_text:1b,color:"white"}}}}'); SIGNS.append((x,y,z))
 def number(x,y,z,t,color="yellow",size=2.2,far=0.45):
-    c(f"summon minecraft:text_display {x} {y} {z} {{text:'{json.dumps({'text':str(t),'color':color,'bold':True})}',billboard:\"center\",alignment:\"center\",see_through:1b,background:0,shadow:1b,brightness:{{sky:15,block:15}},view_range:{far}f,Tags:[\"petrotest\",\"petro2\",\"guide\"],transformation:{{translation:[0f,0f,0f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[{size}f,{size}f,{size}f]}}}}")
+    c(f"summon minecraft:text_display {x} {y} {z} {{text:'{json.dumps({'text':str(t),'color':color,'bold':True})}',billboard:\"center\",see_through:1b,background:0,shadow:1b,brightness:{{sky:15,block:15}},view_range:{far}f,Tags:[\"petrotest\",\"petro2\",\"guide\"],transformation:{{translation:[0f,0f,0f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[{size}f,{size}f,{size}f]}}}}")
 def step(n,x,z,text,rot=0,y=Y,at=None):
     """A sign that says what to do; its number floats over it, or over the place where it is done."""
     post(x,z,f"STEP {n}",text,"yellow",rot,y); a=at or (x,y+1.3,z); number(a[0]+0.5,a[1],a[2]+0.5,n)
@@ -54,21 +53,21 @@ def pump(x,y,z,d,cog=None,mo=None,face=None,rpm=256):
     sb(x,y,z,P+f"creative_pump[facing={d}]")
 def box(x,z,*items): sb(x,Y,z,"air"); chest(x,z,list(items))
 def goodbad(n):
-    x=SX(n)+10; k=(n-1)%8; h=(n-1)//8; lamp=(9+k*2,-58-h,-7) if n<17 else (9+2*(n-17),-60,-7)
+    x=SX(n)+10; k=(n-1)%8; h=(n-1)//8; lamp=(9+k*2,-58-h,-7)
     def cmd(col,word,colr): return [f"/setblock {lamp[0]} {lamp[1]} {lamp[2]} minecraft:{col}_concrete",f"/tellraw @a {{\"text\":\"[TEST] station {n}: {word}\",\"color\":\"{colr}\"}}"]
     post(x,-2,"IT WORKS","click me when|all steps are ok","green",cmds=cmd("lime","GOOD","green")+[""][:0],wood="warped")
-    post(x+1,-2,"SOMETHING|"[:9],"is wrong: click, then type it in chat","red",cmds=cmd("red","BAD: type in chat what went wrong, log it for review","red"),wood="crimson")
+    post(x+1,-2,"SOMETHING|"[:9],"is wrong: click, then type it in chat","red",cmds=cmd("red","BAD: type in chat what went wrong, Claude reads it later","red"),wood="crimson")
 def wipe(a,b,y=-12,z0=-33,z1=-5):
     for q in range(a,b+1,16):
         for h in range(-60,y,24): c(f"fill {q} {h} {z0} {min(q+15,b)} {min(h+23,y)} {z1} air")
     c(f"fill {a} -61 -32 {b} -61 -4 minecraft:smooth_stone")
 def text(n,title,lines): board(SX(n)+(4.5 if n else 0.5),-4.2,f"{n}. {title}" if n else title,lines,w=600,y=Y+1.5)
 
-c("forceload add 400 32 430 175","forceload add -40 -64 215 47","forceload add 216 -64 471 47","forceload add 472 -64 711 47","forceload add 712 -64 895 47","kill @e[type=minecraft:text_display]")
+c("forceload add 400 32 430 175","forceload add -40 -64 215 47","forceload add 216 -64 471 47","forceload add 472 -64 760 47","forceload add 761 -64 870 47","kill @e[type=minecraft:text_display]")
 
 # ---- boards
 LEGEND=["LIME floor: put something down here","YELLOW floor: click here","Colored line on the floor: a pipe goes along here"]
-T={0:("TFMG: Petrochemical Works 0.8.61-rc1, test world",["Click a sign on the wall to go to a station.","At each one just follow the numbers: STEP 1, STEP 2 ...",""]+LEGEND+["","Done? Click IT WORKS or SOMETHING IS WRONG in front of it.","The wall here turns green or red. What you type in chat","is kept, Claude can read it afterwards."]),
+T={0:("TFMG: Petrochemical Works 0.8.61, test world",["Click a sign on the wall to go to a station.","At each one just follow the numbers: STEP 1, STEP 2 ...",""]+LEGEND+["","Done? Click IT WORKS or SOMETHING IS WRONG in front of it.","The wall here turns green or red. What you type in chat","is kept, Claude can read it afterwards."]),
 1:("Build a distillation tower",["Follow the numbers on the lime square.","The finished one behind shows what it should look like."]),
 2:("Open the door of a running tower",["Stand in front of the door and follow the numbers."]),
 3:("Pipe a tower",["LEFT is yours, RIGHT is a finished one to copy.","Follow the colored lines on the floor. The first and","the last piece of every pipe are there already."]),
@@ -85,16 +84,22 @@ T={0:("TFMG: Petrochemical Works 0.8.61-rc1, test world",["Click a sign on the w
 14:("Gas plant",["Raw gas in on the left, natural gas out on the right.","You lay four pipes along the colored lines.","Pumps, motors, steam and the leftovers are done."]),
 15:("Big pipes and big pumps",["BACK: a finished line that is running.","FRONT: build the same."]),
 16:("Everything at once",["A look around: speed and looks."]),
+18:("Cracking plant",["LEFT: it runs, from naphtha to ethylene. Look around.","RIGHT: build the furnace yourself, the pumps wait."]),
+19:("Leaks and fires",["Tanks and a tower to shoot at, and what puts it out.","Go LEFT to RIGHT, the gasoline tank comes last."]),
 17:("Plant power",["Generator > duct 13,800 V > switchgear > transformer >","tray 480 V > motor cabinets > motors.","On the right poles and 69,000 V over the road."])}
-T[16]=("Plant under load",["Flip the lever to pause or restart the process units.","Watch the live production count and compare F3."])
-T[18]=("Fire practice",["Use a disposable test world with tank fires set to SAFE.","Read the signs before lighting the practice tank."])
-T[19]=("Cracking line",["Follow the finished line from west to east.","Build a second line on the marked pad."])
 for n,(t,l) in T.items(): text(n,t,l)
 for n in range(1,20): goodbad(n)
 # lamps on the wall start grey
-for n in range(1,17): sb(9+(n-1)%8*2,-58-(n-1)//8,-7,"minecraft:light_gray_concrete")
+for n in range(1,20): sb(9+(n-1)%8*2,-58-(n-1)//8,-7,"minecraft:light_gray_concrete")
+for n,t in ((18,["18","Cracking","plant"]),(19,["19","Fire","station"])): sign(8+(n-1)%8*2,-6,t,go(n),y=Y,wood="dark_oak",wall="south")
 
 post(8,9,"TURN AROUND","The wall with all stations is behind you","aqua",8); number(8.5,-58.4,9.5,"TURN AROUND","aqua",1.6)
+def piped(tx,tz,own=()):
+    """A finished 4 x 4 tower of 14 rings with six outputs: crude and water come in at the north, products and warm water go away."""
+    ctank(tx+1,-59,tz-2,"tfmg:crude_oil"); pump(tx+1,-59,tz-1,"south"); ctank(tx-2,-58,tz+2,"minecraft:water"); pump(tx-1,-58,tz+2,"east")
+    for y in (-59,-58,-55,-52,-49,-46):
+        if y not in own: pump(tx+4,y,tz+2,"east"); sb(tx+5,y,tz+2,"create:creative_fluid_tank")
+    pump(tx+2,-44,tz+2,"up"); sb(tx+2,-43,tz+2,"create:creative_fluid_tank"); motor(tx,-60,tz-1,"south",256)
 # ---- 1
 x=36
 mark(HIT,x+13,-10); mark(HERE,x+12,-15)
@@ -104,48 +109,39 @@ step(3,x+14,-8,"Click top of wall with a stack: 13 more rings")
 step(4,x+16,-9,"Door: 2 Hatches here, one on the other",at=(x+13,-58.6,-10))
 step(5,x+18,-11,"Go in. Click wall with Trays, 3 blocks apart",rot=12)
 step(6,x+18,-13,"Tower Head on top. Bolt the door: wrench",rot=12)
+step(8,x+20,-15,"Hold an Output: 6 green boxes. Fill them all",rot=12,at=(x+16,-55,-13))
+tw(f"@unit tower 4 {x+22} -60 -24 14 3 5 6 head tfmg:crude_oil")
+for h in (1,2): sb(x+23,Y+h,-21,P+"tower_hatch")
+tw(f"@unit door BOLTED {x+23} -59 -21")
+c(f"fill {x+16} -60 -6 {x+20} -60 -6 air"); box(x+18,-6,"create:wrench","create:goggles","tower_base 20","tower_shell 200","tower_hatch 4","tower_tray 28","tower_head 4","tower_outlet 8","create:creative_motor 2","tfmg:crude_oil_bucket 4","minecraft:scaffolding 64")
 step(7,x+10,-14,"Motor here to the tower, set it to 256",rot=4,at=(x+12,-59,-15))
 c(f"fill {x+10} -60 -11 {x+10} -47 -11 minecraft:white_concrete"); sb(x+10,-46,-11,"minecraft:lime_concrete"); number(x+10.5,-44.6,-10.5,"WALL UP TO HERE","green",1.2)
 # ---- 2
 x=72
+c(f"fill {x+10} -60 -24 {x+26} -40 -13 air"); burners(x+16,-18); tw(f"@unit tower 4 {x+16} -60 -18 14 3 5 6 head tfmg:crude_oil")
+for h in (1,2): sb(x+17,Y+h,-15,P+"tower_hatch")
+tw(f"@unit door BOLTED {x+17} -59 -15"); piped(x+16,-18)
 mark(HIT,x+17,-14)
 step(1,x+13,-12,"Goggles on. Does the tower say it runs?")
 step(2,x+15,-12,"Wrench: click the bar on the door")
 step(3,x+17,-11,"Empty hand: open it. All pours out")
-step(4,x+19,-12,"Close it fast to save the rest")
+step(4,x+19,-12,"Shut it within 8 seconds: rest stays in")
 step(5,x+21,-12,"Wrench: bolt it. Then empty hand on the wall")
 # ---- 3
 x=108
-# Fresh towers avoid bringing legacy outlet assignments into this tutorial.
-for ax,az in ((58,-24),(88,-18)):
-    c(f"fill {ax-3} -60 {az-3} {ax+6} -40 {az+5} air")
-    burners(ax,az)
-    tw(f"@unit tower 4 {ax} -60 {az} 14 3 5 6 head")
-    for dy in (1,2): sb(ax+1,-60+dy,az+3,P+"tower_hatch")
-    tw(f"@unit door BOLTED {ax+1} -59 {az+3}")
-    motor(ax,-60,az-1,"south")
-    ctank(ax+1,-59,az-3,"tfmg:crude_oil")
-    lay("steel",(ax+1,-59,az-2),None,"south")
-    pump(ax+1,-59,az-1,"south")
-    ctank(ax+1,-58,az-2,"minecraft:water")
-    pump(ax+1,-58,az-1,"south")
-    sb(ax-2,-58,az+2,"create:creative_fluid_tank"); pump(ax-1,-58,az+2,"west")
-    tw(f"drain {ax} -60 {az}")
-box(54,-6,"create:wrench","create:goggles","tower_base 16","tower_shell 168","tower_hatch 2","tower_tray 28","tower_head","tower_outlet 6","minecraft:scaffolding 64","create:creative_motor")
-step(8,50,-17,"Add outputs at different heights")
-wipe(x,x+30); c(f"fill {x+13} -60 -30 {x+13} -52 -5 air",f"fill {x+16} -60 -26 {x+20} -44 -21 air",f"fill {x+21} -60 -26 {x+24} -43 -8 air",f"fill {x+13} -60 -20 {x+16} -52 -15 air",f"fill {x+17} -44 -20 {x+20} -43 -17 air"); mark("minecraft:smooth_stone",x+13,-32,x+13,-4)
+piped(58,-24)
+wipe(x,x+12); c(f"fill {x+13} -60 -30 {x+13} -52 -5 air",f"fill {x+16} -60 -26 {x+20} -44 -21 air",f"fill {x+21} -60 -26 {x+24} -43 -8 air",f"fill {x+13} -60 -20 {x+16} -52 -15 air",f"fill {x+17} -44 -20 {x+20} -43 -17 air"); mark("minecraft:smooth_stone",x+13,-32,x+13,-4)
 def tower3(tx,done):
     global FULL
     was=FULL; FULL=FULL or done
     burners(tx,-20); tw(f"@unit tower 4 {tx} -60 -20 14 3 5 6 head")
     if not done: tw(f"tank {tx-2} -60 -31 tfmg:crude_oil 90")
     else: ctank(tx+1,-59,-27,"tfmg:crude_oil")
-    # Use the second feed for water and a separate west connection for the return.
-    ctank(tx+1,-58,-22,"minecraft:water"); pump(tx+1,-58,-21,"south")
-    pump(tx-1,-58,-18,"west"); sb(tx-2,-58,-18,"create:creative_fluid_tank")
+    # water comes in on the west side, well away from the crude line
+    lay("steel",(tx-1,-58,-18),None,"west"); pump(tx-2,-58,-18,"east"); ctank(tx-3,-58,-18,"minecraft:water")
     P3=(tx+1,-59,-24); leg("steel","brown",(tx+1,-59,-26),(tx+1,-59,-21),skip=[P3])
     if FULL: pump(*P3,"south"); motor(tx,-60,-21,"south",256)
-    for y in (-59,-58,-55,-52,-49): pump(tx+4,y,-18,"east")
+    for y in (-59,-58,-55,-52,-49,-46): pump(tx+4,y,-18,"east")
     if not done:
         for i in range(3): c(f"fill {tx+7} -60 {-27+i*6} {tx+9} -57 {-26+i*6} create:fluid_tank")
         f=FULL; FULL=True; leg("steel","black",(tx+5,-59,-18),(tx+5,-59,-20),(tx+6,-59,-20)); FULL=f
@@ -153,7 +149,7 @@ def tower3(tx,done):
         leg("steel","light_blue",(tx+5,-55,-18),(tx+5,-55,-26),(tx+5,-58,-26),(tx+6,-58,-26))
     else:
         for y in (-59,-58,-55): sb(tx+5,y,-18,"create:creative_fluid_tank")
-    for y in (-52,-49): sb(tx+5,y,-18,"create:creative_fluid_tank")
+    for y in (-52,-49,-46): sb(tx+5,y,-18,"create:creative_fluid_tank")
     pump(tx+2,-44,-18,"up"); sb(tx+2,-43,-18,"create:creative_fluid_tank"); FULL=was
 tx=x+4; tower3(tx,False); tower3(x+17,True)
 mark(HERE,tx+1,-24); mark(HERE,tx,-21)
@@ -166,27 +162,18 @@ step(6,x+13,-12,"Goggles on: does it run, do the tanks fill?")
 note(x+7,-12,"BLACK LINE","HEAVY OIL, done as an example")
 note(x+15,-12,"READY MADE","the right one runs already")
 box(x+14,-6,"create:wrench","create:goggles","steel_main 64","creative_pump 4","create:creative_motor 2","create:fluid_pipe 32","create:mechanical_pump 4","create:cogwheel 4","minecraft:red_dye 8","minecraft:blue_dye 8","minecraft:scaffolding 64")
-note(x+22,-8,"CRUDE OIL","Heat with a Cabin Furnace")
+c(f"fill {x+22} -60 -10 {x+28} -58 -8 air")
 # ---- 4
 x=144; mark("minecraft:smooth_stone",x,-11,x+30,-11)
-def spot(n,px_,name,parts,last,w):
-    mark(HERE,px_,-11); step(n,px_-1,-9,name,at=(px_,-59,-11)); post(px_+1,-9,"PARTS",parts,"aqua"); post(px_+3,-9,"THEN",last,"aqua")
-spot(1,x+7,"Put the Chiller Skid on the lime","2 Steel Drums, Compressor, Control Panel","No door. Motor in the wooden frame",4)
-spot(2,x+15,"Put the Heat Exchanger on the lime","2 Steel Drums, then 2 Tube Bundles","No door. Done when goggles say so",5)
-spot(3,x+23,"Put the Cooling Tower on the lime","Stacks of Shell, Fan, 4 Packing","Add hatch and packing. Bolt it",4)
+def spot(n,px_,name,parts,last,*kit):
+    mark(HERE,px_,-11); step(n,px_-1,-9,name,at=(px_,-59,-11)); post(px_+1,-9,"PARTS",parts,"aqua"); post(px_+3,-9,"THEN",last,"aqua"); box(px_+2,-9,*kit,"create:goggles","create:wrench","create:creative_motor")
+c(f"fill {x+12} -60 -5 {x+18} -60 -5 air")
+spot(1,x+5,"Put the Chiller Skid on the lime","all in this chest: hold one, green shows where","Motor in the wooden frame","chiller","drum 2","compressor","control_panel","tfmg:propane_bucket 4")
+spot(2,x+14,"Put the Heat Exchanger on the lime","all in this chest: 2 Drums, then 2 Bundles","No motor. Done when goggles say so","heat_exchanger","drum 2","tube_bundle 2")
+spot(3,x+23,"Put the Cooling Tower on the lime","all in this chest: Shell, Fan, Packing, Hatch","Hatch at the back. Go in and look up","cooling_tower","tower_shell 128","industrial_fan","packing 4","tower_hatch")
 mark(HERE,x+15,-27); step(4,x+13,-26,"BACK: Big Cabin Furnace, stand here, look north",at=(x+15,-59,-27))
-post(x+17,-26,"PARTS","Stacks of Shell, 5 Burners, 5 Bundles","aqua")
-# One foundation replaces one shell. Use the perimeter per layer.
-c("fill 158 -60 -5 160 -60 -5 air")
-for dx,label,parts in [
-    (7,"CHILLER",["chiller","drum 2","compressor","control_panel"]),
-    (15,"EXCHANGER",["heat_exchanger","drum 2","tube_bundle 2"]),
-    (23,"COOLING",["cooling_tower","tower_shell 97","industrial_fan","tower_hatch","packing 4"]),
-    (11,"BIG FURNACE",["big_cabin_furnace","tower_shell 175","burner 5","tower_hatch","tube_bundle 5"])]:
-    z=-24 if dx==11 else -7
-    box(x+dx,z,*parts,"create:wrench","create:goggles")
-    note(x+dx+1,z,label,"Parts for one build")
-step(5,x+28,-9,"Hold a Shaft: green shows where motors go")
+post(x+17,-26,"PARTS","all in this chest: Shell, Burners, Bundles, Hatch","aqua"); box(x+19,-26,"big_cabin_furnace","tower_shell 192","burner 5","tube_bundle 5","tower_hatch","create:goggles","create:wrench","create:creative_motor","minecraft:scaffolding 64")
+step(5,x+29,-9,"Hold a Shaft: green shows where motors go")
 # ---- 5
 x=180
 for hx,it in ((x+10,["drum 2","compressor","control_panel"]),(x+18,["tower_shell 128","industrial_fan","packing 8"])): sb(hx,-59,-13,"air"); sb(hx,-60,-13,"minecraft:hopper[facing=north,enabled=false]"); chest(hx,-13,it,y=-59)
@@ -223,6 +210,7 @@ step(6,x+13,-11,"Click a tank, Make a rule, click the motor")
 step(7,x+15,-11,"Set numbers. Add rule and run")
 step(8,x+17,-18,"Does the pump do what your rule says?",at=(x+13,-59,-22))
 box(x+14,-6,"control_computer","tank_level_gauge 4","control_desk 3","lcd_panel 15","control_tablet","control_box 2","flow_meter 2","alarm_lamp 4","siren","light_post 2","create:goggles","create:wrench","breaker_panel")
+exec(open("guide07.py").read())
 # ---- 8
 x=288
 def wire(a,i,b,j,col): tw(f"@w wire insulated_copper_wire {a[0]} {a[1]} {a[2]} {i} {b[0]} {b[1]} {b[2]} {j} {col}")
@@ -259,8 +247,10 @@ step(5,x+19,-8,"Click NIGHT below. Low flames in its window")
 x=396; X=x+16
 mark(HIT,X,-9,X,155); mark(HERE,X-1,22,X+1,24)
 mark(HIT,X,-9)
-step(1,x+13,-8,"Terminal here, after the pump",at=(X,-58,-6))
-step(2,x+18,-8,"Hold Pipeline, sneak + click terminal, keep on",rot=0)
+mark(HERE,X,-9); step(1,x+12,-6,"Creative Pump on the tank, arrow away from it",at=(X,-58,-9))
+step(2,x+18,-6,"Pipeline Terminal right in front of the pump",at=(X,-58,-8))
+c(f"fill {x+20} -60 -6 {x+21} -60 -6 air"); note(x+20,-6,"THEN","hold Pipeline, sneak + click terminal, go on")
+box(x+22,-6,"creative_pump 2","create:wrench","create:goggles","pipeline 320","pipeline_terminal 4","big_pump 2","pipeline_tap 2","pipe_bridge 8","create:metal_girder 64","create:creative_motor 3","flow_meter 2","minecraft:yellow_dye 8")
 step(3,X-3,21,"Big pump: click end of the line with it",rot=8,at=(X,-58,23))
 step(4,X+3,21,"Motor on its side, set 256. Lay on to the end",rot=8)
 sb(X,-60,152,"air"); sign(X-5,152,["Back to","the start of","the line"],go(11),rot=8,wood="dark_oak")
@@ -288,7 +278,7 @@ ctank(x+1,-60,-10,"tfmgpetro:raw_gas"); pump(x+1,-60,-11,"north",(x+2,-60,-11),(
 leg("steel","yellow",(x+1,-60,-12),(x+1,-60,-19),(x+1,-59,-19),(x+2,-59,-19))
 sink(x+8,-59,-19,"east"); sink(x+6,-60,-21,"north")
 def gas(kind,gx,fill_):
-    tw(f"@unit {kind} 1 {gx} -60 -21 south"); motor(gx,-60,-22,"south",256)
+    tw(f"gastower {kind} {gx} -60 -21"); motor(gx,-60,-22,"south",256)
     ctank(gx+1,-58,-23,"tfmgpetro:steam"); sb(gx+1,-58,-22,"create:mechanical_pump[facing=south]"); sb(gx+2,-58,-22,"create:cogwheel[axis=z]"); motor(gx+2,-58,-23,"south",64)
 gas("AMINE",x+12,0); gas("GLYCOL",x+20,0)
 exec(open("guide14.py").read())
@@ -303,7 +293,13 @@ step(3,x+9,z+3,"Orange line: Big Steel Pipe up to the pump")
 step(4,x+22,z+3,"Orange line: from the pump to the tank")
 step(5,x+20,z+3,"Empty hand on a pipe: how much flows?")
 note(x+15,-21,"FINISHED","this one behind runs already")
-exec(open("stations.py").read())
+# ---- 16
+exec(open("guide16.py").read())
+x=576
+step(1,x+10,-4,"Walk around. Press F3: your fps?")
+step(2,x+15,-4,"Look at the names over the flanges. Clear?")
+step(3,x+52,-16,"Furnace: motor in front turns the fans")
+step(4,x+20,-4,"Anything ugly or not like Create?")
 # ---- 17
 x=684
 step(1,x+4,-22,"Goggles on: look at the generator",rot=4)
@@ -313,9 +309,13 @@ mark("minecraft:light_blue_concrete",x+7,-18,x+7,-10); mark(HERE,x+7,-9); mark(H
 tw(f"duct {x+7} -58 -19 {x+7} -56 -19 {x+7} -56 -17"); tw(f"duct {x+7} -60 -10 {x+7} -58 -10")
 step(4,x+7,-16,"Power Duct: join these two along the blue line",at=(x+7,-54.6,-17))
 step(5,x+6,-8,"High Voltage Pole on the lime",at=(x+7,-59,-9))
-step(6,x+21,-8,"2nd pole here: the wires hang themselves",at=(x+22,-59,-9))
+step(6,x+21,-8,"2nd pole. With cable on you it hangs itself",at=(x+22,-59,-9))
 step(7,x+23,-8,"Pole Lamp on it. Does it light up?")
+note(x+25,-8,"BY HAND","Power Line Cable: click pole, click next pole")
+step(8,x+27,-8,"3rd pole round a corner: string it by hand")
 sb(x+17,-60,-13,P+"cable_tray") if False else None
+
+exec(open("guide18.py").read())
 
 if BAD: print("TOO LONG:",*BAD,sep="\n",file=sys.stderr)
 for q in SIGNS: c(f"execute unless block {q[0]} {q[1]} {q[2]} #minecraft:signs run say MISSING SIGN {q[0]} {q[1]} {q[2]}")

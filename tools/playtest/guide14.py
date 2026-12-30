@@ -1,13 +1,10 @@
-# Outputs are actual blocks on the east wall. The top one carries the treated gas.
-for ax,yy in [(520,-59),(520,-54),(528,-59)]:
-    pump(ax,yy,-19,"east"); sb(ax+1,yy,-19,"create:creative_fluid_tank")
-tw("tank 529 -60 -14 tfmgpetro:natural_gas 0")
-pump(520,-50,-19,"east")
-leg("steel","light_blue",(521,-50,-19),(522,-50,-19),(522,-50,-24),(522,-59,-24),(522,-59,-22),(525,-59,-22))
-pump(528,-52,-19,"east")
-leg("steel","orange",(529,-52,-19),(529,-52,-17),(529,-58,-17),(529,-58,-15))
+for py in (-59,-54): pump(x+16,py,-19,"east"); sb(x+17,py,-19,"create:creative_fluid_tank")
+pump(x+24,-59,-19,"east"); sb(x+25,-59,-19,"create:creative_fluid_tank")
+tw(f"tank {x+25} -60 -14 tfmgpetro:natural_gas 0")
 # neither line passes beside a tank for the leftovers: it would join it
 PG=(x+10,-57,-21); leg("steel","green",(x+8,-57,-19),(x+10,-57,-19),(x+10,-57,-22),(x+10,-59,-22),(x+13,-59,-22),skip=[PG]); pump(*PG,"north")
+pump(x+16,-50,-19,"east"); leg("steel","light_blue",(x+17,-50,-19),(x+17,-50,-24),(x+17,-59,-24),(x+21,-59,-24),(x+21,-59,-22))
+pump(x+24,-52,-19,"east"); leg("steel","orange",(x+25,-52,-19),(x+25,-52,-17),(x+25,-58,-17),(x+25,-58,-15))
 if FULL: tw(f"@unit fill 0 {x+12} -60 -21 tfmgpetro:amine_solution 4000"); tw(f"@unit fill 0 {x+20} -60 -21 tfmgpetro:ethylene_glycol 4000")
 step(1,x+3,-13,"Yellow line: Big Steel Pipe, raw gas to the drum")
 step(2,x+9,-16,"Green line: from the drum's top to the 1st tower")
