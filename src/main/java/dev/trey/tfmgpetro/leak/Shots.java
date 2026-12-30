@@ -32,9 +32,10 @@ public final class Shots {
     /** @param hot whether it lights what it hits */
     static void into(ServerLevel l, BlockHitResult hit, boolean hot) {
         Source s = Source.at(l, hit.getBlockPos());
-        if (s == null) { if (hot) Leaks.spark(l, hit.getLocation()); return; }
-        Leaks.puncture(l, s, hit.getBlockPos(), hit.getLocation(), hit.getDirection());
-        if (hot) s.light(false);
+        if (s != null) Leaks.puncture(l, s, hit.getBlockPos(), hit.getLocation(), hit.getDirection());
+        if (!hot) return;
+        if (s != null) s.light(false);
+        Leaks.spark(l, hit.getLocation()); // whatever lies there, also below a machine that cannot burn itself
     }
 
     /** A burning arrow on the ground: it may lie in a puddle. */

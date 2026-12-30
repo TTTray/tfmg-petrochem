@@ -32,6 +32,8 @@ The mod is in build/libs. Use the wrapper directly here. tools/build.sh targets 
         python3 "tools/$tool.py" || break
     done
 
+Then run `python3 tools/check_models.py`. It finds models and textures that are named somewhere and do not exist, which no server test sees.
+
 Java lives in src/main/java/dev/trey/tfmgpetro. Models come from tools and art. Edit tools/lang.d for English text. Keep goggle lines short. Recipes use real parts, with distinctive Mechanical Crafter patterns. Fluids require powered pumps except for intended gravity behavior. No free energy loops. Preserve FE fallback and optional Power Grid support. The recorded pack setting for forgeEnergyPerWatt was 0.184. Verify before assuming a live setting.
 
 ## Verification

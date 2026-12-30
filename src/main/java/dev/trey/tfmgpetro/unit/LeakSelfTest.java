@@ -172,6 +172,16 @@ final class LeakSelfTest {
         Leaks.testSeconds(l, 3);
         check.accept("leak: water puts puddle and tank out, then a Heavy Plate closes the hole, not before: " + no + out + " " + s.holes().size() + ", " + plates.getCount() + " plates left", no && out && s.holes().isEmpty() && plates.getCount() == 2 && t.fluid().getAmount() == before && s.jets().isEmpty());
 
+        // a puddle below a tank that cannot burn itself
+        clear(o);
+        t = tank(at, 5, 6, "minecraft:water", 100);
+        Leaks.lost(l, t.hot(), at.offset(2, 0, 0), fluid("tfmg:diesel", 8000), false);
+        Leaks.testSeconds(l, 1);
+        s = spill(t);
+        boolean cold = s != null && !s.burning();
+        arrow(p, from, to, true);
+        check.accept("leak: a burning arrow into the wall above a puddle lights the puddle, also when the tank holds water", cold && s.burning() && !t.burning());
+
         // the rate goes by what is above the hole
         clear(o);
         t = tank(at, 5, 6, "minecraft:water", 100);

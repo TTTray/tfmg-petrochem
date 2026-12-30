@@ -8,5 +8,7 @@
 
 **Traps.** Two wires on one terminal of an open breaker become one line that runs past it in Power Grid. `FeederBlockEntity.work` cuts it with `prepareUnpaused` before the circuit is built; without that everything behind the breaker stays dead (78).
 
+**Traps for looks.** `big_motor` has to be in the list in `gen_data.py`, in `PLAIN` in `plant_models.py` and in `SIMPLE` in `UnitRenderer`. It was lost in a merge once and the finished motor was a purple cube, with all server tests green. `python3 tools/check_models.py` finds that.
+
 **Tests.** `BreakerSelfTest`, `VoltsSelfTest`, `WireSelfTest` (part `wires`), `PowerSelfTest`.
-**Open.** Looks, hitboxes and the bang have only been checked in renders.
+**Open.** The bang and hitboxes want a try by hand. All four sizes were seen in the game on December 29.
