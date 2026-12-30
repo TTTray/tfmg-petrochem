@@ -1166,6 +1166,8 @@
   "tfmgpetro.tower.too_high": "No more than %s rings",
   "tfmgpetro.tower.too_near": "The outputs for %s and %s need %s trays between them",
   "tfmgpetro.tower.unbolted": "Not bolted: anybody can open it",
+  "tfmgpetro.tower.wait_column": "Empty: pump the feed in anywhere on a flat wall, Crude Oil for example, and Water for cooling",
+  "tfmgpetro.tower.wait_quench": "Empty: pump hot gas in low on a flat wall, and Water for cooling",
   "tfmgpetro.tower.walls_first": "The walls have to stand first",
   "tfmgpetro.tower.way_back": "A pump that draws here gets the warm water",
   "tfmgpetro.tower.way_in": "IN: %s",

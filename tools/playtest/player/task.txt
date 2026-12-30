@@ -1,0 +1,12 @@
+You are the playtester for Trey's Minecraft mod (TFMG: Petrochemical Works). Read HOWTO.md in this folder first. Work only in this folder, with ./play.sh. Do not read the mod's source code, other folders, or the folder run1: you know what a player knows, which is what the signs, goggles and messages say.
+
+Play station 1, "Build a distillation tower". It lies around x 36 to 66, z -30 to -3, floor top at y -60. The step signs with yellow numbers stand near x 46 to 56, z -15 to -8. A lime square on the floor shows where to build. A finished tower stands behind on the right as a model.
+Follow the signs step by step, as a player who sees this for the first time. The chest near x 54, z -6 holds the parts. Do each step with real clicks, look at the picture after each, and go on until the tower runs or you are truly stuck. If something does not work, try what a player would try, and write it down.
+The world is new, nobody has built here yet.
+Be economical: at most 45 calls of play.sh, several orders in one file when you are sure.
+
+Last message, at most 45 lines:
+1. For each step: worked, worked but confusing, or failed, with what you saw (picture name).
+2. Anything that looked wrong, unclear or annoying: unreadable sign, wrong text, clicks that did nothing, ugly parts. Only what you really saw.
+3. Does the tower run at the end? What do the goggles say, word by word?
+4. The three changes that would help a new player most.

@@ -718,8 +718,12 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         watch();
         setChanged();
         if (kind == UnitKind.EXPANDER && was != runs) updateGeneratedRotation();
-        if (was != runs || Near.anybody(level, worldPosition)) sendData();
+        if (was != runs || Near.anybody(level, worldPosition) || watched()) sendData();
     }
+    /** Somebody is at another part of it, too far from here for the usual look round. */
+    boolean watched() { return false; }
+    /** It was built on or taken apart: what it said is old, and {@link #status} looks for itself until the next second. */
+    void tell() { if (!runs) why = Component.empty(); }
 
     /** Only with the setting: whatever has stood still comes up to its full rate slowly. */
     private void warm() {
@@ -865,7 +869,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (this instanceof ElectricBlockEntity e) return e.works();
         Gear gear = Gear.of(kind);
         if (kind.furnace()) burn();
-        if (feed.isEmpty()) return stop("no_feed");
+        if (feed.isEmpty()) { why = waits(); return false; }
         if (unfit() instanceof Component c) { why = c; return false; }
         Job j = job();
         if (j == null) {
@@ -1184,10 +1188,13 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
 
     // ---- what it says
 
+    /** Complete, but with nothing in it. */
+    MutableComponent waits() { return Component.translatable("tfmgpetro.unit.no_feed"); }
+
     public MutableComponent status() {
         if (runs) return Component.translatable("tfmgpetro.unit.runs", rate).withStyle(ChatFormatting.GREEN);
         Component no = why.getString().isEmpty() ? lacks() : why; // just put down, nobody has looked it over yet
-        return (no == null ? Component.translatable("tfmgpetro.unit.no_feed") : no.copy()).withStyle(ChatFormatting.YELLOW);
+        return (no == null ? waits() : no.copy()).withStyle(ChatFormatting.YELLOW);
     }
 
     private static void line(List<Component> t, String key, FluidTank tank) {

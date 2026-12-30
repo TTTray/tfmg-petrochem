@@ -240,6 +240,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
         if (fresh || others) for (UnitPort p : ports) level.invalidateCapabilities(at(p)); // a pipe may still hold on to what stood here before this chunk was loaded again
         fresh = false;
         if (open != hadOpen) leak();
+        tell();
         setChanged();
         sendData();
         if (head && !hadHead || trays.cardinality() > hadTrays) level.playSound(null, at(n / 2, up, n / 2), SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1.5F, 0.7F);
@@ -629,6 +630,9 @@ public class TowerBlockEntity extends UnitBlockEntity {
     /** Pumps for reflux and products: the more trays, the higher they have to lift. */
     @Override public float calculateStressApplied() { return lastStressApplied = kind.walls() && head ? (float) (dev.trey.tfmgpetro.Config.unitTowerStress(trays.cardinality()) * (size() - 1) / 2) : 0; }
     @Override public Direction drive() { return Direction.NORTH; }
+
+    @Override boolean watched() { for (int y = 12; y < rings + 12; y += 12) if (dev.trey.tfmgpetro.Near.anybody(level, at(0, Math.min(y, rings + 1), 0))) return true; return false; }
+    @Override net.minecraft.network.chat.MutableComponent waits() { return kind == UnitKind.COLUMN || kind == UnitKind.QUENCH ? say("wait_" + kind.name().toLowerCase(java.util.Locale.ROOT)) : super.waits(); }
 
     /** What it still lacks before it can work. */
     @Override

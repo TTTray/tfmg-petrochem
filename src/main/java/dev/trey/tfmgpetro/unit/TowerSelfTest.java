@@ -3,6 +3,7 @@ package dev.trey.tfmgpetro.unit;
 import com.mojang.authlib.GameProfile;
 import dev.trey.tfmgpetro.TfmgPetro;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -341,6 +342,24 @@ final class TowerSelfTest {
         var tag = t.saveWithFullMetadata(l.registryAccess());
         TowerBlockEntity copy = (TowerBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(o, l.getBlockState(o), tag, l.registryAccess());
         check.accept("tower: size, trays, chosen flanges and contents survive a save", copy != null && copy.rings() == 12 && copy.trays() == 4 && copy.height() == 14 && copy.out[0].getFluidAmount() == t.out[0].getFluidAmount() && copy.feed.getFluidAmount() == t.feed.getFluidAmount());
+
+        // what the goggles say changes with the block, not a second later, or never for whoever stands on top of a tall one
+        {
+            BlockPos q = o.offset(24, 0, 0);
+            TowerBlockEntity c = TowerBlockEntity.raise(l, q, 4, 14, 3, false);
+            c.suits = false;
+            BlockPos top = q.offset(1, 15, 1);
+            l.setBlock(top, Blocks.AIR.defaultBlockState(), 3);
+            c.scan();
+            c.testSecond();
+            String without = c.status().getString();
+            for (int x = 0; x < 4; x++) for (int z = 0; z < 4; z++) l.setBlock(q.offset(x, 15, z), Units.HEAD.get().defaultBlockState(), 3); // it comes off and goes on as one
+            c.scan();
+            String with = c.status().getString(), head = Component.translatable("tfmgpetro.tower.no_head").getString();
+            c.testSecond();
+            check.accept("tower: goggles notice the head at once: " + without + " / " + with + " / " + c.status().getString(), without.equals(head) && !with.equals(head));
+            wipe(l, q);
+        }
 
         // a tower from before the outputs were blocks: what had a pipe on it goes on giving what it gave
         {

@@ -23,7 +23,7 @@ def post(x,z,head,text,color,rot=0,y=Y,cmds=(),wood="oak"):
     t=",".join("'"+a.replace("\\","\\\\").replace("'","\\'")+"'" for a in l)
     sb(x,y,z,f'minecraft:{wood}_sign[rotation={rot}]{{is_waxed:1b,front_text:{{messages:[{t}],has_glowing_text:1b,color:"white"}}}}'); SIGNS.append((x,y,z))
 def number(x,y,z,t,color="yellow",size=2.2,far=0.45):
-    c(f"summon minecraft:text_display {x} {y} {z} {{text:'{json.dumps({'text':str(t),'color':color,'bold':True})}',billboard:\"center\",see_through:1b,background:0,shadow:1b,brightness:{{sky:15,block:15}},view_range:{far}f,Tags:[\"petrotest\",\"petro2\",\"guide\"],transformation:{{translation:[0f,0f,0f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[{size}f,{size}f,{size}f]}}}}")
+    c(f"summon minecraft:text_display {x} {y} {z} {{text:'{json.dumps({'text':str(t),'color':color,'bold':True})}',billboard:\"center\",see_through:0b,background:0,shadow:1b,brightness:{{sky:15,block:15}},view_range:{far}f,Tags:[\"petrotest\",\"petro2\",\"guide\"],transformation:{{translation:[0f,0f,0f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[{size}f,{size}f,{size}f]}}}}")
 def step(n,x,z,text,rot=0,y=Y,at=None):
     """A sign that says what to do; its number floats over it, or over the place where it is done."""
     post(x,z,f"STEP {n}",text,"yellow",rot,y); a=at or (x,y+1.3,z); number(a[0]+0.5,a[1],a[2]+0.5,n)
@@ -104,18 +104,21 @@ def piped(tx,tz,own=()):
 x=36
 mark(HIT,x+13,-10); mark(HERE,x+12,-15)
 step(1,x+10,-9,"16 Tower Bases on the lime square")
-step(2,x+12,-8,"Shells round the edge, one ring")
-step(3,x+14,-8,"Click top of wall with a stack: 13 more rings")
+step(2,x+12,-8,"Hold Shells: click the base, one ring closes")
+step(3,x+14,-8,"Click the rim on top: each click a ring, 14 in all")
 step(4,x+16,-9,"Door: 2 Hatches here, one on the other",at=(x+13,-58.6,-10))
-step(5,x+18,-11,"Go in. Click wall with Trays, 3 blocks apart",rot=12)
-step(6,x+18,-13,"Tower Head on top. Bolt the door: wrench",rot=12)
-step(8,x+20,-15,"Hold an Output: 6 green boxes. Fill them all",rot=12,at=(x+16,-55,-13))
+step(5,x+18,-11,"Go in. Click wall with Trays, 3 blocks apart",rot=0)
+step(6,x+18,-13,"Tower Head on top. Bolt the door: wrench",rot=0)
+step(8,x+20,-15,"Hold an Output: 6 green boxes. Fill them all",rot=0,at=(x+16,-55,-13))
 tw(f"@unit tower 4 {x+22} -60 -24 14 3 5 6 head tfmg:crude_oil")
 for h in (1,2): sb(x+23,Y+h,-21,P+"tower_hatch")
 tw(f"@unit door BOLTED {x+23} -59 -21")
-c(f"fill {x+16} -60 -6 {x+20} -60 -6 air"); box(x+18,-6,"create:wrench","create:goggles","tower_base 20","tower_shell 200","tower_hatch 4","tower_tray 28","tower_head 4","tower_outlet 8","create:creative_motor 2","tfmg:crude_oil_bucket 4","minecraft:scaffolding 64")
-step(7,x+10,-14,"Motor here to the tower, set it to 256",rot=4,at=(x+12,-59,-15))
+c(f"fill {x+16} -60 -6 {x+20} -60 -6 air"); box(x+18,-6,"create:wrench","create:goggles","tower_base 20","tower_shell 200","tower_hatch 4","tower_tray 28","tower_head 4","tower_outlet 8","create:creative_motor 2","creative_pump 2","minecraft:scaffolding 64")
+step(7,x+10,-14,"Motor here to the tower, set it to 256",rot=0,at=(x+12,-59,-15))
 c(f"fill {x+10} -60 -11 {x+10} -47 -11 minecraft:white_concrete"); sb(x+10,-46,-11,"minecraft:lime_concrete"); number(x+10.5,-44.6,-10.5,"WALL UP TO HERE","green",1.2)
+ctank(x+13,-58,-17,"tfmg:crude_oil"); ctank(x+14,-57,-17,"minecraft:water"); mark(HERE,x+13,-16,x+14,-16)
+step(9,x+16,-17,"Creative Pump at both tanks, arrow to tower",at=(x+13,-55.6,-17))
+note(x+22,-9,"DONE WHEN","goggles say: Runs, 40 mB per tick")
 # ---- 2
 x=72
 c(f"fill {x+10} -60 -24 {x+26} -40 -13 air"); burners(x+16,-18); tw(f"@unit tower 4 {x+16} -60 -18 14 3 5 6 head tfmg:crude_oil")

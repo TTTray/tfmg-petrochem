@@ -22,5 +22,7 @@
  "tfmgpetro.tower.deck_on": "Walkway put up",
  "tfmgpetro.tower.deck_off": "Walkway taken off",
  "tfmgpetro.tower.deck_blocked": "Something sticks out of the wall here",
- "tooltip.tfmgpetro.tower_hatch.2": "Climb up inside on the rungs and put in the trays"
+ "tooltip.tfmgpetro.tower_hatch.2": "Climb up inside on the rungs and put in the trays",
+ "tfmgpetro.tower.wait_column": "Empty: pump the feed in anywhere on a flat wall, Crude Oil for example, and Water for cooling",
+ "tfmgpetro.tower.wait_quench": "Empty: pump hot gas in low on a flat wall, and Water for cooling"
 }
