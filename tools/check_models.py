@@ -21,7 +21,8 @@ def walk(o, by):
                     if not (A / v[10:]).exists(): bad.add(f"{by}: file {v}")
                 else: model(v, by)
             elif k == "textures" and isinstance(v, dict):
-                for t in v.values():
+                for k2, t in v.items():
+                    if isinstance(t, str) and t.startswith("#") and t[1:] not in v and "parent" in o and o["parent"] == "minecraft:block/block": bad.add(f"{by}: texture {k2} points at {t}, which is not there")
                     if isinstance(t, str) and t.startswith("tfmgpetro:") and t.split("/")[-1].rsplit("_", 1)[0] not in MADE and not (A / "textures" / (t[10:] + ".png")).exists(): bad.add(f"{by}: texture {t}")
             else: walk(v, by)
     elif isinstance(o, list):

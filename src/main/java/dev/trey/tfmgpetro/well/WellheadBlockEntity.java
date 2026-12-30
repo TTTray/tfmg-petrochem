@@ -76,6 +76,7 @@ public class WellheadBlockEntity extends KineticBlockEntity {
             unfinished = !Wells.isDeposit(l.getBlockState(d)) && d.getY() < worldPosition.getY() - 1;
         }
         Wellbook book = Wellbook.of(l);
+        if (field != null && !loose) book.add(worldPosition); // also one that came with a copied world or a schematic: a skid only finds what is listed
         if (book.version != seen) { seen = book.version; share = 1 + book.around(worldPosition, Config.wellSpacing()); }
         boolean was = open();
         shut = l.hasNeighborSignal(worldPosition);

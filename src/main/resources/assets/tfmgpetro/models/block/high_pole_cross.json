@@ -2,7 +2,7 @@
   "parent": "minecraft:block/block",
   "render_type": "minecraft:cutout",
   "textures": {
-    "t0": "#t2",
+    "t0": "create:block/industrial_iron_block",
     "t1": "minecraft:block/white_terracotta",
     "particle": "create:block/industrial_iron_block"
   },

@@ -1,5 +1,6 @@
 """The drilling rig, the parts of a frac skid, wellhead and casing in the look of Create: plain cuboids with Create's own textures, by name only. Called by gen_data.py.
 The front looks south, shafts go along x. Sizes in pixels."""
+import json
 
 C = "create:block/"
 
@@ -20,7 +21,7 @@ def el(a, b, sides=None, rot=None, **faces):
 
 
 def model(elements, particle):
-    tex = {}
+    elements, tex = json.loads(json.dumps(elements)), {}  # its own copy: a part may be used in several models
     for e in elements:
         for f in e["faces"].values(): k = tex.setdefault(f["texture"], "t%d" % len(tex)); f["texture"] = "#" + k
     return {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": {**{k: t for t, k in tex.items()}, "particle": C + particle}, "elements": elements}

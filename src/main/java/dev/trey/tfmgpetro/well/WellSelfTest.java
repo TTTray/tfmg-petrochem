@@ -171,7 +171,12 @@ public final class WellSelfTest {
         BlockPos k = s.offset(4, 1, 0);
         l.setBlock(k, Wells.INTERFACE.get().defaultBlockState().setValue(InterfaceBlock.FACING, Direction.WEST), 3);
         InterfaceBlockEntity reel = (InterfaceBlockEntity) l.getBlockEntity(k);
+        Wellbook.of(l).remove(sw.getBlockPos()); // as in a copied world: it stands there, but nobody listed it
+        for (int i = 0; i < 4; i++) reel.second();
+        boolean lost = reel.well() == null;
+        sw.second();
         for (int i = 0; i < 4; i++) reel.second(); // stands still, hooks up, looks round
+        check.accept("skid: finds a well that was not on the list as soon as the well has run once", lost && sw.getBlockPos().equals(reel.well()));
         String alone2 = reel.why();
         Block tank = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:fluid_tank"));
         FracBlockEntity[] row = new FracBlockEntity[4];
