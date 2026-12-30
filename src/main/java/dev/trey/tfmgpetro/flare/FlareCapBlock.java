@@ -29,7 +29,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** The burner head. Goes on a stack, or straight on a pipe or a large tank. */
 public class FlareCapBlock extends Block implements EntityBlock, IWrenchable {
     public static final BooleanProperty WIDE = BooleanProperty.create("wide");
-    private static final VoxelShape SLIM = box(1, 0, 1, 15, 15, 15), HULL = box(-12, 0, -12, 28, 15, 28);
+    private static final VoxelShape SLIM = Shapes.or(box(1, 0, 1, 15, 16, 15), box(0, 5, 5, 16, 11, 11), box(5, 5, 0, 11, 11, 16)), HULL = box(-12, 0, -12, 28, 15, 28);
 
     public FlareCapBlock(Properties p) {
         super(p);

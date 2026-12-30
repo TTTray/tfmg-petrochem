@@ -24,7 +24,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** A water cannon that looks after itself. Pipes may come from any side. */
 public class FireMonitorBlock extends Block implements EntityBlock, IWrenchable {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    private static final VoxelShape SHAPE = box(2, 0, 2, 14, 15, 14);
+    private static final VoxelShape SHAPE = net.minecraft.world.phys.shapes.Shapes.or(box(2, 0, 2, 14, 15, 14), box(0, 1, 4, 16, 8, 12), box(4, 1, 0, 12, 8, 16), box(5, 14, 5, 11, 16, 11));
 
     public FireMonitorBlock(Properties p) {
         super(p);

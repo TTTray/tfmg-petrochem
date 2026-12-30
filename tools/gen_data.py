@@ -378,12 +378,25 @@ def write_flare_assets(lang):
         """Dyed: two sheets that fill each other's gaps, panels in the color and trim in dark steel."""
         return octagon(a, y0, y1, plates("panel", row, 0)) + (octagon(a, y0, y1, plates("trim", row, 1)) if a > 9 else []) if dyed else octagon(a, y0, y1, plates("wall", row))
 
+    def side_ports(cap=False):
+        # Short steel necks and face plates on the narrow stack only.
+        out = []
+        def plate(start, end, radius, texture):
+            for axis in (0, 2):
+                for lo, hi in ((start, end), (16 - end, 16 - start)):
+                    a, b = [8 - radius] * 3, [8 + radius] * 3
+                    a[axis], b[axis] = lo, hi
+                    out.append({"from": a, "to": b, "faces": {d: texture for d in ("north", "south", "east", "west", "up", "down")}})
+        if not cap: plate(1, 3.5, 2, TONE)
+        plate(0, 1.3 if cap else 1.2, 3, cut("pipe", 3, 0, 3, 16))
+        return out
+
     # Sections of three blocks like those of the columns: a flange below and above, plates of two blocks and of one.
     for name, a, rim, thick, show in (("flare_stack", 5, 6.4, 1.6, item), ("flare_hull", 20, 22, 2.4, small)):
         for i, row in enumerate((24, 8, 8)):
             for dyed in (False, True):
                 rims = [flange(rim, 0, thick, a > 9)] if i == 0 else [flange(rim, 16 - thick, 16, a > 9)] if i == 2 else []
-                model(f"{name}{'_' + 'abc'[i] if i else ''}{'_dyed' if dyed else ''}", wall(a, 0, 16, row, dyed) + sum(rims, []), show if not i and not dyed else None)
+                model(f"{name}{'_' + 'abc'[i] if i else ''}{'_dyed' if dyed else ''}", wall(a, 0, 16, row, dyed) + sum(rims, []) + (side_ports() if a == 5 else []), show if not i and not dyed else None)
 
     def cap(a, on, wide):
         """Collar and toothed crown; in the middle the burner tube, around it the steam tubes, up the side the pilot."""
@@ -436,7 +449,7 @@ def write_flare_assets(lang):
 
     for wide, a in (("", 7.5), ("_wide", 22)):
         for on in (False, True):
-            model(f"flare_cap{wide}{'_lit' if on else ''}", cap(a, on, bool(wide)))
+            model(f"flare_cap{wide}{'_lit' if on else ''}", cap(a, on, bool(wide)) + ([] if wide else side_ports(True)))
     write_json(ASSETS / "blockstates/flare_cap.json", {"variants": {
         f"glow={g},wide={str(wide).lower()}": {"model": f"{NS}:block/flare_cap{'_wide' if wide else ''}{'_lit' if g else ''}"}
         for g in range(4) for wide in (False, True)}})
