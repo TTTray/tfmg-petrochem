@@ -13,6 +13,8 @@ KIT=json.load(open("kits.json")); HINT=json.load(open("hints.json"))
 for a in args:
     if os.path.exists('stop'): os.remove('stop'); print('stopped on request'); break
     n,_,only=a.partition(":"); n=int(n); name=f"w{n:02d}"; os.makedirs(name,exist_ok=True); todo=[q for q in R[n] if not only or str(q[0]) in only.split(",")]
+    if n==1: todo=sorted(todo,key=lambda q:q[0])+[(9,52,-60,-17,0,"CLICK ME: Crude Oil and Water start. Then look at the tower with the goggles: does it run?")]
+    T0=None; MAXS=int(os.environ.get("MAXS","99999"))
     u=used()
     if u>=LIMIT: print("stopped at",u,"%"); break
     out=open(name+"/report.txt","a")
@@ -24,9 +26,10 @@ for a in args:
         if os.path.exists(name+e): os.remove(name+e)
     first=True; pos=0; buf=""; seen=set()
     for q in todo:
+        if T0 and time.time()-T0>MAXS-45: say('out of time before step',q[0]); break
         k,x,y,z,rot,text=q; dx,dz,yaw={0:(0,2.3,180),4:(-2.3,0,-90),8:(0,-2.3,0),12:(2.3,0,90)}[rot]; d_=1.0 if n==12 and y>-60 else 1; dx,dz=(dx*0.5,dz*0.5) if n==12 and y>-60 else (dx,dz)
         game(*([] if (n,k) in STAY else ["close"]),f"srv tp @a {x+.5+dx} {y} {z+.5+dz} {yaw} 12",*([f"srv clear @a",*[f"srv give @a {i}" for i in ["create:wrench"]+KIT[f"{n}.{k}"]]] if f"{n}.{k}" in KIT else []),"w 10"); time.sleep(1.2)
-        if first: fly("start",name,str(len(todo)*(PER+6)+20)); pid=int(open(".pid").read()); first=False
+        if first: fly("start",name,str(len(todo)*(PER+6)+20)); pid=int(open(".pid").read()); first=False; T0=time.time()
         t0=time.time(); fly("say",f"STEP {k}. The sign in front of you says: {text}. {HINT.get(f'{n}.{k}','')} Do it now.")
         done=False; acts=0; asked=0; told=False
         while time.time()-t0<PER and not done:
@@ -54,5 +57,16 @@ for a in args:
         subprocess.run(["bash","pic.sh",f"{name}/{k}","960"]); os.remove(f"{name}/{k}.png")
         try: os.kill(pid,0)
         except OSError: say("session ended by itself"); break
+    if os.environ.get("OPINION") and not first:
+        fly("say","That was the last step. Now tell your honest opinion as a player in two or three text1 lines, each at most 25 words: what was fun or looked good, what was confusing or annoying, and what you would change first."); t0=time.time(); last=t0; got=0
+        while time.time()-t0<30 and not (got and time.time()-last>7):
+            time.sleep(.3)
+            with open(name+".jsonl",errors="ignore") as f: f.seek(pos); buf+=f.read(); pos=f.tell()
+            *L,buf=buf.split("\n")
+            for l in L:
+                if '"computer.commands"' not in l: continue
+                for w in json.loads(l)["event"].get("updates",[]):
+                    c=w.get("command") or {}
+                    if w["op"]=="ready" and w["command_id"] not in seen and c["type"].endswith("label"): seen.add(w["command_id"]); got+=1; last=time.time(); say("THINKS:",c["text"])
     fly("stop")
 print("ALL DONE, used",used(),"%")

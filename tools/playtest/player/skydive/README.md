@@ -10,3 +10,5 @@ Skydive (through the unofficial client Freefall, `~/Apps/freefall`, signed in by
 **Costs** about 1 % of the allowance (Plus) for every 35 to 40 seconds connected; all stations once took 65 %. Let it do single steps: left alone it gets lost and gives up.
 **Bad at** ladders, long walks, exact placing round corners. Check every PROBLEM against its picture before believing it.
 **The hidden game has its own config** (`~/.cache/petro-tw-view/game/config`): fires were OFF there on the first run.
+
+**Video.** `run1.sh` records the hidden screen while it plays, `cut.py` puts sign and comment over it (cues.json: start of the session, reports with times, sign texts).
