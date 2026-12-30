@@ -722,6 +722,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
         }
         if (loose) mine.add(line(say("loose").withStyle(ChatFormatting.YELLOW)));
         t.addAll(Math.min(1, t.size()), mine);
+        dev.trey.tfmgpetro.GoggleText.wrap(t);
         return true;
     }
     private static Component line(Component c) { return Component.literal("     ").append(c); }

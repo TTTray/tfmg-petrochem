@@ -86,7 +86,7 @@ def add(out, P):
         y0, y1 = ay + R * .82, 79.4; p.box((-16, y0, 2), (16, y1 - 1, 30), "iron", "bolt"); p.box((-16.6, y1 - 1, 1.4), (16.6, y1, 30.6), "steel", "frame")
         for s in (-1, 1):
             a, b = sorted((s * 16, s * 16.7)); p.box((a, 66.4, 5.2), (b, 78, 26.8), "brass", "flat"); a, b = sorted((s * 16.7, s * 16.76)); p.box((a, 67, 5.8), (b, 77.4, 26.2), "lcd", "flat")
-        p.box((-9, 69, 30), (9, 76, 30.5), "brass", "flat"); p.box((-8.4, 69.6, 30.5), (8.4, 75.4, 30.56), "lcd", "flat")
+        p.box((-12.6, 69, 30), (12.6, 76, 30.5), "brass", "flat"); p.box((-12, 69.6, 30.5), (12, 75.4, 30.56), "lcd", "flat")  # wide enough for 13800 V
         for z in (-20, 20): P.eye(p, 0, ay + R * .95, z, 1.6) if z < 0 else None
 
     big_motor()
