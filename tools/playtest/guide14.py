@@ -1,0 +1,21 @@
+# Outputs are actual blocks on the east wall. The top one carries the treated gas.
+for ax,yy in [(520,-59),(520,-54),(528,-59)]:
+    pump(ax,yy,-19,"east"); sb(ax+1,yy,-19,"create:creative_fluid_tank")
+tw("tank 529 -60 -14 tfmgpetro:natural_gas 0")
+pump(520,-50,-19,"east")
+leg("steel","light_blue",(521,-50,-19),(522,-50,-19),(522,-50,-24),(522,-59,-24),(522,-59,-22),(525,-59,-22))
+pump(528,-52,-19,"east")
+leg("steel","orange",(529,-52,-19),(529,-52,-17),(529,-58,-17),(529,-58,-15))
+# neither line passes beside a tank for the leftovers: it would join it
+PG=(x+10,-57,-21); leg("steel","green",(x+8,-57,-19),(x+10,-57,-19),(x+10,-57,-22),(x+10,-59,-22),(x+13,-59,-22),skip=[PG]); pump(*PG,"north")
+if FULL: tw(f"@unit fill 0 {x+12} -60 -21 tfmgpetro:amine_solution 4000"); tw(f"@unit fill 0 {x+20} -60 -21 tfmgpetro:ethylene_glycol 4000")
+step(1,x+3,-13,"Yellow line: Big Steel Pipe, raw gas to the drum")
+step(2,x+9,-16,"Green line: from the drum's top to the 1st tower")
+step(3,x+14,-16,"1st tower: click with 4 buckets Amine Solution")
+step(4,x+18,-16,"Blue line: top of 1st tower to foot of the 2nd")
+step(5,x+22,-16,"2nd tower: click with 4 buckets of Glycol")
+step(6,x+23,-13,"Orange line: top of 2nd tower to the tank")
+step(7,x+27,-8,"Goggles on: does Natural Gas come in?")
+note(x+7,-16,"TIP","Sneak + click a pipe: it grows at its far end")
+note(x+11,-13,"READY MADE","pumps, motors, steam, leftovers")
+chest(x+14,-6,["create:goggles","create:wrench","steel_main 128","amine_solution_bucket 4","ethylene_glycol_bucket 4","minecraft:scaffolding 64","create:mechanical_pump 2","create:cogwheel 2","create:creative_motor 2","pipe_label 8"])
