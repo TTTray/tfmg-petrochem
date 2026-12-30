@@ -1155,6 +1155,7 @@
   "tfmgpetro.tower.part_first": "Still missing: %s",
   "tfmgpetro.tower.parts": "Still missing: %s",
   "tfmgpetro.tower.product": "product %s",
+  "tfmgpetro.tower.pump_away": "Empty: the pump at %s points away from the tower. Turn it with a wrench",
   "tfmgpetro.tower.ring_first": "Close the ring first",
   "tfmgpetro.tower.short": "Too close together: %s industrial pipes between outputs, needs %s",
   "tfmgpetro.tower.simple": "Simple split: %s trays would give all products, it has %s",

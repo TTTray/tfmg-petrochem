@@ -218,6 +218,8 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
             if (!level.isClientSide) player.displayClientMessage(t.what(p), true);
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
+        /** Create's way to take something off; it would stay where it is otherwise. */
+        @Override public InteractionResult onSneakWrenched(BlockState s, UseOnContext c) { return onWrenched(s, c); }
         @Override
         public InteractionResult onWrenched(BlockState s, UseOnContext c) {
             if (size(s) == 0) return InteractionResult.PASS;

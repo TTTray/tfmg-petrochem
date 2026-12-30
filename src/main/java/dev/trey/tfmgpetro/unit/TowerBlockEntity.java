@@ -632,7 +632,17 @@ public class TowerBlockEntity extends UnitBlockEntity {
     @Override public Direction drive() { return Direction.NORTH; }
 
     @Override boolean watched() { for (int y = 12; y < rings + 12; y += 12) if (dev.trey.tfmgpetro.Near.anybody(level, at(0, Math.min(y, rings + 1), 0))) return true; return false; }
-    @Override net.minecraft.network.chat.MutableComponent waits() { return kind == UnitKind.COLUMN || kind == UnitKind.QUENCH ? say("wait_" + kind.name().toLowerCase(java.util.Locale.ROOT)) : super.waits(); }
+    @Override net.minecraft.network.chat.MutableComponent waits() {
+        if (kind != UnitKind.COLUMN && kind != UnitKind.QUENCH) return super.waits();
+        for (UnitPort x : inlets) { // nothing in it, and a pump on the wall that would only draw
+            BlockPos q = at(x);
+            Direction out = TowerBlock.Shell.out(level.getBlockState(q));
+            if (out == null) continue;
+            BlockState b = level.getBlockState(q.relative(out));
+            if (com.simibubi.create.content.fluids.pump.PumpBlock.isPump(b) && b.getValue(com.simibubi.create.content.fluids.pump.PumpBlock.FACING) == out) return say("pump_away", q.relative(out).toShortString());
+        }
+        return say("wait_" + kind.name().toLowerCase(java.util.Locale.ROOT));
+    }
 
     /** What it still lacks before it can work. */
     @Override

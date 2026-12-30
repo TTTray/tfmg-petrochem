@@ -124,6 +124,8 @@ public final class CreativePump extends PumpBlock {
         @Override public ValueSettingsBoard createBoard(Player p, BlockHitResult hit) {
             return new ValueSettingsBoard(label, COLUMNS, 16, List.of(Component.literal("x1"), Component.literal("x" + STEP)), new ValueSettingsFormatter(v -> Component.literal(String.format("%,d", of(v)))));
         }
+        /** The wrench is for turning the pump, also right on the box. */
+        @Override public boolean bypassesInput(net.minecraft.world.item.ItemStack held) { return held.getItem() instanceof com.simibubi.create.content.equipment.wrench.WrenchItem; }
         private static int of(ValueSettings v) { return v.row() == 0 ? v.value() : v.value() * STEP; }
         @Override public void setValueSettings(Player p, ValueSettings v, boolean ctrl) {
             if (v.equals(getValueSettings())) return;

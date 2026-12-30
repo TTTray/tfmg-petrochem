@@ -358,6 +358,16 @@ final class TowerSelfTest {
             String with = c.status().getString(), head = Component.translatable("tfmgpetro.tower.no_head").getString();
             c.testSecond();
             check.accept("tower: goggles notice the head at once: " + without + " / " + with + " / " + c.status().getString(), without.equals(head) && !with.equals(head));
+            BlockPos wall = q.offset(3, 5, 1), at = wall.east();
+            BlockState away = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:mechanical_pump")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, Direction.EAST);
+            l.setBlock(at, away, 3);
+            c.scan();
+            String no = c.waits().getString();
+            l.setBlock(at, away.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, Direction.WEST), 3);
+            c.scan();
+            String yes = c.waits().getString();
+            check.accept("tower: says which pump points the wrong way while it is empty: " + no + " / " + yes, no.contains(at.toShortString()) && !yes.contains(at.toShortString()));
+            l.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
             wipe(l, q);
         }
 
