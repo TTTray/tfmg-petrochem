@@ -9,3 +9,5 @@
 **Tests.** `PipelineSelfTest`, `FeedSelfTest`, `WellSelfTest` (part `plant`).
 **Seen in the game** on December 29: terminal, line, end flange, tap with a branch laid from it, stem, rotary table.
 **Open.** A girder post placed by hand (95), flange on tanks (86), and an oil run through a tap with the booster pump.
+
+**Point 98, December 29, static review.** The rotary table already had a top flange at y=16 and two side flanges. The rear gearbox was flush but lacked the matching collar. The rear shaft and fluid access are unchanged. The frac pump and mixer now have top fittings, the fire monitor has a four-way stand and top fitting, and the narrow flare stack and cap have side fittings. The wide flare base supplies the geometry for its invisible inlet blocks. Check both placement orders in game, especially clearance around the plungers, whisk, rear shaft and swiveling gun. Check the appearance of unused flare ports along a tall stack. Model checks and direct Java 21 compilation of the changed blocks passed. Gradle could not initialize its file lock in the sandbox.

@@ -668,7 +668,17 @@ def parts():
     cyl(p, "y", 3, 4.2, 3, mat="iron"); [p.box((x * 2 - .5, 3.6, -.5), (x * 2 + .5, 6.4, .5), "steel", "flat") for x in (-1, 1)]; cyl(p, "y", 6, 8, 5.2, mat="yellow"); cyl(p, "y", 8, 8.9, 3.4, mat="yellow"); cyl(p, "y", 8.9, 9.8, 1.2, mat="brass"); cyl(p, "y", 4.2, 6, .8, mat="brass")
     p.box((3.4, 4.6, -1.6), (4.4, 6.2, 1.6), "iron", "flat"); p.box((-.8, -1.2, 4.2), (.8, 1.2, 5), "green", "flat")
     # Fire monitor: a stand with a swivel, and the gun that turns on it (looks to +z, turns around the middle of its block).
-    p = out["fire_monitor"] = Part(); fl(p, "y", -8, -6.4, 6, k=8); cyl(p, "y", -6.4, 0, 3, mat="red"); [fl(p, a, *sorted((s * 6.4, s * 8)), 3.6, (0, -3.4), k=6) for a in "z" for s in (-1, 1)]; cyl(p, "z", -6.6, 6.6, 2.2, (0, -3.4), "red"); fl(p, "y", 0, 1.4, 4.4, k=6); cyl(p, "y", 1.4, 3.2, 2.4, mat="brass")
+    p = out["fire_monitor"] = Part(); fl(p, "y", -8, -6.4, 6, k=8); cyl(p, "y", -6.4, 0, 3, mat="red")
+    # Four matching hose connections on the fixed stand, below the swivel.
+    branch = Part()
+    fl(branch, "z", 6.4, 8, 3.6, (0, -3.4), k=6)
+    cross = Part()
+    cyl(cross, "z", -6.6, 6.6, 2.2, (0, -3.4), "red")
+    p.add(cross).add(cross, R=RY(90))
+    for angle in range(0, 360, 90): p.add(branch, R=RY(angle))
+    for y in (3.2, 4.9): cyl(p, "y", y, y + 1.7, 2.4, mat="brass", ends=False)
+    fl(p, "y", 6.5, 8, 2.9, k=6)
+    fl(p, "y", 0, 1.4, 4.4, k=6); cyl(p, "y", 1.4, 3.2, 2.4, mat="brass")
     p.box((2.4, -2.6, -1.2), (4.2, .4, 1.2), "yellow", "frame")
     p = out["fire_monitor_gun"] = Part(); cyl(p, "x", -3.4, 3.4, 2.2, mat="brass"); [cyl(p, "x", *sorted((s * 3.4, s * 4.2)), 1.4, mat="iron") for s in (-1, 1)]; cyl(p, "z", -4, 9, 1.9, mat="red"); fl(p, "z", 1.6, 2.8, 2.9, k=6); loft(p, ng(12, 1.9), 9, ng(12, 2.9), 13, "z", "red", ends=False, inside="dark"); ring(p, "z", 12.4, 13.4, 2.5, 3.2, "brass"); cyl(p, "z", -5.4, -4, 2.6, mat="iron")
     [p.box((s * 2.2 - .4, -.4, -10), (s * 2.2 + .4, .4, -4), "iron", "flat") for s in (-1, 1)]; p.box((-3, -.6, -10.6), (3, .6, -9.6), "dark", "flat")

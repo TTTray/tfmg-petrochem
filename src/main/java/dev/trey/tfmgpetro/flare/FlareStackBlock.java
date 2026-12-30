@@ -38,7 +38,7 @@ public class FlareStackBlock extends Block implements IWrenchable {
 
     static int light(BlockState s) { return switch (s.getValue(GLOW)) { case 0 -> 0; case 1 -> 7; case 2 -> 11; default -> 15; }; }
     static int glowOf(int intensity) { return intensity <= 0 ? 0 : intensity < 5 ? 1 : intensity < 10 ? 2 : 3; }
-    private static final VoxelShape SLIM = box(3, 0, 3, 13, 16, 13), HULL = box(-12, 0, -12, 28, 16, 28);
+    private static final VoxelShape SLIM = Shapes.or(box(3, 0, 3, 13, 16, 13), box(0, 5, 5, 16, 11, 11), box(5, 5, 0, 11, 11, 16)), HULL = box(-12, 0, -12, 28, 16, 28);
     private final boolean hull;
 
     public FlareStackBlock(Properties p, boolean hull) {

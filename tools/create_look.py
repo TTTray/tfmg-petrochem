@@ -87,6 +87,8 @@ def models():
     # its gearbox, with the mud's way in on top as high as the block, so a pump or pipe above meets it, and one on either side; the shaft has the back
     body = [el((0, 0, 0), (16, 12, 16), "andesite_casing", north="gearbox", ends="gearbox_top"), el((1, 12, 1), (15, 13, 15), IRON, ends=TOP),
             el((4, 13, 4), (12, 14.4, 12), ("pipes", [0, 0, 4, .7])), el((3, 14.4, 3), (13, 16, 13), ("pipes", [11, 14.9, 16, 15.7]), ends=RIM), port((-.3, 2, 3), (0, 12, 13), "west"), port((16, 2, 3), (16.3, 12, 13), "east")]
+    # A flush mud collar around the rear drive, leaving the shaft center clear.
+    body.append(port((3, 3, -.3), (13, 13, 0), "north"))
     # the frame in front that reaches round the string: a channel of steel with a lip above and below, bolted together at the corners
     frame = []
     for (x0, z0), (x1, z1) in (((0, 16), (2, 32)), ((14, 16), (16, 32)), ((2, 30), (14, 32))):
@@ -164,9 +166,14 @@ def models():
     # Pump head: gearbox sides, copper at the front, three plungers that go up and down.
     sleeves = [el((x, 12, 3), (x + 4, 14, 7), IRON, ends=IRON) for x in (1, 6, 11)]
     caps = [el((x, 11, 12), (x + 4, 14, 16), ("engine", [10, 1, 14, 4]), ends=("engine", [10, 1, 14, 5])) for x in (1, 6, 11)]
+    # Clear the moving plungers at z=3..7. The mixer has room for a full collar.
+    def skid_port(y, z0, z1):
+        return [el((5, y, z0 + .4), (11, 14.6, z1 - .4), IRON, ends=TOP),
+                el((4, 14.6, z0), (12, 16, z1), EDGE, ends=RIM)] + [
+                    for_bolt(x, 14, z, .35) for x in (4.5, 11.5) for z in (z0 + .5, z1 - .5)]
     m["frac_pump"] = model([el((0, 0, 0), (16, 12, 11), "andesite_casing", north="andesite_casing", east=("gearbox", [5, 4, 16, 16]), west=("gearbox", [0, 4, 11, 16]), up="gearbox_top", down="gearbox_top"),
                             el((0, 0, 11), (16, 11, 16), "copper_casing", south=("copper_casing", [0, 5, 16, 16]), up="copper_underside", down="copper_underside"),
-                            el((0, 3, 10.9), (0.1, 13, 11), None)] + sleeves + caps, "andesite_casing")
+                            el((0, 3, 10.9), (0.1, 13, 11), None)] + sleeves + caps + skid_port(12, 7.2, 10.9), "andesite_casing")
     m["frac_pump"]["elements"] = [e for e in m["frac_pump"]["elements"] if e["faces"]]
     # Metering pump, pumps to the south: a casing with a copper pipe right through, a brass head with a dial and two plungers' caps on top.
     m["metering_pump"] = model([el((0, 0, 0), (16, 3, 16), IRON, ends="industrial_iron_block_top"), el((1, 3, 2), (15, 11, 14), "andesite_casing", east="gearbox", west="gearbox", ends="gearbox_top"),
@@ -183,7 +190,7 @@ def models():
     # Mixer: a basin with sand in it on top of a gearbox.
     side = ("basin", [0, 0, 8, 2.5])
     m["frac_mixer"] = model([el((0, 0, 0), (16, 11, 16), "andesite_casing", east="gearbox", west="gearbox", down="gearbox_top"), el((0, 11, 0), (16, 16, 2), side, up="basin", ends=None), el((0, 11, 14), (16, 16, 16), side), el((0, 11, 2), (2, 16, 14), side), el((14, 11, 2), (16, 16, 14), side),
-                             el((2, 11, 2), (14, 13, 14), None, up="minecraft:block/sand")], "andesite_casing")
+                             el((2, 11, 2), (14, 13, 14), None, up="minecraft:block/sand")] + skid_port(13, 4, 12), "andesite_casing")
     for e, uv in zip(m["frac_mixer"]["elements"][1:5], ([0, 8, 8, 9], [0, 15, 8, 16], [0, 9, 1, 15], [7, 9, 8, 15])): e["faces"]["up"] = {"uv": uv, "texture": e["faces"]["north"]["texture"]}
     # The interface: a copper socket on an iron foot. Create's own interface head comes out of it.
     m["frac_interface"] = model([el((0, 0, 0), (16, 5, 16), IRON, ends="industrial_iron_block_top"), el((1, 5, 1), (15, 14, 15), ("portable_fluid_interface", [0.5, 9, 7.5, 13.5]), up=("portable_fluid_interface", [8.5, 0.5, 15.5, 7.5]))], "copper_casing")
