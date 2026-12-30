@@ -117,8 +117,8 @@ tw(f"@unit door BOLTED {x+23} -59 -21")
 c(f"fill {x+16} -60 -6 {x+20} -60 -6 air"); box(x+18,-6,"create:wrench","create:goggles","tower_base 20","tower_shell 200","tower_hatch 4","tower_tray 28","tower_head 4","tower_outlet 8","create:creative_motor 2","minecraft:scaffolding 64")
 step(7,x+10,-18,"Motor on the lime spot, shaft to the tower: 256",at=(x+12,-59,-15))
 c(f"fill {x+10} -60 -11 {x+10} -47 -11 minecraft:white_concrete"); sb(x+10,-46,-11,"minecraft:lime_concrete"); number(x+10.5,-44.6,-10.5,"WALL UP TO HERE","green",1.2)
-ctank(x+13,-58,-16,"tfmg:crude_oil"); ctank(x+14,-57,-16,"minecraft:water"); pump(x+13,-58,-15,"south"); pump(x+14,-57,-15,"south"); pump(x+14,-58,-15,"north"); sb(x+14,-58,-16,"create:creative_fluid_tank")
-step(9,x+16,-17,"READY MADE: Crude, Water in, warm Water out",at=(x+13,-55.6,-16))
+ctank(x+13,-58,-16,"tfmg:crude_oil"); ctank(x+14,-57,-16,"minecraft:water"); pump(x+14,-58,-15,"north"); sb(x+14,-58,-16,"create:creative_fluid_tank")
+post(x+16,-17,"STEP 9","CLICK ME: Crude Oil and Water start","yellow",0,cmds=[f"/setblock {x+13} -58 -15 tfmgpetro:creative_pump[facing=south]",f"/setblock {x+14} -57 -15 tfmgpetro:creative_pump[facing=south]"]); number(x+16.5,-58.4,-16.5,9)
 note(x+22,-9,"DONE WHEN","goggles say: Runs, 40 mB per tick")
 # ---- 2
 x=72

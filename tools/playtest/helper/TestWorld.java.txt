@@ -1,0 +1,108 @@
+package dev.trey.tfmgpetro;
+
+import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+
+/** Scratch copy only: builds the test world. */
+public final class TestWorld {
+    private static final java.util.Set<String> SILENT = new java.util.HashSet<>();
+    /** Chunks that stopped telling players about changes: something was changed while the chunk was being sent. */
+    static void silent(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) {
+        try {
+            for (var pl : e.getServer().getPlayerList().getPlayers()) {
+                ServerLevel l = pl.serverLevel();
+                var get = net.minecraft.server.level.ChunkMap.class.getDeclaredMethod("getVisibleChunkIfPresent", long.class); get.setAccessible(true);
+                for (int dx = -5; dx < 6; dx++) for (int dz = -5; dz < 6; dz++) {
+                    var c = new net.minecraft.world.level.ChunkPos(pl.chunkPosition().x + dx, pl.chunkPosition().z + dz);
+                    Object h = get.invoke(l.getChunkSource().chunkMap, c.toLong());
+                    if (h == null) continue;
+                    var f = net.minecraft.server.level.ChunkHolder.class.getDeclaredField("changedBlocksPerSection"); f.setAccessible(true);
+                    var g = net.minecraft.server.level.ChunkHolder.class.getDeclaredField("hasChangedSections"); g.setAccessible(true);
+                    Object[] all = (Object[]) f.get(h);
+                    if (g.getBoolean(h)) continue;
+                    for (int i = 0; i < all.length; i++) if (all[i] != null && SILENT.add(c + " " + i)) {
+                        StringBuilder b = new StringBuilder();
+                        for (short q : (it.unimi.dsi.fastutil.shorts.ShortSet) all[i]) { BlockPos p = net.minecraft.core.SectionPos.of(c, l.getMinSection() + i).relativeToBlockPos(q); b.append(p.toShortString()).append(' ').append(BuiltInRegistries.BLOCK.getKey(l.getBlockState(p).getBlock()).getPath()).append("; "); }
+                        TfmgPetro.LOG.info("[tw] FROZEN tick {} chunk {} section {}: {}", l.getGameTime(), c, i, b);
+                    }
+                }
+            }
+        } catch (ReflectiveOperationException x) { throw new RuntimeException(x); }
+    }
+
+    static void commands(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("tw").requires(s -> s.hasPermission(2)).then(Commands.argument("a", StringArgumentType.greedyString()).executes(c -> {
+            String[] a = StringArgumentType.getString(c, "a").split(" ");
+            try { run(c.getSource().getServer().overworld(), a); } catch (Throwable x) { TfmgPetro.LOG.error("[tw] FAILED {}", String.join(" ", a), x); return 0; }
+            return 1;
+        })));
+    }
+    static BlockPos at(String[] a, int i) { return new BlockPos(Integer.parseInt(a[i]), Integer.parseInt(a[i + 1]), Integer.parseInt(a[i + 2])); }
+    static void run(ServerLevel l, String[] a) throws Exception {
+        switch (a[0]) {
+            case "@unit" -> dev.trey.tfmgpetro.unit.UnitSelfTest.scene(l, a);
+            case "@w" -> dev.trey.tfmgpetro.wire.WireSelfTest.scene(l, a);
+            case "@rig" -> dev.trey.tfmgpetro.well.WellSelfTest.scene(l, a);
+            case "live" -> Live.run(l, a);
+            case "tank" -> dev.trey.tfmgpetro.pipeline.PipelineSelfTest.sceneTank(l, at(a, 1), a[4], Integer.parseInt(a[5]));
+            case "pump" -> dev.trey.tfmgpetro.pump.BigPumps.testPlace(dev.trey.tfmgpetro.pump.PumpKind.valueOf(a[4]), l, at(a, 1), Direction.byName(a[5]));
+            case "fluid" -> { // x y z fluid amount: into any tank, a creative one for good
+                BlockPos p = at(a, 1); FluidStack f = new FluidStack(BuiltInRegistries.FLUID.get(ResourceLocation.parse(a[4])), Integer.parseInt(a[5]));
+                if (f.isEmpty()) TfmgPetro.LOG.error("[tw] FAILED no fluid {}", a[4]);
+                if (l.getBlockEntity(p) instanceof com.simibubi.create.content.fluids.tank.CreativeFluidTankBlockEntity c) { ((com.simibubi.create.content.fluids.tank.CreativeFluidTankBlockEntity.CreativeSmartFluidTank) c.getTankInventory()).setContainedFluid(f); c.setChanged(); }
+                else { IFluidHandler h = l.getCapability(Capabilities.FluidHandler.BLOCK, p, null); TfmgPetro.LOG.info("[tw] fluid {} {}", String.join(" ", a), h == null ? "NO TANK" : h.fill(f, IFluidHandler.FluidAction.EXECUTE)); }
+            }
+            case "audit" -> dev.trey.tfmgpetro.unit.LiveUnits.audit(l, Integer.parseInt(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]));
+            case "runtower" -> dev.trey.tfmgpetro.unit.LiveUnits.run(l, at(a, 1), a[4], a[5]);
+            case "spin" -> { var u = (dev.trey.tfmgpetro.unit.UnitBlockEntity) l.getBlockEntity(at(a, 1)); Direction d = u.drive(); cmd(l, "setblock " + s(u.getBlockPos().relative(d)) + " create:creative_motor[facing=" + d.getOpposite().getName() + "]{ScrollValue:256}"); }
+            case "ready" -> dev.trey.tfmgpetro.dcs.LivePlant.ready(l, at(a, 1), a[4].replace('_', ' '), a[5].split(";"), String.join(" ", java.util.Arrays.copyOfRange(a, 6, a.length)).replace("|", "\n"));
+            case "plant" -> dev.trey.tfmgpetro.dcs.LivePlant.look(l, at(a, 1));
+            case "hand" -> { // x y z n: this many copper pipes, clicked on one after the other by a player, east of here
+                var p = new net.neoforged.neoforge.common.util.FakePlayer(l, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "hand")); p.setGameMode(net.minecraft.world.level.GameType.CREATIVE); BlockPos o = at(a, 1);
+                for (int i = 0; i < Integer.parseInt(a[4]); i++) { BlockPos q = o.east(i); p.moveTo(q.getX() + 0.5, q.getY() + 1, q.getZ() + 2.5, 180, 0); p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(a.length > 5 ? a[5] : "create:fluid_pipe")), 8));
+                    p.gameMode.useItemOn(p, l, p.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(q).relative(Direction.EAST, 0.5), Direction.EAST, q, false)); }
+            }
+            case "taps" -> dev.trey.tfmgpetro.unit.LiveUnits.taps(l, at(a, 1));
+            case "shop" -> TfmgPetro.LOG.info("[tw] shop {} {}", a[1], Live.shopping(dev.trey.tfmgpetro.unit.UnitKind.valueOf(a[1]), Integer.parseInt(a[2])));
+            case "plumb" -> dev.trey.tfmgpetro.unit.LiveUnits.plumb(l, at(a, 1));
+            case "drain", "feed" -> { // x y z of a tower: a pump and an endless tank at every flange. feed: the north one gets this fluid
+                var u = (dev.trey.tfmgpetro.unit.UnitBlockEntity) l.getBlockEntity(at(a, 1));
+                for (var t : u.ports()) {
+                    BlockPos p = u.at(t); Direction d = u.side(t.face());
+                    TfmgPetro.LOG.info("[tw] port {} {} {} {} out {}", u.getBlockPos().toShortString(), p.toShortString(), d, t.role(), t.out());
+                    boolean in = d == Direction.NORTH;
+                    if (a[0].equals("feed") != in) continue; if (t.out() == 0 && (u.kind == dev.trey.tfmgpetro.unit.UnitKind.AMINE || u.kind == dev.trey.tfmgpetro.unit.UnitKind.GLYCOL)) continue;
+                    String s = " ";
+                    BlockPos q = p.relative(d), w = p.relative(d, 2); Direction side = Direction.SOUTH; if (d.getAxis() == Direction.Axis.Z) side = Direction.WEST;
+                    cmd(l, "setblock " + s(w) + " create:creative_fluid_tank");
+                    if (a.length > 4) run(l, ("fluid " + s(w) + " " + a[4] + " 1000").split(" "));
+                    cmd(l, "setblock " + s(q) + " tfmgpetro:creative_pump[facing=" + (in ? d.getOpposite() : d).getName() + "]");
+                    cmd(l, "setblock " + s(q.relative(side)) + " air");
+                    cmd(l, "setblock " + s(w.relative(side)) + " air");
+                }
+            }
+            case "ports" -> { if (!(l.getBlockEntity(at(a, 1)) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u)) { TfmgPetro.LOG.info("[tw] ports {} none", s(at(a, 1))); break; }
+                for (var t : u.ports()) TfmgPetro.LOG.info("[tw] ports {} {} {} at {} to {}", u.kind.id, s(u.getBlockPos()), t.role(), s(u.at(t)), u.side(t.face())); TfmgPetro.LOG.info("[tw] ports {} {} look {}", u.kind.id, s(u.getBlockPos()), u.look()); }
+            case "gastower" -> dev.trey.tfmgpetro.unit.LiveUnits.gasTower(l, at(a, 2), a[1].equals("AMINE"));
+            case "duct" -> { BlockPos[] q = new BlockPos[(a.length - 1) / 3]; for (int i = 0; i < q.length; i++) q[i] = at(a, 1 + 3 * i); dev.trey.tfmgpetro.duct.LivePower.line(l, q); }
+            case "greet" -> dev.trey.tfmgpetro.duct.DuctBlock.greet(l, at(a, 1), Direction.byName(a[4]));
+            case "join" -> dev.trey.tfmgpetro.wire.LiveVolts.join(l, at(a, 1), at(a, 4));
+            case "fields" -> { var m = Class.forName("dev.trey.tfmgpetro.well.Field").getDeclaredMethod("at", ServerLevel.class, int.class, int.class); m.setAccessible(true);
+                for (int x = -200; x <= 700; x += 50) { StringBuilder s = new StringBuilder(); for (int z = -400; z <= 400; z += 50) s.append(' ').append(m.invoke(null, l, x, z).toString().replaceAll("Field\\[oil=(\\d+), gas=(\\d+), tight=(.).*", "$1/$2$3")); TfmgPetro.LOG.info("[tw] x {}:{}", x, s); } }
+            case "say" -> { var b = l.getBlockEntity(at(a, 1)); var h = l.getCapability(Capabilities.FluidHandler.BLOCK, at(a, 1), null);
+                TfmgPetro.LOG.info("[tw] {} {}: {} {}", at(a, 1).toShortString(), l.getBlockState(at(a, 1)).getBlock().getDescriptionId(), b instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u ? u.look() : b == null ? "-" : b.getClass().getSimpleName(), h == null ? "" : h.getFluidInTank(0).toString()); }
+            default -> TfmgPetro.LOG.error("[tw] FAILED unknown {}", a[0]);
+        }
+    }
+    public static String s(BlockPos p) { return p.getX() + " " + p.getY() + " " + p.getZ(); }
+    static void cmd(ServerLevel l, String c) { l.getServer().getCommands().performPrefixedCommand(l.getServer().createCommandSourceStack(), c); }
+}

@@ -469,7 +469,11 @@ public class TowerBlockEntity extends UnitBlockEntity {
     private FluidStack fitsFor = FluidStack.EMPTY;
     /** Tests and pictures: it puts on the outputs a feed wants by itself. */
     boolean suits;
+    /** It is being packed for players. Whatever changes a block or asks to be sent now makes the whole chunk fall silent for good. */
+    private boolean packing;
+    boolean settled() { return fits != null; }
     private Fit fit() {
+        if (packing) return fits != null && FluidStack.isSameFluidSameComponents(fitsFor, feed.getFluid()) ? fits : fit(feed.getFluid());
         if (suits && (fits == null || !FluidStack.isSameFluidSameComponents(fitsFor, feed.getFluid()))) {
             int k = Job.all(level, kind).stream().filter(j -> j.feed().test(feed.getFluid()) && j.blocks() <= tall()).mapToInt(j -> j.out().size()).max().orElse(0);
             if (k == 0) k = kind != UnitKind.COLUMN || Job.all(level, kind).stream().anyMatch(j -> j.feed().test(feed.getFluid()) && !j.cold()) ? Math.min(3, trays.cardinality() + 1) : Job.all(level, kind).stream().filter(j -> j.feed().test(feed.getFluid())).mapToInt(j -> j.out().size()).max().orElse(2);
@@ -645,7 +649,11 @@ public class TowerBlockEntity extends UnitBlockEntity {
             Direction out = TowerBlock.Shell.out(level.getBlockState(q));
             if (out == null) continue;
             BlockState b = level.getBlockState(q.relative(out));
-            if (!com.simibubi.create.content.fluids.pump.PumpBlock.isPump(b)) { wrong = null; break; }
+            if (!com.simibubi.create.content.fluids.pump.PumpBlock.isPump(b)) {
+                if (!TowerBlock.Shell.pipe(b.getBlock()) && !BigPipeBlock.is(b)) continue; // nothing on it
+                wrong = null; // a line that may well bring something
+                break;
+            }
             if (b.getValue(com.simibubi.create.content.fluids.pump.PumpBlock.FACING) != out) { wrong = null; break; }
             if (wrong == null) wrong = q.relative(out);
         }
@@ -741,6 +749,10 @@ public class TowerBlockEntity extends UnitBlockEntity {
 
     @Override
     protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) {
+        packing = true;
+        try { pack(t, r, client); } finally { packing = false; }
+    }
+    private void pack(CompoundTag t, HolderLookup.Provider r, boolean client) {
         super.write(t, r, client);
         t.putInt("Rings", rings);
         t.putLongArray("Trays", trays.toLongArray());

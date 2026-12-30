@@ -367,6 +367,13 @@ final class TowerSelfTest {
             c.scan();
             String yes = c.waits().getString();
             check.accept("tower: says which pump points the wrong way while it is empty: " + no + " / " + yes, no.contains(at.toShortString()) && !yes.contains(at.toShortString()));
+            // being sent to players must not change anything: a block changed then silences its chunk
+            c.feed.setFluid(crude.copyWithAmount(4000));
+            c.scan();
+            boolean unsettled = !c.settled();
+            c.getUpdateTag(l.registryAccess());
+            check.accept("tower: sending it to players leaves everything as it is", unsettled && !c.settled());
+            c.feed.setFluid(net.neoforged.neoforge.fluids.FluidStack.EMPTY);
             // the pump stood there first, the wall comes after it
             l.setBlock(wall, Blocks.AIR.defaultBlockState(), 3);
             c.scan();

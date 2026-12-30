@@ -6,7 +6,7 @@
 
 **Decided.** Wrong outputs: idle with a warning, not a worse split (Trey). Warm feeds (crude) may run with fewer outputs than products, with loss; gases may not. Hot crude runs at twice the rate. Preheated crude counts as ordinary crude. Pipes or pumps against a flat wall are ways in.
 
-**Traps.** `fits` is cached: set it to null on every scan. A save without the tag `Outputs` is an old tower and goes through `renew()`, which keeps products where pipes are.
+**Traps.** While a block entity is being sent to players (`write` with `client`), nothing may change a block or call `sendData`. Minecraft then never tells players about that chunk section again until they come back to it: doors do not move, goggles freeze, no error anywhere. Towers did that from 0.8.61 on, `packing` guards it now. The test build finds such chunks: `silent` in `tools/playtest/helper/TestWorld.java.txt`, it logs FROZEN with the block. `fits` is cached: set it to null on every scan. A save without the tag `Outputs` is an old tower and goes through `renew()`, which keeps products where pipes are.
 
 **Tests.** `TowerSelfTest`, `HandSelfTest`, `UnitSelfTest` (part `units`). **Seen in the game:** crude tower with six outputs, green boxes, plates.
 **Open.** Names on the plates are small from a distance. Trey has not played it yet.
