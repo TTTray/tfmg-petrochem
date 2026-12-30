@@ -410,14 +410,21 @@ A chemical vat does **one batch at a time, however large it is**. More speed mea
 
 ## Fires and firefighting
 
-**Off by default.** Set `mode` under `[tankFires]` in `config/tfmgpetro-common.toml` to `SAFE` or `FULL` and run `/reload`, which also brings the recipes of the gear.
+**Off by default.** Set `mode` under `[tankFires]` in `config/tfmgpetro-common.toml` to `SAFE`, `LEAKS` or `FULL` and run `/reload`, which also brings the recipes of the gear.
 Worlds that ran an older version keep what is written in their file, and that was `SAFE`.
 
 - **What burns:** large steel tanks with fuel in them, and columns, cabin furnaces, quench towers and heat exchangers that hold fuel.
-- **What lights them:** lightning (a lightning rod close by draws it away), explosions, burning arrows, flint and steel. Never anything else.
+- **What lights them:** lightning (a lightning rod close by draws it away), explosions, burning arrows of players, flint and steel, and a real fire that burns right beside them for a few seconds. Mobs never light anything, creepers included.
 - **Oils, diesels, kerosene and jet fuel** burn. **Gases, naphtha, gasoline** and other light fuels explode after five seconds.
 - After ten seconds a fire goes over to tanks and units within 4 blocks. It ends by itself after two minutes.
 - A unit on fire stands still and loses what is in it. The fire never damages it.
+
+**Leaks:** an open door of a tower or machine lets everything out, at every setting. The puddle grows with what ran out and dries up over some minutes. With `LEAKS` or `FULL` there is more to it:
+- **Holes:** burning arrows, bullets and cannon shots of players punch holes in tanks, towers and machines. The fuller it is above the hole, the harder it comes out. Below the hole nothing leaks.
+- **Any flame lights a puddle:** a fire, lava, a campfire, a burning arrow, a player who burns. All of it burns at once, hurts whoever stands in it and runs up to the hole or the open door. Gas and gasoline go off first.
+- **To stop it:** water or foam on the puddle, water on the tank, then click each hole with a Heavy Plate. A shut door also puts the machine out.
+- **`FULL`:** a tank of gas or gasoline that explodes is gone, and what is left of the fuel burns on the ground. The more there was in it the bigger the bang. In `LEAKS` it is only torn and leaks.
+- Create Big Cannons, NTGL and Create Gunsmithing work if they are there. Plain bullets only make holes; incendiary rounds, flames, rockets and explosive shells light what they hit.
 
 **Fire Monitor:** a water cannon that looks after itself. Pipe in water or foam from any side. It sees a fire within 48 blocks, turns to it and puts it out with 200 mB per tick.
 - **As long as its jet is on a fire, that fire neither explodes nor spreads.** So one close to every tank of gasoline is worth it.
@@ -431,9 +438,9 @@ Worlds that ran an older version keep what is written in their file, and that wa
 
 | Setting | Default | |
 |---|---|---|
-| `mode` | `OFF` | `OFF`: nothing burns. `SAFE`: fire and bangs that hurt whoever is close but never touch blocks. `FULL`: explosions of tanks break blocks and fire spreads to the surroundings. |
+| `mode` | `OFF` | `OFF`: nothing burns. `SAFE`: fire and bangs that hurt whoever is close but never touch blocks. `LEAKS`: also holes, spills and burning puddles, still no block is broken. `FULL`: all of that, explosions break blocks and fire spreads to the surroundings. |
 | `explosions` | `true` | `false`: light fuels only burn too |
-| `explosionsIgniteTanks` | `true` | Whether creepers, TNT and shells light tanks and units |
+| `explosionsIgniteTanks` | `true` | Whether TNT and shells light tanks and units. Creepers never do |
 | `lightningIgnites` | `true` | |
 | `spreadToNeighbours` | `true` | |
 | `bigUnitsBurn` | `true` | |
@@ -441,10 +448,14 @@ Worlds that ran an older version keep what is written in their file, and that wa
 | `fuseSeconds` | 5 | Time until something explodes |
 | `burnPercentPerSecond` | 0.25 | How fast a fire uses up a tank |
 | `maxExplosionPower` | 8 | TNT is 4 |
+| `maxTankBlast` | 14 | The same for a tank that bursts in `FULL` |
 | `explosionFluidLossPercent` | 20 | |
+| `gunsAndCannons` | `true` | Whether bullets and cannon shots do anything |
+| `holesPerMachine`, `holeRate` | 6, 250 | Most holes, and mB per second with one block of fluid above |
+| `largestPuddle` | 300 | In blocks |
 | `monitorRate`, `monitorRange` | 200, 48 | |
 
-**Lag:** without a fire a monitor looks at one empty list twice a second.
+**Lag:** without a fire a monitor looks at one empty list twice a second. A leak works once a second, with one puddle and one fire for each tank or machine.
 
 ## TFMG's own steel tanks
 
@@ -507,15 +518,26 @@ Config: `[bigPump]`, `[largePump]`, `[feedPump]`, `[utilityPump]`, each with `fl
 | **Small** | 1 | 4,096 SU | 133 FE per tick |
 | **Medium** | 3 long | 40,960 SU | 1,333 FE per tick |
 | **Large** | 3 x 3 x 3 | 98,304 SU | 3,200 FE per tick |
+| **Extra Large** | 5 wide, 7 long, 5 high | 393,216 SU | 12,800 FE per tick, high voltage only |
 
 - Take **Forge Energy on every block**, from any mod's cable, and **the wires of Create: Power Grid** at the red and blue terminals on top. Both at once
   is fine, see Power Grid. Nothing in this mod needs TFMG's voltage.
 - Click with an empty hand for **speed, start and stop**. A wrench turns it the other way around. Redstone on any part turns it down: 0 is the
   set speed, 15 stops it. The display on top shows the speed. Takes dye.
-- They only use as much as the load on the shaft needs, a twentieth when idling. With too little power they run and pause in turns.
+- They only use as much as the load on the shaft needs, and some when idling: a quarter of their full power on wires or a power duct, a twentieth on plain FE.
+- They hold **one second** of power. When none comes in any more they stop, and they start again when it is back. With too little they run and pause in turns.
+- **On wires the volts have to fit.** A dial sets what the motor is rated for: 120, 240 or 480 V, 240 when new. Hold right click on it and scroll, or use the window
+  or the control system (`rated`). It is on both sides of the small and medium motor and above the shaft of the large one. The name plate shows it.
+  - Below 80% of that the motor gets weak and stalls: *Too few volts*. It tries again by itself.
+  - Above 125% it trips with a bang: *Too many volts*. Bring the volts down or set the dial, then click it with an empty hand.
+  - A load it cannot turn makes it draw up to five times its power for three seconds, then it trips too.
+  - With FE only, from cables or Cable Trays, there are no volts to mind.
+- **High Voltage Kit**: click it onto a **large** motor and it also runs on **4,160** and **13,800 V**, with thin wires or with a Power Duct on top. A wrench on the box takes it off.
+- **Extra Large Motor**: lay its foundation, then click 2 Stators, a Rotor, Bushings and a Control Panel onto it. It runs on 4,160 or 13,800 V only: a Power Duct at the back or a side,
+  or wires on the two insulators in front.
 - Placed next to a shaft they line up with it, otherwise the shaft points at you.
 
-Config, `[motors]`: capacity of each and `suPerFe`. The default needs a little more power per SU than the motors of Crafts & Additions and
+Config, `[motors]`: capacity of each, idling (`smallIdle`, `mediumIdle`, `largeIdle`, `extraIdle`, `idleOnFe`, in percent) and `suPerFe`. The default needs a little more power per SU than the motors of Crafts & Additions and
 New Age, so running their generators from it gains nothing.
 
 ## Control system (DCS)
@@ -809,8 +831,8 @@ With **Create: Power Grid** installed, everything electric here also runs on its
 
 - **Terminals**, red for plus and blue for minus: on top of all three **motors**, the **Battery Cabinet** and the cabinet in the foot of a **Power Pylon**, at the foot of
   **Light Posts** and at the front of the **Electrolyzer**. Any wire of Power Grid fits. Goggles show volts, watts and amps.
-- **What a machine takes**: the watts it needs right now, at any voltage from **120 V** up. Twice the volts means half the amps, so big plants want a high voltage: a large
-  motor at full load takes 17,400 W, that is 72 A at 240 V and more than a copper wire likes, but only 18 A at 960 V. Below 120 V it gets less and less.
+- **What a machine takes**: the watts it needs right now, at any voltage from **120 V** up; motors want the volts they are set to. Twice the volts means half the amps, so big plants want a high voltage: a large
+  motor at full load takes 17,400 W, that is 72 A at 240 V and more than a copper wire likes, 36 A at 480 V, but only 1.3 A at 13,800 V with a High Voltage Kit.
   They start softly, so nothing trips when you switch on. If they want more than the generator or the line can give, they hold back at about three quarters of the voltage
   and take what there is, instead of dragging the generator down to nothing.
 - **Hooking up**: hold a wire, look at a terminal, click, then click the next one. Dye in the other hand colors the wire.
@@ -822,7 +844,7 @@ With **Create: Power Grid** installed, everything electric here also runs on its
 - **Feeder Breaker**: switch, meter and fuse for a pair of wires, in at the left and out at the right. Click to switch, set the amps it trips at below the screen (0 = never),
   a redstone signal holds it open, a comparator reads 15 while it is closed. It counts kWh.
 - **Control system**: sneak + click links a Feeder Breaker (`FB`: `power volts amps on trip limit energy`, set `on` and `limit`), and Power Grid's own gauges (`VM` volts, `AM` amps,
-  `WM` watts, `EM` energy meter) and its LV and MV switches (`SW`, set `on`). Motors, batteries and pylons have a `volts` reading, and motors read `cut` = 1 while a breaker or switch has cut them off. Those do not make the control system slow the others down.
+  `WM` watts, `EM` energy meter) and its LV and MV switches (`SW`, set `on`). Motors, batteries and pylons have a `volts` reading, and motors read `cut` = 1 while a breaker or switch has cut them off, `trip` = 1 for too many volts, 2 for too much load, 3 for too few volts, and `rated`, which can be set. Setting `on` to 1 resets one that has tripped. Those do not make the control system slow the others down.
   `when FB-1.amps > 60 for 5s` / `set M-3.speed 128` keeps a line cool, `when VM-1 < 200` / `set FB-4 off` drops the least important line first.
 - **Electrolyzer**: splits water into hydrogen and half as much oxygen, 10 mB per tick for 400 FE per tick or 2,200 W. It does what a vat with two electrodes does, without TFMG's electricity.
 - Motors and batteries can be crafted from Power Grid's copper coils and batteries instead of TFMG's, and Power Line Cable from copper wire instead of aluminum.

@@ -15,6 +15,9 @@ import dev.trey.tfmgpetro.motor.MotorKind;
 import dev.trey.tfmgpetro.motor.Motors;
 import dev.trey.tfmgpetro.pump.BigPumps;
 import dev.trey.tfmgpetro.pump.PumpKind;
+import dev.trey.tfmgpetro.unit.BigMotorBlockEntity;
+import dev.trey.tfmgpetro.unit.UnitKind;
+import dev.trey.tfmgpetro.unit.Units;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -25,6 +28,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import org.patryk3211.powergrid.electricity.creative.CreativeSourceBlockEntity;
@@ -205,6 +209,8 @@ final class VoltsSelfTest {
         double w = watts(l, 50);
         check.accept(String.format("high voltage kit: runs on wires at 13,800 V, %.0f W, %.2f A", w, w / 13_800), m.running() && near(w, MotorKind.LARGE.use(256) / worth * Config.motorIdle(MotorKind.LARGE), 0.06));
 
+        extra(l, p, check);
+
         // nothing but FE: no volts, the old idling, a stop when nothing comes, and portions are fine
         clear(l);
         Motors.testPlace(MotorKind.SMALL, l, O, Direction.EAST);
@@ -222,6 +228,85 @@ final class VoltsSelfTest {
         int stops = 0;
         for (int i = 0; i < 1200; i++) { if (i % 40 == 0) m.receive(1000, false); was = m.running(); ticks(l, 1); if (was && !m.running()) stops++; }
         check.accept(String.format("small motor on FE: idles at %.2f FE per tick, stops %d ticks after the last of it, comes back; fed every two seconds it stops %d times in a minute", got / 200.0, stop, stops), cheap && stop <= 40 && none && resumes && stops <= 1);
+        clear(l);
+    }
+
+    /** The extra large one: put together by hand on its foundation, on a duct and on wires, with a pump on it, and taken apart again. */
+    private static void extra(ServerLevel l, FakePlayer p, BiConsumer<String, Boolean> check) {
+        clear(l);
+        boolean hull = true;
+        StringBuilder how = new StringBuilder();
+        l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(O.offset(9, 0, 7)).inflate(12)).forEach(e -> e.discard()); // what other tests left
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos o = O.offset(9, 0, 7);
+            l.setBlock(o, Units.of(UnitKind.BIG_MOTOR).block().get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, d), 3);
+            BigMotorBlockEntity u = (BigMotorBlockEntity) l.getBlockEntity(o);
+            hull &= u.motor() == null;
+            int parts = 0;
+            for (var x : dev.trey.tfmgpetro.unit.Site.kit(UnitKind.BIG_MOTOR).parts()) {
+                p.setPos(o.getX() + 0.5 + d.getStepX() * 3, 61, o.getZ() + 0.5 + d.getStepZ() * 3);
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(x.item()));
+                p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(o.getCenter().add(0, 0.2, 0), Direction.UP, o, false));
+                if (p.getMainHandItem().isEmpty()) parts++;
+            }
+            hull &= parts == 5 && u.motor() != null && u.motor().getBlockPos().equals(o.above(2)) && l.getBlockState(o.above(2)).getValue(BlockStateProperties.HORIZONTAL_FACING) == d;
+            hull &= Kind.at(l, o.relative(d.getOpposite(), 3).above()).kind() == Kind.MOTOR && Kind.at(l, o.relative(d.getOpposite(), 3).above()).pos().equals(o.above(2));
+            hull &= l.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, o.above(2), null) == null;
+            p.getInventory().clearContent();
+            l.destroyBlock(d == Direction.EAST ? o.above(2) : o.relative(d.getOpposite(), 2).above(2), false);
+            int left = 0;
+            for (BlockPos q : BlockPos.betweenClosed(o.offset(-7, 0, -7), o.offset(7, 5, 7))) if (!l.getBlockState(q).isAir()) left++;
+            String was = hull + " " + parts + " " + (u.isRemoved());
+            var drops = l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(o).inflate(9));
+            hull &= left == 0 && drops.stream().mapToInt(e -> e.getItem().getCount()).sum() == 6;
+            how.append(String.format("%s %s %d left %s; ", d, was, left, drops.stream().map(e -> e.getItem().toString()).toList()));
+            drops.forEach(e -> e.discard());
+        }
+        check.accept("extra large motor: five parts on its foundation in every direction, linked from any block, takes no FE; broken anywhere it is six items again" + (hull ? "" : " " + how), hull);
+
+        BlockPos o = O.offset(4, 0, 7);
+        l.setBlock(o, Units.of(UnitKind.BIG_MOTOR).block().get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST), 3);
+        BigMotorBlockEntity u = (BigMotorBlockEntity) l.getBlockEntity(o);
+        u.finish();
+        BigPumps.testPlace(PumpKind.LARGE, l, o.offset(3, 1, 0), Direction.NORTH);
+        MotorBlockEntity m = u.motor();
+        for (BlockPos q : BlockPos.betweenClosed(o.offset(-8, 0, -4), o.offset(8, 5, 4))) if (l.getBlockEntity(q) instanceof KineticBlockEntity b && !ALL.contains(b)) ALL.add(b);
+        m.set(256, true);
+        ticks(l, 30);
+        boolean waits = !m.running() && m.none();
+        BlockPos back = o.offset(-7, 1, 0);
+        for (int i = 0; i < 3; i++) l.setBlock(back.west(i), Ducts.DUCT.get().getStateForPlacement(new net.minecraft.world.item.context.BlockPlaceContext(l, p, InteractionHand.MAIN_HAND, new ItemStack(Ducts.DUCT.get()), new BlockHitResult(back.west(i).getCenter(), Direction.UP, back.west(i), true))), 3);
+        DuctNet net = DuctNet.at(l, back);
+        boolean joined = l.getBlockState(back).getValue(DuctBlock.ARM.get(Direction.EAST)) && u.duct() == net;
+        for (int i = 0; i < 150; i++) { net.put(40_000); ticks(l, 1); }
+        double before = net.energy(), used = 0;
+        for (int i = 0; i < 200; i++) { used += net.put(40_000); ticks(l, 1); }
+        used = (used + before - net.energy()) / 200;
+        double part = m.load(), full = MotorKind.EXTRA.use(256), idle = Config.motorIdle(MotorKind.EXTRA), back2 = part * full * Config.motorSuPerFe() * Config.generatorFePerSu() / used;
+        check.accept(String.format("extra large motor: %,.0f SU, on a power duct with a large pump on it %.0f%% load for %,.0f FE per tick; a generator would make %.0f%% of that again", MotorKind.EXTRA.stress() * 256, part * 100, used, back2 * 100),
+                waits && joined && m.running() && Math.abs(m.getSpeed()) == 256 && MotorKind.EXTRA.stress() * 256 == 393_216 && near(part, 81_920 / 393_216.0, 0.02) && near(used, full * (idle + (1 - idle) * part), 0.03) && back2 < 0.8);
+        for (int i = 0; i < 3; i++) l.setBlock(back.west(i), Blocks.AIR.defaultBlockState(), 3);
+        int stop = until(l, m, false, 400);
+        // wires to the two insulators in front
+        s = source(l, O, 13_800);
+        ticks(l, 2);
+        pair(l, s, u);
+        ticks(l, 200);
+        double w = watts(l, 50);
+        boolean wired = m.running() && near(w, full / Rates.machine() * (idle + (1 - idle) * part), 0.05);
+        s.setValue(4160);
+        ticks(l, 60);
+        boolean low = m.fault() == Fault.LOW;
+        Kind.MOTOR.write(l, m.getBlockPos(), "rated", 4160);
+        ticks(l, 400);
+        boolean again = m.running() && m.rated() == 4160;
+        s.setValue(13_800);
+        ticks(l, 10);
+        boolean trips = m.fault() == Fault.HIGH;
+        m.rate(480);
+        check.accept(String.format("extra large motor: stops %d ticks after its duct is gone; on wires at 13,800 V %,.0f W and %.1f A; 4,160 V are too few until it is set to them, 13,800 then trip it", stop, w, w / 13_800), stop <= 40 && wired && low && again && trips && m.rated() == 4160);
+        l.setBlock(o, Blocks.AIR.defaultBlockState(), 3);
+        l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(o).inflate(9)).forEach(e -> e.discard());
         clear(l);
     }
 

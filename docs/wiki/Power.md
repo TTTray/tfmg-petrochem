@@ -14,9 +14,9 @@
   cables can take power out.
 - **Breaker Panel**: power in at the back, out at the top, left, right and bottom, in that order of importance. With too little power the last
   outputs are shed first and tried again after 30 seconds. Click a breaker to switch it.
-- **Power Pylon**: FE over any distance, **also through unloaded chunks**, for next to no lag: the line is only numbers saved with the world.
-  - Put up pylons (14 blocks high, up to 128 blocks apart). Click one with **Power Line Cable**, then the next, and so on; sneak + click to stop. With cable in the other hand every new pylon joins the line by itself. One cable for 16 blocks.
-  - Bring power to the foot of one pylon. At the other end click the foot with an empty hand, so it **gives power out**: it feeds whatever stands beside or below it, and cables can take from it. A line may have several of both.
+- **Power Pylon**: power over any distance, **also through unloaded chunks**, for next to no lag: the line is only numbers saved with the world.
+  - Put up pylons (14 blocks high, up to 128 blocks apart). The next one is **wired by itself**, one **Power Line Cable** for 16 blocks out of your inventory. Or by hand, like the chain conveyors of Create: click one with the cable, then the next, at any angle, up to 6 wires on each. The same two again take the wire off; sneak + click lets go. You see the wire green or red before you click, and why it does not reach.
+  - A **Power Duct** right against the box at the foot works both ways by itself, at either end. **FE, batteries, Cable Trays and Power Grid wires** also go there: at the end where they should come out, click the pylon with an empty hand to turn it round. Goggles say how it stands.
   - A line carries 32,000 FE per tick and loses 2 % on every 1,000 blocks. It is no battery, put cabinets at the end if you need some in reserve.
   - The chunks between do not matter. Where power goes in or out has to be loaded: a **wrench** makes a pylon keep 3 x 3 chunks loaded, at most 8 of them per dimension. Shears take the wires off.
 - **Plant Siren**: link it to a control system. Sounds for its alarms until somebody acknowledges them and speaks its announcements (ALARMS page or

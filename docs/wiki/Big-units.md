@@ -8,7 +8,7 @@
 
 ![Inside: trays, rungs and windows](img/tower_inside.webp)
 
-![Every pipe takes what is made at its height](img/tower_pipes.webp)
+![Outputs on the wall, one for each product](img/tower_pipes.webp)
 
 ![3, 4 and 5 blocks wide, the tall one splits propylene](img/units.webp)
 
@@ -25,8 +25,11 @@ A distillation tower is made of real blocks, inside and out:
    They need a block of air between them.
 5. **Tower Head**: click the top with it. One closes the whole tower.
 6. **Motor.** A motor or a shaft goes into the brass bearing at the north west corner of the base. It turns the pumps of the tower: 98,304 SU at 256 RPM for 14 trays, one large motor. Without it the tower does a quarter of its rate and pushes nothing out.
-7. **Pipes** go on the wall wherever you like. Each gives what is made at its height, heavy low and light high; the top ring gives the coolant back, the head the lightest product. Click a flange with an
-   empty hand to choose something else. Feed and cooling go in through any of them. The wrench makes windows, and takes a flange off.
+7. **Distillation Outputs**: click the wall with one, or the head. Each gives one product, the heaviest at the bottom, the lightest at the top. **How many there are picks what the tower makes**: six on a crude tower
+   give all six products, two on an LPG tower propane and butane. There has to be a tray between two of them, more for a hard split. While you hold one, green boxes show good places. If the number or the
+   places do not fit, the tower stands still, uses nothing up, says why, and the lamps on its outputs turn red. A wrench takes an output off.
+8. **Pipes for what goes in**: a pipe or pump anywhere on a flat piece of wall makes a way in, for the feed, water, steam and a first filling. A pump that draws there gets the warm water. A bucket on the wall goes in as well.
+   The wrench makes windows. A Steel Catwalk on the wall puts a walkway around the tower, or takes it off.
 
 | | 3 x 3 | 4 x 4 | 5 x 5 |
 |---|---|---|---|
@@ -52,7 +55,9 @@ A distillation tower is made of real blocks, inside and out:
 | Packing | Amine Tower | 5 | 120 mB per tick at 4 x 4, twice that at 5 x 5, half at 3 x 3 |
 | Drying Packing | Glycol Tower | 4 | 120 mB per tick at 4 x 4, twice that at 5 x 5, half at 3 x 3 |
 
-A tower brings its own flanges: one at the bottom and one at every tray for what comes out there, with its name over it, and two on the north side for feed and cooling water. The lightest product leaves on top. A pipe put anywhere else on the wall gets a flange too. With fewer trays than the feed needs a tower makes a simple split: fewer products and some loss. Leftovers up to 2 buckets are flushed out when the feed changes.
+With fewer outputs than a warm feed has products, what lies between two of them leaves with one of them, and some is lost. Leftovers up to 2 buckets are flushed out when the feed changes. **Hot Crude Oil** out of a Cabin Furnace runs a tower at twice the rate without burners; superheated burners give one and a half times, no heat half.
+
+**Gas in small towers**, one after the other as in a real plant: natural gas with two outputs gives methane and Natural Gas Liquids; those give ethane and LPG in the next; LPG gives propane and butane. One tall tower with an output for everything does it at once.
 
 **Everything else** is put together from the parts one sees on it:
 

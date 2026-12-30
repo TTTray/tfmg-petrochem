@@ -51,10 +51,10 @@ def name(item):
 GROUPS = [
     ("Oil and gas wells", ["seismic_scanner", "drill_head", "drill_stem", "rotary_table", "wellhead", "frac_pump", "frac_mixer", "frac_interface", "water_treatment"]),
     ("Gas plant and LNG", ["gas_separator", "packing", "drying_packing", "turboexpander", "cold_box", "lng_vaporizer"]),
-    ("Big units", ["tower_base", "tower_shell", "tower_hatch", "tower_outlet", "tower_tray", "tower_head", "spray_ring", "compressor", "drum", "industrial_fan", "burner", "control_panel", "tube_bundle", "cabin_furnace", "big_cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "feed_heater", "water_main", "steel_main"]),
+    ("Big units", ["tower_base", "tower_shell", "tower_hatch", "tower_outlet", "tower_tray", "tower_head", "spray_ring", "compressor", "drum", "industrial_fan", "burner", "control_panel", "tube_bundle", "cabin_furnace", "big_cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "water_main", "steel_main"]),
     ("Tanks", ["large_steel_tank", "tank_level_gauge", "dyeable_steel_ladder", "steel_catwalk"]),
     ("Flares", ["flare_cap", "flare_base", "flare_stack", "flare_hull"]),
-    ("Pumps and motors", ["utility_pump", "feed_pump", "big_pump", "large_pump", "small_motor", "medium_motor", "large_motor"]),
+    ("Pumps and motors", ["utility_pump", "feed_pump", "big_pump", "large_pump", "small_motor", "medium_motor", "large_motor", "extra_large_motor", "high_voltage_kit"]),
     ("Pipelines", ["pipeline", "pipeline_terminal", "pipeline_tap", "sorting_valve", "pipe_bridge"]),
     ("Valves and instruments", ["control_valve", "metering_pump", "manifold", "flow_meter", "pressure_gauge", "pipe_label", "alarm_lamp"]),
     ("Control system", ["control_computer", "lcd_panel", "control_desk", "control_box", "control_tablet", "siren"]),

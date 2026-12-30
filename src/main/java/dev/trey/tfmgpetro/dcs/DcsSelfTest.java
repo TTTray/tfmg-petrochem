@@ -64,6 +64,24 @@ public final class DcsSelfTest {
         check.accept("dcs: a renamed device stays on manual and keeps what it was told, its old alarm ends, a sequence that is cut short says so: " + kept + told, kept && told);
     }
 
+    /** A tripped motor says why, and is quiet again once it has been reset. */
+    private static void motors(BiConsumer<String, Boolean> check) {
+        Plant p = plant();
+        boolean ok = true;
+        StringBuilder how = new StringBuilder();
+        for (int why = 1; why <= 3; why++) {
+            put(p, "M-1", "trip", why);
+            go(p, 1);
+            var on = p.alarms.stream().filter(a -> a.active && a.text.startsWith("M-1: T")).map(a -> a.text).toList();
+            ok &= on.size() == 1 && on.getFirst().contains(why == 1 ? "TOO MANY VOLTS" : why == 2 ? "OVERLOAD" : "TOO FEW VOLTS");
+            how.append(on);
+        }
+        put(p, "M-1", "trip", 0);
+        go(p, 1);
+        ok &= p.alarms.stream().noneMatch(a -> a.active && a.text.startsWith("M-1: T"));
+        check.accept("dcs: a motor that has tripped raises an alarm with the reason, which ends with the reset " + how, ok);
+    }
+
     private static void sequences(BiConsumer<String, Boolean> check) {
         Plant p = plant();
         for (String[] d : new String[][]{{"TK-2", "TANK"}, {"TP-2", "TAP"}}) {
@@ -136,6 +154,7 @@ public final class DcsSelfTest {
 
     public static void run(ServerLevel level, BiConsumer<String, Boolean> check) {
         names(check);
+        motors(check);
         sequences(check);
         writer(check);
         code(check);

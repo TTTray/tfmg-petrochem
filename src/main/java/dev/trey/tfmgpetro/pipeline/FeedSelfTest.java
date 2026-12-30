@@ -138,6 +138,7 @@ final class FeedSelfTest {
         pipes(player, level, end, Direction.EAST, 3);
         for (int i = 0; i < 12; i++) { tick(level, a, b, 20); data.step(level, now += 20); }
         int gone = 8000 - from.getFluidInTank(0).getAmount(), came = to.getFluidInTank(0).getAmount();
+        if (gone == 0) dev.trey.tfmgpetro.TfmgPetro.LOG.info("[tfmgpetro selftest] booster line: {}", dev.trey.tfmgpetro.unit.PipeHelp.line(level, o.west(), o.east(3)));
         check.accept("booster: it feeds the line, " + data.booster(start).rate() + " mB per tick, " + gone + " mB left the tank, and the line pushes " + came + " mB through the pipes at the far end without a pump there",
                 data.booster(start).equals(new Booster(Booster.State.OK, 64)) && gone > 0 && came > 0);
         check.accept("booster: what holds the line back is named: " + text(data, level, start), text(data, level, start).contains("booster_holds"));

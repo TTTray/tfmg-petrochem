@@ -203,6 +203,16 @@ Cost: 0.25 steel
 
 Cost: 4 iron, 0.25 steel
 
+### Distillation Output
+
+| | | |
+|---|---|---|
+| Brass Sheet |   |   |
+| Tower Shell |   |   |
+| Fluid Pipe |   |   |
+
+Cost: 1 brass, 1 copper, 0.25 steel
+
 ### Tower Tray (makes 4)
 
 | | | |
@@ -371,16 +381,6 @@ In 14 Mechanical Crafters:
 |   | Steel Truss |   |   |   | Steel Truss |   |
 
 Cost: 10 steel, 2 copper
-
-### Crude Heater
-
-| | | |
-|---|---|---|
-| Copper Sheet | Fluid Pipe | Copper Sheet |
-| Fluid Pipe | Furnace | Fluid Pipe |
-| Steel Ingot | Steel Ingot | Steel Ingot |
-
-Cost: 8 cobblestone, 5 copper, 3 steel
 
 ### Big Copper Pipe (makes 16)
 
@@ -553,6 +553,30 @@ Cost: 14 steel, 8 copper, 2 nickel, 0.22 iron
 
 Cost: 22 steel, 12 copper, 5 nickel, 2 lead, 2 wood, 0.33 iron
 
+### Extra Large Electric Motor
+
+In 28 Mechanical Crafters:
+
+| | | | | | | |
+|---|---|---|---|---|---|---|
+|   | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |   |
+| Heavy Plate | Copper Block | Steel Ingot | Copper Block | Steel Ingot | Copper Block | Heavy Plate |
+| Heavy Plate | Copper Block | Steel Ingot | Shaft | Steel Ingot | Copper Block | Heavy Plate |
+|   | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate | Heavy Plate |   |
+| Steel Truss | Steel Truss |   |   |   | Steel Truss | Steel Truss |
+
+Cost: 45 copper, 19 steel, 0.11 iron
+
+### High Voltage Kit
+
+| | | |
+|---|---|---|
+| Glass Insulator Segment | Glass Insulator Segment | Glass Insulator Segment |
+| Heavy Plate | Coil of TFMG or Power Grid | Heavy Plate |
+| Heavy Plate | Steel Ingot | Heavy Plate |
+
+Cost: 6.1 steel, 3 glass, 2.3 copper, 0.5 nickel
+
 ## Pipelines
 
 ### Pipeline (makes 32)
@@ -594,16 +618,6 @@ Cost: 3.2 steel, 2 iron, 1 copper
 |   | Heavy Plate |   |
 
 Cost: 2 iron, 1.4 steel, 1 brass, 1 copper
-
-### Pipe Trestle (makes 16)
-
-| | | |
-|---|---|---|
-| Steel Ingot |   | Steel Ingot |
-|   | Steel Ingot |   |
-| Steel Ingot |   | Steel Ingot |
-
-Cost: 0.31 steel
 
 ### Pipe Bridge (makes 16)
 

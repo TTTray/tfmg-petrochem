@@ -75,6 +75,19 @@ final class PipeSelfTest {
 
     /** What the server does with the blocks there in so many ticks. */
     @SuppressWarnings("unchecked")
+    /** What stands in a line, and how it is pushed: only for the log. */
+    public static String pressures(ServerLevel l, BlockPos a, BlockPos b) {
+        StringBuilder t = new StringBuilder();
+        int n = 0;
+        for (BlockPos q : BlockPos.betweenClosed(a, b)) if (n++ < 6 || n > a.distManhattan(b) - 3) {
+            var f = com.simibubi.create.content.fluids.FluidPropagator.getPipe(l, q);
+            t.append(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(l.getBlockState(q).getBlock()).getPath());
+            if (f != null) for (Direction d : new Direction[] {a.getX() == b.getX() ? Direction.NORTH : Direction.WEST, a.getX() == b.getX() ? Direction.SOUTH : Direction.EAST}) { var c = f.getConnection(d); t.append(d == Direction.WEST || d == Direction.NORTH ? " <" : " >").append(c == null ? "none" : c.getPressure().getFirst() + "/" + c.getPressure().getSecond() + (c.hasFlow() ? "f" : "") + (c.hasNetwork() ? "n" : "") + c.getProvidedFluid().getAmount()); }
+            t.append(" | ");
+        }
+        return t.toString();
+    }
+
     private static void run(int ticks, int x, int y, int z) {
         List<BlockPos> all = new ArrayList<>();
         for (BlockPos q : BlockPos.betweenClosed(O.offset(-2, -1, -4), O.offset(x, y, z))) all.add(q.immutable());
@@ -265,6 +278,7 @@ final class PipeSelfTest {
         int before = in(at(60, 0, 0));
         run(100, 62, 1, 1);
         int slow = in(at(60, 0, 0)) - before;
+        if (there != 8000 || slow != 100) dev.trey.tfmgpetro.TfmgPetro.LOG.info("[tfmgpetro selftest] far: speed {} {}", c.getSpeed(), pressures(l, at(0, 0, 0), at(60, 0, 0)));
         check.accept("pipes: the creative pump reaches through " + long_ + " pipes, " + there + " there, set to 10 it brings " + slow + " in 100 ticks", long_ == 58 && there == 8000 && slow == 1000);
         var tag = c.saveWithoutMetadata(l.registryAccess());
         boolean kept = tag.getInt("ScrollValue") == 10;

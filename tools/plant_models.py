@@ -643,8 +643,6 @@ def parts():
         p = out[k + "_motor_shaft"] = Part(); p.box((3, 8 - r, -r), (8, 8 + r, r), "steel", "ph"); p.box((5.9, 8 - r - .5, -r - .5), (6.9, 8 + r + .5, r + .5), "iron", "bolt")
     p = out["extra_large_motor_shaft"] = Part(); p.box((4.6, 4, -4), (8, 12, 4), "steel", "ph"); cyl(p, "x", 4.4, 6.4, 6.4, (0, 8), "iron", 12); bolts(p, "x", 6.2, 7.2, 5.2, (0, 8), 6, .8)
     out["large_motor_kit"] = Part().add(kit(), (6, -16, 0)); out["high_voltage_kit_motor"] = Part().add(kit(), (24, -43, 0))
-    p = out["pipeline_tap"] = Part(); fl(p, "z", -9.6, -8, 6.2); cyl(p, "z", -11, 6.6, 4.2, mat=C); cyl(p, "y", -1, 5, 3.6, (0, -1), C); fl(p, "y", 4.6, 6, 4.4, (0, -1), k=6); cyl(p, "y", 6, 7.4, 2, (0, -1), "brass")
-    p.box((-.7, 7.4, -1.7), (.7, 11, -.3), "andesite", "flat"); wheel(p, V((0, 10.4, -1)), 4.4); fl(p, "z", 6.3, 8, 5.4, k=6); face(p, ng(12, 3.2), "z", 8.05, "dark", 1)
     # Tap, open end to +z, the pipeline it sits on runs along x in the middle of the block behind (z -16): the pipeline's own steel, flanges and bolts,
     # a saddle clamped round the line, a hand wheel and a box for the readout. The wheel is a part of its own, client/TapRenderer turns it.
     def tap(up):
@@ -847,8 +845,8 @@ def pack(size):
     return sheet, at
 
 
-PLAIN = ["big_motor", "furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "big_furnace_mid", "big_furnace_left", "big_furnace_right", "big_furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "cooling_ring", "cooling_open", "cooling_in", "train_mid", "train_drum", "train_left", "train_right", "chiller", "exchanger", "separator", "expander", "coldbox", "vaporizer",
-         "treatment", "electrolyzer", "generator", "small_generator", "transformer", "big_transformer", "line_transformer", "nozzle_small", "nozzle_big", "nozzle_blind", "tw3_leaf-none_1", "tw3_leaf-up_1", "tw3_leaf-down_1"]  # machines from afar, without bolts and small edges
+PLAIN = ["furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "big_furnace_mid", "big_furnace_left", "big_furnace_right", "big_furnace_stack", "cooling_mid", "cooling_left", "cooling_right", "cooling_fan", "cooling_ring", "cooling_open", "cooling_in", "train_mid", "train_drum", "train_left", "train_right", "chiller", "exchanger", "separator", "expander", "coldbox", "vaporizer",
+         "treatment", "electrolyzer", "generator", "small_generator", "transformer", "big_transformer", "line_transformer", "big_motor", "nozzle_small", "nozzle_big", "nozzle_blind", "tw3_leaf-none_1", "tw3_leaf-up_1", "tw3_leaf-down_1"]  # machines from afar, without bolts and small edges
 FAR = ["loading_arm_steel", "loading_arm_plain", "loading_arm_paint", "loading_arm_boom", "loading_arm_reach", "loading_arm_drop", "pump_impeller", "large_pump_impeller"]
 
 

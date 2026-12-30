@@ -353,11 +353,6 @@ def foundations(out, P):
     def drop(p, x, y, z, s, mat="blue"): loft(p, ng(8, 1.6 * s, (x, z)), y, ng(8, 3.4 * s, (x, z)), y + 1.6 * s, "y", mat, ends=False); P.face(p, ng(8, 1.6 * s, (x, z)), "y", y, mat, -1); loft(p, ng(8, 3.4 * s, (x, z)), y + 1.6 * s, ng(8, 2.6 * s, (x, z)), y + 5 * s, "y", mat, ends=False); loft(p, ng(8, 2.6 * s, (x, z)), y + 5 * s, ng(8, .2, (x, z)), y + 9.4 * s, "y", mat, ends=False)
     def coil(p, x, z, y0, y1, r): cyl(p, "y", y0 - 1, y1 + 1, r * .62, (x, z), "iron", 8); [ring(p, "y", y, y + 1.4, r * .6, r, "copper", (x, z), n=8) for y in (y0 + i * 1.9 for i in range(int((y1 - y0) / 1.9 + .3)))]
 
-    p = base("big_motor")
-    cyl(p, "z", -5, 4, 5, (0, 8), "iron", 12)
-    cyl(p, "z", 4, 7, 1.8, (0, 8), "brass", 8)
-    for z in (-4, -2, 0, 2): ring(p, "z", z, z + .75, 4.9, 5.5, "copper", (0, 8), n=12)
-    spark(p, 0, 4, 4.5, .85)
     flame(base("furnace"), 0, 0, 1.15); p = base("big_furnace"); flame(p, -4.4, 1.4, .72); flame(p, 0, -1.4, 1.2); flame(p, 4.6, 1.4, .72)
     ice(base("chiller"), 0, 0, 5); p = base("train"); ice(p, -3.9, 2, 3.2); ice(p, 3.9, 2, 3.2); ice(p, 0, 1.2, 3, 9.4)
     p = base("cooling"); ring(p, "z", -1.6, 1.6, 6.4, 7.4, "yellow", (0, 10.6), n=16); cyl(p, "z", -1.4, 1.4, 1.6, (0, 10.6), "yellow", 8); p.box((-3, 3, -2.2), (3, 4.4, 2.2), "iron", "worn")
@@ -387,6 +382,11 @@ def foundations(out, P):
     inner = lambda p, z0, z1, r, y: loft(p, ng(12, r, (0, y)), z0, ng(12, r, (0, y)), z1, "z", "dark", ends=False, inside="dark")
     p = base("small_generator"); inner(p, -2.3, .9, 4.05, 9.6); ring(p, "z", -2.4, 1, 4, 6.2, "copper", (0, 9.6), n=12); P.face(p, ng(12, 4.2, (0, 9.6)), "z", -1.6, "dark", 1); P.face(p, ng(12, 4.2, (0, 9.6)), "z", -2.2, "dark", -1); spark(p, 0, 3.4, 1.4, 1.02)
     p = base("generator"); inner(p, -6.9, 3.9, 4.45, 10); [ring(p, "z", z, z + 2.6, 4.4, 6.6, "copper" if z != -2.8 else "iron", (0, 10), n=12) for z in (-7, -2.8, 1.4)]; P.face(p, ng(12, 4.6, (0, 10)), "z", 2.4, "dark", 1); P.face(p, ng(12, 4.6, (0, 10)), "z", -6.8, "dark", -1); spark(p, 0, 3.4, 5, 1.1)
+    p = base("big_motor")  # a finned motor with its shaft and terminal box
+    cyl(p, "z", -5.6, 4, 4.4, (0, 9), "steel", 12); cyl(p, "z", 4, 5.2, 4.9, (0, 9), "iron", 12); cyl(p, "z", -6.8, -5.6, 4.9, (0, 9), "iron", 12); cyl(p, "z", 5.2, 8, 1.3, (0, 9), "steel", 8)
+    for n in range(12): p.box((-.4, 13, -5), (.4, 14.6, 3.6), "steel", "flat", rot=(2, 30 * n, (0, 9, 0)))
+    for x in (-4.6, 2.6): p.box((x, 3, -4), (x + 2, 6.4, 2.6), "iron", "worn")
+    p.box((-2.2, 13.4, -2.8), (2.2, 16.6, 1.8), "iron", "worn"); p.box((-1.6, 14, 1.8), (1.6, 16, 2), "amber", "flat")
     p = base("transformer"); coil(p, 0, 0, 4.4, 13, 4.6)
     p = base("big_transformer"); [coil(p, x, 0, 4.4, 12, 2.6) for x in (-5.2, 0, 5.2)]; p.box((-8, 13, -1.6), (8, 15, 1.6), "iron", "worn")
     p = base("line_transformer"); p.box((-6.6, 3, -3.4), (6.6, 8, 3.4), "rim", "flat")  # three tall insulators

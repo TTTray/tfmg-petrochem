@@ -49,7 +49,7 @@ final class PartScenes {
         if (dev.trey.tfmgpetro.power.Wires.ON) WireScenes.register(helper);
         helper.forComponents(id("utility_pump"), id("feed_pump")).addStoryBoard("small_pumps", PartScenes::smallPumps);
         helper.forComponents(id("large_pump")).addStoryBoard("large_pump", PartScenes::largePump).addStoryBoard("pipeline", PonderScenes::pipeline);
-        helper.forComponents(id("small_motor"), id("medium_motor"), id("large_motor")).addStoryBoard("motors", PartScenes::motors);
+        helper.forComponents(id("small_motor"), id("medium_motor"), id("large_motor"), id("extra_large_motor"), id("high_voltage_kit")).addStoryBoard("motors", PartScenes::motors);
         helper.forComponents(id("flow_meter"), id("pressure_gauge"), id("pipe_label"), id("alarm_lamp")).addStoryBoard("instruments", PartScenes::instruments);
         helper.forComponents(id("pipeline_tap"), id("sorting_valve")).addStoryBoard("taps", PartScenes::taps).addStoryBoard("tank_farm", PartScenes::tankFarm);
         helper.forComponents(id("pipe_bridge")).addStoryBoard("supports", PartScenes::supports);

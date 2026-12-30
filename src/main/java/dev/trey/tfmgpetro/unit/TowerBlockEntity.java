@@ -573,24 +573,11 @@ public class TowerBlockEntity extends UnitBlockEntity {
 
     /** What is not a pipe and holds something: into whatever tank wants it; at an output an empty one is filled. */
     boolean pour(ItemStack stack, Player player, net.minecraft.world.InteractionHand hand, BlockPos p) {
+        if (com.simibubi.create.content.fluids.transfer.GenericItemEmptying.canItemBeEmptied(level, stack)) return pour(stack, player, hand, (UnitPort) null);
         if (stack.isEmpty() || stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM) == null) return false;
         if (level.isClientSide) return true;
-        FluidStack in = net.neoforged.neoforge.fluids.FluidUtil.getFluidContained(stack).orElse(FluidStack.EMPTY);
-        FluidTank to = in.isEmpty() ? null : tankFor(in, false);
-        boolean ok = net.neoforged.neoforge.fluids.FluidUtil.interactWithFluidHandler(player, hand, in.isEmpty() ? new Flange(this, p) : new Pour(this));
-        if (ok && to == charge && Gear.of(kind) instanceof Gear g) player.displayClientMessage(say("filled", Math.min(charge.getFluidAmount(), g.fill()) / 1000, g.fill() / 1000, in.getHoverName()).withStyle(ChatFormatting.GREEN), true);
-        else if (!ok && !in.isEmpty()) player.displayClientMessage((to == null ? say("no_use", in.getHoverName()) : say("no_room", in.getHoverName())).withStyle(ChatFormatting.YELLOW), true);
-        if (ok) { setChanged(); sendData(); }
+        if (net.neoforged.neoforge.fluids.FluidUtil.interactWithFluidHandler(player, hand, new Flange(this, p))) { setChanged(); sendData(); }
         return true;
-    }
-    private record Pour(TowerBlockEntity t) implements IFluidHandler {
-        @Override public int getTanks() { return 1; }
-        @Override public FluidStack getFluidInTank(int i) { return FluidStack.EMPTY; }
-        @Override public int getTankCapacity(int i) { return ROOM; }
-        @Override public boolean isFluidValid(int i, FluidStack f) { return t.tankFor(f, false) != null; }
-        @Override public int fill(FluidStack f, FluidAction a) { FluidTank x = t.tankFor(f, false); return x == null ? 0 : x.fill(f, a); }
-        @Override public FluidStack drain(FluidStack f, FluidAction a) { return FluidStack.EMPTY; }
-        @Override public FluidStack drain(int n, FluidAction a) { return FluidStack.EMPTY; }
     }
 
     /** An output only gives its product. Every other flange takes whatever the tower can use, and gives back the coolant. */

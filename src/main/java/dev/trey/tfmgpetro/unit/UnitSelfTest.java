@@ -58,6 +58,12 @@ public final class UnitSelfTest {
 
     public static void run(ServerLevel l, BiConsumer<String, Boolean> check) {
         UnitBlockEntity.testing = UnitBlockEntity.pushing = true;
+        for (UnitKind k : UnitKind.values()) Job.all(l, k);
+        int made = Job.made;
+        long asked = System.nanoTime();
+        for (int i = 0; i < 1000; i++) for (UnitKind k : UnitKind.values()) Job.all(l, k);
+        asked = (System.nanoTime() - asked) / (1000L * UnitKind.values().length);
+        check.accept("units: what a machine can make is worked out once and then only looked up: " + (Job.made - made) + " times more, " + asked + " ns each", Job.made == made && asked < 20_000);
         BlockPos o = new BlockPos(900, 80, 400);
         for (int x = o.getX() - 48; x <= o.getX() + 48; x += 16) for (int z = o.getZ() - 48; z <= o.getZ() + 48; z += 16) l.getChunk(new BlockPos(x, 80, z));
 

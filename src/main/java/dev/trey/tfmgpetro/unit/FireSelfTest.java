@@ -53,7 +53,7 @@ public final class FireSelfTest {
         Config.setTankFires(Config.TankFires.OFF);
         boolean cold = !c.fire.light() && FireGear.testStrike(l, c.box()) == 0;
         m.testStep(l);
-        check.accept("fire: switched off nothing burns, not even from lightning, and a monitor stands still", cold && m.aim() == null && !m.sees() && !Fires.any(l));
+        check.accept("fire: switched off nothing burns, not even from lightning, and a monitor stands still: " + cold + (m.aim() == null) + !m.sees() + !Fires.any(l), cold && m.aim() == null && !m.sees() && !Fires.any(l));
 
         Config.setTankFires(Config.TankFires.SAFE);
         UnitBlockEntity tower = unit(l, UnitKind.COOLING, o.offset(20, 0, 0), 1);
