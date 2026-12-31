@@ -37,7 +37,7 @@ def split(all_, P):
 def opened(p, P):
     """the first section of a cooling tower with a hole in the back where the door is"""
     out = P.Part(); gap = [((1, 0, 0), 0), ((-1, 0, 0), -16)]
-    for planes in ([((-1, 0, 0), 0)], [((1, 0, 0), 16)], [*gap, ((0, 1, 0), 36)], [*gap, ((0, -1, 0), -1.6), ((0, 0, -1), 20)], [*gap, ((0, 0, 1), -20)]): out.f += P.clip(p, planes).f
+    for planes in ([((-1, 0, 0), 0)], [((1, 0, 0), 16)], [*gap, ((0, 1, 0), 36)], [*gap, ((0, -1, 0), -1.6), ((0, 0, -1), 20)], [*gap, ((0, 0, 1), -20), ((0, -1, 0), -36)]): out.f += P.clip(p, planes).f
     return out
 
 
@@ -203,7 +203,7 @@ def add(out, P):
         p.box((-X, 21.6, 10), (X, 27.6, 16), "rim", "flat", skip=("east", "west"))  # the air from the fan, to every burner
         for i, x in enumerate(fires): p.box((x - 2, 22.4, 3.6), (x + 2, 26.8, 10), "rim", "flat", skip=("north", "south"))
         for x in range(-X, X, 24 if X == 24 else 20):
-            for z in (-W, W): beam(p, (x - 1.6, 30, z - 1.6), (x + 1.6, 102, z + 1.6), PIPE, 1, 4)
+            for z in (-W, W): beam(p, (x - 1.6, 30, z - 1.6), (x + 1.6, 101.7, z + 1.6), PIPE, 1, 4)
         for y in (54, 78, 99):
             for z in (-W, W): beam(p, (-X, y, z - 1.4), (X, y + 3, z + 1.4), PIPE, 0, 4)
         for x in ((-12, 12) if X == 24 else (-28, 28)): glow(p, x, 39, W - 1, 11, 10); glow(p, x, 64, W - 1, 4, 5); glow(p, x, 39, -W - .2, 0.1, .1) if False else None
@@ -324,13 +324,15 @@ def add(out, P):
 
     # ---- heat exchanger, 5 x 3 x 3: hot gas straight through the shell, a steam drum on top of it
     p = out["unit_exchanger"] = Part(); c = (8, 16)
-    for x in (-24, 24): p.box((x - 6, 0, -14), (x + 6, 3, 23), "andesite", "frame"); beam(p, (x - 4, 3, -4), (x + 4, 9, 20), PIPE, 2, 4)
+    for x in (-27.5, 27.5):  # saddles between the bands: a pad under the shell and a cheek up each side of it, nothing pushed into it
+        p.box((x - 3.2, 0, -8), (x + 3.2, 2, 24), "andesite", "frame")
+        for cheek in ([(-6.4, 2), (2.2, 2), (-6.4, 10.6)], [(13.8, 2), (22.4, 2), (22.4, 10.6)]): loft(p, cheek, x - 2.6, cheek, x + 2.6, "x", "iron")
     p.at("p0"); P.shell(p, ng(8, 14, c), -34, ng(8, 14, c), 34, "x")
     for x in (-34, -24, 21, 31): fl(p, "x", x, x + 3, 15.6, c, 8, 8)
     for s in (-1, 1): loft(p, ng(8, 14, c), s * 34, ng(8, 11, c), s * 39.6, "x", "rim")
     p.at("p1"); P.shell(p, ng(8, 8, (0, 38)), -26, ng(8, 8, (0, 38)), 26, "x")
     for s in (-1, 1): loft(p, ng(8, 8, (0, 38)), s * 26, ng(8, 4, (0, 38)), s * 30, "x", "rim"); fl(p, "x", *sorted((s * 23, s * 26)), 9.4, (0, 38), 8, 8)
-    for x in (-14, 0, 14): cyl(p, "y", 27, 32, 2.6, (x, 3), "copper", 8, ends=False); pipe(p, [(x + 6, 38, -6), (x + 6, 38, -13), (x + 6, 16, -13), (x + 6, 16, -4)], 2, R=4); fl(p, "z", -8.6, -7.4, 3.2, (x + 6, 38), 8, 0); fl(p, "z", -7.6, -6.4, 3.2, (x + 6, 16), 8, 0)
+    for x in (-14, 0, 14): cyl(p, "y", 27, 32, 2.6, (x, 3), "copper", 8, ends=False); pipe(p, [(x + 6, 38, -6), (x + 6, 38, -13), (x + 6, 16, -13), (x + 6, 16, -4)], 2, R=4); fl(p, "z", -9, -7.8, 3.2, (x + 6, 38), 8, 0); fl(p, "z", -7.2, -5.8, 3.2, (x + 6, 16), 8, 0)
     cyl(p, "y", 44, 47.4, 4, (16, 0), "rim", 8); cyl(p, "z", -23, -4, 4, (-16, 8), "rim", 8); fl(p, "z", -14, -12, 5.4, (-16, 8), 8, 6)
     p.box((-6, 40, 7), (4, 47, 10), "brass", "frame"); p.box((-5, 41, 10), (3, 46, 10.3), "lcd", "flat"); p.box((-23, 45, -2), (-19, 47.6, 2), "red", "flat"); cyl(p, "y", 45, 46, 1.4, (-21, 0), "brass", 8)
 
