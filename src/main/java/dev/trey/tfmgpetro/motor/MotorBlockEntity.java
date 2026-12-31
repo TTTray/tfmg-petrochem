@@ -478,19 +478,22 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
-        super.addToGoggleTooltip(tooltip, sneaking);
-        lines(tooltip);
+        boolean all = dev.trey.tfmgpetro.GoggleText.all(sneaking);
+        if (all) super.addToGoggleTooltip(tooltip, sneaking); else tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        lines(tooltip, all);
+        if (!all) dev.trey.tfmgpetro.GoggleText.more(tooltip);
         return true;
     }
     /** Our own part of the goggles, apart from Create's, which only a client can make. */
-    public void lines(List<Component> tooltip) {
+    public void lines(List<Component> tooltip) { lines(tooltip, true); }
+    private void lines(List<Component> tooltip, boolean all) {
         tooltip.add(Component.literal("    ").append(status()));
         if (advice() instanceof Component c) tooltip.add(Component.literal("    ").append(c));
         supply(tooltip);
-        tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.motor.rated", show(rated)).withStyle(ChatFormatting.GRAY)));
+        if (all) tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.motor.rated", show(rated)).withStyle(ChatFormatting.GRAY)));
         // FE that just lies there must not look like power it could run on.
         boolean idle = !running && none && energy > 0;
-        tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.motor." + (idle ? "kept" : "stored"), energy, kind.buffer()).withStyle(idle ? ChatFormatting.DARK_GRAY : ChatFormatting.AQUA)));
+        if (all) tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.motor." + (idle ? "kept" : "stored"), energy, kind.buffer()).withStyle(idle ? ChatFormatting.DARK_GRAY : ChatFormatting.AQUA)));
         boolean client = level != null && level.isClientSide;
         if ((client ? toldHooked : hooked()) == 0 && !(client ? toldDuct : duct() != null))
             tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.wire.screws", show(rated)).withStyle(ChatFormatting.DARK_GRAY)));

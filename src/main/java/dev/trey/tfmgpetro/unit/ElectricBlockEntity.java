@@ -275,11 +275,14 @@ public class ElectricBlockEntity extends UnitBlockEntity {
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         super.addToGoggleTooltip(t, sneaking);
         if (sections() == 0) return true;
+        boolean all = dev.trey.tfmgpetro.GoggleText.all(sneaking);
+        if (!all && !t.isEmpty()) t.removeLast(); // that there is more is said last
         if (generator()) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.electric.volts_out", DuctNet.show(told[0], "V"), Math.round(told[2])).withStyle(ChatFormatting.AQUA)));
         else {
             t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.electric.volts", DuctNet.show(told[0], "V"), DuctNet.show(told[1], "V")).withStyle(ChatFormatting.AQUA)));
             t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.electric.load", Math.round(told[2])).withStyle(ChatFormatting.AQUA)));
         }
+        if (!all) dev.trey.tfmgpetro.GoggleText.more(t);
         return true;
     }
     private final double[] told = new double[3];
