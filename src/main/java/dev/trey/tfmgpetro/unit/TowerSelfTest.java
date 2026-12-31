@@ -10,6 +10,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import java.util.List;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -29,6 +31,7 @@ import java.util.function.BiConsumer;
 /** A tower put up block by block by a player, and then what it does. */
 final class TowerSelfTest {
     private static FakePlayer p;
+    private static String said = "";
 
     private static void click(ServerLevel l, BlockPos at, Direction side) {
         p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at).relative(side, 0.5), side, at, false));
@@ -134,16 +137,327 @@ final class TowerSelfTest {
         p.getInventory().clearContent();
     }
 
+    private static net.minecraft.world.level.block.Block block(String id) { return BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id)); }
+    private static ItemStack create(String id, int n) { return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:" + id)), n); }
+
+    private static boolean free(ServerLevel l, double x, double h, double z) {
+        p.setPos(x, h, z);
+        return l.noCollision(p, p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(x, h + 1e-4, z));
+    }
+    /** How high one stands there, walking at this floor or stepping up from it; NaN if one cannot. */
+    private static double stands(ServerLevel l, double x, double floor, double z) {
+        for (double h = floor - 1 / 16.0; h <= floor + 0.66; h += 1 / 32.0) {
+            if (!free(l, x, h, z)) continue;
+            p.setPos(x, h, z);
+            if (!l.noCollision(p, p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(x, h - 0.05, z))) return h;
+        }
+        return Double.NaN;
+    }
+    /** Whether one gets from the south side of the walkway all the way round it and back, on foot, without a jump. Empty if so. */
+    private static String around(ServerLevel l, BlockPos o, int n, int y) {
+        double floor = o.getY() + y + 5.5 / 16, step = 0.125;
+        int size = (int) ((n + 4) / step) + 1, mid = (int) ((n / 2.0 + 2) / step);
+        double[][] high = new double[size][size];
+        for (int i = 0; i < size; i++) for (int k = 0; k < size; k++) high[i][k] = stands(l, o.getX() - 2 + i * step, floor, o.getZ() - 2 + k * step);
+        boolean[][] seen = new boolean[size][size];
+        java.util.ArrayDeque<int[]> next = new java.util.ArrayDeque<>();
+        for (int k = size / 2; k < size; k++) if (!Double.isNaN(high[mid - 1][k])) { seen[mid - 1][k] = true; next.add(new int[]{mid - 1, k}); }
+        if (next.isEmpty()) return "nothing to stand on at the south side of ring " + y;
+        double far = 0;
+        while (!next.isEmpty()) {
+            int[] at = next.poll();
+            for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                int i = at[0] + d[0], k = at[1] + d[1];
+                if (i < 0 || k < 0 || i >= size || k >= size || Double.isNaN(high[i][k])) continue;
+                if (k > size / 2 && (at[0] < mid) != (i < mid)) { if (i >= mid) continue; else return ""; }
+                if (seen[i][k] || Math.abs(high[i][k] - high[at[0]][at[1]]) > 0.6) continue;
+                if (!free(l, o.getX() - 2 + (i + at[0]) * step / 2, Math.max(high[i][k], high[at[0]][at[1]]), o.getZ() - 2 + (k + at[1]) * step / 2)) continue;
+                seen[i][k] = true;
+                next.add(new int[]{i, k});
+            }
+        }
+        // the far side of the line in the south has to have been reached from the west round north and east
+        for (int k = size / 2; k < size; k++) if (seen[mid][k]) return "";
+        StringBuilder where = new StringBuilder();
+        for (int[] side : new int[][]{{mid, 1}, {1, mid}, {size - 2, mid}}) { boolean any = false; for (int j = -16; j <= 16; j++) { int i = side[0] == mid ? mid : side[0] == 1 ? 8 + j + 8 : size - 9 - j - 8, k = side[0] == mid ? 16 + j : mid; if (i >= 0 && k >= 0 && i < size && k < size) any |= seen[i][k]; } where.append(any ? '+' : '-'); }
+        return "ring " + y + " is cut (north, west, east reached " + where + ")";
+    }
+    private static String walksAll(ServerLevel l, TowerBlockEntity t, BlockPos o) {
+        t.scan();
+        t.scan();
+        StringBuilder no = new StringBuilder(), rings = new StringBuilder();
+        for (int y = 1; y <= t.rings(); y++) if (t.walkway(y)) { rings.append(y).append(' '); String s = around(l, o, t.size(), y); if (!s.isEmpty()) no.append(s).append("; "); }
+        TfmgPetro.LOG.info("[tfmgpetro selftest] walkways at {}{}", rings, no);
+        return rings.length() == 0 ? "no walkway at all" : no.toString();
+    }
+    private static String rings(TowerBlockEntity t) { StringBuilder s = new StringBuilder(); for (int y = 1; y <= t.rings(); y++) if (t.walkway(y)) s.append(y).append(' '); return s.toString(); }
+
+    /** An empty tower with its ways in, nothing on the sides but what the test puts there. */
+    private static TowerBlockEntity empty(ServerLevel l, BlockPos q, int n, int rings) {
+        TowerBlockEntity t = TowerBlockEntity.raise(l, q, n, rings, 3, false);
+        t.suits = false;
+        return t;
+    }
+    private static void output(ServerLevel l, BlockPos cell, Direction side) { hold(new ItemStack(Units.OUTLET.get(), 2)); click(l, cell, side); }
+    private static void pipes(ServerLevel l, BlockPos on, Direction side, int n) {
+        for (int i = 0; i < n; i++) { hold(create("fluid_pipe", 2)); click(l, on.relative(side, i), side); }
+    }
+    private static void pump(ServerLevel l, BlockPos at, Direction to) { l.setBlock(at, block("create:mechanical_pump").defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, to), 3); }
+
+    private static void walkways(ServerLevel l, BlockPos q, BiConsumer<String, Boolean> check) {
+        p.setShiftKeyDown(false);
+        for (int n = 3; n <= 5; n++) {
+            TowerBlockEntity t = empty(l, q, n, 14);
+            String no = walksAll(l, t, q);
+            check.accept("walkway: one walks all round a bare " + n + " x " + n + " tower, past the rungs too " + no, no.isEmpty() && rings(t).equals("8 14 "));
+            wipe(l, q);
+        }
+        TowerBlockEntity t = empty(l, q, 3, 26);
+        BlockPos east = q.offset(2, 8, 1), south = q.offset(1, 20, 2);
+        // the rungs: from below one climbs through the walkway, from above one stands on it, sneaking one goes down
+        double floor = q.getY() + 8 + 5.5 / 16, x = q.getX() - 0.2, z = q.getZ() + 1.5;
+        boolean up = free(l, x, floor - 0.2, z) && free(l, x, floor - 1, z);
+        p.setPos(x, floor, z);
+        boolean on = !l.noCollision(p, p.getBoundingBox().move(0, -0.05, 0));
+        p.setShiftKeyDown(true);
+        p.setPos(x, floor, z);
+        boolean through = l.noCollision(p, p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(x, floor - 0.2, z));
+        p.setShiftKeyDown(false);
+        check.accept("walkway: climbing the rungs one passes it and can stand on it: " + up + on + through, up && on && through);
+
+        output(l, east, Direction.EAST);
+        output(l, south, Direction.SOUTH);
+        String moved = rings(t), no = walksAll(l, t, q);
+        check.accept("walkway: an output on its ring moves it one up, whole: " + moved + no, moved.startsWith("9 21 ") && no.isEmpty());
+        pipes(l, east, Direction.EAST, 3);
+        pipes(l, south, Direction.SOUTH, 3);
+        String after = rings(t);
+        no = walksAll(l, t, q);
+        check.accept("walkway: pipes out of the outputs change nothing about it: " + after + no, after.equals(moved) && no.isEmpty());
+        // a pipe put on the wall a ring above it, then one right at it
+        pipes(l, q.offset(2, 10, 1), Direction.EAST, 2);
+        after = rings(t);
+        no = walksAll(l, t, q);
+        check.accept("walkway: a pipe at chest height sends it to another ring: " + after + no, !after.startsWith("9 ") && no.isEmpty());
+        pipes(l, q.offset(1, Integer.parseInt(after.split(" ")[0]), 2), Direction.SOUTH, 2);
+        no = walksAll(l, t, q);
+        check.accept("walkway: a pipe on its own ring too: " + rings(t) + no, no.isEmpty());
+        wipe(l, q);
+
+        // a pipe run that comes down the side, and a pump right at an output
+        for (int n = 3; n <= 5; n += 2) {
+            TowerBlockEntity c = empty(l, q, n, 14);
+            BlockPos out = q.offset(n - 1, 12, n / 2);
+            output(l, out, Direction.EAST);
+            for (int y = 1; y <= 12; y++) l.setBlock(q.offset(n, y, n / 2), block("create:fluid_pipe").defaultBlockState(), 3);
+            for (int y = 1; y <= 12; y++) if (l.getBlockState(q.offset(n, y, n / 2)).isAir()) l.setBlock(q.offset(n, y, n / 2), block("create:fluid_pipe").defaultBlockState(), 3);
+            for (int y = 2; y <= 14; y++) l.setBlock(q.offset(n / 2, y, -1), block("create:fluid_pipe").defaultBlockState(), 3);
+            no = walksAll(l, c, q);
+            boolean bay = false;
+            for (int y = 1; y <= c.rings(); y++) bay |= c.walkway(y) && TowerBlock.Shell.walk(l.getBlockState(q.offset(n - 1, y, n / 2))) == 2;
+            check.accept("walkway: " + n + " x " + n + ", pipe runs up the wall: it goes out round them " + bay + " " + no, bay && no.isEmpty());
+            for (int y = 2; y <= 14; y++) l.setBlock(q.offset(n / 2, y, -1), Blocks.AIR.defaultBlockState(), 3);
+            for (int y = 1; y <= 12; y++) l.setBlock(q.offset(n, y, n / 2), Blocks.AIR.defaultBlockState(), 3);
+            pump(l, out.east(), Direction.EAST);
+            BlockPos more = q.offset(n / 2, 9, n - 1);
+            pipes(l, more, Direction.SOUTH, 1);
+            pump(l, more.south(), Direction.SOUTH);
+            no = walksAll(l, c, q);
+            check.accept("walkway: " + n + " x " + n + ", with pumps on the wall " + rings(c) + no, no.isEmpty());
+            wipe(l, q);
+        }
+
+        // whichever comes first
+        String[] how = new String[2];
+        for (int first = 0; first < 2; first++) {
+            TowerBlockEntity c = empty(l, q, 3, 14);
+            BlockPos at = q.offset(2, 8, 1);
+            if (first == 0) pipes(l, at, Direction.EAST, 2);
+            output(l, at, Direction.EAST);
+            if (first == 1) pipes(l, at, Direction.EAST, 2);
+            no = walksAll(l, c, q);
+            how[first] = rings(c) + no + l.getBlockState(at).is(Units.OUTLET.get());
+            wipe(l, q);
+        }
+        check.accept("walkway: pipe first or output first gives the same: " + how[0] + " / " + how[1], how[0].equals(how[1]) && how[0].endsWith("true"));
+
+        // outputs all the way up: there is no free ring, it stays and one steps over
+        TowerBlockEntity c = empty(l, q, 3, 14);
+        for (int y = 2; y <= 11; y += 3) { BlockPos at = q.offset(2, y, 1); output(l, at, Direction.EAST); pipes(l, at, Direction.EAST, 2); }
+        no = walksAll(l, c, q);
+        check.accept("walkway: with an output and a pipe on every third ring it is still there and whole: " + rings(c) + no, !rings(c).isEmpty() && no.isEmpty());
+        wipe(l, q);
+    }
+
+    // ---- choosing what it is for, and the green boxes
+
+    private static void choose(ServerLevel l, BlockPos on, String feed, int outs) {
+        hold(new ItemStack(Units.OUTLET.get(), 1));
+        String want = Component.translatable("tfmgpetro.tower.chosen_for", Job.of(feed, 1).getHoverName(), outs, 0).getString();
+        want = want.substring(0, want.lastIndexOf(':'));
+        p.setShiftKeyDown(true);
+        for (int i = 0; i < 40 && !said.startsWith(want + ": " + outs); i++) click(l, on, Direction.NORTH);
+        p.setShiftKeyDown(false);
+    }
+    private static String boxes(TowerBlockEntity t) { StringBuilder s = new StringBuilder(); for (var g : t.ghosts()) s.append(g.getKey()).append(' ').append(g.getValue().getString()).append(", "); return s.toString(); }
+
+    private static void purpose(ServerLevel l, BlockPos q, BiConsumer<String, Boolean> check) {
+        TowerBlockEntity t = empty(l, q, 3, 44);
+        said = "";
+        choose(l, q.offset(1, 2, 0), "light_charge_gas", 5);
+        boolean kept = held() == 1 && t.ghosts().size() == 5 && l.getBlockState(q.offset(1, 2, -1)).isAir();
+        check.accept("purpose: sneak and click with an output chooses charge gas, five boxes and nothing is placed: " + said + " | " + boxes(t), kept && boxes(t).contains(Job.of("c2_cut", 1).getHoverName().getString()));
+        // one somewhere of the player's own: on the head first, then on ring 7
+        var before = t.ghosts();
+        hold(new ItemStack(Units.OUTLET.get(), 2));
+        click(l, q.offset(1, 45, 1), Direction.UP);
+        t.scan();
+        String top = t.what(q.offset(1, 45, 1)).getString();
+        output(l, q.offset(2, 17, 1), Direction.EAST);
+        t.scan();
+        var after = t.ghosts();
+        boolean apart = after.size() == 3 && after.stream().allMatch(g -> g.getKey() <= 44 && g.getKey() != 17 && (t.trays() == 14));
+        String named = t.what(q.offset(2, 17, 1)).getString();
+        boolean once = after.stream().noneMatch(g -> named.endsWith(g.getValue().getString()) || top.endsWith(g.getValue().getString()));
+        check.accept("purpose: outputs put elsewhere count, the other boxes move and no product has both: " + top + " / " + named + " / " + boxes(t), apart && once && before.size() == 5);
+        check.accept("purpose: the choice survives a save", t.saveWithoutMetadata(l.registryAccess()).getString("Plan").endsWith("light_charge_gas"));
+
+        // the alarm: something in it and outputs that do not do
+        boolean quiet = !t.misfit();
+        fill(l, t, "light_charge_gas", 8000);
+        t.testSecond();
+        boolean two = t.misfit();
+        for (var x : List.copyOf(t.taps())) if (!x.at().equals(t.dome())) TowerBlock.Outlet.off(l, x.at(), null);
+        t.dome(false);
+        t.scan();
+        boolean none = t.misfit() && t.taps().isEmpty();
+        for (var g : t.ghosts()) if (g.getKey() > 44) output(l, q.offset(1, 45, 1), Direction.UP); else output(l, q.offset(2, g.getKey(), 1), Direction.EAST);
+        t.scan();
+        t.cool.setFluid(Job.of("chilled_coolant", 16000));
+        t.seconds(2);
+        check.accept("alarm: nothing in it is no fault, outputs that do not do and none at all are, the right ones clear it: " + quiet + two + none + " " + t.look(), quiet && two && none && !t.misfit() && t.runs());
+        wipe(l, q);
+    }
+
+    // ---- built from nothing by clicks, with the goggles saying what comes next
+
+    private static final List<String> wrong = new java.util.ArrayList<>();
+    private static void says(TowerBlockEntity t, String step, Component want) {
+        t.scan();
+        t.testSecond();
+        String is = t.status().getString();
+        TfmgPetro.LOG.info("[tfmgpetro selftest] build, {}: {}", step, is);
+        if (!is.equals(want.getString()) && wrong.size() < 4) wrong.add(step + ": " + is + " not " + want.getString());
+    }
+    private static Component say(String key, Object... with) { return Component.translatable("tfmgpetro.tower." + key, with); }
+    private static Component name(String fluid) { return Job.of(fluid, 1).getHoverName(); }
+
+    private static void fromNothing(ServerLevel l, BlockPos q, BiConsumer<String, Boolean> check) {
+        for (UnitKind kind : new UnitKind[]{UnitKind.COLUMN, UnitKind.QUENCH}) {
+            boolean gas = kind == UnitKind.COLUMN;
+            wrong.clear();
+            for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) l.setBlock(q.offset(x, -1, z), Blocks.STONE.defaultBlockState(), 3);
+            hold(new ItemStack(Units.BASE.get(), 9));
+            click(l, q.below(), Direction.UP);
+            click(l, q.offset(2, -1, 2), Direction.UP);
+            TowerBlockEntity.found(l, q);
+            TowerBlockEntity t = at(l, q);
+            if (t == null) { check.accept("from nothing: no base", false); return; }
+            says(t, "base", say("no_shell"));
+            if (gas) { said = ""; choose(l, q.offset(1, 0, 1), "light_charge_gas", 5); }
+            Item inside = gas ? Units.TRAY.get().asItem() : BuiltInRegistries.ITEM.get(ResourceLocation.parse("tfmgpetro:spray_ring"));
+            Component what = gas ? say("tray_name") : inside.getDescription();
+            int layers = gas ? 14 : 6, top = gas ? 44 : 18;
+            for (int i = 0, rings = 0; i < layers; i++) {
+                int at = 2 + 3 * i;
+                while (rings < at) {
+                    hold(new ItemStack(Units.SHELL.get(), 64));
+                    click(l, q.offset(1, rings, 0), rings == 0 ? Direction.UP : Direction.NORTH);
+                    t = at(l, q);
+                    rings++;
+                    says(t, "ring " + rings, rings < at ? say("next_wall", at) : !gas && i == 0 ? say("next_first", at) : say("next_layer", what, at, i + 1, layers));
+                }
+                hold(new ItemStack(inside, 4));
+                click(l, q.offset(1, at, 0), Direction.NORTH);
+                t = at(l, q);
+                if (i + 1 < layers) says(t, "layer " + (i + 1), say("next_wall", at + 3));
+            }
+            for (int rings = t.rings(); rings < top; rings++) { hold(new ItemStack(Units.SHELL.get(), 64)); click(l, q.offset(1, rings, 0), Direction.NORTH); }
+            says(t, "walls done", say("next_head", layers));
+            hold(new ItemStack(Units.HEAD.get(), 1));
+            click(l, q.offset(1, top, 0), Direction.NORTH);
+            int n = 0;
+            List<String> products = gas ? List.of("pyrolysis_gasoline", "butadiene", "c3_cut", "c2_cut", "tail_gas") : List.of("pyrolysis_fuel_oil", "light_charge_gas");
+            for (String product : products) {
+                t.scan();
+                var box = t.ghosts().stream().findFirst().orElse(null);
+                if (box == null) { wrong.add("no green box for output " + (n + 1)); break; }
+                int ring = box.getKey();
+                says(t, "output " + n, ring > top ? say("next_output_head", n + 1, products.size(), name(product)) : say("next_output", n + 1, products.size(), name(product), ring));
+                if (ring > top) output(l, q.offset(1, top + 1, 1), Direction.UP); else output(l, q.offset(2, ring, 1), Direction.EAST);
+                n++;
+            }
+            String water = gas ? "chilled_coolant" : "minecraft:water", feed = gas ? "light_charge_gas" : "hot_light_charge_gas";
+            says(t, "outputs on", say("next_way_in", name(water)));
+            pipes(l, q.offset(1, 1, 0), Direction.NORTH, 1);
+            says(t, "pipe on", say("next_pump", name(water)));
+            BlockPos way = q.offset(1, 1, 0);
+            List<Component> goggles = new java.util.ArrayList<>();
+            t.wayIn(goggles);
+            String read = goggles.stream().map(Component::getString).collect(java.util.stream.Collectors.joining("|"));
+            boolean told = read.contains(name(feed).getString()) && read.contains(name(water).getString()) && read.contains(say("way_back", name(gas ? "tfmg:cooling_fluid" : "warm_water")).getString()) && t.intake(way).getString().contains(name(water).getString());
+            TfmgPetro.LOG.info("[tfmgpetro selftest] build, the way in: {} / {}", read, t.intake(way).getString());
+            fill(l, t, water, 16000);
+            says(t, "water in", say("next_pump", name(feed)));
+            fill(l, t, feed, 8000);
+            t.seconds(2);
+            boolean runs = t.runs() && t.rings() == top && t.trays() == layers && t.taps().size() == products.size();
+            check.accept("from nothing: " + (gas ? "a 3 x 3 charge gas tower of 44 rings, 14 trays, 5 outputs" : "a 3 x 3 quench tower") + ", every step named: " + wrong + " " + t.look(), wrong.isEmpty() && runs);
+            check.accept("inlet: looking at it names feed, water and the warm water " + read, told);
+            wipe(l, q);
+        }
+    }
+
+    private static void foundation(ServerLevel l, BlockPos q, BiConsumer<String, Boolean> check) {
+        TowerBlockEntity t = empty(l, q, 3, 3);
+        String want = Component.translatable("tfmgpetro.tower.one_higher").getString();
+        for (String item : new String[]{"fluid_pipe", "mechanical_pump"}) {
+            l.setBlock(q.offset(3, -1, 1), Blocks.STONE.defaultBlockState(), 3);
+            said = "";
+            hold(create(item, 1));
+            click(l, q.offset(3, 0, 1).west(), Direction.EAST);
+            boolean placed = !l.getBlockState(q.offset(3, 0, 1)).isAir();
+            check.accept("foundation: a " + item + " against it says to go one higher: " + said, placed && said.equals(want));
+            l.setBlock(q.offset(3, 0, 1), Blocks.AIR.defaultBlockState(), 3);
+        }
+        wipe(l, q);
+        l.setBlock(q.offset(3, 0, 1), block("create:fluid_pipe").defaultBlockState(), 3);
+        for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) l.setBlock(q.offset(x, -1, z), Blocks.STONE.defaultBlockState(), 3);
+        hold(new ItemStack(Units.BASE.get(), 9));
+        click(l, q.below(), Direction.UP);
+        said = "";
+        click(l, q.offset(2, -1, 2), Direction.UP);
+        check.accept("foundation: a base put against a pipe says it too: " + said, said.equals(want));
+        wipe(l, q);
+        l.setBlock(q.offset(3, 0, 1), Blocks.AIR.defaultBlockState(), 3);
+    }
+
     static void run(ServerLevel l, BiConsumer<String, Boolean> check) {
         UnitBlockEntity.testing = UnitBlockEntity.pushing = true;
         BlockPos o = new BlockPos(1000, 90, 700);
         for (int x = -16; x <= 48; x += 16) for (int z = -16; z <= 32; z += 16) l.getChunk(o.offset(x, 0, z));
-        p = new FakePlayer(l, new GameProfile(UUID.randomUUID(), "builder"));
+        p = new FakePlayer(l, new GameProfile(UUID.randomUUID(), "builder")) {
+            @Override public void displayClientMessage(Component c, boolean bar) { said = c.getString(); }
+        };
         p.setGameMode(GameType.SURVIVAL);
         p.moveTo(o.getX() - 3.5, 90, o.getZ() + 0.5, 0, 0);
 
         plans(l, o.offset(0, 40, 0), check);
         outlets(l, o.offset(0, 40, 0), check);
+        walkways(l, o.offset(24, 0, 0), check);
+        purpose(l, o.offset(24, 0, 0), check);
+        fromNothing(l, o.offset(24, 0, 0), check);
+        foundation(l, o.offset(24, 0, 0), check);
         // the base: 3 x 3 closes, and grows to 4 x 4 as long as there is no wall on it
         for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) l.setBlock(o.offset(x, 0, z), Units.BASE.get().defaultBlockState(), 3);
         TowerBlockEntity.found(l, o.offset(1, 0, 1));

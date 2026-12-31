@@ -252,11 +252,11 @@ def states():
             shell += [{"when": when(n, a, b, look="wall|port", band=k), "apply": old(f"{tw}plate{c}_{x}", y)} for c, k in enumerate(("low", "mid|deck|edge|bay", "high"))]
             shell += [{"when": when(n, a, b, look="wall|port"), "apply": ap(f"inner_{n}_{x}", y)}, {"when": when(n, a, b, look="window"), "apply": ap(f"window_{n}_{x}", y)}, {"when": when(n, a, b, look="window"), "apply": ap(f"glass_{n}_{x}", y)}]
             # the walkway runs on past the rungs; where something stands in front of a block it goes out round it
-            shell += [{"when": when(n, a, b, band="deck|edge"), "apply": old(f"{tw}deck_{x}", y)}, {"when": when(n, a, b, band="deck"), "apply": old(f"{tw}rail_{x}", y)}]
+            shell += [{"when": when(n, a, b, band="deck|edge|bay"), "apply": old(f"{tw}deck_{x}", y)}, {"when": when(n, a, b, band="deck"), "apply": old(f"{tw}rail_{x}", y)}]
             if x > 0 and (a, b) != way: shell.append({"when": when(n, a, b, band="bay"), "apply": old(f"{tw}bay-cell_{x}", y)})
             if x > 0: shell.append({"when": when(n, a, b, look="port"), "apply": ap(f"port_{n}_{x}", y)})
             if x > 0 and (a, b) != way:
-                outlet += [{"when": when(n, a, b), "apply": old(f"{tw}plate1_{x}", y)}, {"when": when(n, a, b), "apply": ap(f"inner_{n}_{x}", y)}, {"when": when(n, a, b, tray="true"), "apply": ap(f"rim_{n}_{x}", y)}, {"when": when(n, a, b), "apply": ap(f"out_{n}_{x}", y)}, {"when": when(n, a, b, walk="deck|edge"), "apply": old(f"{tw}deck_{x}", y)}, {"when": when(n, a, b, walk="deck"), "apply": old(f"{tw}rail_{x}", y)}, {"when": when(n, a, b, walk="bay"), "apply": old(f"{tw}bay-cell_{x}", y)},
+                outlet += [{"when": when(n, a, b), "apply": old(f"{tw}plate1_{x}", y)}, {"when": when(n, a, b), "apply": ap(f"inner_{n}_{x}", y)}, {"when": when(n, a, b, tray="true"), "apply": ap(f"rim_{n}_{x}", y)}, {"when": when(n, a, b), "apply": ap(f"out_{n}_{x}", y)}, {"when": when(n, a, b, walk="deck|edge|bay"), "apply": old(f"{tw}deck_{x}", y)}, {"when": when(n, a, b, walk="deck"), "apply": old(f"{tw}rail_{x}", y)}, {"when": when(n, a, b, walk="bay"), "apply": old(f"{tw}bay-cell_{x}", y)},
                            {"when": when(n, a, b, wrong="false"), "apply": ap(f"out_ok_{n}_{x}", y)}, {"when": when(n, a, b, wrong="true"), "apply": ap(f"out_wrong_{n}_{x}", y)}]
             if (a, b) == way: base.append({"when": when(n, a, b), "apply": old(tw + "rungs", 270)})
             base.append({"when": when(n, a, b), "apply": old(f"{tw}base_{x}", y)}); base.append({"when": when(n, a, b), "apply": ap(f"base_top_{n}_{x}", y)})

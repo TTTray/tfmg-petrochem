@@ -1,4 +1,7 @@
 {
+ "tfmgpetro.tower.wait_column": null,
+ "tfmgpetro.tower.wait_quench": null,
+ "tfmgpetro.tower.any_feed": null,
  "tooltip.tfmgpetro.tower_outlet.3": "Sneak and click a tower with one: choose what it is for. Held near it, green boxes show where the outputs go. A wrench takes one off",
  "tfmgpetro.tower.chosen_for": "For %s: %s outputs, %s tray layers",
  "tfmgpetro.tower.no_choice": "Nothing else to choose here",
@@ -13,6 +16,7 @@
  "tfmgpetro.tower.tray_name": "Tower Trays",
  "tfmgpetro.tower.no_shell": "Next: click the base with Tower Shell",
  "tfmgpetro.tower.next_wall": "Next: Tower Shell, up to ring %s",
+ "tfmgpetro.tower.next_first": "Next: at ring %s: trays, spray rings or packing",
  "tfmgpetro.tower.next_layer": "Next: %s at ring %s, layer %s of %s",
  "tfmgpetro.tower.next_head": "Next: Tower Head on top. Layers: %s",
  "tfmgpetro.tower.no_outputs": "Next: a Distillation Output on the wall",

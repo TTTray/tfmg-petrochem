@@ -235,7 +235,10 @@ public class TowerBlockEntity extends UnitBlockEntity {
             if (fresh && level instanceof ServerLevel l) closed(l, up);
         }
         rings = up - 1;
-        for (int y = walks.nextSetBit(0); y > 0; y = walks.nextSetBit(y + 1)) if (!stood.get(y) && (stood.get(y - 1) || stood.get(y - 2))) lift(y);
+        for (int y = stood.nextSetBit(0); y > 0; y = stood.nextSetBit(y + 1)) if (!walks.get(y)) {
+            int up1 = walks.nextSetBit(y), down = walks.previousSetBit(y), to = up1 > 0 && (down < 0 || up1 - y <= y - down) ? up1 : down;
+            if (to > 0 && Math.abs(to - y) <= 4) move(y, to);
+        }
         head = rings > 0;
         for (int x = 0; x < n && head; x++) for (int z = 0; z < n && head; z++) head = level.getBlockState(at(x, up, z)).is(Units.HEAD.get());
         if (head) {
@@ -412,14 +415,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
             BlockState s = l.getBlockState(p);
             if (TowerBlock.Shell.pipe(s.getBlock())) {
                 for (Direction d : Direction.Plane.HORIZONTAL) if (l.isLoaded(p.relative(d)) && l.getBlockState(p.relative(d)).getBlock() instanceof TowerBlock.Base | l.getBlockState(p.relative(d)).getBlock() instanceof TowerBlock.Core && around(l, p.relative(d)) != null) { TowerBlock.Base.higher(l, p, who); return; }
-            } else if (s.is(Units.BASE.get())) l.getServer().tell(new net.minecraft.server.TickTask(l.getServer().getTickCount() + 3, () -> { // the square closes a moment later
-                TowerBlockEntity t = around(l, p);
-                if (t == null) return;
-                for (int x = 0; x < t.size(); x++) for (int z = 0; z < t.size(); z++) for (Direction d : Direction.Plane.HORIZONTAL) {
-                    BlockPos q = t.at(x, 0, z).relative(d);
-                    if (l.isLoaded(q) && TowerBlock.Shell.pipe(l.getBlockState(q).getBlock())) { TowerBlock.Base.higher(l, q, who); return; }
-                }
-            }));
+            } else if (s.is(Units.BASE.get()) || s.getBlock() instanceof TowerBlock.Core) TowerBlock.Base.against(l, p, who);
         }
     }
 
@@ -436,15 +432,18 @@ public class TowerBlockEntity extends UnitBlockEntity {
     private boolean deck(List<int[]> ring, int y) {
         if (decks.get(y)) return true;
         if (bare.get(y)) return false;
-        int s = (y - 2) / 12, first = -1;
+        int s = (y - 2) / 12, over = -1, first = -1;
         for (int off : ALONG) {
             int at = s * 12 + 8 + off;
             if (at > HIGH || !clear(ring, at)) continue;
             // Nothing to come out of the wall at the knees or the chest of whoever walks there: then it moves a ring up or down.
-            if (plain(ring, at) && plain(ring, at + 1)) return at == y;
+            if (plain(ring, at + 1)) {
+                if (plain(ring, at) && !pumps(ring, at + 2)) return at == y;
+                if (over < 0) over = at; // one steps over what comes out here
+            }
             if (first < 0) first = at;
         }
-        return first == y; // outputs everywhere: it stays, and leads round what sticks out
+        return (over < 0 ? first : over) == y; // outputs everywhere: it stays all the same
     }
     private static final int[] ALONG = {0, 1, -1, 2, -2, 3, -3, -4, -5, -6};
     /** No output and no way in on this ring. */
@@ -455,6 +454,14 @@ public class TowerBlockEntity extends UnitBlockEntity {
         }
         return true;
     }
+    private boolean pumps(List<int[]> ring, int y) {
+        for (int[] c : ring) {
+            Direction out = Round.out(size(), c[0], c[1]);
+            if (out != null && pump(at(c[0], y, c[1]).relative(out))) return true;
+        }
+        return false;
+    }
+    private boolean pump(BlockPos q) { return level.isLoaded(q) && com.simibubi.create.content.fluids.pump.PumpBlock.isPump(level.getBlockState(q)); }
     /** Which way the walkway has to go out round a pipe or a pump that stands where one walks. */
     private boolean[] bays(List<int[]> ring, int y) {
         boolean[] bay = new boolean[ring.size()];
@@ -463,7 +470,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
             Direction out = Round.out(size(), c[0], c[1]);
             if (out == null || Round.ladder(size(), c[0], c[1])) continue;
             BlockPos q = at(c[0], y, c[1]).relative(out);
-            bay[i] = inWay(q) || inWay(q.above());
+            bay[i] = inWay(q) || inWay(q.above()) || pump(q.above(2));
         }
         return bay;
     }
@@ -472,10 +479,10 @@ public class TowerBlockEntity extends UnitBlockEntity {
         BlockState s = level.getBlockState(q);
         return !s.canBeReplaced() && !s.getCollisionShape(level, q).isEmpty();
     }
-    /** Whoever stands on a walkway that moves up goes with it. */
-    private void lift(int y) {
-        double m = size() / 2.0, x = worldPosition.getX() + m, z = worldPosition.getZ() + m, floor = worldPosition.getY() + y + 5.5 / 16;
-        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(x - m - 1, floor - 1.3, z - m - 1, x + m + 1, floor - 0.7, z + m + 1))) if (Math.hypot(e.getX() - x, e.getZ() - z) > m - 0.2) e.teleportTo(e.getX(), floor + 0.01, e.getZ());
+    /** Whoever stands on a walkway that moves goes with it. */
+    private void move(int from, int to) {
+        double m = size() / 2.0, x = worldPosition.getX() + m, z = worldPosition.getZ() + m, floor = worldPosition.getY() + from + 5.5 / 16;
+        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(x - m - 1, floor - 0.3, z - m - 1, x + m + 1, floor + 0.7, z + m + 1))) if (Math.hypot(e.getX() - x, e.getZ() - z) > m - 0.2 && e.onGround()) e.teleportTo(e.getX(), e.getY() + to - from, e.getZ());
     }
     boolean walkway(int y) { return y >= 1 && y <= rings && deck(Round.ring(size()), y); }
     /** A walkway has a place at this ring: there is no door in it. */
@@ -930,7 +937,8 @@ public class TowerBlockEntity extends UnitBlockEntity {
         if (!head) {
             int want = wantLayers(aim()), n = trays.cardinality(), next = n == 0 ? 2 : trays.length() + 2;
             Component inside = kind == UnitKind.COLUMN ? say("tray_name") : Units.of(kind).item().get().getDescription();
-            if (n < want) return rings < next ? say("next_wall", next) : say("next_layer", inside, next, n + 1, want);
+            // with nothing inside yet it could still become any tower
+            if (n < want) return rings < next ? say("next_wall", next) : n == 0 && kind == UnitKind.COLUMN && planOuts == 0 ? say("next_first", next) : say("next_layer", inside, next, n + 1, want);
             if (rings < trays.length() - 1) return say("next_wall", trays.length() - 1);
             return say("next_head", n);
         }
@@ -1006,16 +1014,18 @@ public class TowerBlockEntity extends UnitBlockEntity {
         if (!runs() && feed.isEmpty() && rings > 0 && j != null && !j.like().isEmpty() && choices().size() > 1) mine.add(line(say("for", j.like().getFirst().getHoverName(), j.out().size()).withStyle(ChatFormatting.GRAY)));
         if (lookedAt != null && (TowerBlock.Shell.look(level.getBlockState(lookedAt)) == TowerBlock.Shell.Look.PORT || level.getBlockState(lookedAt).is(Units.OUTLET.get()) || lookedAt.equals(dome()))) {
             if (gives(lookedAt) != 0) mine.add(line(what(lookedAt)));
-            else { // a way in: everything that may go in here, and what it still lacks
-                mine.add(line(say("way_takes").withStyle(ChatFormatting.AQUA)));
-                for (Want w : goesIn()) mine.add(line(say(w.in ? "want_in" : "want_no", w.name).withStyle(w.in ? ChatFormatting.GREEN : ChatFormatting.YELLOW)));
-                if (returns() != null) mine.add(line(say("way_back", returns()).withStyle(ChatFormatting.GRAY)));
-            }
+            else wayIn(mine);
         }
         if (loose) mine.add(line(say("loose").withStyle(ChatFormatting.YELLOW)));
         t.addAll(Math.min(1, t.size()), mine);
         dev.trey.tfmgpetro.GoggleText.wrap(t);
         return true;
+    }
+    /** For a way in that is looked at: everything that may go in there, what of it is in, and what comes back. */
+    void wayIn(List<Component> mine) {
+        mine.add(line(say("way_takes").withStyle(ChatFormatting.AQUA)));
+        for (Want w : goesIn()) mine.add(line(say(w.in ? "want_in" : "want_no", w.name).withStyle(w.in ? ChatFormatting.GREEN : ChatFormatting.YELLOW)));
+        if (returns() != null) mine.add(line(say("way_back", returns()).withStyle(ChatFormatting.GRAY)));
     }
     private static Component line(Component c) { return Component.literal("     ").append(c); }
     /** For the outline that shows where a block is missing. */
