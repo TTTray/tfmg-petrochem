@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "dev.trey.tfmgpetro.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["TowerLayoutAccess", "BoilerDataMixin", "BoilerFluidHandlerMixin", "FluidPropagatorMixin", "FlowSourceMixin", "FlowSourceAccessor", "PipeConnectionAccessor", "PumpBlockEntityMixin", "DistillationTowerMixin", "PumpRangeMixin", "BentPumpMixin", "SteelTankMixin"],
+  "mixins": ["TowerLayoutAccess", "BoilerDataMixin", "BoilerFluidHandlerMixin", "FluidPropagatorMixin", "FluidNetworkMixin", "FlowSourceMixin", "FlowSourceAccessor", "PipeConnectionAccessor", "PumpBlockEntityMixin", "DistillationTowerMixin", "PumpRangeMixin", "BentPumpMixin", "SteelTankMixin"],
   "client": ["GoggleOverlayMixin", "TankPartRenderMixin"],
   "injectors": { "defaultRequire": 1 }
 }

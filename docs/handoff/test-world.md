@@ -8,6 +8,9 @@
 
 **Round 2 (0.8.65).** `round2.py > r2.txt`, run on an empty flat world (`FROM=<level.dat only> fixworld.sh NAME r2.txt`). Nine stations with only what Trey wanted to see again, everything to be built from nothing. Plain signs, hardly any floating text: about 200 glowing signs and labels took a third of the frame time in the old world. `start.sh fresh` opens it, `start.sh old` the one with 20 stations.
 
+**A whole plant, tested without anybody (`whole.py NAME [minutes] [show] [quick] [dry]`).** Starts the pack server with the test build, places nine machines, asks them for their connections (`tw ports`), finds a way for every pipe by itself, hangs the wires, and lets the game sprint. Crude through a pipeline without a pump, crude tower, LPG to furnace, exchanger, quench, charge gas tower, C2 and C3 splitters, flare; cooling tower and chiller train in closed loops; one generator, one transformer, five Large and two Extra Large motors. Then it judges: right product in every tank, material balance within 1%, splitter ratios, closed loops, volts, leaks, ms per tick; and breaks things: turbine gone, tank full, no cooling, crude out, a control room rule, a restart. About 90 seconds. Creative: pumps between machines, burners, the turbine and make-up water. Exit code 1 if anything is wrong. `dry` tries only the routing with the ports of the last run. World for looking: `start.sh plant`.
+Run it before every release; the restart alone found three bugs that 1,100 self-tests had missed.
+
 **Learned the hard way.**
 - A cleanup by coordinates was off by four blocks and nobody looked. Read the saved world afterwards.
 - Look at every machine in the finished world. Station 16 was shipped with a broken quench tower, because a train track from an older test had gone through it, and with invisible blocks of a machine that no longer exists.

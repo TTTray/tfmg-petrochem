@@ -3,5 +3,5 @@
   "minVersion": "0.8",
   "package": "dev.trey.tfmgpetro.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["FlightControlFuelsMixin", "CannonShotMixin"]
+  "mixins": ["FlightControlFuelsMixin", "CannonShotMixin", "WireEndpointMixin"]
 }

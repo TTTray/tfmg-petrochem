@@ -123,6 +123,7 @@ final class PipeSelfTest {
         through(check);
         corners(check);
         far(check);
+        again(check);
         open(check);
         side(check);
         others(check);
@@ -404,6 +405,25 @@ final class PipeSelfTest {
         wrench(at(2, 0, 0), N, 0, 0.42, 0);
         boolean off = !arm(at(2, 0, 0), U) && l.getCapability(Capabilities.FluidHandler.BLOCK, at(2, 0, 0), U) == null;
         check.accept("pipes: a side cut off by wrench is shut for small pipes too: " + on + off, on && off);
+        clear(10);
+    }
+
+    /** The machine a pump draws from says its handler is a new one, as after a restart when its chunk comes later than that of the pump. */
+    private static void again(BiConsumer<String, Boolean> check) {
+        for (int x = 0; x <= 8; x++) set(at(x, 0, 0), Blocks.STONE.defaultBlockState());
+        tank(at(0, 1, 0), 8000);
+        pump(at(1, 1, 0), E, S);
+        lay(BIG, at(1, 1, 0), E, E, E);
+        tank(at(5, 1, 0), 0);
+        run(20);
+        int before = in(at(5, 1, 0));
+        l.invalidateCapabilities(at(0, 1, 0));
+        run(3);
+        level(at(0, 1, 0)).fill(Job.of("minecraft:water", 8000), IFluidHandler.FluidAction.EXECUTE);
+        l.invalidateCapabilities(at(0, 1, 0));
+        int then = in(at(5, 1, 0));
+        run(40);
+        check.accept("pipes: a pump goes on when the machine it draws from has loaded anew: " + before + ", " + then + ", " + in(at(5, 1, 0)), before > 0 && in(at(5, 1, 0)) > then);
         clear(10);
     }
 

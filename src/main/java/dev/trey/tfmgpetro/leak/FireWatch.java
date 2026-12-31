@@ -44,14 +44,16 @@ final class FireWatch {
     boolean empty() { return check.isEmpty(); }
 
     void restore(ServerLevel l) {
-        if (Config.firesOn()) for (BlockPos p : check) {
-            if (!l.isLoaded(p) || !(l.getBlockState(p).getBlock() instanceof BaseFireBlock)) continue;
+        // Looking at a block can finish loading a chunk, and that adds to the list: work on a copy, or the server ends with a ConcurrentModificationException.
+        var work = java.util.List.copyOf(check);
+        check.clear();
+        if (Config.firesOn()) for (BlockPos p : work) {
+            if (l.getChunkSource().getChunkNow(p.getX() >> 4, p.getZ() >> 4) == null || !(l.getBlockState(p).getBlock() instanceof BaseFireBlock)) continue;
             for (Direction d : Direction.values()) {
                 BlockPos q = p.relative(d);
                 if (l.isLoaded(q) && machine(l.getBlockState(q))) Leaks.beside(l, q, p);
             }
         }
-        check.clear();
     }
 
     static boolean present(ServerLevel l, BlockPos p) { return l.isLoaded(p) && machine(l.getBlockState(p)); }

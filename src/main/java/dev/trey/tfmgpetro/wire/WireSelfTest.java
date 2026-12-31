@@ -83,6 +83,9 @@ public final class WireSelfTest {
     static double out(CreativeSourceBlockEntity s) { return Links2.power(s); }
 
     public static void run(ServerLevel l, BiConsumer<String, Boolean> check) {
+        if (net.neoforged.fml.ModList.get().isLoaded("sable")) // Power Grid names it in these classes, without it they cannot be looked into
+            for (Class<?> c : new Class<?>[]{BlockWireEndpoint.class, org.patryk3211.powergrid.electricity.wire.powercord.SocketEndpoint.class, org.patryk3211.powergrid.electricity.wire.powercord.AutoCordEndpoint.class})
+            check.accept("wires: a world with long wires in loaded chunks opens again: " + c.getSimpleName() + " waits for the chunk", java.util.Arrays.stream(c.getDeclaredMethods()).anyMatch(m -> m.getName().contains("reallyThere")));
         for (BlockPos p : BlockPos.betweenClosed(O.offset(-3, -1, -3), O.offset(21, -1, 15))) l.setBlock(p, Blocks.STONE.defaultBlockState(), 3);
         clear(l);
         double worth = Rates.machine();
