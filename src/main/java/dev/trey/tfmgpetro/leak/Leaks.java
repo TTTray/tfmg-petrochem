@@ -103,7 +103,7 @@ public final class Leaks extends SavedData {
     private Spill get(AABB room, BlockPos core) {
         Spill s = find(room, core);
         if (s == null) all.add(s = new Spill(level, ids++, core));
-        s.core = core.immutable(); // a tank that has grown has its corner somewhere else
+        if (!s.core.equals(core)) s.moved(core); // a tank that has grown has its corner somewhere else
         setDirty();
         return s;
     }
@@ -132,17 +132,14 @@ public final class Leaks extends SavedData {
         for (FluidStack f : what) if (f != most) s.pour(f, null);
     }
 
-    /** A shot goes through the wall. @return whether there is a new hole */
+    /** Only a fresh hole rolls for tank ignition. A repeat hit still tears the metal. */
     static boolean puncture(ServerLevel l, Source of, BlockPos block, Vec3 at, Direction out) {
-        if (!Config.leaks() || out.getAxis().isVertical() || Config.holesPerMachine() == 0) return false;
+        if (!Config.leaks() || Config.holesPerMachine() == 0) return false;
         Spill s = of(l).get(of.room(), of.core());
-        if (s.holes.size() >= Config.holesPerMachine()) return false;
-        for (Spill.Hole h : s.holes) if (h.at().distanceToSqr(at) < 0.3) return false;
-        s.holes.add(new Spill.Hole(block.immutable(), at, out));
-        s.changed = true;
+        boolean fresh = s.puncture(new Spill.Hole(block.immutable(), at, out, 1), Config.holesPerMachine());
         l.playSound(null, block, SoundEvents.SHIELD_BREAK, SoundSource.BLOCKS, 1, 0.6F);
         l.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 8, 0.1, 0.1, 0.1, 0.2);
-        return true;
+        return fresh;
     }
 
     /** The wall gives way at this block. */
@@ -170,8 +167,7 @@ public final class Leaks extends SavedData {
         }
         if (s.burning()) s.clearFlames(); else s.light(true);
         // Send alongside the disappearing tank instead of leaving the old jets for another second.
-        of(l).send(s, new Show(s.id, s.write(l.registryAccess(), true)));
-        s.changed = false;
+        of(l).send(s, new Show(s.id, s.update(l.registryAccess())));
     }
 
     /** Its gas or gasoline has gone off already; its own leak does not set it off again. */
@@ -186,7 +182,7 @@ public final class Leaks extends SavedData {
 
     public static int igniteIn(ServerLevel l, AABB box, @Nullable Fires.Burning not) {
         int n = 0;
-        if (Config.leaks() && peek(l) instanceof Leaks x) for (Spill s : List.copyOf(x.all)) if (s != not && l.isLoaded(s.core) && s.hot().intersects(box) && s.light(false)) n++;
+        if (Config.leaks() && peek(l) instanceof Leaks x) for (Spill s : List.copyOf(x.all)) if (s != not && !s.burning() && s.burnable() && l.isLoaded(s.core) && s.hot().intersects(box) && s.light(false)) n++;
         return n;
     }
     /** Don't place vanilla fire on top of an already burning spill. */
@@ -229,11 +225,12 @@ public final class Leaks extends SavedData {
         else if (look && !beside.isEmpty()) besides(late);
         if (all.isEmpty()) return;
         for (Spill s : List.copyOf(all)) {
+            double amount = s.amount;
             boolean stays = s.second();
+            if (!stays || s.changed || amount != s.amount || s.burning()) setDirty();
             if (!stays) { all.remove(s); send(s, new Show(s.id, new CompoundTag())); }
-            else if (s.changed) { s.changed = false; send(s, new Show(s.id, s.write(level.registryAccess(), true))); }
+            else if (s.changed) send(s, new Show(s.id, s.update(level.registryAccess())));
         }
-        setDirty();
     }
     private void send(Spill s, Show what) { PacketDistributor.sendToPlayersTrackingChunk(level, new ChunkPos(s.core), what); }
 
@@ -259,20 +256,22 @@ public final class Leaks extends SavedData {
         Level l = e.getLevel();
         if (l.isClientSide) { if (Shown.hole(at)) done(e); return; }
         if (!(peek(l) instanceof Leaks x) || !e.getEntity().mayBuild()) return;
-        for (Spill s : x.all) {
-            Spill.Hole best = null;
-            for (Spill.Hole h : s.holes) if (h.at().distanceToSqr(at) < 1.5 * 1.5 && (best == null || h.at().distanceToSqr(at) < best.at().distanceToSqr(at))) best = h;
-            if (best == null) continue;
-            done(e);
-            if (s.burning() || Source.at(l, best.block()) instanceof Source o && o.fire().burning()) { e.getEntity().displayClientMessage(Component.translatable("tfmgpetro.leak.burning").withStyle(ChatFormatting.RED), true); return; }
-            s.holes.remove(best);
-            s.changed = true;
-            x.setDirty();
-            e.getItemStack().consume(1, e.getEntity());
-            l.playSound(null, e.getPos(), SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.7F, 1.3F);
-            e.getEntity().displayClientMessage((s.holes.isEmpty() ? Component.translatable("tfmgpetro.leak.patched_all") : Component.translatable("tfmgpetro.leak.patched", s.holes.size())).withStyle(ChatFormatting.GREEN), true);
-            return;
+        Spill s = null;
+        Spill.Hole best = null;
+        double nearest = 1.5 * 1.5;
+        for (Spill spill : x.all) for (Spill.Hole h : spill.holes) {
+            double d = h.at().distanceToSqr(at);
+            if (d < nearest) { s = spill; best = h; nearest = d; }
         }
+        if (best == null) return;
+        done(e);
+        if (s.burning() || Source.at(l, best.block()) instanceof Source o && o.fire().burning()) { e.getEntity().displayClientMessage(Component.translatable("tfmgpetro.leak.burning").withStyle(ChatFormatting.RED), true); return; }
+        s.holes.remove(best);
+        s.holesChanged();
+        x.setDirty();
+        e.getItemStack().consume(1, e.getEntity());
+        l.playSound(null, e.getPos(), SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.7F, 1.3F);
+        e.getEntity().displayClientMessage((s.holes.isEmpty() ? Component.translatable("tfmgpetro.leak.patched_all") : Component.translatable("tfmgpetro.leak.patched", s.holes.size())).withStyle(ChatFormatting.GREEN), true);
     }
     private static void done(PlayerInteractEvent.RightClickBlock e) { e.setCanceled(true); e.setCancellationResult(InteractionResult.sidedSuccess(e.getLevel().isClientSide)); }
 
@@ -286,6 +285,7 @@ public final class Leaks extends SavedData {
     public static int testCount(ServerLevel l) { return peek(l) instanceof Leaks x ? x.all.size() + x.beside.size() : 0; }
     public static void testClear(ServerLevel l) { if (peek(l) instanceof Leaks x) { x.all.forEach(s -> { if (s.burning()) s.putOut(); }); x.all.clear(); x.beside.clear(); } }
     public static List<Spill> testAll(ServerLevel l) { return peek(l) instanceof Leaks x ? List.copyOf(x.all) : List.of(); }
+    public static Spill testRead(ServerLevel l, CompoundTag saved) { return factory(l).deserializer().apply(saved.copy(), l.registryAccess()).all.getFirst(); }
     /** Self-test only: what is saved comes back the same. */
     public static CompoundTag testSaved(ServerLevel l) {
         CompoundTag t = of(l).save(new CompoundTag(), l.registryAccess());

@@ -44,7 +44,7 @@ public final class Config {
             "Oils and diesels only burn. Gases and light fuels like gasoline go up with a bang.").push("tankFires"); }
     private static final ModConfigSpec.EnumValue<TankFires> FIRES = B
             .comment("OFF = nothing ever burns. SAFE = fire and bangs, hurts whoever stands close, never breaks or ignites blocks.",
-                    "LEAKS = also: burning arrows and bullets of players punch holes, fuel runs out and burns on the ground. Still no block is ever broken.",
+                    "LEAKS = also: player arrows and bullets punch holes, fuel runs out and burns on the ground. Still no block is ever broken.",
                     "FULL = all of that, and explosions break blocks and fire spreads. A tank of gasoline that goes off is gone.")
             .defineEnum("mode", TankFires.OFF);
     private static final ModConfigSpec.BooleanValue EXPLOSIONS = B
@@ -73,8 +73,8 @@ public final class Config {
             .defineInRange("burningProjectileIgnitionChance", 1.0, 0, 1),
             BULLET_IGNITION = B.comment("Chance an ordinary bullet or cannon shot ignites fuel when it makes a new tank hole. 0 never, 1 always.")
                     .defineInRange("bulletIgnitionChance", 0.15, 0, 1);
-    private static final ModConfigSpec.IntValue HOLES = B.comment("Most holes one tank or machine can have. A Heavy Plate on a hole closes it.").defineInRange("holesPerMachine", 6, 0, 16),
-            HOLE_RATE = B.comment("mB per second out of a hole with one block of fluid above it. Four blocks make it twice that.").defineInRange("holeRate", 250, 1, 10_000),
+    public static final ModConfigSpec.IntValue HOLES = B.comment("At this limit the oldest holes merge to make room for the next shot. Set to 0 to disable holes.").defineInRange("maxPuncturesPerMachine", 64, 0, 256);
+    private static final ModConfigSpec.IntValue HOLE_RATE = B.comment("mB per second out of a hole with one block of fluid above it. Four blocks make it twice that.").defineInRange("holeRate", 250, 1, 10_000),
             PUDDLE = B.comment("Most blocks of ground one puddle covers.").defineInRange("largestPuddle", 300, 10, 1000);
     private static final ModConfigSpec.IntValue EXPLOSION_LOSS = B
             .comment("Percent of its contents a tank loses when it explodes.").defineInRange("explosionFluidLossPercent", 20, 0, 100);

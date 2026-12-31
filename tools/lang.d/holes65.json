@@ -1,0 +1,7 @@
+{
+ "tfmgpetro.configuration.maxPuncturesPerMachine": "Maximum holes per tank or machine",
+ "tfmgpetro.configuration.maxPuncturesPerMachine.tooltip": "At the limit, the two oldest holes merge to make room for a new hit. Set to 1 for a single widening hole or 0 to disable new holes.",
+ "tfmgpetro.leak.holes": "Holes to patch (%s)",
+ "tfmgpetro.leak.how": "Use one steel plate (Heavy Plate) per hole",
+ "tfmgpetro.leak.burning": "Put the fire out before patching"
+}

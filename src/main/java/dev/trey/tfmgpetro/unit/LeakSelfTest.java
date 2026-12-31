@@ -7,6 +7,7 @@ import dev.trey.tfmgpetro.fire.Fires;
 import dev.trey.tfmgpetro.leak.Flames;
 import dev.trey.tfmgpetro.leak.Leaks;
 import dev.trey.tfmgpetro.leak.Shots;
+import dev.trey.tfmgpetro.leak.Shown;
 import dev.trey.tfmgpetro.leak.Slick;
 import dev.trey.tfmgpetro.leak.Source;
 import dev.trey.tfmgpetro.leak.Spill;
@@ -104,8 +105,12 @@ final class LeakSelfTest {
         for (int x = -48; x <= 48; x += 16) for (int z = -48; z <= 48; z += 16) l.getChunk(o.offset(x, 0, z));
         p.setPos(o.getX() + 0.5, o.getY() + 5, o.getZ() - 20);
         var was = Config.tankFires();
-        try { arrows(o, check); chances(o, check); doors(o, check); beside(o, check); bangs(o, check); mods(o, check); }
-        finally { Config.setTankFires(Config.TankFires.OFF); clear(o); Config.setTankFires(was); }
+        int limit = Config.holesPerMachine();
+        try {
+            Config.HOLES.set(Config.HOLES.getDefault());
+            check.accept("leak: the new default allows 64 holes", Config.holesPerMachine() == 64);
+            arrows(o, check); many(o, check); chances(o, check); doors(o, check); beside(o, check); bangs(o, check); mods(o, check);
+        } finally { Config.HOLES.set(limit); Config.setTankFires(Config.TankFires.OFF); clear(o); Config.setTankFires(was); }
     }
 
     private static void arrows(BlockPos o, BiConsumer<String, Boolean> check) {
@@ -134,7 +139,8 @@ final class LeakSelfTest {
         arrow(skeleton, from, to, true);
         boolean mob = t.burning() || Leaks.testCount(l) > 0;
         arrow(p, from, to, false);
-        check.accept("leak: a skeleton's burning arrow and a plain arrow do nothing", !mob && !t.burning() && Leaks.testCount(l) == 0);
+        check.accept("leak: mobs do nothing, a plain player arrow punctures without igniting", !mob && !t.burning() && spill(t) != null && spill(t).holes().size() == 1);
+        Leaks.testClear(l);
 
         arrow(p, from, to, true);
         Spill s = spill(t);
@@ -199,14 +205,13 @@ final class LeakSelfTest {
         t.drain((int) (t.getTankCapacity(0) * 0.2), FluidAction.EXECUTE);
         int c = drained(t);
         check.accept("leak: a full tank leaks harder than a low one, and not at all below the hole: " + high + ", " + a + ", " + b + ", " + c + " mB a second", high > 0 && a > b && b > 0 && c == 0);
-        for (int i = 0; i < 12; i++) Leaks.tear(l, Source.at(l, at), at.offset(0, i / 5, i % 5), Direction.WEST);
-        boolean most = spill(t).holes().size() == Config.holesPerMachine();
-        var saved = Leaks.testSaved(l);
+        for (Direction side : Direction.Plane.HORIZONTAL) for (BlockPos piece : t.box().layerInside(side).cells())
+            Leaks.tear(l, Source.at(l, at), piece, side);
         long now = System.nanoTime();
         t.fill(fluid("minecraft:water", 9_000_000), FluidAction.EXECUTE);
         Leaks.testSeconds(l, 200);
-        TfmgPetro.LOG.info("[tfmgpetro selftest] leak: {} us a second for six holes and a puddle of {} blocks", (System.nanoTime() - now) / 200_000, spill(t).size());
-        check.accept("leak: at most " + Config.holesPerMachine() + " holes, and they survive a save", most && !saved.isEmpty() && saved.getList("All", 10).size() == 1);
+        TfmgPetro.LOG.info("[tfmgpetro selftest] leak: {} us a second for {} holes and a puddle of {} blocks", (System.nanoTime() - now) / 200_000, spill(t).holes().size(), spill(t).size());
+        check.accept("leak: one spill at the configured limit", spill(t).holes().size() == Config.holesPerMachine() && Leaks.testCount(l) == 1);
         // the piece of wall with a hole in it is taken out
         for (BlockPos q : new TankBox(at.getX(), at.getY(), at.getZ(), 5, 6, 5).cells()) l.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
         TankBuilder.of(l).endOfTick();
@@ -214,6 +219,94 @@ final class LeakSelfTest {
         while (Leaks.testCount(l) > 0 && n < 3000) { Leaks.testSeconds(l, 1); n++; }
         check.accept("leak: without the tank only a puddle is left, and that dries up after " + n + " s", n > 60 && n < 3000);
     }
+    /** Ten arrows across a five-block wall, including the glass. All arrive in the same server tick. */
+    private static void row(BlockPos at, int i) {
+        Vec3 hit = Vec3.atLowerCornerOf(at).add(0.30 + 0.44 * (i % 10), 0.5 + i / 10, 0);
+        arrow(p, hit.add(0, 0, -1.5), hit.add(0, 0, 0.5), false);
+    }
+
+    private static void many(BlockPos o, BiConsumer<String, Boolean> check) {
+        clear(o);
+        Config.setTankFires(Config.TankFires.LEAKS);
+        BlockPos at = o.offset(-2, 0, -2);
+        LargeTankBlockEntity t = tank(at, 5, 7, "minecraft:water", 0);
+        for (int i = 0; i < 40; i++) row(at, i);
+        Leaks.testSeconds(l, 2);
+        Spill s = spill(t);
+        check.accept("leak: 40 arrows leave 40 dry holes including the window", s != null && s.holes().size() == 40
+                && s.jets().isEmpty() && s.amount() == 0 && Leaks.testCount(l) == 1 && t.hasWindows()
+                && s.holes().stream().anyMatch(h -> h.block().equals(at.east(2)) && Math.abs(h.at().x - at.getX() - 2.5) < 0.01));
+        if (s == null || s.holes().size() != 40) return;
+        t.fill(fluid("minecraft:water", t.getTankCapacity(0)), FluidAction.EXECUTE);
+        int small = drained(t);
+        boolean all = s.jets().size() == 40;
+        t.fill(fluid("minecraft:water", small), FluidAction.EXECUTE);
+        row(at, 5);
+        int big = drained(t);
+        Spill.Hole torn = s.holes().get(5);
+        check.accept("leak: refilling starts 40 streams, another arrow widens one and drains more", all && s.holes().size() == 40
+                && torn.size() == 2 && big > small && s.jets().stream().anyMatch(j -> j.at().equals(torn.at()) && j.wide() > 0.07F));
+        check.accept("leak: new watchers see holes and jets, a puddle update resends neither", !s.jets().isEmpty() && Shown.testSync(s));
+        var saved = Leaks.testSaved(l);
+        check.accept("leak: all 40 positions and sizes survive save and load", !saved.isEmpty() && Leaks.testRead(l, saved).holes().equals(s.holes()));
+        if (!saved.isEmpty()) {
+            var old = saved.getList("All", 10).getCompound(0).getList("Holes", 10);
+            while (old.size() > 6) old.remove(old.size() - 1);
+            for (int i = 0; i < 6; i++) old.getCompound(i).remove("Size");
+            var read = Leaks.testRead(l, saved).holes();
+            check.accept("leak: a six-hole save without sizes loads at original width", read.size() == 6 && read.stream().allMatch(h -> h.size() == 1) && read.get(5).at().equals(torn.at()));
+        }
+        for (int i = 0; i < 6; i++) row(at, 5);
+        ItemStack plates = plates(2);
+        boolean capped = s.holes().get(5).size() == 4;
+        click(torn.block(), torn.out(), torn.at(), plates);
+        check.accept("leak: even the largest tear takes one steel plate", capped && plates.getCount() == 1 && s.holes().size() == 39
+                && s.holes().stream().noneMatch(h -> h.at().equals(torn.at())));
+        Vec3 roof = at.offset(2, 7, 2).getBottomCenter();
+        arrow(p, roof.add(0, 1.5, 0), roof.add(0, -1, 0), false);
+        Leaks.testSeconds(l, 1);
+        check.accept("leak: a roof hit leaves a dry patchable hole", s.holes().size() == 40 && s.holes().getLast().out() == Direction.UP && s.jets().size() == 39);
+        for (int i = 40; i < 64; i++) row(at, i);
+        Spill.Hole second = s.holes().get(1);
+        row(at, 64);
+        check.accept("leak: shot 65 merges the two oldest and hits its own spot", s.holes().size() == 64 && s.holes().getFirst().at().equals(second.at())
+                && s.holes().getFirst().size() == 2 && s.holes().getLast().block().equals(at.offset(2, 6, 0)) && Leaks.testCount(l) == 1);
+
+        clear(o);
+        BlockPos bottom = o.above(3);
+        LargeTankBlockEntity smallTank = tank(bottom, 1, 1, "minecraft:water", 4);
+        for (int i = 0; i < 16; i++) {
+            Vec3 hit = Vec3.atLowerCornerOf(bottom).add(0.14 + i % 4 * 0.24, 0, 0.14 + i / 4 * 0.24);
+            arrow(p, hit.add(0, -1.5, 0), hit.add(0, 0.5, 0), false);
+        }
+        int had = smallTank.fluid().getAmount(), out = drained(smallTank);
+        s = spill(smallTank);
+        check.accept("leak: 16 holes underneath share the last " + had + " mB, drained " + out, s != null && s.holes().size() == 16
+                && out > 0 && out <= had && s.amount() > 0 && s.amount() <= out && s.jets().getFirst().out() == Direction.DOWN);
+
+        clear(o);
+        TowerBlockEntity tower = TowerBlockEntity.raise(l, o, 5, 12, 3, false);
+        tower.feed.setFluid(fluid("minecraft:water", 200));
+        for (int i = 1; i <= 12; i++) {
+            Vec3 hit = o.offset(2, i, 0).getCenter();
+            arrow(p, hit.add(0, 0, -1.8), hit, false);
+        }
+        Leaks.testSeconds(l, 1);
+        s = Leaks.testAt(l, tower.fire);
+        check.accept("leak: 12 tower holes share at most the 200 mB left", s != null && s.holes().size() == 12 && tower.feed.isEmpty()
+                && s.amount() > 0 && s.amount() <= 200 && Leaks.testCount(l) == 1);
+        Leaks.testSeconds(l, 1);
+        check.accept("leak: an empty tower has holes but no jets", s != null && s.holes().size() == 12 && s.jets().isEmpty());
+
+        clear(o);
+        UnitBlockEntity furnace = UnitSelfTest.put(l, UnitKind.FURNACE, o, Direction.SOUTH, 1);
+        Vec3 front = new Vec3(furnace.box().getCenter().x, o.getY() + 1.5, furnace.box().maxZ);
+        for (int i = 0; i < 2; i++) arrow(p, front.add(0, 0, 1.5), front.add(0, 0, -1), false);
+        Leaks.testSeconds(l, 1);
+        s = Leaks.testAt(l, furnace.fire);
+        check.accept("leak: two shots into the same empty machine wall widen one hole", s != null && s.holes().size() == 1 && s.holes().getFirst().size() == 2 && s.jets().isEmpty());
+    }
+
     private static void steady(Spill s, BiConsumer<String, Boolean> check) {
         int count = s.size();
         var cells = s.ground();
@@ -264,7 +357,8 @@ final class LeakSelfTest {
             check.accept("leak: zero chance leaves a hole, hitting it again gets no second roll", cold && !t.burning() && spill(t).holes().size() == 1);
             Config.BULLET_IGNITION.set(0.0);
             Shots.cannon(round, wall(at.offset(1, 1, 0)));
-            cold = !t.burning() && spill(t) != null && spill(t).holes().size() == 2;
+            Shots.hit(l, wall(at.offset(1, 1, 0)), round);
+            cold = !t.burning() && spill(t) != null && spill(t).holes().size() == 2 && spill(t).holes().getLast().size() == 1;
             Config.BULLET_IGNITION.set(1.0);
             Config.HOT_IGNITION.set(0.0);
             Shots.cannon(round, wall(at.offset(3, 1, 0)));

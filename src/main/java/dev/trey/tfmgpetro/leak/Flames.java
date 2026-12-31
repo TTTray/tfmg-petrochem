@@ -6,7 +6,9 @@ import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Client animation for one leak. A sync can change the targets, never the current heights or phases. */
 public final class Flames {
@@ -28,25 +30,31 @@ public final class Flames {
 
     /** Cheap easing between changes, including the last few ticks after the leak is gone. */
     public void tick() {
-        for (var it = all.iterator(); it.hasNext(); ) {
-            Flame f = it.next();
+        all.removeIf(f -> {
             f.before = f.height;
             f.height += Math.clamp(f.target - f.height, -0.35F, 0.35F);
-            if (f.before == 0 && f.height == 0) it.remove();
-        }
+            return f.before == 0 && f.height == 0;
+        });
     }
 
-    private Flame anchor(Vec3 at, @Nullable Direction out) {
-        for (Flame f : all) if (f.out == out && f.at.equals(at)) return f;
-        Flame f = new Flame(at, out);
-        all.add(f);
-        return f;
+    private record Anchor(Vec3 at, @Nullable Direction out) {}
+    private Flame anchor(Map<Anchor, Flame> anchors, Vec3 at, @Nullable Direction out) {
+        return anchors.computeIfAbsent(new Anchor(at, out), key -> {
+            Flame f = new Flame(at, out);
+            all.add(f);
+            return f;
+        });
     }
 
     /** Keep the old feet wherever there is still fuel. Fill gaps only when the footprint changes. */
     public void update(Cells cells, int count, boolean burns, boolean low, List<Spill.Jet> jets) {
-        for (Flame f : all) f.target = 0;
-        for (Spill.Jet j : jets) if (j.burns()) anchor(j.at(), j.out()).target = (j.wide() > 0.2F ? 3 : 2) + j.range() * 0.8F;
+        if (all.isEmpty() && !burns && jets.stream().noneMatch(Spill.Jet::burns)) return;
+        Map<Anchor, Flame> anchors = new HashMap<>();
+        for (Flame f : all) {
+            f.target = 0;
+            anchors.put(new Anchor(f.at, f.out), f);
+        }
+        for (Spill.Jet j : jets) if (j.burns()) anchor(anchors, j.at(), j.out()).target = (j.wide() > 0.2F ? 3 : 2) + j.range() * 0.8F;
         if (!burns || count == 0) return;
         int want = (int) Math.clamp(Math.sqrt(count) * (low ? 0.6 : 1.5), 1, low ? 6 : 18);
         float tall = (float) Math.min(7, 1.8 + Math.sqrt(count) * 0.35);
@@ -65,7 +73,7 @@ public final class Flames {
         for (; kept < want; kept++) {
             int best = 0;
             for (int i = 1; i < count; i++) if (gap[i] > gap[best]) best = i;
-            Flame f = anchor(BlockPos.of(cells.at.getLong(best)).getBottomCenter(), null);
+            Flame f = anchor(anchors, BlockPos.of(cells.at.getLong(best)).getBottomCenter(), null);
             f.target = tall * scale(f);
             cover(cells, gap, f.at);
         }
