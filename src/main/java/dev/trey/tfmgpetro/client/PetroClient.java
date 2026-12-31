@@ -78,7 +78,6 @@ public final class PetroClient {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(FlareRenderer::render);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(UnitFlames::render);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> { FlareRenderer.tickSounds(); StringPreview.tick(); });
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> BigPipeModel.tellOpenEnd());
         LeakRenderer.register();
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> {
             if (e.getLevel().isClientSide()) FlareRenderer.clear();

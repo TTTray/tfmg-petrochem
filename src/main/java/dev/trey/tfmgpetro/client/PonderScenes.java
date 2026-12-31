@@ -234,7 +234,7 @@ final class PonderScenes implements PonderPlugin {
         scene.world().showSection(util.select().fromTo(1, 1, 6, 2, 1, 6), Direction.DOWN);
         scene.world().setKineticSpeed(util.select().position(1, 1, 6), 32);
         scene.idle(10);
-        scene.overlay().showText(90).text("A pump brings the oil from the tank to the Pipeline Terminal. Any pump does, and it is all a line needs. At most 5 pipes from the tank")
+        scene.overlay().showText(90).text("The Pipeline Terminal draws from a tank up to 16 blocks of pipe away by itself. A pump that pushes in makes it faster")
                 .pointAt(util.vector().centerOf(1, 1, 6)).placeNearTarget().attachKeyFrame();
         scene.idle(100);
         scene.world().showSection(util.select().fromTo(3, 1, 6, 4, 1, 6), Direction.DOWN);
@@ -261,7 +261,7 @@ final class PonderScenes implements PonderPlugin {
         scene.overlay().showText(100).colored(PonderPalette.GREEN).text("It keeps running while the chunks in between are unloaded, at any length and without lag")
                 .pointAt(util.vector().centerOf(8, 1, 6)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
-        scene.overlay().showText(100).text("The terminal at the start keeps 3 by 3 chunks loaded, so the oil field works while you are away. A pumpjack right beside it needs no booster pump")
+        scene.overlay().showText(100).text("The terminal at the start keeps 3 by 3 chunks loaded, so the oil field works while you are away. A pumpjack right beside it works too")
                 .pointAt(util.vector().centerOf(2, 1, 6)).placeNearTarget().attachKeyFrame();
         scene.idle(110);
         scene.overlay().showControls(util.vector().centerOf(10, 1, 6), Pointing.DOWN, 60).rightClick();

@@ -242,7 +242,7 @@ final class PartScenes {
         tank(s, u.grid().at(3, 1, 3), t, "tfmg:diesel", 0.5F);
         click(s, u.vector().topOf(4, 1, 8), ItemStack.EMPTY);
         say(s, "Click it with an empty hand to set how much. Redstone turns it down, 15 shuts it", u.vector().topOf(4, 1, 8));
-        say(s, "A pipeline laid on from a tap is a branch. It needs a pump and a terminal at its far end, but none at the tap", u.vector().topOf(4, 1, 7));
+        say(s, "A pipeline laid on from a tap is a branch. It needs a terminal at its far end, but none at the tap", u.vector().topOf(4, 1, 7));
         show(s, u.select().position(9, 1, 9), Direction.WEST);
         say(s, "With a Sorting Valve at the receiving end the line may carry several fluids, one after the other", u.vector().topOf(9, 1, 9));
         show(s, u.select().position(9, 1, 8), Direction.SOUTH);

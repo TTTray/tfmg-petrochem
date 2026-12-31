@@ -43,6 +43,7 @@ final class FeedSelfTest {
         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         config(check);
         booster(level, player, check);
+        input(level, player, check);
         optional(level, player, check);
         taps(level, player, check);
         ends(level, player, check);
@@ -111,20 +112,25 @@ final class FeedSelfTest {
         PipelineSelfTest.spin(level, l, 128);
         long now = 50_000_000;
 
-        // a tank right at the terminal is no longer enough
+        // Trey's case: nothing supplies it, then a tank right at its face and no pump
+        data.lookForBooster(level, start);
+        check.accept("input: with neither it says one line: " + text(data, level, start), data.booster(start).state() == Booster.State.NONE && text(data, level, start).equals("no_supply "));
         IFluidHandler near = tank(level, start.west(), 8000);
+        data.lookForBooster(level, start);
         for (int i = 0; i < 6; i++) data.step(level, now += 20);
-        check.accept("booster: a tank right at a new terminal gives nothing without one, and it says so: " + text(data, level, start), l.empty() && near.getFluidInTank(0).getAmount() == 8000 && data.booster(start).state() == Booster.State.NONE && text(data, level, start).contains("booster_none"));
+        check.accept("input: a tank right at its face is drawn from without any pump: " + data.booster(start), data.booster(start).state() == Booster.State.TANK && near.getFluidInTank(0).getAmount() < 8000 && !text(data, level, start).contains("no_supply"));
         level.setBlock(start.west(), Blocks.AIR.defaultBlockState(), 3);
 
         // tank at -1, pipe at 0, pump at 1, pipes at 2 and 3
-        IFluidHandler from = tank(level, o.west(), 8000);
-        pipes(player, level, o.west(), Direction.EAST, 1);
         BlockState pump = block("create:mechanical_pump").defaultBlockState().setValue(BlockStateProperties.FACING, Direction.EAST);
         level.setBlock(o.east(), pump, 3);
         pipes(player, level, o.east(), Direction.EAST, 2);
         data.lookForBooster(level, start);
-        check.accept("booster: a mechanical pump that does not turn is found: " + data.booster(start), data.booster(start).state() == Booster.State.STILL && text(data, level, start).contains("booster_still"));
+        check.accept("booster: a mechanical pump that does not turn, and no tank, is named: " + data.booster(start), data.booster(start).state() == Booster.State.STILL && text(data, level, start).contains("booster_still"));
+        IFluidHandler from = tank(level, o.west(), 8000);
+        pipes(player, level, o.west(), Direction.EAST, 1);
+        data.lookForBooster(level, start);
+        check.accept("input: a tank behind a still pump is in range all the same: " + data.booster(start), data.booster(start).state() == Booster.State.TANK);
         // a cogwheel beside it, and a motor on that
         level.setBlock(o.offset(1, 0, 1), block("create:cogwheel").defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.X), 3);
         BlockPos m = o.offset(0, 0, 1);
@@ -141,7 +147,7 @@ final class FeedSelfTest {
         int gone = 8000 - from.getFluidInTank(0).getAmount(), came = to.getFluidInTank(0).getAmount();
         if (gone == 0) dev.trey.tfmgpetro.TfmgPetro.LOG.info("[tfmgpetro selftest] booster line: {}", dev.trey.tfmgpetro.unit.PipeHelp.line(level, o.west(), o.east(3)));
         check.accept("booster: it feeds the line, " + data.booster(start).rate() + " mB per tick, " + gone + " mB left the tank, and the line pushes " + came + " mB through the pipes at the far end without a pump there",
-                data.booster(start).equals(new Booster(Booster.State.OK, 64)) && gone > 0 && came > 0);
+                data.booster(start).equals(new Booster(Booster.State.OK, 128)) && gone > 0 && came > 0);
         check.accept("booster: what holds the line back is named: " + text(data, level, start), text(data, level, start).contains("booster_holds"));
 
         // a tap before the first pump gets only what is left over
@@ -158,26 +164,21 @@ final class FeedSelfTest {
         PipelineData copy = PipelineData.load(data.save(new CompoundTag(), level.registryAccess()), level.registryAccess());
         check.accept("booster: its state and that the terminal is a new one are saved", copy.booster(start).equals(data.booster(start)) && !copy.isOld(start));
 
-        // too far from its tank: seven pipes
+        // sixteen blocks of pipe: 13 pipes, the pump and two more; one more is out of range
         clear(level, a, o.offset(0, 5, 4), 78);
-        tank(level, o.west(7), 8000);
-        pipes(player, level, o.west(7), Direction.EAST, 7);
+        turn(level, o.east(), 0);
+        tank(level, o.west(13), 8000);
+        pipes(player, level, o.west(13), Direction.EAST, 13);
         data.lookForBooster(level, start);
-        IFluidHandler in = level.getCapability(Capabilities.FluidHandler.BLOCK, start, Direction.WEST);
-        check.accept("booster: seven pipes from its tank it runs dry: " + data.booster(start), data.booster(start).state() == Booster.State.FAR && in.fill(new FluidStack(Fluids.WATER, 100), FluidAction.SIMULATE) == 0 && text(data, level, start).contains("booster_far") && PipelineTerminalBlock.remoteBoosterDry(level, start));
+        check.accept("input: a tank 16 blocks of pipe away is in range: " + data.booster(start), data.booster(start).state() == Booster.State.TANK);
         clear(level, a, o.offset(0, 5, 4), 78);
-        tank(level, o.west(5), 8000);
-        pipes(player, level, o.west(5), Direction.EAST, 5);
-        turn(level, o.east(), 128); // the motor went with the old pipes
+        tank(level, o.west(14), 8000);
+        pipes(player, level, o.west(14), Direction.EAST, 14);
         data.lookForBooster(level, start);
-        check.accept("booster: five are fine: " + data.booster(start), data.booster(start).state() == Booster.State.OK && !PipelineTerminalBlock.remoteBoosterDry(level, start));
-
-        // above its tank
-        clear(level, a, o.offset(0, 5, 4), 78);
-        tank(level, o.below(), 8000);
-        PipelineSelfTest.click(player, level, o.below(), Direction.UP, item("create:fluid_pipe", 1), false);
+        check.accept("input: 17 blocks away it is not: " + data.booster(start), data.booster(start).state() == Booster.State.STILL);
+        turn(level, o.east(), 128);
         data.lookForBooster(level, start);
-        check.accept("booster: above its tank it runs dry too: " + data.booster(start), data.booster(start).state() == Booster.State.HIGH && text(data, level, start).contains("booster_high"));
+        check.accept("input: a turning pump that pushes in still does: " + data.booster(start), data.booster(start).equals(new Booster(Booster.State.OK, 64)) && !PipelineTerminalBlock.remoteBoosterDry(level, start));
 
         // a Between-Bearings Pump does it as well, right at the terminal
         clear(level, a, o.offset(3, 5, 4), 78);
@@ -208,6 +209,75 @@ final class FeedSelfTest {
         clear(level, a, b, -1);
         TankBuilder.of(level).endOfTick();
         data.settle(level);
+    }
+
+    /** Terminals placed by hand, supply through mixed ordinary pipes, which end sends, and the wrench. */
+    private static void input(ServerLevel level, ServerPlayer player, BiConsumer<String, Boolean> check) {
+        PipelineData data = PipelineData.of(level);
+        BlockPos o = new BlockPos(2500, 80, 1060), a = o.offset(-12, -2, -4), b = o.offset(40, 4, 4);
+        clear(level, a, b, 79);
+        BlockPos end = bare(level, o, 20);
+        data.settle(level);
+        long now = 95_000_000;
+        // Create's pipe, TFMG's steel pipe and the Big Steel Pipe between tank and terminal
+        IFluidHandler from = tank(level, o.west(7), 8000), to = tank(level, end.east(), 0);
+        level.setBlock(o.west(6), block("create:fluid_pipe").defaultBlockState(), 3);
+        level.setBlock(o.west(5), block("tfmg:steel_pipe").defaultBlockState(), 3);
+        player.setPos(o.getX() - 4.5, 81, o.getZ() + 3.5);
+        PipelineSelfTest.click(player, level, o.west(5), Direction.EAST, new ItemStack(dev.trey.tfmgpetro.unit.Units.STEEL_PIPE_ITEM.get()), false);
+        PipelineSelfTest.click(player, level, o.west(4), Direction.EAST, new ItemStack(dev.trey.tfmgpetro.unit.Units.STEEL_PIPE_ITEM.get()), false);
+        level.setBlock(o.west(2), block("create:fluid_pipe").defaultBlockState(), 3);
+        level.setBlock(o.west(1), block("create:fluid_pipe").defaultBlockState(), 3);
+        for (int x = 6; x > 0; x--) net.minecraft.world.level.block.Block.updateFromNeighbourShapes(level.getBlockState(o.west(x)), level, o.west(x));
+        for (int i = 0; i < 6; i++) data.step(level, now += 20);
+        PipelineData.Line l = data.line(o);
+        for (int i = 0; i < 80; i++) data.step(level, now += 20);
+        check.accept("input: through Create, TFMG and Big Steel Pipe, no pump: " + data.booster(o) + ", " + from.getFluidInTank(0).getAmount() + " left, " + to.getFluidInTank(0).getAmount() + " arrived",
+                data.line(o) != null && data.line(o).start == o.asLong() && from.getFluidInTank(0).isEmpty() && to.getFluidInTank(0).getAmount() == 8000);
+        // the source is empty and the far tank full: it must not come back
+        for (int i = 0; i < 20; i++) data.step(level, now += 20);
+        check.accept("input: the source runs empty and nothing is pumped back", data.line(o).start == o.asLong() && from.getFluidInTank(0).isEmpty() && to.getFluidInTank(0).getAmount() == 8000);
+        PipelineData copy = PipelineData.load(data.save(new CompoundTag(), level.registryAccess()), level.registryAccess());
+        check.accept("input: the direction is saved", copy.lines.stream().anyMatch(x -> x.start == o.asLong() && !x.free));
+        // a wrench turns it round
+        PipelineSelfTest.click(player, level, o, Direction.UP, item("create:wrench", 1), false);
+        data.settle(level);
+        for (int i = 0; i < 80; i++) data.step(level, now += 20);
+        PipelineData.Line back = data.line(o);
+        check.accept("input: a wrench on a terminal turns it round, " + to.getFluidInTank(0).getAmount() + " left, " + (back == null ? -1 : back.atEnd) + " come back",
+                back != null && back.start == end.asLong() && to.getFluidInTank(0).isEmpty() && back.atEnd == 8000);
+        clear(level, a, b, 79);
+        data.settle(level);
+        data.step(level, now += 20);
+        // both ends full: the terminal placed first sends
+        end = bare(level, o, 6);
+        IFluidHandler two = tank(level, end.east(), 8000), one = tank(level, o.west(), 8000);
+        data.settle(level);
+        check.accept("input: both ends full, the terminal placed first sends", data.line(o) != null && data.line(o).start == o.asLong());
+        clear(level, a, b, 79);
+        data.settle(level);
+        data.step(level, now += 20);
+        // only the far end full, put there after the line was finished
+        end = bare(level, o, 6);
+        data.settle(level);
+        tank(level, end.east(), 8000);
+        for (int i = 0; i < 6; i++) data.step(level, now += 20);
+        check.accept("input: the end that gets the full tank sends", data.line(o) != null && data.line(o).start == end.asLong());
+        clear(level, a, b, 79);
+        data.settle(level);
+        data.step(level, now += 20);
+        // a shut valve of Create holds it back
+        end = bare(level, o, 6);
+        IFluidHandler behind = tank(level, o.west(3), 8000);
+        level.setBlock(o.west(2), block("create:fluid_pipe").defaultBlockState(), 3);
+        level.setBlock(o.west(1), block("create:fluid_valve").defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP), 3);
+        for (int x = 2; x > 0; x--) net.minecraft.world.level.block.Block.updateFromNeighbourShapes(level.getBlockState(o.west(x)), level, o.west(x));
+        data.settle(level);
+        for (int i = 0; i < 6; i++) data.step(level, now += 20);
+        check.accept("input: a shut Create valve lets nothing by: " + level.getBlockState(o.west()), behind.getFluidInTank(0).getAmount() == 8000);
+        clear(level, a, b, -100);
+        data.settle(level);
+        data.step(level, now += 20);
     }
 
     /** The keys of what goggles show there, and a check that none of it is too long. */
@@ -253,7 +323,7 @@ final class FeedSelfTest {
             long now = 80_000_000 + length * 1000L;
             data.settle(level);
             check.accept("optional: with no pump anywhere two terminals make a line, and nothing flows: " + text(data, level, start),
-                    data.line(start) != null && data.flow(level, data.line(start)) == 0 && text(data, level, start).contains("brief_no_pressure"));
+                    data.line(start) != null && data.flow(level, data.line(start)) == 0 && text(data, level, start).equals("no_supply "));
             IFluidHandler from = tank(level, start.west(4), 8000), to = tank(level, end.east(4), 0);
             pipes(player, level, start.west(4), Direction.EAST, 1);
             pipes(player, level, end, Direction.EAST, 3);
@@ -267,15 +337,17 @@ final class FeedSelfTest {
             PipelineData.Line l = data.line(start);
             int flow = l == null ? -1 : data.flow(level, l), came = to.getFluidInTank(0).getAmount();
             check.accept("optional: " + length + " blocks on a mechanical pump alone: " + flow + " mB per tick, " + came + " mB arrive " + text(data, level, start),
-                    l != null && l.pumps.isEmpty() && l.start == start.asLong() && came > 0 && flow == (length > 750 ? 64 * 750 / length : 64) && text(data, level, start).contains("slower") == length > 750);
-            // the pump stops, and with it everything
+                    l != null && l.pumps.isEmpty() && l.start == start.asLong() && came > 0 && flow == (length > 750 ? 128 * 750 / length : 128) && text(data, level, start).contains("slower") == length > 750);
+            // the pump stops: the tank is still in range
             turn(level, pump, 0);
-            l.fill(new FluidStack(Fluids.WATER, 1000), true);
-            int waiting = l.atStart;
-            now += PipelineData.PERIOD * (5 - Math.floorMod(now / PipelineData.PERIOD + l.start, 5));
-            data.step(level, now);
-            check.accept("optional: no last batch sent on the tick a stopped feed pump is detected", waiting > 0 && l.atStart == waiting && l.moved == 0);
-            check.accept("optional: the pump stands still and so does the line: " + data.booster(start), data.flow(level, data.line(start)) == 0);
+            data.lookForBooster(level, start);
+            int left = from.getFluidInTank(0).getAmount();
+            from.fill(new FluidStack(Fluids.WATER, 1000), FluidAction.EXECUTE);
+            data.step(level, now += 20);
+            check.accept("input: the pump stands still and the tank is still drawn: " + data.booster(start), data.booster(start).state() == Booster.State.TANK && from.getFluidInTank(0).getAmount() < left + 1000);
+            level.setBlock(start.west(4), Blocks.AIR.defaultBlockState(), 3);
+            data.lookForBooster(level, start);
+            check.accept("input: the tank gone and the pump still, the line stands", data.flow(level, data.line(start)) == 0);
             if (length > 750) { // a pump on the line brings it up
                 turn(level, pump, 128);
                 data.lookForBooster(level, start);
@@ -501,7 +573,7 @@ final class FeedSelfTest {
             int rate = (to.fluid().getAmount() - was) / 400;
             check.accept("old line: runs on without a booster pump at its full " + rate + " mB per tick, none lost", rate == 512 && data.flow(level, l) == 512 && PipelineSelfTest.all(l, from, to) == total);
             String says = text(data, level, start);
-            check.accept("old line: nobody asks for a booster: " + says, !says.contains("booster") && !PipelineTerminalBlock.remoteBoosterDry(level, start));
+            check.accept("old line: nobody asks for a booster: " + says, says.contains("brief_sends") && !says.contains("no_supply") && !says.contains("booster") && !PipelineTerminalBlock.remoteBoosterDry(level, start));
             PipelineData copy = PipelineData.load(data.save(new CompoundTag(), level.registryAccess()), level.registryAccess());
             check.accept("old line: still an old one after the next save", copy.isOld(start) && copy.isOld(end));
             // turned around it needs none either

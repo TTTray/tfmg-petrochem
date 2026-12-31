@@ -108,8 +108,7 @@ public final class Pipelines {
         @Override
         public int fill(FluidStack f, FluidAction a) {
             PipelineData.Line l = line();
-            // A pump too far from its tank or above it brings nothing, however fast it turns.
-            return l == null || !l.whole || !sends(l) || PipelineData.of(level).booster(pos).state().dry() ? 0 : l.fill(f, a.execute());
+            return l == null || !l.whole || !sends(l) ? 0 : l.fill(f, a.execute());
         }
 
         @Override
