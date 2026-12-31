@@ -42,10 +42,13 @@ final class FeedSelfTest {
         ServerPlayer player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         config(check);
+        // what a pump adds can only be told apart while the terminal itself is the slower one
+        dev.trey.tfmgpetro.Config.testInputRate = 128;
         booster(level, player, check);
-        input(level, player, check);
         optional(level, player, check);
         taps(level, player, check);
+        dev.trey.tfmgpetro.Config.testInputRate = 0;
+        input(level, player, check);
         ends(level, player, check);
         posts(level, player, check);
         old(level, check);
@@ -230,6 +233,7 @@ final class FeedSelfTest {
         level.setBlock(o.west(1), block("create:fluid_pipe").defaultBlockState(), 3);
         for (int x = 6; x > 0; x--) net.minecraft.world.level.block.Block.updateFromNeighbourShapes(level.getBlockState(o.west(x)), level, o.west(x));
         for (int i = 0; i < 6; i++) data.step(level, now += 20);
+        check.accept("input: a terminal without a pump draws the full flow of a line: " + data.booster(o), data.booster(o).equals(new Booster(Booster.State.TANK, 1024)));
         PipelineData.Line l = data.line(o);
         for (int i = 0; i < 80; i++) data.step(level, now += 20);
         check.accept("input: through Create, TFMG and Big Steel Pipe, no pump: " + data.booster(o) + ", " + from.getFluidInTank(0).getAmount() + " left, " + to.getFluidInTank(0).getAmount() + " arrived",
