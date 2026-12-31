@@ -136,6 +136,7 @@ public final class PipelineSelfTest {
         large(level, check);
         likeCreate(level, data, check);
         clicks(level, data, check);
+        taken(level, data, check);
         supports(level, check);
 
         // corners, dye and a wrong way round
@@ -511,6 +512,79 @@ public final class PipelineSelfTest {
         check.accept("clicks: sneak + wrench clears a loose pillar and gives it back", !data.isPipe(o.offset(5, 24, 3)) && player.getInventory().countItem(Pipelines.PIPE_ITEM.get()) == 20);
         for (BlockPos p : BlockPos.betweenClosed(o.offset(-3, -1, -6), o.offset(120, 40, 6))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 18);
         player.getInventory().clearContent();
+    }
+
+    /** Point 143: no end is called taken while it is free, and where nothing can go on it says why. */
+    private static void taken(ServerLevel level, PipelineData data, BiConsumer<String, Boolean> check) {
+        var player = net.neoforged.neoforge.common.util.FakePlayerFactory.getMinecraft(level);
+        player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        BlockPos o = new BlockPos(700, 80, 260);
+        for (BlockPos p : BlockPos.betweenClosed(o.offset(-3, -1, -3), o.offset(60, 4, 12))) level.setBlock(p, p.getY() == 79 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 18);
+        player.setPos(o.getX() - 2.5, 80, o.getZ() + 0.5);
+        player.setYRot(-90);
+        player.setXRot(30);
+        var terminal = new net.minecraft.world.item.ItemStack(Pipelines.TERMINAL_ITEM.get());
+        var pipe = new net.minecraft.world.item.ItemStack(Pipelines.PIPE_ITEM.get(), 64);
+        var pump = new net.minecraft.world.item.ItemStack(BigPumps.ITEM.get());
+        java.util.function.BiFunction<BlockPos, net.minecraft.world.item.ItemStack, String> why = (p, held) -> {
+            var hit = new net.minecraft.world.phys.BlockHitResult(p.getCenter().relative(Direction.UP, 0.5), Direction.UP, p, false);
+            var c = new net.minecraft.world.item.context.BlockPlaceContext(player, net.minecraft.world.InteractionHand.MAIN_HAND, held.copy(), hit);
+            var text = (net.minecraft.network.chat.contents.TranslatableContents) LineEnd.why(level, c).getContents();
+            return text.getKey().substring("tfmgpetro.pipeline.".length()) + java.util.Arrays.toString(text.getArgs());
+        };
+        // terminal, pipes, a pump, pipes: the far end is free, whichever part is clicked
+        click(player, level, o.below(), Direction.UP, terminal.copy(), false);
+        for (int i = 0; i < 2; i++) click(player, level, o, Direction.UP, pipe.copy(), true);
+        click(player, level, o.east(), Direction.UP, pump.copy(), false);
+        int at = 0;
+        for (int x = 1; x < 30; x++) if (level.getBlockState(o.east(x)).is(BigPumps.CORE.get())) at = x;
+        BlockPos after = o.east(at + 2);
+        click(player, level, o, Direction.UP, pipe.copy(), true);
+        boolean first = data.isPipe(after);
+        int before = 0, more = 0;
+        while (data.isPipe(after.east(before))) before++;
+        click(player, level, o, Direction.UP, pipe.copy(), true);
+        click(player, level, o.east(1), Direction.UP, pipe.copy(), true);
+        while (data.isPipe(after.east(more))) more++;
+        check.accept("taken: with a pump on the line, clicking the terminal still lays on at the far end, " + before + " then " + more, at > 0 && first && more > before);
+        // the second terminal from the first one, then the line is finished and says who is joined
+        click(player, level, o, Direction.UP, terminal.copy(), false);
+        BlockPos end = after.east(more);
+        data.settle(level);
+        PipelineData.Line l = data.line(o);
+        String said = why.apply(o, pipe);
+        check.accept("taken: a second terminal held on the first one finishes the line: " + (l != null) + ", then: " + said, level.getBlockState(end).getBlock() instanceof PipelineTerminalBlock && l != null && l.whole
+                && said.startsWith("joined[") && said.contains(String.valueOf(end.getX())) && said.contains(String.valueOf(o.getX())));
+        // broken in the middle: both terminals reach the gap
+        BlockPos hole = after.east(2);
+        for (BlockPos from : new BlockPos[]{o, end}) {
+            level.removeBlock(hole, false);
+            click(player, level, from, Direction.UP, pipe.copy(), true);
+            data.settle(level);
+            check.accept("taken: a pipe broken out is laid again from the terminal at " + from.getX() + ": " + data.isPipe(hole), data.isPipe(hole) && data.line(o) != null && data.line(o).whole);
+        }
+        // the far terminal goes without a word to the pipe beside it
+        level.setBlock(end, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        click(player, level, o, Direction.UP, pipe.copy(), true);
+        check.accept("taken: a removed terminal leaves its end free", data.isPipe(end));
+        // a pipe the line remembers but that is not there any more
+        BlockPos last = end;
+        while (data.isPipe(last.east())) last = last.east();
+        data.add(last.east());
+        data.join(last, last.east());
+        click(player, level, o, Direction.UP, pipe.copy(), true);
+        check.accept("taken: a remembered pipe that is gone does not hold the end", level.getBlockState(last.east()).getBlock() instanceof PipelineBlock);
+        // nothing can go on: it says where and what
+        while (data.isPipe(last.east())) last = last.east();
+        level.setBlock(last.east(), Blocks.STONE.defaultBlockState(), 3);
+        said = why.apply(o, pipe);
+        check.accept("taken: an end against a block says so: " + said, said.startsWith("end_blocked[" + last.getX() + ", "));
+        BlockPos lone = o.offset(0, 0, 8);
+        level.setBlock(lone, Pipelines.TERMINAL.get().defaultBlockState().setValue(PipelineTerminalBlock.FACING, Direction.EAST), 3);
+        level.setBlock(lone.east(), Blocks.STONE.defaultBlockState(), 3);
+        said = why.apply(lone, pipe);
+        check.accept("taken: a terminal facing a block says so: " + said, said.startsWith("side_blocked["));
+        for (BlockPos p : BlockPos.betweenClosed(o.offset(-2, 0, -2), o.offset(59, 3, 11))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
     }
 
     private static void clickSneaking(net.minecraft.server.level.ServerPlayer player, ServerLevel level, BlockPos pos) { click(player, level, pos, Direction.UP, net.minecraft.world.item.ItemStack.EMPTY, true); }

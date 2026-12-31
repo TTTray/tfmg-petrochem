@@ -295,6 +295,45 @@ public final class PipelineData extends SavedData {
         return out;
     }
 
+    /** A line as far as it hangs together, through its pumps: its free pipe ends, the terminals bolted to it and the pumps with no pipe beyond. */
+    record Chain(List<BlockPos> open, List<BlockPos> terminals, List<Joint> pumps) {}
+
+    /** Only for a click. First it forgets what is no longer there, where one can see, so nothing stale keeps an end taken. */
+    Chain chain(ServerLevel level, BlockPos pipe) {
+        Chain c = new Chain(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        Set<Run> seen = new HashSet<>();
+        ArrayDeque<BlockPos> todo = new ArrayDeque<>(List.of(pipe));
+        while (!todo.isEmpty()) {
+            BlockPos at = todo.poll();
+            Run r = byPipe.get(at.asLong());
+            if (r == null || seen.contains(r)) continue;
+            for (long q : r.pipes.toLongArray()) {
+                BlockPos p = BlockPos.of(q);
+                if (level.isLoaded(p) && !Pipelines.isPipe(level.getBlockState(p).getBlock())) remove(p);
+            }
+            if ((r = byPipe.get(at.asLong())) == null) continue;
+            for (long q : new long[]{r.pipes.getLong(0), r.pipes.getLong(r.pipes.size() - 1)}) if (level.isLoaded(BlockPos.of(q))) PipelineBlock.refresh(level, BlockPos.of(q));
+            seen.add(r);
+            for (int i = 0; i < 2; i++) {
+                Joint j = i == 0 ? r.first : r.last;
+                BlockPos end = BlockPos.of(r.pipes.getLong(i == 0 ? 0 : r.pipes.size() - 1));
+                if (j.kind == 0) { if (canJoin(end) && !c.open.contains(end)) c.open.add(end); }
+                else if (j.kind == 1) c.terminals.add(BlockPos.of(j.pos));
+                else {
+                    Joint other = new Joint(5 - j.kind, j.pos);
+                    BlockPos next = null;
+                    for (Run x : runs) {
+                        if (x.first.equals(other)) next = BlockPos.of(x.pipes.getLong(0));
+                        if (x.last.equals(other)) next = BlockPos.of(x.pipes.getLong(x.pipes.size() - 1));
+                    }
+                    if (next == null) c.pumps.add(j); else todo.add(next);
+                }
+            }
+        }
+        c.open.sort(java.util.Comparator.comparingDouble(e -> e.distSqr(pipe)));
+        return c;
+    }
+
     /** What a sneaking wrench takes away. */
     List<BlockPos> stretch(BlockPos p, int most) {
         Run r = byPipe.get(p.asLong());
@@ -473,6 +512,10 @@ public final class PipelineData extends SavedData {
         old.remove(p.asLong());
         boosters.remove(p.asLong());
         outlets.remove(p.asLong());
+        for (Run r : runs) { // nothing stays bolted to what is gone, whether or not the pipe beside it heard of it
+            if (r.first.kind == 1 && r.first.pos == p.asLong()) r.first = Joint.NONE;
+            if (r.last.kind == 1 && r.last.pos == p.asLong()) r.last = Joint.NONE;
+        }
         if (!terminals.remove(p.asLong())) return;
         lines.removeIf(l -> {
             boolean mine = l.start == p.asLong() || l.end == p.asLong();

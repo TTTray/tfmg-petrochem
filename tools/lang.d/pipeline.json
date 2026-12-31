@@ -49,5 +49,9 @@
  "tooltip.tfmgpetro.pipe_trestle.1": null,
  "tooltip.tfmgpetro.pipe_trestle.2": null,
  "tooltip.tfmgpetro.pipeline.3": "Click the underside with a girder: a post goes down to the ground",
- "tooltip.tfmgpetro.rotary_table.2": "Drilling Mud doubles the speed; it goes in on top or at the sides. Comparator: full signal when the well is through"
+ "tooltip.tfmgpetro.rotary_table.2": "Drilling Mud doubles the speed; it goes in on top or at the sides. Comparator: full signal when the well is through",
+ "tfmgpetro.pipeline.blocked": "No room to lay on from here",
+ "tfmgpetro.pipeline.side_blocked": "Its pipe side is against %s at %s %s %s. Move it or wrench it",
+ "tfmgpetro.pipeline.end_blocked": "The end at %s %s %s runs into %s",
+ "tfmgpetro.pipeline.joined": "Finished line: %s %s %s is joined to %s %s %s"
 }

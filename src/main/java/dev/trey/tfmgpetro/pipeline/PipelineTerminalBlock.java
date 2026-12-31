@@ -212,7 +212,7 @@ public class PipelineTerminalBlock extends Block implements IWrenchable, EntityB
             boolean swap = end == null && (end = LineEnd.last(level, c)) != null;
             if (end == null || end.ahead().getAxis().isVertical() || !level.mayInteract(c.getPlayer(), end.next())
                     || net.neoforged.neoforge.event.EventHooks.onBlockPlace(c.getPlayer(), net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, end.next()), end.ahead())) {
-                LineEnd.sayBlocked(level, c.getPlayer());
+                LineEnd.sayBlocked(level, c.getPlayer(), c);
                 return InteractionResult.FAIL;
             }
             if (swap) { level.removeBlock(end.next(), false); if (!c.getPlayer().isCreative()) c.getPlayer().getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(Pipelines.PIPE.get())); }
