@@ -106,7 +106,7 @@ record Booster(State state, int rate) {
                 if (front(s) != d.getOpposite()) return; // pumps the other way or past us
                 seen.add(q);
                 pump = Math.max(pump, (int) (Math.abs(p.getSpeed()) / 2));
-                if (far < range) todo.add(new Node(q, far + 1, way));
+                if (far < range && p.getSpeed() != 0) todo.add(new Node(q, far + 1, way)); // one that stands still is a shut valve: that is how a line is stopped
                 return;
             }
             var pipe = FluidPropagator.getPipe(level, q);

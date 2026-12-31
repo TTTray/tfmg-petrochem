@@ -205,8 +205,6 @@ public final class BigPipes {
                 List<Way> to = new ArrayList<>();
                 Set<Object> seen = new HashSet<>();
                 for (IFluidHandler h : others(from, top, seen)) { int n = h.fill(f.copyWithAmount(left), IFluidHandler.FluidAction.SIMULATE); if (n > 0) to.add(new Way(h, n, null)); }
-                // only what somebody pumps runs out, what a machine hands over by itself waits
-                if (me != null) for (Outlet o : open) if (o.clear()) to.add(new Way(o, left, null));
                 Map<End, Integer> room = new IdentityHashMap<>();
                 if (me != null) for (End e : ends) if (e != me && (e.own.pushes() || e.felt < 0)) for (Far x : e.far) {
                     if (!x.out || !(x.handler(f) instanceof IFluidHandler h) || !seen.add(whose(x.at, h))) continue;
@@ -223,6 +221,8 @@ public final class BigPipes {
                     if (a.execute()) { n = w.h.fill(f.copyWithAmount(n), a); if (w.end != null) w.end.went += n; }
                     all += n;
                 }
+                // Only what somebody pumps runs out, and only what no tank and no machine took: a stub left for later costs nothing.
+                if (me != null) for (Outlet o : open) if (all < left && o.clear()) all += o.fill(f.copyWithAmount(left - all), a);
                 if (all > 0 && a.execute()) count(all);
                 return all;
             } finally { busy = false; }

@@ -1284,6 +1284,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         boolean fill = chiller && sections > 0 && charge.getFluidAmount() < filling();
         if (all || !fill || shaft == null) t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
         if (!all) {
+            dev.trey.tfmgpetro.leak.Shown.tell(t, box()); // first, or the short form cuts it off
             if (fill && !burns() && !tripped() && !held() && lacks() == null)
                 t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.goggles.fill", buckets(filling())).withStyle(ChatFormatting.YELLOW)));
             else t.add(Component.literal("     ").append(dev.trey.tfmgpetro.GoggleText.action(status())));
@@ -1291,7 +1292,6 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (shaft != null) t.add(Component.literal("     ").append(shaft));
         if (fill || all && chiller) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.goggles.propane").withStyle(ChatFormatting.AQUA)));
         if (!all) {
-            dev.trey.tfmgpetro.leak.Shown.tell(t, box());
             dev.trey.tfmgpetro.GoggleText.compact(t);
             return true;
         }

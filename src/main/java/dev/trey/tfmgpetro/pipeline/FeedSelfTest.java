@@ -133,7 +133,7 @@ final class FeedSelfTest {
         IFluidHandler from = tank(level, o.west(), 8000);
         pipes(player, level, o.west(), Direction.EAST, 1);
         data.lookForBooster(level, start);
-        check.accept("input: a tank behind a still pump is in range all the same: " + data.booster(start), data.booster(start).state() == Booster.State.TANK);
+        check.accept("input: a tank behind a still pump is shut off, and that is said: " + data.booster(start), data.booster(start).state() == Booster.State.STILL && text(data, level, start).contains("booster_still"));
         // a cogwheel beside it, and a motor on that
         level.setBlock(o.offset(1, 0, 1), block("create:cogwheel").defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.X), 3);
         BlockPos m = o.offset(0, 0, 1);
@@ -169,16 +169,16 @@ final class FeedSelfTest {
 
         // sixteen blocks of pipe: 13 pipes, the pump and two more; one more is out of range
         clear(level, a, o.offset(0, 5, 4), 78);
-        turn(level, o.east(), 0);
+        turn(level, o.east(), 64); // 32 mB by itself, so what is more comes from the tank in range
         tank(level, o.west(13), 8000);
         pipes(player, level, o.west(13), Direction.EAST, 13);
         data.lookForBooster(level, start);
-        check.accept("input: a tank 16 blocks of pipe away is in range: " + data.booster(start), data.booster(start).state() == Booster.State.TANK);
+        check.accept("input: a tank 16 blocks of pipe away is in range: " + data.booster(start), data.booster(start).equals(new Booster(Booster.State.OK, 128)));
         clear(level, a, o.offset(0, 5, 4), 78);
         tank(level, o.west(14), 8000);
         pipes(player, level, o.west(14), Direction.EAST, 14);
         data.lookForBooster(level, start);
-        check.accept("input: 17 blocks away it is not: " + data.booster(start), data.booster(start).state() == Booster.State.STILL);
+        check.accept("input: 17 blocks away it is not: " + data.booster(start), data.booster(start).equals(new Booster(Booster.State.OK, 32)));
         turn(level, o.east(), 128);
         data.lookForBooster(level, start);
         check.accept("input: a turning pump that pushes in still does: " + data.booster(start), data.booster(start).equals(new Booster(Booster.State.OK, 64)) && !PipelineTerminalBlock.remoteBoosterDry(level, start));
@@ -253,6 +253,15 @@ final class FeedSelfTest {
         }
         level.setBlock(spot.below(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
         check.accept("terminal: beside a pipe the line starts away from it, wherever one stands", away);
+        // a pump that is clutched off between tank and terminal is how a line gets stopped
+        level.setBlock(spot, Pipelines.TERMINAL.get().defaultBlockState().setValue(PipelineTerminalBlock.FACING, Direction.EAST), 3);
+        level.setBlock(spot.west(1), block("create:mechanical_pump").defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, Direction.EAST), 3);
+        tank(level, spot.west(2), 8000);
+        Booster still = Booster.look(level, spot).booster();
+        turn(level, spot.west(1), 64);
+        Booster turning = Booster.look(level, spot).booster();
+        check.accept("input: a pump that stands still shuts the way to the tank, one that turns opens it: " + still + ", " + turning, still.equals(new Booster(Booster.State.STILL, 0)) && turning.state() == Booster.State.OK && turning.rate() >= 1024);
+        for (int x = 0; x < 3; x++) level.setBlock(spot.west(x), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
         // the source is empty and the far tank full: it must not come back
         for (int i = 0; i < 20; i++) data.step(level, now += 20);
         check.accept("input: the source runs empty and nothing is pumped back", data.line(o).start == o.asLong() && from.getFluidInTank(0).isEmpty() && to.getFluidInTank(0).getAmount() == 8000);
@@ -357,13 +366,13 @@ final class FeedSelfTest {
             int flow = l == null ? -1 : data.flow(level, l), came = to.getFluidInTank(0).getAmount();
             check.accept("optional: " + length + " blocks on a mechanical pump alone: " + flow + " mB per tick, " + came + " mB arrive " + text(data, level, start),
                     l != null && l.pumps.isEmpty() && l.start == start.asLong() && came > 0 && flow == (length > 750 ? 128 * 750 / length : 128) && text(data, level, start).contains("slower") == length > 750);
-            // the pump stops: the tank is still in range
+            // the pump stops, and with it the line
             turn(level, pump, 0);
             data.lookForBooster(level, start);
             int left = from.getFluidInTank(0).getAmount();
             from.fill(new FluidStack(Fluids.WATER, 1000), FluidAction.EXECUTE);
             data.step(level, now += 20);
-            check.accept("input: the pump stands still and the tank is still drawn: " + data.booster(start), data.booster(start).state() == Booster.State.TANK && from.getFluidInTank(0).getAmount() < left + 1000);
+            check.accept("input: the pump stands still and nothing more leaves the tank: " + data.booster(start), data.booster(start).state() == Booster.State.STILL && from.getFluidInTank(0).getAmount() == Math.min(8000, left + 1000));
             level.setBlock(start.west(4), Blocks.AIR.defaultBlockState(), 3);
             data.lookForBooster(level, start);
             check.accept("input: the tank gone and the pump still, the line stands", data.flow(level, data.line(start)) == 0);

@@ -647,6 +647,7 @@ public final class PipelineData extends SavedData {
         n.turnAround(l, clock, l.length);
         keepLoaded(level, l, false);
         lines.set(lines.indexOf(l), n);
+        if (asleep.remove(l.start)) asleep.add(n.start); // switched off stays switched off
         lineAt.put(n.start, n);
         lineAt.put(n.end, n);
         touch();

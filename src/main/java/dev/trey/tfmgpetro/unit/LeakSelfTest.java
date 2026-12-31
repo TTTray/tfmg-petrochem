@@ -109,6 +109,7 @@ final class LeakSelfTest {
         try {
             Config.HOLES.set(Config.HOLES.getDefault());
             check.accept("leak: the new default allows 64 holes", Config.holesPerMachine() == 64);
+            check.accept("leak: what a server had chosen for holes stays, only the old 6 becomes 64", Config.holesByDefault(null) == 64 && Config.holesByDefault("  holesPerMachine = 6\n") == 64 && Config.holesByDefault("\tholesPerMachine = 0\n") == 0 && Config.holesByDefault("holesPerMachine = 20") == 20);
             arrows(o, check); many(o, check); chances(o, check); doors(o, check); beside(o, check); bangs(o, check); mods(o, check);
         } finally { Config.HOLES.set(limit); Config.setTankFires(Config.TankFires.OFF); clear(o); Config.setTankFires(was); }
     }

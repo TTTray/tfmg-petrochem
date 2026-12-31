@@ -73,7 +73,13 @@ public final class Config {
             .defineInRange("burningProjectileIgnitionChance", 1.0, 0, 1),
             BULLET_IGNITION = B.comment("Chance an ordinary bullet or cannon shot ignites fuel when it makes a new tank hole. 0 never, 1 always.")
                     .defineInRange("bulletIgnitionChance", 0.15, 0, 1);
-    public static final ModConfigSpec.IntValue HOLES = B.comment("At this limit the oldest holes merge to make room for the next shot. Set to 0 to disable holes.").defineInRange("maxPuncturesPerMachine", 64, 0, 256);
+    /** The old key was holesPerMachine, 6 by itself. What somebody chose there, also none at all, stays. */
+    public static int holesByDefault(@javax.annotation.Nullable String file) {
+        var m = java.util.regex.Pattern.compile("(?m)^\\s*holesPerMachine\\s*=\\s*(\\d{1,3})").matcher(file == null ? "" : file);
+        int was = m.find() ? Integer.parseInt(m.group(1)) : 6;
+        return was == 6 ? 64 : Math.min(256, was);
+    }
+    public static final ModConfigSpec.IntValue HOLES = B.comment("At this limit the oldest holes merge to make room for the next shot. Set to 0 to disable holes.").defineInRange("maxPuncturesPerMachine", holesByDefault(fileAsItWas()), 0, 256);
     private static final ModConfigSpec.IntValue HOLE_RATE = B.comment("mB per second out of a hole with one block of fluid above it. Four blocks make it twice that.").defineInRange("holeRate", 250, 1, 10_000),
             PUDDLE = B.comment("Most blocks of ground one puddle covers.").defineInRange("largestPuddle", 300, 10, 1000);
     private static final ModConfigSpec.IntValue EXPLOSION_LOSS = B
