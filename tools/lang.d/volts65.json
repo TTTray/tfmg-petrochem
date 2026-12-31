@@ -1,5 +1,17 @@
 {
   "tfmgpetro.motor.set_to": "Gets %s. Empty-hand click sets it",
   "tfmgpetro.motor.now_set": "Motor set to %s",
-  "tfmgpetro.motor.supply": "Supply too weak: gives %s of %s"
+  "tfmgpetro.motor.supply": "Supply too weak: gives %s of %s",
+  "tfmgpetro.motor.screws_top": "Red and blue screws on top: %s",
+  "tfmgpetro.motor.screws_kit": "Red and blue insulators on top: %s",
+  "tfmgpetro.motor.screws_front": "Insulators low on the front: %s",
+  "tfmgpetro.motor.fe_unknown": "Gets FE, from an unknown side",
+  "tfmgpetro.motor.fe_several": "Gets FE from several blocks",
+  "tfmgpetro.motor.fe_stored": "Only stored FE, nothing comes in",
+  "tfmgpetro.motor.fe_beside": null,
+  "tfmgpetro.motor.on.wires": "Runs on: wires",
+  "tfmgpetro.motor.on.duct": "Runs on: Power Duct",
+  "tfmgpetro.motor.on.nothing": "No power coming in",
+  "tfmgpetro.motor.window.volts": "Set %s, measured %s",
+  "tfmgpetro.motor.window.novolts": "Set %s, no volts (FE has none)"
 }

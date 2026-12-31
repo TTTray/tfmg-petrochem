@@ -12,7 +12,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** What you get for clicking a motor with an empty hand. Changes apply at once. */
 final class MotorScreen extends Screen {
-    private static final int W = 230, H = 174;
+    private static final int W = 230, H = 186;
     private MotorPanel.View view;
     private int speed, age, rated;
     private boolean on, dirty, picked;
@@ -58,12 +58,12 @@ final class MotorScreen extends Screen {
             one.active = v != rated;
             addRenderableWidget(one);
         }
-        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, btn -> onClose()).bounds(x + w / 2 - 50, y + 86, 100, 20).build());
+        addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, btn -> onClose()).bounds(x + w / 2 - 50, y + 98, 100, 20).build());
     }
 
     @Override
     public void tick() {
-        if (++age % 5 == 0 && dirty || age % 20 == 0) send();
+        if (++age % 5 == 0 && dirty || age % 10 == 0) send(); // the volts are read live
     }
 
     private void send() {
@@ -94,7 +94,11 @@ final class MotorScreen extends Screen {
         g.drawCenteredString(font, title, width / 2, y + 5, 0xFFFFFF);
         var status = font.split(view.status(), W - 16);
         for (int i = 0; i < Math.min(2, status.size()); i++) g.drawCenteredString(font, status.get(i), width / 2, y + (status.size() > 1 ? 19 + 9 * i : 24), 0xFFFFFF);
-        g.drawCenteredString(font, text("dial"), width / 2, y + 106, 0xFFA8B0B4);
+        // Beside the setting: what is really there, and what it runs on.
+        String set = dev.trey.tfmgpetro.motor.MotorBlockEntity.show(view.rated());
+        g.drawCenteredString(font, view.volts() < 0 ? text("window.novolts", set) : text("window.volts", set, dev.trey.tfmgpetro.motor.MotorBlockEntity.show(view.volts())), width / 2, y + 106, 0xFFA8B0B4);
+        var on = font.split(view.runsOn(), W - 16);
+        if (!on.isEmpty()) g.drawCenteredString(font, on.getFirst(), width / 2, y + 141, 0xFF8FD0E8);
         g.drawCenteredString(font, text("stored", view.energy(), view.buffer()), width / 2, y + 40, 0xFFFFFF);
     }
 

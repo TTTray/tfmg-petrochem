@@ -27,3 +27,9 @@
 - A running motor asks for at most 1.1 times its full power. The name plate reaches past the end shield, the lifting eye is at the back.
 - Tests: `SteadySelfTest` (hand hung wires, volts watched every tick).
 - **Open:** a Large Motor at full load on 240 V takes about 64 A, close to what one pair of 80 A wires gives (72 A). Asked for more, it collapses to about 185 V and can stall.
+
+**0.8.65, audit points 6, 8, 9.**
+- FE is named by the block it came through: the capability keeps the side (`Input.side`). No more searching the neighbors. It says "several", "unknown side" or "stored" where that is the case.
+- With a Power Grid wire in the hand the screws of the motor or transformer looked at are outlined red and blue (`Wiring.screws`, `WireClient.hints`), and the motor's goggle line says where they are.
+- The settings window shows the set volts, the measured volts and what it runs on, twice a second.
+- Not seen in a real client: the outlines and the window.

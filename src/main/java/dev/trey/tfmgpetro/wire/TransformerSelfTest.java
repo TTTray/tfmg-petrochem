@@ -191,8 +191,8 @@ final class TransformerSelfTest {
         f.set(false);
         ticks(l, 200);
         List<String> off = keys(m);
-        check.accept("motor says why it stands: no wires " + bare + ", one " + one + ", ran " + ran + " " + runs + ", off " + off + " " + m.energy(), bare.contains("motor.no_wires") && bare.contains("wire.screws") && one.contains("motor.one_wire")
-                && ran && runs.contains("wire.takes") && !runs.contains("wire.screws") && off.contains("motor.dead") && off.contains("motor.kept") && !off.contains("motor.stored") && m.energy() > 0);
+        check.accept("motor says why it stands: no wires " + bare + ", one " + one + ", ran " + ran + " " + runs + ", off " + off + " " + m.energy(), bare.contains("motor.no_wires") && bare.contains("motor.screws_top") && one.contains("motor.one_wire")
+                && ran && runs.contains("wire.takes") && !runs.contains("motor.screws_top") && off.contains("motor.dead") && off.contains("motor.kept") && !off.contains("motor.stored") && m.energy() > 0);
 
         // fed with FE by a cable tray beside it, as on station 8
         fresh(l);

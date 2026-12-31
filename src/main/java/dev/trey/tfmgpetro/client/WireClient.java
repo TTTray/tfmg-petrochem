@@ -18,6 +18,21 @@ final class WireClient {
         event.registerBlockEntityRenderer(WireContent.FEEDER_ENTITY.get(), Feeder::new);
     }
 
+    /** With a wire in the hand the screws of the motor or transformer one looks at light up, plus red and minus blue. */
+    static void hints() {
+        var mc = Minecraft.getInstance();
+        if (mc.level == null || !holds() || !(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult h) || h.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return;
+        var boxes = dev.trey.tfmgpetro.wire.Wiring.screws(mc.level, h.getBlockPos());
+        for (int i = 0; i < boxes.size(); i++)
+            net.createmod.catnip.outliner.Outliner.getInstance().showAABB("tfmgpetro_screw" + i, boxes.get(i).inflate(1 / 32.0)).colored(i % 2 == 0 ? 0xD8503C : 0x4F9BD8).lineWidth(1 / 24F);
+    }
+
+    private static boolean holds() {
+        var me = Minecraft.getInstance().player;
+        return me != null && me.isHolding(s -> s.getItem() instanceof org.patryk3211.powergrid.electricity.wire.IWire);
+    }
+    static { dev.trey.tfmgpetro.motor.MotorBlockEntity.holdsWire = WireClient::holds; }
+
     private static final class Feeder extends SmartBlockEntityRenderer<FeederBlockEntity> {
         Feeder(BlockEntityRendererProvider.Context c) { super(c); }
 
