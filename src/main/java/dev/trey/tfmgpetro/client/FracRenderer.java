@@ -30,7 +30,7 @@ final class FracRenderer implements BlockEntityRenderer<FracBlockEntity> {
         if (((FracBlock) f.getBlockState().getBlock()).mixer) CachedBuffers.partial(AllPartialModels.MECHANICAL_MIXER_HEAD, f.getBlockState()).translate(0, 1.05, 0).translate(0.5, 0, 0.5).rotateYDegrees(turn).translate(-0.5, 0, -0.5).light(light).renderInto(pose, buffers.getBuffer(RenderType.cutoutMipped()));
         else for (int i = 0; i < 3; i++) {
             pose.pushPose();
-            pose.translate((1 + 5 * i) / 16.0, (Math.sin(Math.toRadians(turn + 120 * i)) - 1) * 1.3 / 16, 0);
+            pose.translate((2 + 4 * i) / 16.0, 0, Math.sin(Math.toRadians(turn + 120 * i)) * 1.1 / 16); // in and out of the fluid end
             BigPumpRenderer.draw(PLUNGER, pose, buffers, light, overlay);
             pose.popPose();
         }

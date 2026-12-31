@@ -54,7 +54,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
                 l.add(part(n + "_left"));
                 l.add(part(n + "_right"));
                 for (int i = 0; i < k.most; i++) l.add(part(n + "_mid"));
-                if (k.furnace()) l.add(part(n + "_stack"));
+                if (k.furnace()) { l.add(part(n + "_stack")); l.add(part(n + "_feed")); }
                 else for (String s : k == UnitKind.TRAIN ? new String[]{"_drum"} : new String[]{"_fan", "_ring", "_in"}) for (int i = 0; i < k.most; i++) l.add(part(n + s));
                 if (k == UnitKind.COOLING) l.add(part(n + "_open"));
             }
@@ -253,6 +253,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         UnitKind k = u.kind;
         int first = PARTS.get(k).size() - NOZZLES, n = 0;
         for (dev.trey.tfmgpetro.unit.UnitPort p : u.ports()) {
+            if (k.furnace() && p.role() == dev.trey.tfmgpetro.unit.UnitPort.Role.FUEL) { turn(k, p, pose); to.put(3 + k.most, WHITE, pose); pose.popPose(); } // the pipe from that flange to the header
             if (n == SMALL) break;
             turn(k, p, pose);
             to.put(first + n, WHITE, pose);
@@ -296,10 +297,12 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         if (me == null || u.sections() == 0 && !u.kind.walls() || !u.kind.shaft() && !gen || u.getLevel() != me.level() || me.distanceToSqr(u.getBlockPos().getCenter()) > 16 * 16) return;
         if (!me.isHolding(s -> s.getItem() instanceof net.minecraft.world.item.BlockItem b && b.getBlock() instanceof com.simibubi.create.content.kinetics.base.IRotate)) return;
         var d = u.drive();
-        var p = u.getBlockPos().relative(d).above(gen ? u.kind.high / 2 : 0);
+        net.minecraft.core.BlockPos p = u.getBlockPos().relative(d).above(gen ? u.kind.high / 2 : 0);
         var out = net.createmod.catnip.outliner.Outliner.getInstance();
-        out.showAABB(net.createmod.catnip.data.Pair.of(u, "in"), new net.minecraft.world.phys.AABB(p).deflate(0.25)).colored(0x4FBF5B).lineWidth(1 / 16F);
-        if (gen) out.showAABB(net.createmod.catnip.data.Pair.of(u, "end"), new net.minecraft.world.phys.AABB(p.relative(d, -u.kind.deep - 1)).deflate(0.25)).colored(0x4FBF5B).lineWidth(1 / 16F);
+        // small and thin, and gone as soon as something that turns sits there
+        if (!UnitBlockEntity.driven(u.getLevel(), p, d)) out.showAABB(net.createmod.catnip.data.Pair.of(u, "in"), new net.minecraft.world.phys.AABB(p).deflate(0.3)).colored(0x4FBF5B).lineWidth(1 / 32F);
+        net.minecraft.core.BlockPos end = p.relative(d, -u.kind.deep - 1);
+        if (gen && !UnitBlockEntity.driven(u.getLevel(), end, d.getOpposite())) out.showAABB(net.createmod.catnip.data.Pair.of(u, "end"), new net.minecraft.world.phys.AABB(end).deflate(0.3)).colored(0x4FBF5B).lineWidth(1 / 32F);
     }
 
     /** Inside a cooling tower it goes on dripping from the sprays, for whoever has the door open and stands close. */
@@ -312,7 +315,10 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         me.level().addParticle(ParticleTypes.FALLING_WATER, p.x, p.y, p.z, 0, 0, 0);
     }
 
-    /** Steam over the fans, thin smoke over the stack. */
+    private static long smoked;
+    private static int puffs;
+
+    /** Steam over the fans, smoke over the stack. */
     static { UnitBlockEntity.eye = () -> Minecraft.getInstance().hitResult instanceof net.minecraft.world.phys.BlockHitResult h ? h : null; }
     static void puff(UnitBlockEntity u) {
         if (u instanceof dev.trey.tfmgpetro.unit.TowerBlockEntity t) { TowerRenderer.gap(t); inlet(t); return; }
@@ -328,9 +334,12 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         Vec3 right = Vec3.atLowerCornerOf(u.facing().getCounterClockWise().getNormal()), behind = Vec3.atLowerCornerOf(u.facing().getOpposite().getNormal());
         Vec3 o = Vec3.atBottomCenterOf(u.getBlockPos()).add(behind.scale((u.kind.deep - 1) / 2.0));
         if (u.kind.furnace()) {
-            if (r.nextInt(low ? 20 : 6) == 0) {
-                Vec3 p = o.add(right.scale((u.sections() * u.kind.wide - 1) / 2.0)).add(0, 20, 0);
-                level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, p.x, p.y, p.z, 0.01, 0.08, 0.01);
+            double much = dev.trey.tfmgpetro.ClientConfig.smokePerTick(dev.trey.tfmgpetro.ClientConfig.smoke(), mc.player.distanceToSqr(u.getBlockPos().getCenter().add(0, 16, 0)), low)
+                    * switch (mc.options.particles().get()) { case ALL -> 1; case DECREASED -> 0.5; case MINIMAL -> 0.15; };
+            if (smoked != level.getGameTime()) { smoked = level.getGameTime(); puffs = 0; }
+            for (int i = (int) (much + r.nextDouble()); i > 0 && puffs < 4; i--, puffs++) { // never more than four a tick, however many stacks
+                Vec3 p = o.add(right.scale((u.sections() * u.kind.wide - 1) / 2.0)).add(r.nextDouble() * 0.6 - 0.3, 20.1, r.nextDouble() * 0.6 - 0.3);
+                level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, p.x, p.y, p.z, r.nextDouble() * 0.03 - 0.01, 0.07 + r.nextDouble() * 0.04, r.nextDouble() * 0.02 - 0.01);
             }
             return;
         }

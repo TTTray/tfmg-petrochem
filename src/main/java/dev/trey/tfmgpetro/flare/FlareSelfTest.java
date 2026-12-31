@@ -27,6 +27,13 @@ public final class FlareSelfTest {
         IFluidHandler middle = level.getCapability(Capabilities.FluidHandler.BLOCK, base.above(20), Direction.EAST);
         int max = Config.flareMaxPerTick() * 10;
         int gas = foot.fill(stack("tfmgpetro:tail_gas", 5000), FluidAction.EXECUTE), oil = middle.fill(stack("tfmg:crude_oil", 7000), FluidAction.EXECUTE);
+        BlockPos neck = base.above(20);
+        var pipe = BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:fluid_pipe")).defaultBlockState();
+        boolean bare = FlareStackBlock.pipeSides(level, neck) == 0;
+        level.setBlock(neck.east(), pipe, 3);
+        int joined = FlareStackBlock.pipeSides(level, neck);
+        level.setBlock(neck.east(), Blocks.AIR.defaultBlockState(), 3);
+        check.accept("a slim stack has a neck only on the side a pipe comes in: " + bare + " " + joined, bare && joined == 1 << Direction.EAST.get2DDataValue() && FlareStackBlock.pipeSides(level, neck) == 0);
         check.accept("flare burns two fluids at once through different pieces, refuses water", gas == 5000 && oil == 7000
                 && foot.fill(stack("minecraft:water", 1000), FluidAction.EXECUTE) == 0);
         check.accept("flare stops at its limit of " + max + " mB per half second", foot.fill(stack("tfmgpetro:methane", 10 * max), FluidAction.EXECUTE) == max - 12000);

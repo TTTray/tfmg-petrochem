@@ -378,25 +378,26 @@ def write_flare_assets(lang):
         """Dyed: two sheets that fill each other's gaps, panels in the color and trim in dark steel."""
         return octagon(a, y0, y1, plates("panel", row, 0)) + (octagon(a, y0, y1, plates("trim", row, 1)) if a > 9 else []) if dyed else octagon(a, y0, y1, plates("wall", row))
 
-    def side_ports(cap=False):
-        # Short steel necks and face plates on the narrow stack only.
-        out = []
-        def plate(start, end, radius, texture):
-            for axis in (0, 2):
-                for lo, hi in ((start, end), (16 - end, 16 - start)):
-                    a, b = [8 - radius] * 3, [8 + radius] * 3
-                    a[axis], b[axis] = lo, hi
-                    out.append({"from": a, "to": b, "faces": {d: texture for d in ("north", "south", "east", "west", "up", "down")}})
-        if not cap: plate(1, 3.5, 2, TONE)
-        plate(0, 1.3 if cap else 1.2, 3, cut("pipe", 3, 0, 3, 16))
-        return out
+    def pipe_stubs():
+        # A short neck with a flange from the slim stack to the block face: only drawn where a pipe really comes in (client/FlareStubModel).
+        steel = cut("pipe", 3, 0, 3, 16)
+        for d, (axis, lo) in {"north": (2, True), "south": (2, False), "west": (0, True), "east": (0, False)}.items():
+            els = []
+            other = [i for i in range(3) if i != axis]
+            for start, end, r, face in ((1.2, 4.2, 3, steel), (0, 1.6, 4.4, RIM(True, 3, 3))):
+                for wide, tall in ((r, r * .42), (r * .42, r), (r * .76, r * .76)):  # eight sides near enough
+                    a, b = [0] * 3, [0] * 3; a[axis], b[axis] = (start, end) if lo else (16 - end, 16 - start)
+                    for i, h in zip(other, (wide, tall)): a[i], b[i] = 8 - h, 8 + h
+                    els.append({"from": [round(v, 3) for v in a], "to": [round(v, 3) for v in b], "faces": {f: face for f in ("north", "south", "east", "west", "up", "down")}})
+            model(f"flare_stub_{d}", els, None)
 
+    pipe_stubs()
     # Sections of three blocks like those of the columns: a flange below and above, plates of two blocks and of one.
     for name, a, rim, thick, show in (("flare_stack", 5, 6.4, 1.6, item), ("flare_hull", 20, 22, 2.4, small)):
-        for i, row in enumerate((24, 8, 8)):
+        for i, row in enumerate((24, 8, 8) if a > 9 else (24, 24, 24)):
             for dyed in (False, True):
                 rims = [flange(rim, 0, thick, a > 9)] if i == 0 else [flange(rim, 16 - thick, 16, a > 9)] if i == 2 else []
-                model(f"{name}{'_' + 'abc'[i] if i else ''}{'_dyed' if dyed else ''}", wall(a, 0, 16, row, dyed) + sum(rims, []) + (side_ports() if a == 5 else []), show if not i and not dyed else None)
+                model(f"{name}{'_' + 'abc'[i] if i else ''}{'_dyed' if dyed else ''}", wall(a, 0, 16, row, dyed) + sum(rims, []), show if not i and not dyed else None)
 
     def cap(a, on, wide):
         """Collar and toothed crown; in the middle the burner tube, around it the steam tubes, up the side the pilot."""
@@ -433,12 +434,13 @@ def write_flare_assets(lang):
             for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 x, z = 8 + dx * ring, 8 + dz * ring
                 box(x - t, 12.4, z - t, x + t, 19 if wide else 16.6, z + t, "#copper", "#dark", {"origin": [8, 8, 8], "axis": "y", "angle": 45} if angle else None)
-        # pilot: a thin tube up the outside, bent over the rim, always lit
-        p, w, h = (a + 1.4, 0.8, 19) if wide else (a - 0.2, 0.45, 16.6)
-        x = 8 + p * 0.5
-        z = 8 + math.sqrt(max(0, p * p - (p * 0.5) ** 2))
+        # pilot: a thin tube straight up one flat side, outside the collar, held by two clips; its little flame is always lit
+        p, w, h = (a + 1.4, 0.8, 19) if wide else (a + 0.8, 0.5, 16.6)
+        x, z = 8, 8 + p
         box(x - w, 0, z - w, x + w, h, z + w, "#copper")
-        box(x - w * 1.5, h - w, z - w * 1.5, x + w * 1.5, h + w * 0.6, z + w * 1.5, "#band")
+        for y in (2, 12) if wide else (1.6, 9):
+            box(x - w * 1.6, y, 8 + low, x + w * 1.6, y + w * 2, z + w * 1.3, "#band")
+        box(x - w * 1.4, h - w, z - w * 1.4, x + w * 1.4, h + w * 0.6, z + w * 1.4, "#band")
         f, hh = (2.2, 5) if wide else (1.1, 2.6)
         for along_x in (True, False):
             sides = ("north", "south") if along_x else ("east", "west")
@@ -449,7 +451,7 @@ def write_flare_assets(lang):
 
     for wide, a in (("", 7.5), ("_wide", 22)):
         for on in (False, True):
-            model(f"flare_cap{wide}{'_lit' if on else ''}", cap(a, on, bool(wide)) + ([] if wide else side_ports(True)))
+            model(f"flare_cap{wide}{'_lit' if on else ''}", cap(a, on, bool(wide)))
     write_json(ASSETS / "blockstates/flare_cap.json", {"variants": {
         f"glow={g},wide={str(wide).lower()}": {"model": f"{NS}:block/flare_cap{'_wide' if wide else ''}{'_lit' if g else ''}"}
         for g in range(4) for wide in (False, True)}})
@@ -1047,10 +1049,10 @@ def write_unit_assets(lang):
     WRITTEN.update(tower_models.OBJ.glob("*"), *[(ASSETS / "blockstates").glob(b + ".json") for b in ("tower_*", "distillation_column", "quench_tower", "amine_tower", "glycol_tower", "spray_ring", "packing", "drying_packing")])
     for b in ("tower_base", "tower_shell", "tower_hatch", "tower_outlet", "tower_tray", "tower_head", "spray_ring", "packing", "drying_packing"): simple_drop(b)
     import plant_models
-    parts = plant_models.kit_models() + [n + "_far" for n in plant_models.PLAIN if "tw3" not in n] + [*["found_" + k for k in KIT_OF.values()], "door_pass", "furnace_wheel", "cooling_ring", "cooling_in", "train_drum", "nozzle_stub", "door_neck", "door_neck2", "door_tubes", "door_tubes2", "furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "big_furnace_mid", "big_furnace_left", "big_furnace_right", "big_furnace_stack", "cooling_mid", "cooling_open", "cooling_left", "cooling_right", "cooling_fan", "chiller", "train_mid", "train_left", "train_right", "nozzle_small", "nozzle_small_ring", "nozzle_big", "nozzle_big_ring", "nozzle_blind", "exchanger", "separator", "expander", "coldbox", "vaporizer", "treatment", "electrolyzer", "generator", "small_generator", "transformer", "big_transformer", "line_transformer", "big_motor"]
+    parts = plant_models.kit_models() + [n + "_far" for n in plant_models.PLAIN if "tw3" not in n] + [*["found_" + k for k in KIT_OF.values()], "door_pass", "furnace_wheel", "cooling_ring", "cooling_in", "train_drum", "nozzle_stub", "door_neck", "door_neck2", "door_tubes", "door_tubes2", "furnace_mid", "furnace_left", "furnace_right", "furnace_stack", "furnace_feed", "big_furnace_mid", "big_furnace_left", "big_furnace_right", "big_furnace_stack", "big_furnace_feed", "cooling_mid", "cooling_open", "cooling_left", "cooling_right", "cooling_fan", "chiller", "train_mid", "train_left", "train_right", "nozzle_small", "nozzle_small_ring", "nozzle_big", "nozzle_big_ring", "nozzle_blind", "exchanger", "separator", "expander", "coldbox", "vaporizer", "treatment", "electrolyzer", "generator", "small_generator", "transformer", "big_transformer", "line_transformer", "big_motor"]
     for m in parts: plant_model("unit_" + m, "unit_" + m)
     write_mains()
-    for b in ("cabin_furnace", "big_cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "gas_separator", "turboexpander", "cold_box", "lng_vaporizer", "water_treatment", "electrolyzer", "generator", "small_generator", "extra_large_motor", "unit_transformer", "big_transformer", "line_transformer", "unit_part", "generator_shaft"): write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": "tfmg:block/steel_block"}}})
+    for b in ("cabin_furnace", "big_cabin_furnace", "cooling_tower", "chiller", "chiller_train", "heat_exchanger", "gas_separator", "turboexpander", "cold_box", "lng_vaporizer", "water_treatment", "electrolyzer", "generator", "small_generator", "extra_large_motor", "unit_transformer", "big_transformer", "line_transformer", "unit_part", "generator_shaft", "furnace_stack"): write_json(ASSETS / f"blockstates/{b}.json", {"variants": {"": {"model": "tfmg:block/steel_block"}}})
     look = lambda model, size, up=0: {"parent": f"{NS}:block/{model}", "display": {"gui": {"rotation": [25, 30, 0], "translation": [0, up, 0], "scale": [size] * 3}, "ground": {"translation": [0, 2, 0], "scale": [size * .6] * 3}, "fixed": {"scale": [size] * 3},
             "thirdperson_righthand": {"rotation": [75, 45, 0], "scale": [size * .6] * 3}, "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [size * .6] * 3}}}
     for i, (m, s, up) in {"tower_base": ("unit_twloose_base", .625, 0), "tower_shell": ("tower/ring", .82, 0), "tower_hatch": ("tower/loose_hatch", .625, 0), "tower_outlet": ("tower/loose_outlet", .7, 0), "tower_tray": ("tower/tray", .625, 3), "tower_head": ("tower/loose_head", .625, 1), "spray_ring": ("tower/spray", .625, 3), "packing": ("tower/packing", .625, 2), "drying_packing": ("tower/drying", .625, 2), "tube_bundle": ("tower/tubes", .625, 0), **{n: ("unit_item_" + n, .7, 0) for n in ("compressor", "drum", "industrial_fan", "burner", "control_panel", "stator", "rotor", "transformer_core", "radiator", "bushings")}, **{i: ("unit_found_" + k, .72, -1) for i, k in KIT_OF.items()}, "water_main": ("water_main/item", .3, 0), "steel_main": ("steel_main/item", .3, 0)}.items(): write_json(ASSETS / f"models/item/{i}.json", look(m, s, up))
