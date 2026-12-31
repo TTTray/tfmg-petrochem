@@ -102,7 +102,9 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
         TowerBlockEntity t = TowerBlockEntity.around(level, p);
         if (t == null || size(s) == 0) return InteractionResult.PASS;
-        if (!level.isClientSide) t.ask(player);
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (!t.tripped() && Shell.look(s) == Shell.Look.PORT) player.displayClientMessage(t.intake(p), true); // what may go in here
+        else t.ask(player);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
     @Override protected void neighborChanged(BlockState s, Level level, BlockPos p, net.minecraft.world.level.block.Block who, BlockPos from, boolean moving) { super.neighborChanged(s, level, p, who, from, moving); dev.trey.tfmgpetro.leak.Leaks.beside(level, p, from); }
@@ -119,6 +121,22 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
             if (level.getBlockState(p).is(this)) level.scheduleTick(p, this, 2);
         }
         @Override protected void tick(BlockState s, ServerLevel level, BlockPos p, RandomSource r) { TowerBlockEntity.found(level, p); }
+
+        /** A pipe or a pump against the concrete does not go in: says so once, and shows the block one higher. */
+        static void higher(ServerLevel level, BlockPos pipe, Player player) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("tfmgpetro.tower.one_higher").withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+            if (!(player instanceof net.minecraft.server.level.ServerPlayer who)) return;
+            var green = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.3F, 0.75F, 0.36F), 1.2F);
+            BlockPos at = pipe.above();
+            for (double a = 0; a <= 1; a += 0.25) for (double[] e : new double[][]{{a, 0, 0}, {a, 1, 0}, {a, 0, 1}, {a, 1, 1}, {0, a, 0}, {1, a, 0}, {0, a, 1}, {1, a, 1}, {0, 0, a}, {1, 0, a}, {0, 1, a}, {1, 1, a}})
+                level.sendParticles(who, green, true, at.getX() + e[0], at.getY() + e[1], at.getZ() + e[2], 1, 0, 0, 0, 0);
+        }
+        /** @return where a pipe or pump stands against this foundation block */
+        @Nullable static BlockPos against(Level level, BlockPos base) {
+            if (size(level.getBlockState(base)) == 0) return null;
+            for (Direction d : Direction.Plane.HORIZONTAL) if (level.isLoaded(base.relative(d)) && Shell.pipe(level.getBlockState(base.relative(d)).getBlock())) return base.relative(d);
+            return null;
+        }
 
         /** Two opposite corners are enough, the rest of the square comes out of the stack. Sneak for single blocks. */
         @Override
@@ -172,7 +190,7 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
         public enum Look implements StringRepresentable { WALL, WINDOW, PORT; @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); } }
         /** Where in a section of three rings it is, for the flanges between them, and whether there is a walkway. */
         public enum Band implements StringRepresentable {
-            LOW, MID, HIGH, DECK;
+            LOW, MID, HIGH, /* walkway; the same without its railing, beside a bay; and one that goes out round a pipe */ DECK, EDGE, BAY;
             @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); }
             /** @param y ring, from 1 */
             static Band at(int y) { int c = (y - 1) % 3; return c == 0 ? LOW : c == 2 ? HIGH : MID; }
@@ -200,10 +218,21 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
             if (n == 0) { s = s.setValue(TRAY, false); if (s.hasProperty(BAND)) s = s.setValue(BAND, Band.LOW); }
             return look(s) == Look.PORT && (n == 0 || Round.out(n, x, z) == null) ? s.setValue(LOOK, Look.WALL) : s;
         }
-        @Override VoxelShape round(BlockState s, int n, int x, int z) { return Round.wall(n, x, z, s.getValue(TRAY), decked(s)); }
-        static boolean decked(BlockState s) { return s.hasProperty(BAND) ? s.getValue(BAND) == Band.DECK : s.hasProperty(Outlet.DECK) && s.getValue(Outlet.DECK); }
-        /** Whether a walkway has room there: not where a pipe or a pump comes to the wall. */
-        static boolean room(Level level, BlockPos p, @Nullable Direction out) { return out == null || (level.isLoaded(p.relative(out)) ? level.getBlockState(p.relative(out)).canBeReplaced() : decked(level.getBlockState(p))); }
+        @Override VoxelShape round(BlockState s, int n, int x, int z) { return Round.wall(n, x, z, s.getValue(TRAY), walk(s)); }
+        /** 0 no walkway, 1 the walkway, 2 the one that goes out round something. */
+        static int walk(BlockState s) {
+            if (s.hasProperty(BAND)) return s.getValue(BAND).ordinal() < Band.DECK.ordinal() ? 0 : s.getValue(BAND) == Band.BAY ? 2 : 1;
+            if (!s.hasProperty(Outlet.WALK)) return 0;
+            return s.getValue(Outlet.WALK) == Outlet.Walk.NONE ? 0 : s.getValue(Outlet.WALK) == Outlet.Walk.BAY ? 2 : 1;
+        }
+        static boolean decked(BlockState s) { return walk(s) > 0; }
+        /** Where the walkway passes the rungs it only holds who comes from above: one climbs up through it, and sneaks to climb down. */
+        @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+            VoxelShape w = getShape(s, l, p, c);
+            if (size(s) == 0 || !decked(s) || !Round.ladder(size(s), s.getValue(Round.X), s.getValue(Round.Z))) return w;
+            VoxelShape floor = Round.ledge(size(s), s.getValue(Round.X), s.getValue(Round.Z));
+            return c.isAbove(floor, p, true) && !c.isDescending() ? Shapes.or(w, floor) : w;
+        }
         @Override protected void entityInside(BlockState s, Level level, BlockPos p, net.minecraft.world.entity.Entity e) { climb(s, p, e); }
         @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return look(s) == Look.PORT ? new DoorBlockEntity(p, s) : null; }
         @Override public boolean isLadder(BlockState s, LevelReader level, BlockPos p, LivingEntity e) { return size(s) > 0 && Round.ladder(size(s), s.getValue(Round.X), s.getValue(Round.Z)); }
@@ -218,7 +247,8 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
                 if (!level.isLoaded(from)) return;
                 boolean air = level.getBlockState(from).isAir();
                 if (air && look(s) == Look.PORT) { look(level, p, s, Look.WALL); return; } // what was on it is gone: no blind flange stays behind
-                if (decked(s) != room(level, p, o) && TowerBlockEntity.around(level, p) instanceof TowerBlockEntity t && t.walkway(p.getY() - t.getBlockPos().getY())) t.look = true;
+                // what stands in front decides where a walkway goes out round it
+                if (TowerBlockEntity.around(level, p) instanceof TowerBlockEntity t && (t.walkway(p.getY() - t.getBlockPos().getY()) || t.walkway(p.getY() - t.getBlockPos().getY() - 1))) t.look = true;
             }
             if (!level.isClientSide && look(s) != Look.PORT && s.hasProperty(LOOK) && out(s) != null && from.equals(p.relative(out(s))) && meets(level, from, out(s).getOpposite())) look(level, p, s, Look.PORT);
         }
@@ -266,11 +296,12 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
     public static final class Outlet extends Shell {
         /** The lamp on it: red while the tower cannot work with the outputs it has. */
         public static final BooleanProperty WRONG = BooleanProperty.create("wrong");
-        /** The walkway goes on in front of it, as long as no pipe is in the way. */
-        public static final BooleanProperty DECK = BooleanProperty.create("deck");
-        Outlet(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(WRONG, false).setValue(DECK, false)); }
-        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { super.createBlockStateDefinition(b); b.add(WRONG, DECK); }
-        @Override BlockState cut(BlockState s, int n, int x, int z) { s = super.cut(s, n, x, z); return n == 0 ? s.setValue(DECK, false) : s; }
+        /** The walkway goes on in front of it. */
+        public enum Walk implements StringRepresentable { NONE, DECK, EDGE, BAY; @Override public String getSerializedName() { return name().toLowerCase(java.util.Locale.ROOT); } }
+        public static final EnumProperty<Walk> WALK = EnumProperty.create("walk", Walk.class);
+        Outlet(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(WRONG, false).setValue(WALK, Walk.NONE)); }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { super.createBlockStateDefinition(b); b.add(WRONG, WALK); }
+        @Override BlockState cut(BlockState s, int n, int x, int z) { s = super.cut(s, n, x, z); return n == 0 ? s.setValue(WALK, Walk.NONE) : s; }
         @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new DoorBlockEntity(p, s); }
         /** One of them put down like a block helps nobody. */
         @Override protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {

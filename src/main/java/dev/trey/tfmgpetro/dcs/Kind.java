@@ -55,7 +55,7 @@ public enum Kind {
     /** Shares of the outlets, by side. */
     MANIFOLD("MF", "mB/t", 1024, List.of("flow", "down", "up", "north", "south", "west", "east"), List.of("down", "up", "north", "south", "west", "east")),
     /** Columns, furnaces, towers, chillers. All but flow, on, speed and trip in percent; full is its fullest outlet. */
-    UNIT("U", "mB/t", 400, List.of("flow", "on", "limit", "heat", "ready", "feed", "cooling", "fuel", "full", "speed", "trip", "fire"), List.of("limit", "on")),
+    UNIT("U", "mB/t", 400, List.of("flow", "on", "limit", "heat", "ready", "feed", "cooling", "fuel", "full", "speed", "trip", "fire", "misfit"), List.of("limit", "on")),
     /** open: mB still to come of this batch or of what was paid for; sold: all it ever let through, in buckets; batch: how much a batch is, in buckets; run: starts one. */
     METER("MV", "mB/t", 1024, List.of("flow", "open", "sold", "on", "batch", "run"), List.of("on", "batch", "run")),
     DOCK("XD", "mB/t", 1024, List.of("flow", "orders", "left", "filled"), List.of()),
@@ -111,7 +111,7 @@ public enum Kind {
         return write ? k.sets.isEmpty() ? tag + " can only be read" : tag + " has nothing called " + prop + " to set, only " + String.join(", ", k.sets) : tag + " has no reading " + prop + ", only " + String.join(", ", k.reads);
     }
 
-    double span(String prop) { if (this == VALVE && prop.equals("open")) return 100; if (prop.equals("volts")) return 500; if (this == FEEDER && !prop.equals("power")) return prop.equals("on") || prop.equals("trip") ? 1 : 100; if (this == ENERGY) return 100; if (this == UNIT && !prop.equals("flow")) return prop.equals("speed") ? 256 : prop.equals("on") || prop.equals("trip") || prop.equals("fire") ? 1 : 100;
+    double span(String prop) { if (this == VALVE && prop.equals("open")) return 100; if (prop.equals("volts")) return 500; if (this == FEEDER && !prop.equals("power")) return prop.equals("on") || prop.equals("trip") ? 1 : 100; if (this == ENERGY) return 100; if (this == UNIT && !prop.equals("flow")) return prop.equals("speed") ? 256 : prop.equals("on") || prop.equals("trip") || prop.equals("fire") || prop.equals("misfit") ? 1 : 100;
         return switch (prop) { case "speed", "rpm" -> 256; case "trip", "cut" -> 1; case "rated" -> 500; case "load", "energy", "level", "start", "charge" -> 100; case "stored" -> 1e7; case "fire", "dry", "match", "joined", "run", "short" -> 1; case "batch" -> 1000; case "most" -> this == TANK ? 1_000_000 : span; case "amount" -> this == TANK ? 1_000_000 : span; case "on" -> 1; default -> span; }; }
 
     /** A device by the block it is read from. */
@@ -280,7 +280,7 @@ public enum Kind {
             }
             case UNIT -> {
                 if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.unit.UnitBlockEntity u)) return false;
-                put(to, u.rate(), u.held() ? 0 : 1, u.limit(), Math.round(u.heat() * 100), u.ready(), u.percent("feed"), u.percent("cooling"), u.percent("fuel"), u.percent("full"), Math.abs(u.getSpeed()), u.tripped() ? 1 : 0, u.burns() ? 1 : 0);
+                put(to, u.rate(), u.held() ? 0 : 1, u.limit(), Math.round(u.heat() * 100), u.ready(), u.percent("feed"), u.percent("cooling"), u.percent("fuel"), u.percent("full"), Math.abs(u.getSpeed()), u.tripped() ? 1 : 0, u.burns() ? 1 : 0, u.misfit() ? 1 : 0);
             }
             case ARM -> {
                 if (!(level.getBlockEntity(p) instanceof dev.trey.tfmgpetro.arm.ArmBlockEntity a)) return false;

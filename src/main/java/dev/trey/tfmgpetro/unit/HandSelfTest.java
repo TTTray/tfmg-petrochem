@@ -273,26 +273,26 @@ final class HandSelfTest {
         check.accept("hand: two corners make a tower base " + none + four + ", with too few in the hand " + few + " or sneaking " + single + " only one block; a shell waits for the whole base " + kept, none && four && few && single && kept);
         clear(l, o);
 
-        // the walkway stays when an output goes on the wall there, and leaves out only the block a pump stands in; a flange goes with its pipe
+        // an output on the walkway's ring moves the walkway a ring up, complete, and a pump on that output changes nothing; a flange goes with its pipe
         TowerBlockEntity w = TowerBlockEntity.raise(l, o, 4, 14, 3, false);
-        BlockPos tap = o.offset(3, 8, 1);
-        boolean before = l.getBlockState(tap).getValue(TowerBlock.Shell.BAND) == TowerBlock.Shell.Band.DECK;
+        BlockPos tap = o.offset(3, 8, 1), over = o.offset(3, 9, 2);
+        boolean before = TowerBlock.Shell.decked(l.getBlockState(o.offset(3, 8, 2)));
         l.setBlock(tap, Units.OUTLET.get().defaultBlockState(), 3);
         w.scan();
-        boolean on1 = l.getBlockState(tap).getValue(TowerBlock.Outlet.DECK), beside = l.getBlockState(o.offset(3, 8, 2)).getValue(TowerBlock.Shell.BAND) == TowerBlock.Shell.Band.DECK;
+        boolean on1 = TowerBlock.Shell.decked(l.getBlockState(over)) && !TowerBlock.Shell.decked(l.getBlockState(o.offset(3, 8, 2)));
         l.setBlock(tap.east(), block("create:mechanical_pump").defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, Direction.EAST), 3);
         if (w.look) w.scan();
-        boolean off1 = !l.getBlockState(tap).getValue(TowerBlock.Outlet.DECK) && l.getBlockState(o.offset(3, 8, 2)).getValue(TowerBlock.Shell.BAND) == TowerBlock.Shell.Band.DECK;
+        boolean off1 = TowerBlock.Shell.walk(l.getBlockState(over)) == 1 && TowerBlock.Shell.walk(l.getBlockState(tap.above())) == 1;
         l.setBlock(tap.east(), Blocks.AIR.defaultBlockState(), 3);
         if (w.look) w.scan();
-        boolean back1 = l.getBlockState(tap).getValue(TowerBlock.Outlet.DECK);
+        boolean back1 = TowerBlock.Shell.walk(l.getBlockState(tap.above())) == 1;
         BlockPos in = o.offset(3, 2, 2);
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(block("create:fluid_pipe"), 2));
         p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(in).relative(Direction.EAST, 0.4), Direction.EAST, in, false));
         boolean port = TowerBlock.Shell.look(l.getBlockState(in)) == TowerBlock.Shell.Look.PORT && !l.getBlockState(in.east()).isAir();
         l.setBlock(in.east(), Blocks.AIR.defaultBlockState(), 3);
         boolean gone = TowerBlock.Shell.look(l.getBlockState(in)) == TowerBlock.Shell.Look.WALL;
-        check.accept("hand: a walkway " + before + " stays at an output " + on1 + beside + ", makes room for a pump " + off1 + " and comes back " + back1 + "; a flange is there " + port + " as long as its pipe " + gone, before && on1 && beside && off1 && back1 && port && gone);
+        check.accept("hand: a walkway " + before + " goes a ring up over an output " + on1 + " and stays whole with a pump on it " + off1 + back1 + "; a flange is there " + port + " as long as its pipe " + gone, before && on1 && off1 && back1 && port && gone);
         clear(l, o);
     }
 
