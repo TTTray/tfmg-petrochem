@@ -76,7 +76,12 @@ public class MotorBlock extends KineticBlock implements IBE<MotorBlockEntity> {
 
     /** A click is enough to reset it. If that does not help the window says why. */
     public static void ask(Level level, MotorBlockEntity m, Player player) {
-        if (m.tripped() && player.mayBuild() && m.reset()) player.displayClientMessage(Component.translatable("tfmgpetro.motor.was_reset").withStyle(net.minecraft.ChatFormatting.GREEN), true);
+        int volts = player.mayBuild() ? m.offered() : 0;
+        if (volts != 0) {
+            m.rate(volts);
+            m.reset();
+            player.displayClientMessage(Component.translatable("tfmgpetro.motor.now_set", MotorBlockEntity.show(volts)).withStyle(net.minecraft.ChatFormatting.GREEN), true);
+        } else if (m.tripped() && player.mayBuild() && m.reset()) player.displayClientMessage(Component.translatable("tfmgpetro.motor.was_reset").withStyle(net.minecraft.ChatFormatting.GREEN), true);
         else MotorPanel.open(level, m.getBlockPos(), player);
     }
 

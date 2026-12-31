@@ -56,6 +56,7 @@ final class VoltsSelfTest {
         for (BlockPos p : BlockPos.betweenClosed(O.offset(4, 0, 1), O.offset(16, 4, 10))) if (l.getBlockEntity(p) instanceof KineticBlockEntity b && !ALL.contains(b)) ALL.add(b);
         MotorBlockEntity m = (MotorBlockEntity) l.getBlockEntity(at);
         m.set(256, true);
+        m.rate(240); // chosen: it trips instead of taking on what comes
         pair(l, s, f);
         for (int i = 0; i < 2; i++) org.patryk3211.powergrid.electricity.GlobalElectricNetworks.makeSimpleConnection(l, new org.patryk3211.powergrid.electricity.wire.BlockWireEndpoint(f.getBlockPos(), 2 + i), new org.patryk3211.powergrid.electricity.wire.BlockWireEndpoint(at, i), 0.01F);
         return m;
@@ -108,13 +109,19 @@ final class VoltsSelfTest {
         p.setPos(m.getBlockPos().getX() + 0.5, 61, m.getBlockPos().getZ() + 3);
         BlockHitResult hit = new BlockHitResult(m.getBlockPos().getCenter().add(0.3, 0.4, 0), Direction.UP, m.getBlockPos(), false); // on top: Create takes every click of a test player at a side with a dial as meant for that
         p.gameMode.useItemOn(p, l, ItemStack.EMPTY, InteractionHand.MAIN_HAND, hit);
-        boolean no = m.fault() == Fault.HIGH;
+        ticks(l, 100);
+        boolean set = m.rated() == 480 && m.running();
+        s.setValue(25_000);
+        ticks(l, 10);
+        p.gameMode.useItemOn(p, l, ItemStack.EMPTY, InteractionHand.MAIN_HAND, hit);
+        boolean no = m.fault() == Fault.HIGH && m.rated() == 480;
+        m.rate(240);
         s.setValue(240);
         ticks(l, 100);
         boolean latched = m.fault() == Fault.HIGH && !m.running();
         p.gameMode.useItemOn(p, l, ItemStack.EMPTY, InteractionHand.MAIN_HAND, hit);
         ticks(l, 100);
-        check.accept(String.format("medium motor set to 240 V: runs on 290, trips on 480 and takes %.2f W, a click does not help there; back at 240 V it waits for the click and runs", after), ran && bang && after < 1 && no && latched && m.running());
+        check.accept(String.format("medium motor set to 240 V: runs on 290, trips on 480 and takes %.2f W; one click sets it to 480 V, at 25,000 a click does not help; back at 240 V it waits for the click and runs", after), ran && bang && after < 1 && set && no && latched && m.running());
         // the dial and the control room
         ScrollValueBehaviour dial = BlockEntityBehaviour.get(m, ScrollValueBehaviour.TYPE);
         dial.setValue(2);
@@ -134,7 +141,7 @@ final class VoltsSelfTest {
         check.accept("medium motor: 480 V by its dial, trips on 25,000, the control room sees that, sets 120 V and resets it", dialed && told && m.rated() == 120 && dial.getValue() == 0 && m.running());
         var copy = (MotorBlockEntity) BlockEntity.loadStatic(m.getBlockPos(), m.getBlockState(), m.saveWithFullMetadata(l.registryAccess()), l.registryAccess());
         var old = m.saveWithFullMetadata(l.registryAccess());
-        for (String x : new String[]{"Rated", "Kit", "Fault", "Seen"}) old.remove(x);
+        for (String x : new String[]{"Rated", "Kit", "Fault", "Seen", "Hand"}) old.remove(x);
         s.setValue(480);
         m.loadWithComponents(old, l.registryAccess());
         ticks(l, 100);
@@ -290,6 +297,7 @@ final class VoltsSelfTest {
         // wires to the two insulators in front
         s = source(l, O, 13_800);
         ticks(l, 2);
+        m.rate(13_800);
         pair(l, s, u);
         ticks(l, 200);
         double w = watts(l, 50);

@@ -127,7 +127,7 @@ public final class WireSelfTest {
         // Drained and empty: how hard does it pull?
         s.setValue(240);
         m.rate(240);
-        double full = MotorKind.SMALL.use(256) * 1.25 / worth;
+        double full = MotorKind.SMALL.use(256) / worth;
         drain(m);
         double most = 0, first = 0;
         for (int i = 0; i < 40; i++) { ticks(l, 1); most = Math.max(most, out(s)); if (i == 1) first = out(s); }
@@ -347,6 +347,7 @@ public final class WireSelfTest {
         clear(l);
         TerminalSelfTest.run(l, check);
         TransformerSelfTest.run(l, check);
+        SteadySelfTest.run(l, check);
         dev.trey.tfmgpetro.power.StationSelfTest.run(l, check);
         TfmgPetro.LOG.info("[tfmgpetro selftest] wires done, asked {} W with full tanks", Math.round(asks));
     }

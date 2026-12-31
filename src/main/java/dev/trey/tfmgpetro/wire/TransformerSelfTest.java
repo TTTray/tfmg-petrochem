@@ -49,6 +49,12 @@ final class TransformerSelfTest {
     private static FakePlayer p;
     private static String how = "", seen = "";
 
+    static FakePlayer hand(ServerLevel l) {
+        p = new FakePlayer(l, new GameProfile(UUID.randomUUID(), "wireman"));
+        p.setGameMode(GameType.SURVIVAL);
+        return p;
+    }
+
     static void run(ServerLevel l, BiConsumer<String, Boolean> check) {
         p = new FakePlayer(l, new GameProfile(UUID.randomUUID(), "wireman"));
         p.setGameMode(GameType.SURVIVAL);
@@ -72,7 +78,7 @@ final class TransformerSelfTest {
     }
 
     /** The blocks and the wires that hung on them. */
-    private static void fresh(ServerLevel l) {
+    static void fresh(ServerLevel l) {
         WireFieldTest.hung(l).forEach(e -> e.discard());
         clear(l);
     }
@@ -84,7 +90,7 @@ final class TransformerSelfTest {
         p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(at.below().getCenter().add(0, 0.5, 0), Direction.UP, at.below(), false));
     }
 
-    private static List<String> keys(Object be) {
+    static List<String> keys(Object be) {
         List<Component> t = new ArrayList<>();
         if (be instanceof MotorBlockEntity m) m.lines(t); else ((IHaveGoggleInformation) be).addToGoggleTooltip(t, false);
         List<String> k = new ArrayList<>();
@@ -97,7 +103,7 @@ final class TransformerSelfTest {
     }
 
     /** Clicks the wire in the hand on a screw, from a place where the player sees it, the way a player finds one. */
-    private static boolean click(ServerLevel l, BlockPos at, int i) {
+    static boolean click(ServerLevel l, BlockPos at, int i) {
         AABB box = ((TerminalBoundingBox) IElectric.getAt(l, at).terminal(l.getBlockState(at), i)).getShape().bounds().move(at);
         var key = (net.minecraft.core.component.DataComponentType<?>) ModdedDataComponents.CONNECTION_DATA.get();
         for (double far : new double[]{2.2, 1.6, 3, 2.6, 3.6}) for (double up : new double[]{0.92, 0.6}) for (int turn = 0; turn < 16; turn++) {
@@ -120,7 +126,7 @@ final class TransformerSelfTest {
         return false;
     }
     /** Both wires from one machine to another by hand. @return how many hang for it now */
-    private static int join(ServerLevel l, BlockPos a, int ai, BlockPos b, int bi) {
+    static int join(ServerLevel l, BlockPos a, int ai, BlockPos b, int bi) {
         int before = WireFieldTest.hung(l).size();
         ItemStack wire = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("powergrid:insulated_copper_wire")), 64);
         p.setItemInHand(InteractionHand.MAIN_HAND, wire);
@@ -133,7 +139,7 @@ final class TransformerSelfTest {
     }
 
     /** The foundation put down and its parts clicked on it. */
-    private static ElectricBlockEntity build(ServerLevel l, BlockPos o, UnitKind k) {
+    static ElectricBlockEntity build(ServerLevel l, BlockPos o, UnitKind k) {
         ElectricBlockEntity u = put(l, o, Units.of(k).block().get().defaultBlockState());
         for (var x : Site.kit(k).parts()) {
             p.moveTo(o.getX() + 0.5, 61, o.getZ() + 4, 180, 0);
@@ -143,7 +149,7 @@ final class TransformerSelfTest {
         return u;
     }
 
-    private static MotorBlockEntity motor(ServerLevel l, MotorKind k, BlockPos at, int volts) {
+    static MotorBlockEntity motor(ServerLevel l, MotorKind k, BlockPos at, int volts) {
         Motors.testPlace(k, l, at, Direction.EAST);
         MotorBlockEntity m = (MotorBlockEntity) l.getBlockEntity(at);
         ALL.add(m);
@@ -275,7 +281,7 @@ final class TransformerSelfTest {
         check.accept(String.format("unit transformer: duct empty, the motor stands once the buffers are used up, %.0f V %s %d FE", Wiring.volts(m), keys(u), m.energy()), !m.running());
     }
 
-    private static void kit(ServerLevel l, MotorBlockEntity m) {
+    static void kit(ServerLevel l, MotorBlockEntity m) {
         BlockPos roof = Wiring.under(MotorKind.LARGE).at(m.getBlockPos(), Direction.EAST);
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Motors.KIT.get()));
         p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(roof.getCenter().add(0, 0.4, 0), Direction.UP, roof, false));

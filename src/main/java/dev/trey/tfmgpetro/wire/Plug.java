@@ -36,6 +36,8 @@ final class Plug {
     private int waited;
     boolean probes;
     private static final int PROBE = 600;
+    /** The volts the machine is made for, 0 for any. More than that is no measure of how far the volts fell. */
+    double top;
     private static final boolean PICTURES = Boolean.getBoolean("tfmgpetro.shots");
 
     void build(IElectricEntity.CircuitBuilder b, boolean stores) {
@@ -58,7 +60,8 @@ final class Plug {
     /** No wire on it. */
     boolean loose() {
         if (wired = load.getNetwork() != null) return false;
-        volts = watts = 0;
+        volts = watts = peak = 0;
+        share = 1;
         pressed = false;
         rest();
         return true;
@@ -95,6 +98,7 @@ final class Plug {
      */
     private void dare() {
         peak = Math.max(volts, peak);
+        if (top > 0) peak = Math.min(peak, top);
         share = Math.clamp(Math.exp(30 * (volts / Math.max(1, peak) - 0.8)), 0.002, 1);
         probes = false;
         if (share == 1 && waited < PROBE) waited = 0;
@@ -104,6 +108,20 @@ final class Plug {
             probes = true;
             if (waited > PROBE + 20) { peak = volts; waited = 0; }
         }
+    }
+
+    /** The supply had the volts for it with nothing to do, and cannot hold them under load. */
+    boolean sags() { return top > 0 && wired && volts >= 5 && peak >= top * 0.9 && volts < top * 0.8; }
+
+    /**
+     * Power Grid takes the difference of two resistances in float when it alters its matrix. From off (a billion ohms) to a few ohms that is
+     * lost in rounding, and what stays can be below zero: a source that gives 715 V on its 480. So it goes there by halves, which floats hold.
+     */
+    private void source(float r) {
+        float now = store.getResistance();
+        while (now > r * 2) store.setResistance(now /= 2);
+        while (now * 2 < r) store.setResistance(now *= 2);
+        if (now != r) store.setResistance(r);
     }
 
     private void ohms(double r, double now) { if (Math.abs(r - now) > now * (share < 1 ? 0.002 : 0.02) || r == OFF && now != OFF) load.setResistance(r); }
@@ -118,7 +136,7 @@ final class Plug {
         volts = Math.abs(wires);
         watts = i * wires;
         boolean filling = now >= OFF ? wires > emf : i > 0;
-        double may = Math.max(0, filling ? in : out), least = 0.05 * emf * emf / Math.max(1, rated), r;
+        double may = Math.max(0, filling ? in : out), least = 0.02 * emf * emf / Math.max(1, rated), r; // 2% down at full load
         // Too many watts, or too many amps into a short.
         double over = may <= 0 ? 0 : Math.max(Math.max(Math.abs(watts) / may, Math.abs(i) * emf / (5 * rated)), Math.abs(i) / most);
         pressed = !filling && (may > 0 ? over > 0.95 : volts < emf * 0.5);
@@ -126,7 +144,7 @@ final class Plug {
         else if (now >= OFF) r = Math.max(Math.max(least, emf / most), Math.abs(wires - emf) * emf / may);
         else r = Math.max(least, over > 1 ? now * Math.min(over, 4) : over < 0.9 ? now * 0.9 : now);
         r = Math.min(r, OFF);
-        if (Math.abs(r - now) > now * 0.02 || r == OFF && now != OFF) store.setResistance((float) r);
+        if (Math.abs(r - now) > now * 0.02 || r == OFF && now != OFF) source((float) r);
         if (store.getVoltage() != emf) store.setVoltage(emf);
         return watts;
     }
@@ -134,7 +152,7 @@ final class Plug {
     /** Takes it off the wires. */
     void rest() {
         if (load.getResistance() != OFF) load.setResistance(OFF);
-        if (store != null && store.getResistance() != (float) OFF) store.setResistance((float) OFF);
+        if (store != null) source((float) OFF);
     }
 
     /** Once a second to whoever is near, if it reads differently now. */
