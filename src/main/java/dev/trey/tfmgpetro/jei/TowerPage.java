@@ -19,11 +19,11 @@ import java.util.List;
 
 /** The page of a tower: one looks into it. What goes in is on the left, each product leaves at its height on the right, the trays between them are drawn, and below is what one needs to build it. */
 final class TowerPage {
-    private static final int X = 50, WIDE = 32, TOP = 10, RIGHT = 100;
+    private static final int X = 54, WIDE = 32, TOP = 8, RIGHT = 100;
 
-    /** Of the wall, whole texture tiles. */
-    private static int tall(UnitKind k) { return k == UnitKind.COLUMN ? 112 : 80; }
-    static int height(UnitKind k) { return TOP + tall(k) + 60; }
+    /** Of the wall. With what is below it must stay under 160, or a small window cuts the page off. */
+    private static int tall(UnitKind k) { return k == UnitKind.COLUMN ? 108 : 80; }
+    static int height(UnitKind k) { return TOP + tall(k) + 41; }
 
     /** Layers of what is inside. */
     static int layers(UnitKind k, Job j) { return k == UnitKind.COLUMN ? Math.max(k.layers(), Math.max(j.out().size() - 2, (j.blocks() + 2) / 3)) : k.layers(); }
@@ -40,7 +40,7 @@ final class TowerPage {
         for (var e : c.extras(j)) c.put(b, RecipeIngredientRole.INPUT, 4, in(k, n++), List.of(e.what()));
         for (var e : c.returns(j)) c.put(b, RecipeIngredientRole.OUTPUT, 4, in(k, n++), List.of(e.what()));
         for (int i = 0; i < j.out().size(); i++) c.put(b, RecipeIngredientRole.OUTPUT, RIGHT, row(k, i, j.out().size()), List.of(j.out().get(i)));
-        int layers = layers(k, j), x = 4, y = height(k) - 20;
+        int layers = layers(k, j), x = 4, y = height(k) - 18;
         ItemStack inside = (k == UnitKind.COLUMN ? Units.TRAY.get() : Units.of(k).item().get()).asItem().getDefaultInstance();
         for (ItemStack s : List.of(Units.BASE.toStack(16), Units.SHELL.toStack().copyWithCount(12 * rings(layers) - 2 - j.out().size() + (k == UnitKind.COLUMN && layers < j.out().size() - 1 ? 1 : 0)), Units.HATCH.toStack(2), inside.copyWithCount(4 * layers), Units.HEAD.toStack(), Units.OUTLET.toStack(j.out().size()))) {
             b.addSlot(RecipeIngredientRole.CATALYST, x + 1, y + 1).setBackground(slot, -1, -1).addItemStack(s);
@@ -61,7 +61,7 @@ final class TowerPage {
         int all = j.out().size(), layers = layers(k, j), bottom = TOP + tall(k);
         // wall, dome and foot
         TextureAtlasSprite wall = sprite("tfmg:block/steel_fluid_tank"), steel = sprite("tfmg:block/steel_block");
-        for (int y = TOP; y < bottom; y += 16) for (int x = 0; x < WIDE; x += 16) g.blit(X + x, y, 0, 16, 16, wall);
+        for (int y = TOP; y < bottom; y += 16) for (int x = 0; x < WIDE; x += 16) g.blit(X + x, Math.min(y, bottom - 16), 0, 16, 16, wall);
         g.fill(X, TOP - 1, X + WIDE, TOP, 0xFF1C1F22);
         g.fill(X + 3, TOP - 4, X + WIDE - 3, TOP - 1, 0xFF4A5055);
         g.fill(X + 8, TOP - 7, X + WIDE - 8, TOP - 4, 0xFF5C636A);
@@ -93,8 +93,8 @@ final class TowerPage {
         // what to build
         Component inside = Units.of(k).item().get().getDescription();
         String rate = k == UnitKind.COLUMN ? Config.unitColumnRate() + "" : k == UnitKind.QUENCH ? Config.unitQuenchRate() / 2 + "" : Math.round(dev.trey.tfmgpetro.unit.Gear.of(k).rate()) + "";
-        g.drawString(font, k == UnitKind.COLUMN ? Component.translatable(j.cold() ? "tfmgpetro.jei.trays" : "tfmgpetro.jei.trays_hot", layers, all) : Component.translatable("tfmgpetro.jei.layers", layers, inside, all), 4, bottom + 8, 0xFF404040, false);
-        g.drawString(font, Component.translatable("tfmgpetro.jei.build", rings(layers), rate), 4, bottom + 19, 0xFF606060, false);
+        g.drawString(font, k == UnitKind.COLUMN ? Component.translatable(j.cold() ? "tfmgpetro.jei.trays" : "tfmgpetro.jei.trays_hot", layers, all) : Component.translatable("tfmgpetro.jei.layers", layers, inside, all), 4, bottom + 5, 0xFF404040, false);
+        g.drawString(font, Component.translatable("tfmgpetro.jei.build", rings(layers), rate), 4, bottom + 14, 0xFF606060, false);
     }
     private static void side(GuiGraphics g, UnitKind k, int i, String amount, String note, boolean in) {
         var font = Minecraft.getInstance().font;
