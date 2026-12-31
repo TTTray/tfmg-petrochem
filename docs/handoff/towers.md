@@ -19,3 +19,12 @@
 - **Walkways** stay at outputs and leave out only the block a pipe stands in (`Outlet.DECK`, `Shell.room`). A way in turns back into wall when its pipe goes.
 - **JEI:** `jei/TowerPage` draws the tower with its outputs, trays and a parts list. It has to stay under 152 pixels high, Trey plays at a large GUI scale.
 - **Test world:** `tools/playtest/guide20.py` with `fixworld.sh` changes the finished world; station 20 is towers from scratch, station 18 sends the heavy gas into its own tower.
+
+## December 31, 0.8.65
+- **Walkways** are never cut any more (replaces "leave out the block a pipe stands in"). `deck()` picks, in every twelve rings, the middle ring or the nearest one with no output or way in at knee or chest height, and no pump above. A pipe or pump standing where one walks gets a **bay** (`Band.BAY`, `Outlet.Walk.BAY`; the neighbors are `EDGE`, no railing): the floor goes a block further out. The walkway also runs past the rungs; that floor is only solid from above and not while sneaking (`Shell.getCollisionShape`). One cannot get past pipes two rings apart or less above each other all the way up; no block change helps there.
+- **What it is for**: sneak and click any tower block with an output cycles the recipes (`choose()`, saved as `Plan`, `PlanOuts`). `layout()` places the products around the outputs that are there, wherever they are; it names the green boxes and the plates.
+- **Next step**: `lacks()` while something is missing, `waits()` once it is built and empty: outputs, what is poured in once, water or steam, feed. A way in lists what it takes (`wayIn`).
+- **Misfit** (`misfit()`): something in it and outputs that do not do. Blinking red blocks on the four posts of the foundation, and the DCS alarm "OUTPUTS DO NOT FIT".
+- **Foundation**: a pipe or pump against it says "Connect one block higher" (`TowerBlockEntity.Hands`).
+- **Tests** in `TowerSelfTest`: `walkways` walks the collision shapes, `fromNothing` builds a charge gas and a quench tower by clicks and compares every goggle line.
+- **Not seen in the game**: walkway bays, lamps, green boxes high up, the head's name plate.

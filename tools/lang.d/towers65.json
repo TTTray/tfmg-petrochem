@@ -1,4 +1,7 @@
 {
+ "tfmgpetro.tower.wait_column": null,
+ "tfmgpetro.tower.wait_quench": null,
+ "tfmgpetro.tower.any_feed": null,
  "tooltip.tfmgpetro.tower_outlet.3": "Sneak and click a tower with one: choose what it is for. Held near it, green boxes show where the outputs go. A wrench takes one off",
  "tfmgpetro.tower.chosen_for": "For %s: %s outputs, %s tray layers",
  "tfmgpetro.tower.no_choice": "Nothing else to choose here",

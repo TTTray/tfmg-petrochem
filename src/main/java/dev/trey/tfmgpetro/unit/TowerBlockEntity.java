@@ -229,7 +229,10 @@ public class TowerBlockEntity extends UnitBlockEntity {
             if (fresh && level instanceof ServerLevel l) closed(l, up);
         }
         rings = up - 1;
-        for (int y = walks.nextSetBit(0); y > 0; y = walks.nextSetBit(y + 1)) if (!stood.get(y) && (stood.get(y - 1) || stood.get(y - 2))) lift(y);
+        for (int y = stood.nextSetBit(0); y > 0; y = stood.nextSetBit(y + 1)) if (!walks.get(y)) {
+            int up1 = walks.nextSetBit(y), down = walks.previousSetBit(y), to = up1 > 0 && (down < 0 || up1 - y <= y - down) ? up1 : down;
+            if (to > 0 && Math.abs(to - y) <= 4) move(y, to);
+        }
         head = rings > 0;
         for (int x = 0; x < n && head; x++) for (int z = 0; z < n && head; z++) head = level.getBlockState(at(x, up, z)).is(Units.HEAD.get());
         if (head) {
@@ -470,10 +473,10 @@ public class TowerBlockEntity extends UnitBlockEntity {
         BlockState s = level.getBlockState(q);
         return !s.canBeReplaced() && !s.getCollisionShape(level, q).isEmpty();
     }
-    /** Whoever stands on a walkway that moves up goes with it. */
-    private void lift(int y) {
-        double m = size() / 2.0, x = worldPosition.getX() + m, z = worldPosition.getZ() + m, floor = worldPosition.getY() + y + 5.5 / 16;
-        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(x - m - 1, floor - 1.3, z - m - 1, x + m + 1, floor - 0.7, z + m + 1))) if (Math.hypot(e.getX() - x, e.getZ() - z) > m - 0.2) e.teleportTo(e.getX(), floor + 0.01, e.getZ());
+    /** Whoever stands on a walkway that moves goes with it. */
+    private void move(int from, int to) {
+        double m = size() / 2.0, x = worldPosition.getX() + m, z = worldPosition.getZ() + m, floor = worldPosition.getY() + from + 5.5 / 16;
+        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(x - m - 1, floor - 0.3, z - m - 1, x + m + 1, floor + 0.7, z + m + 1))) if (Math.hypot(e.getX() - x, e.getZ() - z) > m - 0.2 && e.onGround()) e.teleportTo(e.getX(), e.getY() + to - from, e.getZ());
     }
     boolean walkway(int y) { return y >= 1 && y <= rings && deck(Round.ring(size()), y); }
     /** A walkway has a place at this ring: there is no door in it. */
