@@ -468,6 +468,8 @@
   "tfmgpetro.cabinet.tray_in2": "half, behind, below or at the row's end",
   "tfmgpetro.cabinet.tray_out1": "Nothing on it. Put a motor, battery or FE",
   "tfmgpetro.cabinet.tray_out2": "machine behind it, or a tray on top",
+  "tfmgpetro.configuration.smoke": "Furnace smoke (0 to 3)",
+  "tfmgpetro.configuration.smoke.tooltip": "Smoke over furnace stacks: 0 none, 1 normal, 2 more, 3 a lot.",
   "tfmgpetro.creative_pump.flow": "Flow, mB per tick",
   "tfmgpetro.dcs.code": "Plant code %s. Sneak + click pumps, motors, tanks and gauges with empty hands to link them",
   "tfmgpetro.dcs.do_link": "Link",

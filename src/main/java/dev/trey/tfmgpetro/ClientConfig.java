@@ -11,6 +11,9 @@ public final class ClientConfig {
     private static final ModConfigSpec.EnumValue<FlareGraphics> FLAMES = B
             .comment("FULL = modelled fire with a big glow. LOW = plain Minecraft fire without the glow,", "for computers without a graphics card.")
             .defineEnum("flameGraphics", FlareGraphics.FULL);
+    private static final ModConfigSpec.IntValue SMOKE = B
+            .comment("Smoke over furnace stacks: 0 none, 1 normal, 2 more, 3 a lot.")
+            .defineInRange("smoke", 1, 0, 3);
     static { B.pop(); B.comment("How much of towers and machines is drawn. All of it is only on your screen.").push("detail"); }
     private static final ModConfigSpec.BooleanValue HIDE = B
             .comment("Leave out the inside of a tower while nobody can see it: no window, the door shut and you outside.")
@@ -25,6 +28,12 @@ public final class ClientConfig {
     public static final ModConfigSpec SPEC = B.build();
 
     public static FlareGraphics flames() { return SPEC.isLoaded() ? FLAMES.get() : FlareGraphics.FULL; }
+
+    public static int smoke() { return SPEC.isLoaded() ? SMOKE.get() : 1; }
+    /** Puffs a tick from one stack: fewer from 48 blocks away and on weak computers. */
+    public static double smokePerTick(int amount, double distanceSqr, boolean low) {
+        return new double[]{0, 0.4, 0.8, 1.4}[Math.max(0, Math.min(3, amount))] * (distanceSqr > 48 * 48 ? 0.35 : 1) * (low ? 0.35 : 1);
+    }
 
     public static boolean hideInsides() { return !SPEC.isLoaded() || HIDE.get(); }
     public static int simplerFrom() { return SPEC.isLoaded() ? FAR.get() : 64; }

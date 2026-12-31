@@ -612,6 +612,11 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
 
     /** Only if the server wants it: normally every outlet needs a pump, like everything else of Create. */
     boolean pushes() { return pushing || Config.unitPumps() && (!kind.shaft() || kind == UnitKind.EXPANDER || getSpeed() != 0); }
+    /** Whether something that turns already sits where the shaft of a machine facing {@code from} goes: then no green box is wanted. */
+    public static boolean driven(net.minecraft.world.level.Level l, BlockPos p, Direction from) {
+        BlockState s = l.getBlockState(p);
+        return s.getBlock() instanceof com.simibubi.create.content.kinetics.base.IRotate r && r.hasShaftTowards(l, p, s, from.getOpposite());
+    }
     /** Where the shaft goes in. */
     public Direction drive() { return facing(); }
     /** Client: SU at 256 RPM, for the goggles. */

@@ -73,6 +73,7 @@ final class MachineSelfTest {
         p.moveTo(o.getX() + 0.5, 91, o.getZ() - 5.5, 0, 0);
         try {
             buckets(o, check);
+            looks(o, check);
             breaking(o, check);
             crude(o, check);
             shapes(o, check);
@@ -211,6 +212,44 @@ final class MachineSelfTest {
         float soft = l.getBlockState(o.above(9)).getDestroyProgress(p, l, o.above(9)), hard = l.getBlockState(o.south()).getDestroyProgress(p, l, o.south());
         clear(o);
         check.accept("machines: one click takes off one part, it goes on again with a click, and all of it only comes down sneaking; a wall is harder than a pipe, " + hard + " to " + soft + " " + bad, bad.isEmpty() && hard > 0 && hard * 2 < soft);
+    }
+
+    /** The green box goes where a shaft is missing, the stack is solid, and smoke has a setting. */
+    private static void looks(BlockPos o, BiConsumer<String, Boolean> check) {
+        UnitBlockEntity u = machine(UnitKind.FURNACE, o);
+        Direction d = u.drive();
+        BlockPos in = o.relative(d);
+        var shaft = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:shaft")).defaultBlockState();
+        boolean free = !UnitBlockEntity.driven(l, in, d);
+        hold(new ItemStack(item("create:shaft"), 2));
+        click(o, d);
+        boolean placed = l.getBlockState(in).is(shaft.getBlock()) && UnitBlockEntity.driven(l, in, d);
+        l.setBlock(in, shaft.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS, d.getClockWise().getAxis()), 2);
+        boolean across = !UnitBlockEntity.driven(l, in, d);
+        check.accept("machines: the green box goes away once a shaft that connects is there, not for one that lies across " + free + placed + across, free && placed && across);
+        // the stack over the middle block of a row of three
+        BlockPos mid = o.relative(d.getCounterClockWise(), 1).relative(d.getOpposite(), 1);
+        java.util.function.Predicate<BlockPos> solid = q -> !l.getBlockState(q).getCollisionShape(l, q).isEmpty();
+        boolean column = true, beside = false;
+        for (int y = 11; y < 20; y++) {
+            column &= l.getBlockState(mid.above(y)).is(Units.STACK.get()) && solid.test(mid.above(y));
+            for (int r : new int[]{-1, 1}) beside |= solid.test(mid.above(y).relative(d.getCounterClockWise(), r));
+        }
+        boolean no = !solid.test(mid.above(20));
+        l.setBlock(mid.above(14), Blocks.AIR.defaultBlockState(), 3);
+        boolean fell = l.getBlockState(mid.above(19)).isAir() && l.getBlockState(mid.above(13)).is(Units.STACK.get());
+        u.seconds(1);
+        boolean back = solid.test(mid.above(19));
+        check.accept("machines: a furnace stack is solid up to its rim and not beside it, and comes back " + column + !beside + no + fell + back, column && !beside && no && fell && back);
+        p.setGameMode(GameType.CREATIVE);
+        u.giveBack(p);
+        u.seconds(1);
+        boolean gone = true;
+        for (int y = 11; y < 20; y++) gone &= l.getBlockState(mid.above(y)).isAir();
+        check.accept("machines: the stack goes when the furnace is taken apart", gone);
+        p.setGameMode(GameType.SURVIVAL);
+        clear(o);
+        check.accept("machines: smoke is 1 unless set, more with a higher setting and less far away", dev.trey.tfmgpetro.ClientConfig.smoke() == 1 && dev.trey.tfmgpetro.ClientConfig.smokePerTick(0, 0, false) == 0 && dev.trey.tfmgpetro.ClientConfig.smokePerTick(3, 0, false) > dev.trey.tfmgpetro.ClientConfig.smokePerTick(1, 0, false) && dev.trey.tfmgpetro.ClientConfig.smokePerTick(1, 100 * 100, false) < dev.trey.tfmgpetro.ClientConfig.smokePerTick(1, 0, false));
     }
 
     private static void crude(BlockPos o, BiConsumer<String, Boolean> check) {

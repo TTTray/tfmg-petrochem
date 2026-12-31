@@ -72,5 +72,7 @@
  "tooltip.tfmgpetro.packing.3": "Also goes into cooling towers through the open door, and into separators and water treatment: click them with it",
  "tooltip.tfmgpetro.tube_bundle.2": "Goes into furnaces and cold boxes through the open door. Click a heat exchanger with it",
  "tooltip.tfmgpetro.tower_hatch.3": "Also the door of cabin furnaces, cooling towers and cold boxes: click the finished machine with it",
- "block.tfmgpetro.furnace_stack": "Furnace Stack"
+ "block.tfmgpetro.furnace_stack": "Furnace Stack",
+ "tfmgpetro.configuration.smoke": "Furnace smoke (0 to 3)",
+ "tfmgpetro.configuration.smoke.tooltip": "Smoke over furnace stacks: 0 none, 1 normal, 2 more, 3 a lot."
 }
