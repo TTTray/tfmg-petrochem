@@ -67,7 +67,12 @@ public final class Config {
     private static final ModConfigSpec.DoubleValue MAX_BLAST = B
             .comment("Strongest explosion when a tank bursts in FULL. It grows with what is in it: a full 5 x 5 x 9 tank makes 10.").defineInRange("maxTankBlast", 14.0, 0, 64);
     private static final ModConfigSpec.BooleanValue GUNS = B
-            .comment("Bullets and cannon shots of players punch holes (LEAKS and FULL), and incendiary ones light what they hit. For NTGL, Create Gunsmithing and Create Big Cannons.").define("gunsAndCannons", true);
+            .comment("Player bullets and cannon shots punch holes in LEAKS and FULL. For NTGL, Create Gunsmithing and Create Big Cannons.").define("gunsAndCannons", true);
+    public static final ModConfigSpec.DoubleValue HOT_IGNITION = B
+            .comment("Chance a burning arrow or incendiary shot ignites fuel when it makes a new tank hole. 0 never, 1 always.")
+            .defineInRange("burningProjectileIgnitionChance", 1.0, 0, 1),
+            BULLET_IGNITION = B.comment("Chance an ordinary bullet or cannon shot ignites fuel when it makes a new tank hole. 0 never, 1 always.")
+                    .defineInRange("bulletIgnitionChance", 0.15, 0, 1);
     private static final ModConfigSpec.IntValue HOLES = B.comment("Most holes one tank or machine can have. A Heavy Plate on a hole closes it.").defineInRange("holesPerMachine", 6, 0, 16),
             HOLE_RATE = B.comment("mB per second out of a hole with one block of fluid above it. Four blocks make it twice that.").defineInRange("holeRate", 250, 1, 10_000),
             PUDDLE = B.comment("Most blocks of ground one puddle covers.").defineInRange("largestPuddle", 300, 10, 1000);

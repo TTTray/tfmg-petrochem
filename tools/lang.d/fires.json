@@ -3,5 +3,10 @@
  "tfmgpetro.leak.patched_all": "Hole patched",
  "tfmgpetro.leak.burning": "It burns: put the fire out first",
  "tfmgpetro.leak.holes": "Holes in the wall: %s",
- "tfmgpetro.leak.how": "Click a hole with a Heavy Plate to patch it"
+ "tfmgpetro.leak.how": "Click a hole with a Heavy Plate to patch it",
+ "tfmgpetro.configuration.burningProjectileIgnitionChance": "Tank ignition chance for burning shots",
+ "tfmgpetro.configuration.burningProjectileIgnitionChance.tooltip": "Chance a burning arrow or incendiary round ignites fuel through a new tank hole. Set to 0 for never or 1 for always.",
+ "tfmgpetro.configuration.bulletIgnitionChance": "Tank ignition chance for ordinary bullets",
+ "tfmgpetro.configuration.bulletIgnitionChance.tooltip": "Chance an ordinary bullet or cannon round ignites fuel through a new tank hole. Set to 0 for never or 1 for always.",
+ "tfmgpetro.leak.spill": "Spilled %s"
 }

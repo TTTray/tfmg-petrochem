@@ -6,7 +6,9 @@ import com.simibubi.create.content.fluids.particle.FluidParticleData;
 import dev.trey.tfmgpetro.ClientConfig;
 import dev.trey.tfmgpetro.arm.Ports;
 import dev.trey.tfmgpetro.leak.Cells;
+import dev.trey.tfmgpetro.leak.Flames;
 import dev.trey.tfmgpetro.leak.Shown;
+import dev.trey.tfmgpetro.leak.Slick;
 import dev.trey.tfmgpetro.leak.Spill;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -31,8 +33,6 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.util.Arrays;
-
 /** Holes, what pours out of them and out of open doors, the puddle below, and its fire. One mesh for each puddle, made anew only when it has grown a little. */
 final class LeakRenderer {
     private static final double FAR = 128, NEAR = 40;
@@ -53,17 +53,34 @@ final class LeakRenderer {
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         for (var it = Shown.ALL.values().iterator(); it.hasNext(); ) {
             Shown s = it.next();
-            s.size += Math.clamp((s.area - s.size) * 0.05F, -0.4F, 1.5F) + Math.signum(s.area - s.size) * 0.01F;
+            s.size += Math.clamp((s.area - s.size) * (s.wild ? 0.12F : 0.05F), -0.4F, s.wild ? 12F : 1.5F) + Math.signum(s.area - s.size) * 0.01F;
             if (Math.abs(s.area - s.size) < 0.02F) s.size = s.area;
-            boolean over = s.size <= 0 && s.jets.isEmpty() && s.holes.isEmpty();
-            if (over || s.level != mc.level || !s.level.hasChunkAt(s.core)) { if (over && s.area == 0 || s.level != mc.level || !s.level.hasChunkAt(s.core)) it.remove(); continue; }
-            long now = s.level.getGameTime();
-            int want = s.from == null || s.from.length == 0 ? 0 : (int) Math.ceil(s.size);
-            if (s.cells == null || s.looked + 200 < now || s.cells.at.size() < want && s.looked + 10 < now) { // a little more than needed, so that it can grow into it
-                s.cells = want == 0 ? Cells.of(s.level, new long[0], 0, false) : Cells.of(s.level, s.from, want + want / 6 + 2, s.wild);
-                s.looked = now;
-                s.meshFor = -1;
+            boolean over = s.area == 0 && s.size <= 0 && s.jets.isEmpty() && s.holes.isEmpty() && s.flames.all.isEmpty();
+            if (over || s.level != mc.level || !s.level.hasChunkAt(s.core)) { it.remove(); continue; }
+            if (Ports.world(s.level, s.core.getCenter()).distanceToSqr(eye) > FAR * FAR) {
+                if (s.area == 0 && s.jets.isEmpty()) s.flames.all.clear();
+                continue;
             }
+            long now = s.level.getGameTime();
+            int want = (int) Math.ceil(s.size);
+            if (s.cells == null || s.looked + 200 < now || s.cells.at.size() < want && s.looked + 20 <= now) {
+                Cells next = Cells.of(s.level, s.from, Math.max(want, s.area), s.wild);
+                if (s.cells == null || !next.at.equals(s.cells.at)) { s.cells = next; s.meshFor = -1; }
+                s.looked = now;
+            }
+            int count = Math.min(want, s.cells.at.size());
+            boolean low = ClientConfig.flames() == ClientConfig.FlareGraphics.LOW || ClientConfig.lowDetail();
+            if (s.meshFor != count && (s.meshFor < 0 || Math.abs(count - s.meshFor) * 24 > s.meshFor || s.size == s.area)) {
+                s.mesh = Slick.mesh(s.cells, count, s.core);
+                s.meshFor = count;
+                s.refreshFire = true;
+            }
+            if (s.refreshFire || s.low != low) {
+                s.flames.update(s.cells, s.meshFor, s.burns, low, s.jets);
+                s.refreshFire = false;
+                s.low = low;
+            }
+            s.flames.tick();
             particles(mc, s, eye);
         }
     }
@@ -106,7 +123,8 @@ final class LeakRenderer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         Vec3 eye = e.getCamera().getPosition();
-        float time = mc.level.getGameTime() % 1_000_000 + e.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float partial = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float time = mc.level.getGameTime() % 1_000_000 + partial;
         PoseStack pose = e.getPoseStack();
         boolean any = false;
         for (Shown s : Shown.ALL.values()) {
@@ -118,7 +136,7 @@ final class LeakRenderer {
             pose.translate(at.x - eye.x, at.y - eye.y, at.z - eye.z);
             if (!at.equals(o)) pose.mulPose(turned(s.level, o, at));
             Vec3 seen = Ports.local(s.level, s.core, eye);
-            draw(s, pose, OWN, seen, time);
+            draw(s, pose, OWN, seen, time, partial);
             pose.popPose();
         }
         if (any) OWN.endBatch();
@@ -129,7 +147,7 @@ final class LeakRenderer {
         return new Matrix4f(x.x, x.y, x.z, 0, y.x, y.y, y.z, 0, z.x, z.y, z.z, 0, 0, 0, 0, 1);
     }
 
-    private static void draw(Shown s, PoseStack pose, MultiBufferSource buffers, Vec3 eye, float time) {
+    private static void draw(Shown s, PoseStack pose, MultiBufferSource buffers, Vec3 eye, float time, float partial) {
         var atlas = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS);
         VertexConsumer to = buffers.getBuffer(RenderType.entityTranslucent(InventoryMenu.BLOCK_ATLAS));
         var p = pose.last();
@@ -138,41 +156,33 @@ final class LeakRenderer {
         if (o.getCenter().distanceToSqr(eye) < NEAR * NEAR * 2) for (Spill.Hole h : s.holes) hole(to, p, dark, h, o);
         for (Spill.Jet j : s.jets) if (!j.of().isEmpty() && !j.of().is(dev.trey.tfmgpetro.leak.Leaks.GAS)) {
             var look = IClientFluidTypeExtensions.of(j.of().getFluid());
-            jet(to, p, atlas.apply(look.getFlowingTexture()), look.getTintColor(j.of()), j, o, light(s.level, BlockPos.containing(j.at().add(j.out().getStepX() * 0.4, 0, j.out().getStepZ() * 0.4)), j.burns()));
+            jet(to, p, atlas.apply(look.getFlowingTexture(j.of())), look.getTintColor(j.of()), j, o, light(s.level, BlockPos.containing(j.at().add(j.out().getStepX() * 0.4, 0, j.out().getStepZ() * 0.4)), j.burns()));
         }
-        if (s.cells != null && s.size > 0 && !s.cells.at.isEmpty() && s.of != null && !s.of.isEmpty()) {
-            int size = Math.round(s.size * 4);
-            if (s.mesh == null || s.meshFor < 0 || Math.abs(size - s.meshFor) * 24 > s.meshFor || size == 0) { s.mesh = mesh(s, o); s.meshFor = size; }
+        if (s.meshFor > 0 && s.cells != null && !s.of.isEmpty()) {
             var look = IClientFluidTypeExtensions.of(s.of.getFluid());
-            TextureAtlasSprite t = atlas.apply(look.getStillTexture());
+            TextureAtlasSprite t = atlas.apply(look.getStillTexture(s.of));
             int c = look.getTintColor(s.of), light = light(s.level, BlockPos.of(s.cells.at.getLong(0)), s.burns);
-            float u = t.getU0(), v = t.getV0(), uw = t.getU1() - u, vw = t.getV1() - v, up = 0.02F + (s.id() & 7) * 0.002F;
-            int a = (int) (230 * Math.min(1, s.size));
-            for (int n = 0; n < s.mesh.length; n += 4) {
-                float x = s.mesh[n], y = s.mesh[n + 1] + up, z = s.mesh[n + 2], w = s.mesh[n + 3], fx = x - (float) Math.floor(x), fz = z - (float) Math.floor(z);
-                float u0 = u + uw * fx, v0 = v + vw * fz, u1 = u0 + uw * w, v1 = v0 + vw * w;
-                vertex(to, p, x, y, z, c, a, u0, v0, light);
-                vertex(to, p, x, y, z + w, c, a, u0, v1, light);
-                vertex(to, p, x + w, y, z + w, c, a, u1, v1, light);
-                vertex(to, p, x + w, y, z, c, a, u1, v0, light);
+            float up = 0.022F + (s.id() & 7) * 0.002F, alpha = 255 * Math.min(1, s.size);
+            float[] m = s.mesh;
+            for (int n = 0; n < m.length; n += Slick.STRIDE) {
+                float shade = Math.min(1, m[n + 5]);
+                int rgb = (int) ((c >> 16 & 255) * shade) << 16 | (int) ((c >> 8 & 255) * shade) << 8 | (int) ((c & 255) * shade);
+                vertex(to, p, m[n], m[n + 1] + up, m[n + 2], rgb, (int) (alpha * m[n + 6]), t.getU(m[n + 3]), t.getV(m[n + 4]), light);
             }
         }
-        boolean low = ClientConfig.flames() == ClientConfig.FlareGraphics.LOW || ClientConfig.lowDetail();
+        if (s.flames.all.isEmpty()) return;
         VertexConsumer fire = buffers.getBuffer(VoxelFire.Type.CUBES);
         Vec3 cam = eye.subtract(Vec3.atLowerCornerOf(o));
-        int k = 0;
-        for (Spill.Jet j : s.jets) if (j.burns()) {
-            // a tongue out of the hole, half forward and half up; from a door a broad one
-            Vec3 at = j.at().subtract(Vec3.atLowerCornerOf(o)).add(j.out().getStepX() * 0.05, 0, j.out().getStepZ() * 0.05);
-            Quaternionf q = new Quaternionf().rotationTo(0, 1, 0, j.out().getStepX(), 0.45F, j.out().getStepZ());
-            flame(pose, fire, cam, at, (j.wide() > 0.2F ? 3 : 2) + j.range() * 0.8F, time, 11 + 5 * k++, q);
-        }
-        if (!s.burns || s.cells == null || s.cells.at.isEmpty()) return;
-        int most = Math.max(1, Math.min(s.cells.at.size(), (int) s.size)), n = (int) Math.clamp(Math.sqrt(most) * (low ? 0.6 : 1.5), 1, low ? 6 : 18);
-        for (int i = 0; i < n; i++) {
-            BlockPos c = BlockPos.of(s.cells.at.getLong((int) ((i + 0.3) * most / n))).subtract(o);
-            float tall = (float) Math.min(7, 1.8 + Math.sqrt(most) * 0.35) * (1.15F - 0.5F * i / n); // highest in the middle
-            flame(pose, fire, cam, new Vec3(c.getX() + 0.5, c.getY(), c.getZ() + 0.5), tall, time, i * 3 + 1, null);
+        for (Flames.Flame f : s.flames.all) {
+            float tall = f.height(partial);
+            if (tall <= 0) continue;
+            Vec3 at = f.at.subtract(Vec3.atLowerCornerOf(o));
+            Quaternionf q = null;
+            if (f.out != null) {
+                at = at.relative(f.out, 0.05);
+                q = new Quaternionf().rotationTo(0, 1, 0, f.out.getStepX(), 0.45F, f.out.getStepZ());
+            }
+            flame(pose, fire, cam, at, tall, time, f.seed, q);
         }
     }
 
@@ -186,27 +196,6 @@ final class LeakRenderer {
     }
 
     private static int light(Level l, BlockPos p, boolean burns) { return burns ? 0xF000F0 : LevelRenderer.getLightColor(l, p); }
-
-    /** Squares of a whole block inside, of a quarter block along the edge: x, y, z, width. */
-    private static float[] mesh(Shown s, BlockPos o) {
-        int most = Math.min(s.cells.at.size(), (int) Math.ceil(s.size));
-        float[] l = new float[most * 16 * 4];
-        int n = 0;
-        double r = 0;
-        for (int i = 0; i < most; i++) { long c = s.cells.at.getLong(i); r = Math.max(r, Cells.far(s.from, BlockPos.getX(c), BlockPos.getZ(c))); }
-        r = Math.min(r + 0.35, Math.max(0.45, Math.sqrt(s.size / Math.PI) * 1.6 + 0.6));
-        for (int i = 0; i < most; i++) {
-            BlockPos c = BlockPos.of(s.cells.at.getLong(i));
-            int x = c.getX() - o.getX(), y = c.getY() - o.getY(), z = c.getZ() - o.getZ();
-            if (Cells.far(s.from, c.getX(), c.getZ()) + 1.1 < r) { l[n++] = x; l[n++] = y; l[n++] = z; l[n++] = 1; continue; }
-            for (int a = 0; a < 4; a++) for (int b = 0; b < 4; b++) {
-                double qx = c.getX() + a / 4.0 - 0.375, qz = c.getZ() + b / 4.0 - 0.375, w = 0.16 * Math.sin(qx * 2.7 + qz * 1.3) + 0.12 * Math.sin(qz * 4.1 - qx * 1.9);
-                if (Cells.far(s.from, qx, qz) > r * (1 + w * 0.6)) continue;
-                l[n++] = x + a / 4F; l[n++] = y; l[n++] = z + b / 4F; l[n++] = 0.25F;
-            }
-        }
-        return Arrays.copyOf(l, n);
-    }
 
     /** A dark gash with a bent rim. */
     private static void hole(VertexConsumer to, PoseStack.Pose p, TextureAtlasSprite t, Spill.Hole h, BlockPos o) {

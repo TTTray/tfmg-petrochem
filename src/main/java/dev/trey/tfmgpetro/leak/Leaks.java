@@ -108,13 +108,26 @@ public final class Leaks extends SavedData {
         return s;
     }
 
+    /** The liquid on top determines both the stream and the puddle. Gas never covers liquid. */
+    static int layer(FluidStack f) {
+        if (f.isEmpty()) return -1;
+        if (f.is(GAS)) return 0;
+        if (TankRemote.burns(f)) return 3;
+        return f.is(net.minecraft.tags.FluidTags.WATER) ? 1 : 2;
+    }
+    public static boolean prefer(FluidStack f, FluidStack other) {
+        int a = layer(f), b = layer(other);
+        return a > b || a == b && f.getAmount() > other.getAmount();
+    }
+
     /** What comes out of an open door in one second. */
     public static void door(ServerLevel l, Source of, Vec3 sill, Direction out, List<FluidStack> what) {
         if (what.isEmpty()) return;
         Spill s = of(l).get(of.room(), of.core());
         FluidStack most = FluidStack.EMPTY;
         int sum = 0;
-        for (FluidStack f : what) { sum += f.getAmount(); if (most.isEmpty() || !f.is(GAS) && (most.is(GAS) || f.getAmount() > most.getAmount())) most = f; }
+        for (FluidStack f : what) { sum += f.getAmount(); if (prefer(f, most)) most = f; }
+        if (most.isEmpty()) return;
         s.door(s.jet(sill.add(0, 0.12, 0), out, Math.min(2.5, sum / 1500.0), 0.33F, most));
         for (FluidStack f : what) if (f != most) s.pour(f, null);
     }
@@ -150,12 +163,15 @@ public final class Leaks extends SavedData {
     public static void flood(ServerLevel l, AABB tank, FluidStack what) {
         Vec3 c = tank.getCenter();
         Spill s = of(l).get(tank, BlockPos.containing(tank.minX, tank.minY, tank.minZ));
-        s.holes.clear();
+        s.burst();
         for (int i = 0; i < 5; i++) {
             BlockPos p = Cells.below(l, BlockPos.containing(c.x + (i == 1 ? 1 : i == 2 ? -1 : 0) * tank.getXsize() * 0.4, c.y, c.z + (i == 3 ? 1 : i == 4 ? -1 : 0) * tank.getZsize() * 0.4));
             if (p != null) s.flood(p, what.copyWithAmount(Math.max(1, what.getAmount() / 5)));
         }
-        s.light(true);
+        if (s.burning()) s.clearFlames(); else s.light(true);
+        // Send alongside the disappearing tank instead of leaving the old jets for another second.
+        of(l).send(s, new Show(s.id, s.write(l.registryAccess(), true)));
+        s.changed = false;
     }
 
     /** Its gas or gasoline has gone off already; its own leak does not set it off again. */
@@ -172,6 +188,11 @@ public final class Leaks extends SavedData {
         int n = 0;
         if (Config.leaks() && peek(l) instanceof Leaks x) for (Spill s : List.copyOf(x.all)) if (s != not && l.isLoaded(s.core) && s.hot().intersects(box) && s.light(false)) n++;
         return n;
+    }
+    /** Don't place vanilla fire on top of an already burning spill. */
+    public static boolean burningAt(ServerLevel l, BlockPos p) {
+        if (peek(l) instanceof Leaks x) for (Spill s : x.all) if (s.burningAt(p)) return true;
+        return false;
     }
     /** A flame or spark at one place. */
     public static void spark(ServerLevel l, Vec3 at) { igniteIn(l, new AABB(at, at).inflate(0.6, 1, 0.6), null); }

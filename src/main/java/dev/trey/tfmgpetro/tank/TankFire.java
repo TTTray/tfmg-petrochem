@@ -120,7 +120,8 @@ final class TankFire {
         for (int i = 0; i < 4; i++) {
             BlockPos p = new BlockPos(r.nextIntBetweenInclusive(b.x() - 3, b.maxX() + 3), r.nextIntBetweenInclusive(b.y(), b.maxY() + 1),
                     r.nextIntBetweenInclusive(b.z() - 3, b.maxZ() + 3));
-            if (level.isLoaded(p) && level.isEmptyBlock(p) && BaseFireBlock.canBePlacedAt(level, p, net.minecraft.core.Direction.UP))
+            if (level.isLoaded(p) && level.isEmptyBlock(p) && BaseFireBlock.canBePlacedAt(level, p, net.minecraft.core.Direction.UP)
+                    && !dev.trey.tfmgpetro.leak.Leaks.burningAt(level, p))
                 level.setBlockAndUpdate(p, BaseFireBlock.getState(level, p));
         }
     }

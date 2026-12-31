@@ -2,6 +2,7 @@ package dev.trey.tfmgpetro.leak;
 
 import dev.trey.tfmgpetro.Config;
 import dev.trey.tfmgpetro.TfmgPetro;
+import dev.trey.tfmgpetro.tank.LargeTankBlockEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,13 +30,15 @@ public final class Shots {
         if (level instanceof ServerLevel l && Config.firesOn() && shot.isOnFire() && shot.getOwner() instanceof Player) into(l, hit, true);
     }
 
-    /** @param hot whether it lights what it hits */
+    /** Only roll once per new tank hole, even if a gun also calls the block hit hook. */
     static void into(ServerLevel l, BlockHitResult hit, boolean hot) {
         Source s = Source.at(l, hit.getBlockPos());
-        if (s != null) Leaks.puncture(l, s, hit.getBlockPos(), hit.getLocation(), hit.getDirection());
-        if (!hot) return;
+        boolean hole = s != null && Leaks.puncture(l, s, hit.getBlockPos(), hit.getLocation(), hit.getDirection());
+        if (Config.leaks() && s != null && s.fire() instanceof LargeTankBlockEntity) {
+            if (!hole || l.random.nextDouble() >= (hot ? Config.HOT_IGNITION : Config.BULLET_IGNITION).get()) return;
+        } else if (!hot) return;
         if (s != null) s.light(false);
-        Leaks.spark(l, hit.getLocation()); // whatever lies there, also below a machine that cannot burn itself
+        if (hot) Leaks.spark(l, hit.getLocation()); // whatever lies there, also below a machine that cannot burn itself
     }
 
     /** A burning arrow on the ground: it may lie in a puddle. */

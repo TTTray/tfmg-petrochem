@@ -44,7 +44,9 @@ final class LargeTankRenderer implements BlockEntityRenderer<LargeTankBlockEntit
         float step = Math.min(1, 0.12F * Minecraft.getInstance().getTimer().getRealtimeDeltaTicks());
         tank.shownFill = tank.shownFill < 0 ? target : Mth.lerp(step, tank.shownFill, target);
         if (tank.extras().sides() != 0) label(tank, box, pose, buffers);
-        if (tank.extras().fire() > 0) flames(tank, box, partial, pose, buffers);
+        float targetFire = tank.extras().fire() > 0 ? 1 : 0;
+        tank.shownFire += Mth.clamp(targetFire - tank.shownFire, -step, step);
+        if (tank.shownFire > 0) flames(tank, box, partial, pose, buffers);
         FluidStack fluid = tank.fluid();
         if (!tank.hasWindows() || fluid.isEmpty()) return;
 
@@ -117,7 +119,7 @@ final class LargeTankRenderer implements BlockEntityRenderer<LargeTankBlockEntit
         float cellX = (float) box.w() / nx, cellZ = (float) box.d() / nz, cell = Math.max(cellX, cellZ);
         float ticks = tank.getLevel().getGameTime() % 1_000_000 + partial;
         for (int i = 0; i < nx; i++) for (int k = 0; k < nz; k++) {
-            float seed = i * 2.7F + k * 5.1F + 1, x = (i + 0.5F) * cellX, z = (k + 0.5F) * cellZ, tall = cell * (1.35F + 0.3F * Mth.sin(seed * 3));
+            float seed = i * 2.7F + k * 5.1F + 1, x = (i + 0.5F) * cellX, z = (k + 0.5F) * cellZ, tall = tank.shownFire * cell * (1.35F + 0.3F * Mth.sin(seed * 3));
             pose.pushPose();
             pose.translate(x, box.h() - 0.05F * tall, z);
             VoxelFire.flame(pose.last(), out, true, 1, tall * 5, tall, ticks, seed * 3, cam.x - box.x() - x, cam.y - box.y() - box.h(), cam.z - box.z() - z);
@@ -193,6 +195,6 @@ final class LargeTankRenderer implements BlockEntityRenderer<LargeTankBlockEntit
 
     @Override
     public AABB getRenderBoundingBox(LargeTankBlockEntity tank) {
-        return tank.box() == null ? new AABB(tank.getBlockPos()) : tank.box().aabb().expandTowards(0, tank.extras().fire() > 0 ? 2 + tank.box().w() : 0, 0);
+        return tank.box() == null ? new AABB(tank.getBlockPos()) : tank.box().aabb().expandTowards(0, tank.extras().fire() > 0 || tank.shownFire > 0 ? 2 + Math.max(tank.box().w(), tank.box().d()) : 0, 0);
     }
 }

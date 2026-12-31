@@ -61,7 +61,7 @@ public class LargeTankBlockEntity extends BlockEntity implements IFluidHandler, 
     private boolean venting;
     private int syncCooldown;
     /** Client only: the smoothly moving level the windows draw. */
-    public float shownFill = -1;
+    public float shownFill = -1, shownFire;
 
     public LargeTankBlockEntity(BlockPos pos, BlockState state) {
         super(LargeTanks.BLOCK_ENTITY.get(), pos, state);

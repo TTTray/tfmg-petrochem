@@ -31,7 +31,9 @@ public final class Shown {
     public float size;
     public Cells cells;
     public long looked;
-    /** For the renderer: its squares, and for which size. */
+    public final Flames flames = new Flames();
+    public boolean refreshFire, low;
+    /** Cached surface and visible block count. */
     public float[] mesh;
     public int meshFor = -1;
 
@@ -40,17 +42,20 @@ public final class Shown {
     public int id() { return id; }
 
     static void take(Level l, Leaks.Show s) {
-        if (!s.data().contains("Core")) { if (ALL.get(s.id()) instanceof Shown x) { x.area = 0; x.jets.clear(); x.holes = List.of(); x.burns = false; } return; } // the last bit dries up on the screen
+        if (!s.data().contains("Core")) { if (ALL.get(s.id()) instanceof Shown x) { x.area = 0; x.jets.clear(); x.holes = List.of(); x.burns = false; x.refreshFire = true; } return; } // the last bit dries up on the screen
         CompoundTag t = s.data();
         Shown x = ALL.computeIfAbsent(s.id(), i -> new Shown(l, i));
         if (x.level != l) ALL.put(s.id(), x = new Shown(l, s.id()));
-        x.core = BlockPos.of(t.getLong("Core"));
+        BlockPos core = BlockPos.of(t.getLong("Core"));
+        if (!core.equals(x.core) || x.wild != t.getBoolean("Wild")) x.cells = null;
+        x.core = core;
+        x.refreshFire = true;
         FluidStack f = FluidStack.parseOptional(l.registryAccess(), t.getCompound("Of"));
         if (!f.isEmpty() || x.of == null) x.of = f;
         long[] from = t.getLongArray("From");
         if (x.from == null || !java.util.Arrays.equals(from, x.from) && from.length > 0) { x.from = from; x.cells = null; }
         x.wild = t.getBoolean("Wild");
-        x.burns = t.getInt("Burning") > 0;
+        x.burns = t.contains("GroundFire") ? t.getBoolean("GroundFire") : t.getInt("Burning") > 0;
         x.area = t.getInt("Area");
         x.holes = Spill.holes(t);
         x.jets.clear();
@@ -68,7 +73,9 @@ public final class Shown {
     /** For the goggles: how many holes there are, and what to do about them. */
     public static void tell(List<Component> t, AABB machine) {
         if (ALL.isEmpty()) return;
-        for (Shown s : ALL.values()) if (!s.holes.isEmpty() && machine.contains(s.core.getCenter())) {
+        for (Shown s : ALL.values()) if (machine.contains(s.core.getCenter())) {
+            if (s.area > 0 && !s.of.isEmpty()) t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.leak.spill", s.of.getHoverName()).withStyle(ChatFormatting.GRAY)));
+            if (s.holes.isEmpty()) continue;
             t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.leak.holes", s.holes.size()).withStyle(ChatFormatting.RED)));
             t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.leak.how").withStyle(ChatFormatting.GRAY)));
         }
