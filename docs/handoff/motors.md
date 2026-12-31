@@ -6,6 +6,10 @@
 
 **Decided.** A motor does not run on for minutes after the breaker opens (77). Idling costs something. Extra Large runs on high voltage from the start (83).
 
+**Says why it stands** (141, 148). `trouble()` tells apart no wires, one wire, wired but 0 V, too few volts, empty duct; the buffer then reads *kept, not used now*. It stays at half, on purpose: a restart is quicker. `supply()` names what it runs on; the FE block beside it is looked for once a second, only while FE came in through the capability. Which screws have a wire is `Plug.hooked`, from the wire entities.
+
+**Traps.** `GeneratingKineticBlockEntity.addToGoggleTooltip` loads client classes; test `lines()`. Test wires made with `makeSimpleConnection` do not count as hooked, click real ones.
+
 **Traps.** Two wires on one terminal of an open breaker become one line that runs past it in Power Grid. `FeederBlockEntity.work` cuts it with `prepareUnpaused` before the circuit is built; without that everything behind the breaker stays dead (78).
 
 **Traps for looks.** `big_motor` has to be in the list in `gen_data.py`, in `PLAIN` in `plant_models.py` and in `SIMPLE` in `UnitRenderer`. It was lost in a merge once and the finished motor was a purple cube, with all server tests green. `python3 tools/check_models.py` finds that.

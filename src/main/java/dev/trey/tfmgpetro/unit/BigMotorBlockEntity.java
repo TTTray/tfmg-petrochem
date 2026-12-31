@@ -29,6 +29,9 @@ public class BigMotorBlockEntity extends ElectricBlockEntity {
     @Nullable public MotorBlockEntity motor() { return level != null && sections() > 0 && level.isLoaded(shaftAt()) && level.getBlockEntity(shaftAt()) instanceof MotorBlockEntity m ? m : null; }
     /** Volts on wires of Power Grid, 0 without. */
     public double wireVolts() { return 0; }
+    /** Screws with a wire on them, below zero without Power Grid; and what goes over them, for goggles. */
+    public int hooked() { return -1; }
+    public void wireLines(List<Component> t) {}
 
     /** The one a core belongs to. */
     @Nullable public static BigMotorBlockEntity of(@Nullable Level l, BlockPos core) { return l != null && UnitIndex.of(l).get(core) instanceof BigMotorBlockEntity m ? m : null; }

@@ -30,6 +30,9 @@ public class UnitPartBlock extends Block implements net.minecraft.world.level.bl
     public static final net.minecraft.world.level.block.state.properties.BooleanProperty LOW = net.minecraft.world.level.block.state.properties.BooleanProperty.create("low");
     static final VoxelShape SKID = box(0, 0, 0, 16, 4, 16);
 
+    /** The unit this block belongs to, null for none. */
+    protected static UnitBlockEntity unit(Level l, BlockPos p) { return UnitIndex.of(l).get(p); }
+
     public UnitPartBlock(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(DOOR, false).setValue(LOW, false)); }
 
     @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(LOW) ? SKID : l instanceof Level w && UnitIndex.of(w).get(p) instanceof UnitBlockEntity u && u.sections() > 0 ? Hull.touch(u, p) : Shapes.block(); }

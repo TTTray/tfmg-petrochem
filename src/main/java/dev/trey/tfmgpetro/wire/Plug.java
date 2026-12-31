@@ -6,6 +6,7 @@ import dev.trey.tfmgpetro.Near;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import org.patryk3211.powergrid.electricity.base.ElectricBehaviour;
 import org.patryk3211.powergrid.electricity.base.IElectricEntity;
 import org.patryk3211.powergrid.electricity.sim.ElectricWire;
 import org.patryk3211.powergrid.electricity.sim.node.VoltageSourceCoupling;
@@ -39,10 +40,20 @@ final class Plug {
 
     void build(IElectricEntity.CircuitBuilder b, boolean stores) {
         b.setTerminalCount(2);
-        load = b.connect((float) OFF, b.terminalNode(0), b.terminalNode(1));
-        store = null;
-        if (stores) b.add(store = new VoltageSourceCoupling(b.terminalNode(0), b.terminalNode(1), (float) OFF));
+        add(b, stores, 0);
     }
+
+    /** One of several pairs on a machine: its plus is this terminal. */
+    void add(IElectricEntity.CircuitBuilder b, boolean stores, int first) {
+        this.first = first;
+        load = b.connect((float) OFF, b.terminalNode(first), b.terminalNode(first + 1));
+        store = null;
+        if (stores) b.add(store = new VoltageSourceCoupling(b.terminalNode(first), b.terminalNode(first + 1), (float) OFF));
+    }
+    private int first;
+    /** How many of its two screws have a wire, looked at once a second. */
+    int hooked;
+    private int toldHooked;
 
     /** No wire on it. */
     boolean loose() {
@@ -130,17 +141,36 @@ final class Plug {
     void tell(SmartBlockEntity be) {
         if (PICTURES) WireSelfTest.known(be);
         if ((be.getLevel().getGameTime() + be.getBlockPos().hashCode()) % 20 != 0) return;
-        if (Math.abs(volts - toldVolts) < 0.5 + volts * 0.01 && Math.abs(watts - toldWatts) < 1 + Math.abs(watts) * 0.02 || !Near.anybody(be.getLevel(), be.getBlockPos())) return;
+        look(be);
+        if (hooked == toldHooked && Math.abs(volts - toldVolts) < 0.5 + volts * 0.01 && Math.abs(watts - toldWatts) < 1 + Math.abs(watts) * 0.02 || !Near.anybody(be.getLevel(), be.getBlockPos())) return;
         toldVolts = volts;
         toldWatts = watts;
+        toldHooked = hooked;
         be.sendData();
     }
 
-    void write(CompoundTag t) { t.putFloat("Volts", (float) volts); t.putFloat("Watts", (float) watts); }
-    void read(CompoundTag t) { volts = t.getFloat("Volts"); watts = t.getFloat("Watts"); }
+    void look(SmartBlockEntity be) {
+        int screws = 0;
+        if (com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour.get(be, ElectricBehaviour.TYPE) instanceof ElectricBehaviour b)
+            for (var e : b.getConnections().entrySet()) {
+                int i = e.getKey().getTerminal() - first;
+                if (i >= 0 && i < 2 && e.getValue().stream().anyMatch(w -> !w.isRemoved())) screws |= 1 << i;
+            }
+        hooked = Integer.bitCount(screws);
+    }
 
-    void goggles(List<Component> t) {
-        if (volts < 1) t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.wire.none").withStyle(ChatFormatting.DARK_GRAY)));
+    void write(CompoundTag t) { String n = first == 0 ? "" : "" + first; t.putFloat("Volts" + n, (float) volts); t.putFloat("Watts" + n, (float) watts); t.putByte("Hooked" + n, (byte) hooked); }
+    void read(CompoundTag t) { String n = first == 0 ? "" : "" + first; volts = t.getFloat("Volts" + n); watts = t.getFloat("Watts" + n); hooked = t.getByte("Hooked" + n); }
+
+    void goggles(List<Component> t) { goggles(t, null); }
+
+    /** @param screws the volts its screws are for, said while nothing hangs on them */
+    void goggles(List<Component> t, String screws) {
+        if (hooked == 0 && volts < 1) line(t, ChatFormatting.DARK_GRAY, screws == null ? "tfmgpetro.wire.none" : "tfmgpetro.wire.screws", screws);
+        else if (hooked == 1) line(t, ChatFormatting.YELLOW, "tfmgpetro.wire.one");
+        else if (volts < 1) line(t, ChatFormatting.YELLOW, "tfmgpetro.wire.dead");
         else t.add(Component.literal("    ").append(Component.translatable(watts < -1 ? "tfmgpetro.wire.gives" : "tfmgpetro.wire.takes", Math.round(volts), String.format("%,d", Math.round(Math.abs(watts))), String.format("%.1f", Math.abs(watts) / volts)).withStyle(volts < Config.wireLeastVolts() ? ChatFormatting.YELLOW : ChatFormatting.AQUA)));
     }
+
+    static void line(List<Component> t, ChatFormatting k, String key, Object... args) { t.add(Component.literal("    ").append(Component.translatable(key, args).withStyle(k))); }
 }

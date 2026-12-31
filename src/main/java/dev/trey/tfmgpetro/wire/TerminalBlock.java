@@ -46,6 +46,7 @@ public class TerminalBlock extends Block implements IBE<TerminalBlockEntity>, IW
     @Override protected void onRemove(BlockState s, Level level, BlockPos p, BlockState next, boolean moving) { IBE.onRemove(s, level, p, next); }
     @Override public boolean high() { return high; }
     @Override public boolean fits(BlockState s, Direction side) { return side != Direction.UP; }
+    @Override public boolean either() { return true; }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {

@@ -78,7 +78,7 @@ final class WireFieldTest {
     }
 
     /** Whether something else is in front of it. */
-    private static boolean hides(ServerLevel l, FakePlayer p, Vec3 eye, Vec3 to, AABB box) {
+    static boolean hides(ServerLevel l, FakePlayer p, Vec3 eye, Vec3 to, AABB box) {
         var hit = l.clip(new net.minecraft.world.level.ClipContext(eye, to, net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, p));
         return hit.getType() == HitResult.Type.BLOCK && !box.inflate(0.03).contains(hit.getLocation());
     }
@@ -156,7 +156,7 @@ final class WireFieldTest {
 
     static List<HangingWireEntity> hung(ServerLevel l) { return l.getEntitiesOfClass(HangingWireEntity.class, new AABB(O).inflate(40), e -> !e.isRemoved()); }
 
-    private static void tell(BiConsumer<String, Boolean> check, ServerLevel l, FakePlayer p, BlockPos at, BlockPos core, String name, Direction d) {
+    static void tell(BiConsumer<String, Boolean> check, ServerLevel l, FakePlayer p, BlockPos at, BlockPos core, String name, Direction d) {
         how = "";
         int[] n = aim(l, p, at, core);
         check.accept(String.format("wires by hand: %s facing %s, %d of %d clicks on a terminal one sees find it %s", name, d, n[1] - n[0], n[1], how), n[1] > 20 && n[2] == 0 && n[0] <= n[1] * 0.2);

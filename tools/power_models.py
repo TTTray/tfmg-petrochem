@@ -14,10 +14,16 @@ def add(out, P):
         k = 0 if axis == "x" else 1
         bx(at[k], to - sign * 1.4, r, "works", "flat"); bx(to - sign * 1.4, to, r + 1.4, "iron", "bolt"); bx(to - sign * 5, to - sign * 3.6, r + .4, "copper", "flat")
 
-    def bushing(p, x, y, z, s, h):
+    def bushing(p, x, y, z, s, h, nut=None):
+        """nut: red or blue on one a wire goes on; wire/Studs.java knows where those are"""
         n = int(h / 2.4)
         for i in range(n): cyl(p, "y", y + i * 2.4, y + i * 2.4 + 1.2, 3 * s, (x, z), "white", 8); cyl(p, "y", y + i * 2.4 + 1.2, y + i * 2.4 + 2.4, 2 * s, (x, z), "white", 8)
-        cyl(p, "y", y + n * 2.4, y + n * 2.4 + 2.4, 1.1 * s, (x, z), "copper", 8)
+        if nut: cyl(p, "y", y + n * 2.4, y + n * 2.4 + 2.4, 1.8, (x, z), nut, 8)
+        else: cyl(p, "y", y + n * 2.4, y + n * 2.4 + 2.4, 1.1 * s, (x, z), "copper", 8)
+
+    def screws(p, z):
+        """the low side's two, on the front of a box at z: a white washer and a coloured nut, pointing at whoever stands there"""
+        for x, m in ((-4, "red"), (4, "blue")): cyl(p, "z", z, z + 1, 1.7, (x, 8), "white", 10); cyl(p, "z", z + 1, z + 2.5, 1.2, (x, 8), m, 8)
 
     def generator(name, W, L, ay, R, stators, yb):
         """W and L: half the footprint; ay: height of the shaft; yb: height of the box the power leaves from"""
@@ -81,7 +87,7 @@ def add(out, P):
         for x, m in ((-4, "red"), (4, "blue")):
             z = L - 5
             for r in (2.1, 1.9, 1.7): cyl(p, "z", z, z + 1.1, r, (x, 8.4), "white", 10); cyl(p, "z", z + 1.1, z + 1.7, r * .65, (x, 8.4), "white", 10); z += 1.7
-            cyl(p, "z", z, z + 1.6, .9, (x, 8.4), "copper", 8); p.box((x - 1.6, 11.6, L - 5), (x + 1.6, 12.6, L - 4.7), m, "flat")
+            cyl(p, "z", z, z + 1.6, 1.5, (x, 8.4), m, 8); p.box((x - 1.6, 11.6, L - 5), (x + 1.6, 12.6, L - 4.7), m, "flat")
         p.at("p4")  # the box with the display, see MotorRenderer and MotorKind for what is written on it
         y0, y1 = ay + R * .82, 79.4; p.box((-16, y0, 2), (16, y1 - 1, 30), "iron", "bolt"); p.box((-16.6, y1 - 1, 1.4), (16.6, y1, 30.6), "steel", "frame")
         for s in (-1, 1):
@@ -107,19 +113,19 @@ def add(out, P):
                 for y in (18, H - 5): p.box((s * w if s > 0 else -W + 3, y, z0 + 1), (W - 3 if s > 0 else -w, y + 1.6, z1 - 1), "iron", "flat")
         if line:  # 69 kV: three tall bushings towards the pylon behind it, ducts in front and at the sides
             p.at(f"p{n}"); y = H + 2.5
-            for x in (-w * .66, 0, w * .66): p.box((x - 4.5, y, -d + 2), (x + 4.5, y + 2, -d + 11), "iron", "bolt"); bushing(p, x, y + 2, -d + 6.5, 1.35, top * 16 - y - 6)
+            for x, m in ((-w * .66, "red"), (0, None), (w * .66, "blue")): p.box((x - 4.5, y, -d + 2), (x + 4.5, y + 2, -d + 11), "iron", "bolt"); bushing(p, x, y + 2, -d + 6.5, 1.35, top * 16 - y - 6, m)
             cyl(p, "x", -w * .8, w * .8, 4.4, (d * .45, y + 6), "works", 12); p.box((-2, y, d * .45 - 2), (2, y + 3, d * .45 + 2), "iron", "flat"); p.box((-7, 4, -D + 2), (7, 13, -d), "rim", "frame"); p.box((-5, 5, -D), (5, 12, -D + 2), "copper", "flat")
-            p.at(f"p{n + 1}"); p.box((-8, 4, d), (8, 34, D - 6), "rim", "frame"); lcd(p, 0, 31 - 2, D - 6, 9, 3.4); flange(p, (0, D - 6), "z", 1, D, 24)
+            p.at(f"p{n + 1}"); p.box((-8, 4, d), (8, 34, D - 6), "rim", "frame"); lcd(p, 0, 31 - 2, D - 6, 9, 3.4); screws(p, D - 6); flange(p, (0, D - 6), "z", 1, D, 24)
             for q in (-1, 1): flange(p, (q * w, 8), "x", q, q * W, 8, 4.4)
             return
         p.at(f"p{n}"); y = H + 2.5  # bushings, and the throat the duct comes down on
         zt = (-8 if top == 4 else 0); r = 5
         p.box((-7.5, y, zt - 7.5), (7.5, y + 2, zt + 7.5), "iron", "bolt"); p.box((-r, y + 2, zt - r), (r, top * 16 - 1.4, zt + r), "works", "flat"); p.box((-r - 1.4, top * 16 - 1.4, zt - r - 1.4), (r + 1.4, top * 16, zt + r + 1.4), "iron", "bolt")
-        for x in (-w * .72, w * .72): bushing(p, x, y, zt + (3 if top == 3 else 8), .9, top * 16 - y - 3)
+        for x, m in ((-w * .72, "red"), (w * .72, "blue")): bushing(p, x, y, zt + (3 if top == 3 else 8), .9, top * 16 - y - 3, m)
         cyl(p, "x", -w * .8, w * .8, 3.6, (-d + 4 if top == 4 else -d + 3, y + 5), "works", 12) if top == 4 else None
         flange(p, (0, -d), "z", -1, -D, 24)
         p.at(f"p{n + 1}")  # the low side: a box with a screen, and a tray socket on three sides
-        p.box((-8, 4, d), (8, 33, D - 2), "rim", "frame"); traybox(p, "z", 1, 0, D, D, 16); lcd(p, 0, 28.6, D - 2, 9, 3)
+        p.box((-8, 4, d), (8, 33, D - 2), "rim", "frame"); traybox(p, "z", 1, 0, D, D, 16); lcd(p, 0, 28.6, D - 2, 9, 3); screws(p, D - 2)
         zs = 0 if top == 3 else 8
         for s in (-1, 1): traybox(p, "x", s, zs, w, W, 0)
 

@@ -4,9 +4,11 @@
 
 **Code.** `duct/*`, `power/Strung.java` (shared by poles and pylons), `power/Grid.java` (saved lines), `unit/ElectricBlockEntity.java`, `wire/TerminalBlockEntity.java`, `wire/Limits.java` (amps the wires can take), `tools/power_models.py`, `tools/lang.d/grid.json`.
 
+**Wires on transformers** (150, Trey). `Wiring.Transformer`: a `Plug` per side; each works on the side's duct, tray or pylon line, else a buffer of a few ticks (`ElectricBlockEntity.tanks`). Which way is found out: volts that are there while it holds none come from elsewhere, so it takes. Watt for watt as the terminals; the transformer loses its 1%. Screws are `Studs.TRANSFORMER` and friends and `tools/power_models.py`; the unit's part block forwards the click (`Wiring.Part`), and `Wiring.screws` cuts the hull away around them or one cannot hit them. A Tray Terminal and a Duct Terminal work on either line.
+
 **Decided.** A line costs one cable per 16 blocks. **This was the assistant's choice, not Trey's**; undo in `Strung.pay`, `give` and the cable check. Terminals, batteries and pylons hold back at 80 to 90% of what the thinnest wire takes, and say so, instead of burning it.
 
 **Limits.** Thinner wires behind the first junction, and sources that are not ours, are not protected.
 
-**Tests.** `StationSelfTest` builds station 17 with clicks, `TerminalSelfTest`, `DuctSelfTest`, `GridSelfTest`. Works without Power Grid (`Wires.ON`).
+**Tests.** `TransformerSelfTest` (clicks on every screw of all three, wires by hand), `StationSelfTest` builds station 17 with clicks, `TerminalSelfTest`, `DuctSelfTest`, `GridSelfTest`. Works without Power Grid (`Wires.ON`).
 **Open.** Hanging wires, the green and red preview line and goggles have not been seen in the game.

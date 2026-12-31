@@ -537,6 +537,17 @@ Config: `[bigPump]`, `[largePump]`, `[feedPump]`, `[utilityPump]`, each with `fl
   or wires on the two insulators in front.
 - Placed next to a shaft they line up with it, otherwise the shaft points at you.
 
+**Where does a motor get its power?** From one of three, and it needs only one. Goggles say which it runs on right now:
+- **Wires** of Power Grid on the red and blue screws. *Wires: 240 V, takes ...*
+- **FE** from a block right beside it: a Cable Tray that goes into it, or a cable or machine of any mod. *Runs on FE from: Cable Tray*. FE has no volts.
+- **A Power Duct** on top of a large motor with a High Voltage Kit, or at the back or a side of the Extra Large one.
+
+The number *1333 / 2666 FE* is its own small buffer, not a supply. When nothing comes in it stops and says why: no wires, only one wire,
+wired but 0 V (check the breaker), or too few volts. What is left in the buffer is *kept, not used now*.
+
+**Where do the wires go?** On the red and blue screws **on top** of the small, medium and large motor, and on the two insulators **low at the front** of the Extra Large one.
+A High Voltage Kit moves them to the two big insulators on the box it adds.
+
 Config, `[motors]`: capacity of each, idling (`smallIdle`, `mediumIdle`, `largeIdle`, `extraIdle`, `idleOnFe`, in percent) and `suPerFe`. The default needs a little more power per SU than the motors of Crafts & Additions and
 New Age, so running their generators from it gains nothing.
 
@@ -816,7 +827,11 @@ turbine -> generator -> Power Duct (13.8 kV) -> transformer -> Cable Tray (480 V
 - **Power Duct and Cable Tray** are laid like pipes and join up by themselves. A wrench takes an arm off, so that two lines can run side by side. Click one with an empty hand to see how much goes through. An end tells in goggles what may go on there, or why it does not join what stands beside it. However long, a line counts as one thing and costs next to nothing; both run through loaded chunks only, a Power Pylon goes further.
 - **Transformer.** The only way from a duct to a motor. Duct on top or at the back, trays at the front and at both sides. Loses 1%. It also goes the other way when the duct is dead: **batteries on any tray can start a plant that stands still**.
 - **Cable Trays** feed whatever takes FE: motors, lamps, electrolyzers, machines and cables of other mods. When there is too little, all get their share. Battery Cabinets fill up with what is over and help out when it runs low.
-- **Getting power out again.** FE: a tray gives it to anything beside it. Batteries: beside a tray, or behind a Motor Cabinet. Wires of Power Grid: a **Duct Terminal** (13,800 V) or **Tray Terminal** (480 V) at a side of the line; a click turns round which of them feeds the other.
+- **Getting power out again.** FE: a tray gives it to anything beside it. Batteries: beside a tray, or behind a Motor Cabinet. Wires of Power Grid: a **Duct Terminal** or **Tray Terminal** at a side of the line. Either one works on either line, at its volts: 13,800 V on a Power Duct, 480 V on a Cable Tray. A click turns round which of them feeds the other.
+- **Wires straight from a transformer.** No terminal block and no duct or tray needed. On a **Unit** or **Big Transformer** the two insulators on top (red and blue) are 13,800 V and the two screws low on the box in front are 480 V.
+  On a **Line Transformer** the two outer insulators on top are 69,000 V and the screws low in front are 13,800 V. So a motor can hang on a transformer by two wires. The transformer finds out by itself which way the power goes.
+  Without a pylon, two Line Transformers can be joined by wires on top.
+- **Does a Power Duct need its own terminal?** For wires, yes: a Duct (or Tray) Terminal beside the duct. A large motor with a High Voltage Kit takes the duct straight on top, the Extra Large one straight at the back or a side.
 - **High volts, few amps, thin wire.** Copper wire takes 80 A: that is 38 kW at 480 V, but 1,100 kW at 13,800 V. The terminals know what the wire on them takes and hold back before it burns; goggles then say so. Wires behind the first junction are yours to look after.
 - **Switchgear** and **Motor Cabinets** are breakers, for ducts and for trays. Cabinets side by side share one bus in their lower half; a duct behind, below or at the end of the row feeds all of them. The feeder of each leaves at the top or the back of its upper half; a **motor, battery or FE machine right behind or on top of a Motor Cabinet** is fed without any tray. They show volts, amps and watts, trip at the amps you set, and open by hand, redstone or from the control room.
 - **Poles.** A **High Voltage Pole** carries a duct overhead, a **Service Pole** a tray. Set up the next one and **the wire hangs itself** (48 and 32 blocks at most, one Power Line Cable for 16 blocks, sneak to place one alone). By hand: click one pole with the cable, then another, round any corner, up to 6 wires on one; the same two again take it off, shears take all off. Click a pole with another pole in the hand and the next one goes on from there. Duct or tray join at the foot, on any side. A **Pole Lamp** makes any of them a light post as well: light, no monsters, a chunk kept loaded with a wrench, all fed by the line.
@@ -829,7 +844,8 @@ Built like the other machines: the foundation comes out of Mechanical Crafters, 
 
 With **Create: Power Grid** installed, everything electric here also runs on its wires. The mod works without it too, on FE alone.
 
-- **Terminals**, red for plus and blue for minus: on top of all three **motors**, the **Battery Cabinet** and the cabinet in the foot of a **Power Pylon**, at the foot of
+- **Terminals**, red for plus and blue for minus: on top of all three **motors**, low at the front of the **Extra Large Motor**, on the **transformers** (on top and low in front), on the
+  **Duct** and **Tray Terminal**, the **Battery Cabinet** and the cabinet in the foot of a **Power Pylon**, at the foot of
   **Light Posts** and at the front of the **Electrolyzer**. Any wire of Power Grid fits. Goggles show volts, watts and amps.
 - **What a machine takes**: the watts it needs right now, at any voltage from **120 V** up; motors want the volts they are set to. Twice the volts means half the amps, so big plants want a high voltage: a large
   motor at full load takes 17,400 W, that is 72 A at 240 V and more than a copper wire likes, 36 A at 480 V, but only 1.3 A at 13,800 V with a High Voltage Kit.
