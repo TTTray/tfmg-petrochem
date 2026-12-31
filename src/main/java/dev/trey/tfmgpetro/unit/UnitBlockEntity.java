@@ -660,6 +660,27 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         }
     }
 
+    /** How high the stack stands over the furnace, as the model has it. */
+    static final int STACK = 9;
+    private int stacked = -1;
+    /** The blocks that make the stack solid, over the middle of the row: put where there is air, also for furnaces built before there were any, and moved when it grows. */
+    private void stack() {
+        if (sections == 0 || shift != 0) return;
+        Direction right = facing().getCounterClockWise();
+        int long_ = sections * kind.wide, a = (long_ - 1) / 2, b = long_ / 2; // one column in the middle, or two halves either side of it
+        boolean all = stacked != sections;
+        stacked = sections;
+        BlockPos base = worldPosition.relative(facing().getOpposite(), kind.deep / 2).above(kind.high);
+        for (int r = all ? 0 : a; r <= (all ? kind.most * kind.wide - 1 : b); r++) for (int y = 0; y < STACK; y++) {
+            BlockPos p = base.relative(right, r).above(y);
+            if (!level.isLoaded(p) || !level.isInWorldBounds(p)) continue;
+            BlockState is = level.getBlockState(p);
+            if (r != a && r != b) { if (is.is(Units.STACK.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL); continue; }
+            BlockState want = Units.STACK.get().defaultBlockState().setValue(StackBlock.SHIFT, a == b ? 0 : (r == a ? right : right.getOpposite()).get2DDataValue() + 1);
+            if (is != want && (is.isAir() || is.is(Units.STACK.get())) && want.canSurvive(level, p)) level.setBlock(p, want, Block.UPDATE_ALL);
+        }
+    }
+
     // ---- every tick
 
     @Override
@@ -718,6 +739,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     private boolean fresh = true;
     private void second() {
         fromShip();
+        if (kind.furnace()) stack();
         List<UnitPort> all = ports();
         if (fresh && !(this instanceof TowerBlockEntity)) for (BlockPos p : places(kind, worldPosition, facing(), 0, Math.min(kind.most, sections + 1))) if (level.isLoaded(p) && mine(level.getBlockState(p))) level.invalidateCapabilities(p); // whoever still holds on to this machine as it was before its chunk was loaded again
         fresh = false;

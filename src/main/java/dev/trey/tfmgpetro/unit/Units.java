@@ -64,6 +64,7 @@ public final class Units {
     }
     public static final DeferredBlock<UnitPartBlock> PART = PetroRegistry.BLOCKS.registerBlock("unit_part", UnitPartBlock::new, steel().noLootTable().dynamicShape());
     public static final DeferredBlock<ShaftBlock> SHAFT = PetroRegistry.BLOCKS.registerBlock("generator_shaft", ShaftBlock::new, steel().noLootTable().dynamicShape());
+    public static final DeferredBlock<StackBlock> STACK = PetroRegistry.BLOCKS.registerBlock("furnace_stack", StackBlock::new, steel().noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShaftBlockEntity>> SHAFT_ENTITY = ENTITIES.register("generator_shaft", () -> BlockEntityType.Builder.of(ShaftBlockEntity::new, SHAFT.get()).build(null));
     private static BlockBehaviour.Properties pipe() { return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.COPPER).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false); }
     public static final DeferredBlock<BigPipeBlock> PIPE = PetroRegistry.BLOCKS.registerBlock("water_main", BigPipeBlock::new, pipe()), STEEL_PIPE = PetroRegistry.BLOCKS.registerBlock("steel_main", BigPipeBlock::new, pipe().strength(3, 9).sound(SoundType.NETHERITE_BLOCK));

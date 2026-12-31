@@ -153,6 +153,7 @@
   "block.tfmgpetro.frac_interface": "Frac Interface",
   "block.tfmgpetro.frac_mixer": "Frac Mixer",
   "block.tfmgpetro.frac_pump": "Frac Pump Head",
+  "block.tfmgpetro.furnace_stack": "Furnace Stack",
   "block.tfmgpetro.gas_separator": "Gas Separator",
   "block.tfmgpetro.gas_separator.foundation": "Gas Separator Foundation",
   "block.tfmgpetro.generator": "Turbine Generator",

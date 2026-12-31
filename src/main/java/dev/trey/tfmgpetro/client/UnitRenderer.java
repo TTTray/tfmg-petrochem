@@ -54,7 +54,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
                 l.add(part(n + "_left"));
                 l.add(part(n + "_right"));
                 for (int i = 0; i < k.most; i++) l.add(part(n + "_mid"));
-                if (k.furnace()) l.add(part(n + "_stack"));
+                if (k.furnace()) { l.add(part(n + "_stack")); l.add(part(n + "_feed")); }
                 else for (String s : k == UnitKind.TRAIN ? new String[]{"_drum"} : new String[]{"_fan", "_ring", "_in"}) for (int i = 0; i < k.most; i++) l.add(part(n + s));
                 if (k == UnitKind.COOLING) l.add(part(n + "_open"));
             }
@@ -253,6 +253,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
         UnitKind k = u.kind;
         int first = PARTS.get(k).size() - NOZZLES, n = 0;
         for (dev.trey.tfmgpetro.unit.UnitPort p : u.ports()) {
+            if (k.furnace() && p.role() == dev.trey.tfmgpetro.unit.UnitPort.Role.FUEL) { turn(k, p, pose); to.put(3 + k.most, WHITE, pose); pose.popPose(); } // the pipe from that flange to the header
             if (n == SMALL) break;
             turn(k, p, pose);
             to.put(first + n, WHITE, pose);
