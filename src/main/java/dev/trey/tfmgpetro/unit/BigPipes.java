@@ -2,17 +2,19 @@ package dev.trey.tfmgpetro.unit;
 
 import com.simibubi.create.content.fluids.FlowSource;
 import com.simibubi.create.content.fluids.FluidPropagator;
+import com.simibubi.create.content.fluids.OpenEndedPipe;
 import com.simibubi.create.content.fluids.PipeConnection;
 import com.simibubi.create.content.fluids.pump.PumpBlockEntity;
 import dev.trey.tfmgpetro.Config;
+import dev.trey.tfmgpetro.fire.Fires;
+import dev.trey.tfmgpetro.leak.Leaks;
+import dev.trey.tfmgpetro.leak.Source;
 import dev.trey.tfmgpetro.mixin.PipeConnectionAccessor;
 import dev.trey.tfmgpetro.valve.Push;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -24,6 +26,9 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.createmod.catnip.math.BlockFace;
 import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.level.ChunkEvent;
@@ -34,6 +39,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
@@ -46,6 +52,7 @@ import java.util.Set;
  * at the others in the same tick, and what a pump sucks out comes straight from the tanks and machines at the other ends.
  * Pipes of Create at its ends are part of the way: the pressure of a pump on one of them goes on into the others, like in one long pipe,
  * and what it moves goes to the tanks behind them. The line has no force of its own.
+ * An open end is one like Create's: what is pumped towards it runs out there, as a leak of this mod, and a pump draws up what stands in front of it.
  */
 public final class BigPipes {
     private static final int LONGEST = 8192;
@@ -57,6 +64,43 @@ public final class BigPipes {
     private static final Map<Level, Set<Net>> LIVE = new IdentityHashMap<>();
     /** Pipes that still have pressure from a line that is no more. */
     private static final Map<Level, Set<BlockPos>> LEFT = new IdentityHashMap<>();
+
+    /** What ran out of open ends since the last second. */
+    private static final Map<ServerLevel, Map<BlockFace, FluidStack>> SPILT = new IdentityHashMap<>();
+
+    /** An arm of the line with nothing but air or water before it. */
+    private record Outlet(ServerLevel level, BlockFace face) implements IFluidHandler {
+        boolean clear() { return level.isLoaded(face.getConnectedPos()) && level.getBlockState(face.getConnectedPos()).canBeReplaced(); }
+        @Override public int getTanks() { return 1; }
+        @Override public FluidStack getFluidInTank(int i) { return FluidStack.EMPTY; }
+        @Override public int getTankCapacity(int i) { return Config.bigPipeRate(); }
+        @Override public boolean isFluidValid(int i, FluidStack f) { return true; }
+        @Override public int fill(FluidStack f, FluidAction a) {
+            if (a.execute() && !f.isEmpty()) SPILT.computeIfAbsent(level, k -> new HashMap<>()).merge(face, f.copy(), (was, more) -> FluidStack.isSameFluidSameComponents(was, more) ? was.copyWithAmount(was.getAmount() + more.getAmount()) : more);
+            return f.getAmount();
+        }
+        @Override public FluidStack drain(FluidStack f, FluidAction a) { return FluidStack.EMPTY; }
+        @Override public FluidStack drain(int most, FluidAction a) { return FluidStack.EMPTY; }
+    }
+
+    /** Once a second: a jet and a puddle, as from the open door of a machine. */
+    private static void spill(ServerLevel l) {
+        if (!(SPILT.remove(l) instanceof Map<BlockFace, FluidStack> m)) return;
+        m.forEach((face, f) -> {
+            BlockPos p = face.getPos();
+            Direction d = face.getFace(), way = d;
+            if (d.getAxis().isVertical()) for (Direction h : Direction.Plane.HORIZONTAL) { way = h; if (l.getBlockState(p.relative(h)).canBeReplaced()) break; }
+            Vec3 at = Vec3.atCenterOf(p);
+            at = d.getAxis().isVertical() ? at.add(way.getStepX() * 0.5, d == Direction.UP ? 0.4 : -0.7, way.getStepZ() * 0.5) : at.add(d.getStepX() * 0.5, -0.4, d.getStepZ() * 0.5);
+            Leaks.door(l, new Source() {
+                @Override public BlockPos core() { return p; }
+                @Override public AABB room() { return new AABB(p); }
+                @Override public List<Vessel> vessels() { return List.of(); }
+                @Override public Fires.Burning fire() { return null; }
+                @Override public boolean light(boolean again) { return false; }
+            }, at, way, List.of(f));
+        });
+    }
 
     /** What the line touches: the block, and from where. */
     private static final class End {
@@ -104,12 +148,14 @@ public final class BigPipes {
         private final ServerLevel level;
         private final List<BlockPos> blocks = new ArrayList<>();
         private final List<End> ends = new ArrayList<>();
+        private final List<Outlet> open = new ArrayList<>();
+        /** Create's own open end for each that a pump draws at; it keeps the rest of a bucket. */
+        private final Map<BlockFace, OpenEndedPipe> wells = new HashMap<>();
         private final LongOpenHashSet chunks = new LongOpenHashSet();
         private boolean busy, ready, live;
         private long next;
         private long tick, second;
         private int moved, sum, rate;
-        private FluidStack last = FluidStack.EMPTY;
 
         private Net(ServerLevel l) { level = l; }
         public int size() { return blocks.size(); }
@@ -121,7 +167,7 @@ public final class BigPipes {
             if (t - second >= 20 || t < second) { rate = t - second < 40 ? sum / 20 : 0; sum = 0; second = t; }
             return Math.max(0, Config.bigPipeRate() - moved);
         }
-        private void count(FluidStack f, int n) { moved += n; sum += n; last = f.copyWithAmount(1); }
+        private void count(int n) { moved += n; sum += n; }
         /** mB per tick in the last second. */
         public int rate() { room(); return rate; }
 
@@ -159,6 +205,8 @@ public final class BigPipes {
                 List<Way> to = new ArrayList<>();
                 Set<Object> seen = new HashSet<>();
                 for (IFluidHandler h : others(from, top, seen)) { int n = h.fill(f.copyWithAmount(left), IFluidHandler.FluidAction.SIMULATE); if (n > 0) to.add(new Way(h, n, null)); }
+                // only what somebody pumps runs out, what a machine hands over by itself waits
+                if (me != null && Config.leaks()) for (Outlet o : open) if (o.clear()) to.add(new Way(o, left, null));
                 Map<End, Integer> room = new IdentityHashMap<>();
                 if (me != null) for (End e : ends) if (e != me && (e.own.pushes() || e.felt < 0)) for (Far x : e.far) {
                     if (!x.out || !(x.handler(f) instanceof IFluidHandler h) || !seen.add(whose(x.at, h))) continue;
@@ -175,7 +223,7 @@ public final class BigPipes {
                     if (a.execute()) { n = w.h.fill(f.copyWithAmount(n), a); if (w.end != null) w.end.went += n; }
                     all += n;
                 }
-                if (all > 0 && a.execute()) count(f, all);
+                if (all > 0 && a.execute()) count(all);
                 return all;
             } finally { busy = false; }
         }
@@ -199,6 +247,7 @@ public final class BigPipes {
                 Set<Object> seen = new HashSet<>();
                 List<IFluidHandler> all_ = others(from, Integer.MAX_VALUE, seen);
                 if (me != null) for (End e : ends) if (e != me && e.own.draws()) for (Far x : e.far) if (!x.out && x.handler(like) instanceof IFluidHandler h && seen.add(whose(x.at, h))) all_.add(h);
+                if (me != null) for (Outlet o : open) if (o.clear() && level.getFluidState(o.face.getConnectedPos()).isSource()) all_.add(well(o.face));
                 for (IFluidHandler h : all_) {
                     if (all >= left) break;
                     FluidStack g = want == null ? h.drain(left - all, a) : h.drain(want.copyWithAmount(left - all), a);
@@ -207,9 +256,14 @@ public final class BigPipes {
                     all += g.getAmount();
                 }
                 if (all == 0) return pipe && a.simulate() ? seen(like, most, me) : FluidStack.EMPTY;
-                if (a.execute()) { count(want, all); if (me != null && me.room(level) >= 0) me.went += all; }
+                if (a.execute()) { count(all); if (me != null && me.room(level) >= 0) me.went += all; }
                 return want.copyWithAmount(all);
             } finally { busy = false; }
+        }
+
+        private IFluidHandler well(BlockFace f) {
+            OpenEndedPipe p = wells.computeIfAbsent(f, k -> { OpenEndedPipe o = new OpenEndedPipe(k); o.manageSource(level, null); return o; });
+            return p.provideHandler().getCapability();
         }
 
         /** What comes in elsewhere, so that the pipes behind an end fill up with it. */
@@ -310,12 +364,6 @@ public final class BigPipes {
             return own;
         }
 
-        Component status() {
-            int r = rate();
-            if (r > 0) return Component.translatable("tfmgpetro.pipe.flows", last.getHoverName(), String.format("%,d", r), size()).withStyle(ChatFormatting.AQUA);
-            return Component.translatable(ends.size() < 2 ? "tfmgpetro.pipe.loose" : "tfmgpetro.pipe.still", size(), ends.size()).withStyle(ChatFormatting.YELLOW);
-        }
-
         private void apart() {
             var m = ALL.get(level);
             if (m != null) for (BlockPos p : blocks) m.remove(p.asLong(), this);
@@ -363,7 +411,10 @@ public final class BigPipes {
                 if (!l.isLoaded(q)) continue;
                 BlockState o = l.getBlockState(q);
                 if (BigPipeBlock.is(o)) { if (o.getValue(BigPipeBlock.ARM.get(d.getOpposite())) && n.blocks.size() < LONGEST && seen.add(q.asLong())) n.blocks.add(q); }
-                else if (!o.isAir()) n.ends.add(new End(q, p, d, BlockCapabilityCache.create(Capabilities.FluidHandler.BLOCK, l, q, d.getOpposite())));
+                else {
+                    if (!o.isAir()) n.ends.add(new End(q, p, d, BlockCapabilityCache.create(Capabilities.FluidHandler.BLOCK, l, q, d.getOpposite())));
+                    if (o.canBeReplaced()) n.open.add(new Outlet(l, new BlockFace(p, d)));
+                }
             }
         }
         return n;
@@ -394,10 +445,11 @@ public final class BigPipes {
         for (Net n : m.values()) if (n.chunks.contains(c)) gone.add(n);
         for (Net n : gone) n.apart();
     }
-    static void unload(LevelEvent.Unload e) { if (e.getLevel() instanceof Level l) { ALL.remove(l); LIVE.remove(l); LEFT.remove(l); } }
+    static void unload(LevelEvent.Unload e) { if (e.getLevel() instanceof Level l) { ALL.remove(l); LIVE.remove(l); LEFT.remove(l); SPILT.remove(l); } }
 
     /** Only lines in which something moves are here. */
     static void tick(Level l) {
+        if (l.getGameTime() % 20 == 0 && l instanceof ServerLevel s) spill(s);
         if (LEFT.remove(l) instanceof Set<BlockPos> s) for (BlockPos p : s) Push.afresh(l, p);
         if (!(LIVE.get(l) instanceof Set<Net> s) || s.isEmpty()) return;
         long now = l.getGameTime();

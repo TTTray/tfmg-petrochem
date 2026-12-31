@@ -100,16 +100,6 @@ final class BigPipeModel extends BakedModelWrapper<BakedModel> {
                 || o.hasBlockEntity() && BlockEntityBehaviour.get(level, q, FluidTransportBehaviour.TYPE) != null;
     }
 
-    /** With goggles on: a big pipe that ends open says so. It has no block entity the goggles of Create could ask. */
-    static void tellOpenEnd() {
-        var mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.level == null || mc.player == null || mc.player.tickCount % 10 != 0 || !(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit)) return;
-        BlockState s = mc.level.getBlockState(hit.getBlockPos());
-        var held = mc.player.getMainHandItem(); // while building it would pop up with every piece, so only with a free hand or the wrench
-        if (s.getBlock() instanceof BigPipeBlock && (held.isEmpty() || held.getItem() instanceof com.simibubi.create.content.equipment.wrench.WrenchItem) && com.simibubi.create.content.equipment.goggles.GogglesItem.isWearingGoggles(mc.player) && BigPipeBlock.end(mc.level, hit.getBlockPos(), s) != null)
-            mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable("tfmgpetro.pipe.open_end").withStyle(net.minecraft.ChatFormatting.GOLD), false);
-    }
-
     /** Where nobody can say what is next to it, on something that moves for example, the block still knows the most of it. */
     private static int guess(BlockState s) {
         int all = 0;

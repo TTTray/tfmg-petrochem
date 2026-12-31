@@ -1,11 +1,12 @@
 package dev.trey.tfmgpetro.pipeline;
 
 import com.simibubi.create.content.fluids.FluidPropagator;
-import com.simibubi.create.content.fluids.pump.PumpBlock;
 import com.simibubi.create.content.fluids.pump.PumpBlockEntity;
+import dev.trey.tfmgpetro.Config;
 import dev.trey.tfmgpetro.TfmgPetro;
 import dev.trey.tfmgpetro.pump.BigPumpBlock;
 import dev.trey.tfmgpetro.pump.BigPumpNozzleBlock;
+import dev.trey.tfmgpetro.unit.BigPipeBlock;
 import dev.trey.tfmgpetro.valve.ControlValveBlockEntity;
 import dev.trey.tfmgpetro.valve.DosingPumpBlockEntity;
 import dev.trey.tfmgpetro.valve.ManifoldBlockEntity;
@@ -19,36 +20,56 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
+import javax.annotation.Nullable;
 import java.util.ArrayDeque;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
- * The pump between a tank and the terminal a line starts at. Any pump on Create pipes will do; it pushes into the terminal by itself, all that is
- * done here is to find it and to say what is wrong. Looked for every few seconds and only where it is loaded, so it costs next to nothing.
+ * What supplies the terminal a line starts at: a tank up to so many blocks of ordinary pipe away, which the terminal draws from by itself,
+ * or a pump that pushes into it. Looked for every few seconds and only where it is loaded, so it costs next to nothing.
  * @param rate mB per tick it brings
  */
 record Booster(State state, int rate) {
+    /** The order is saved. */
     enum State {
-        /** No pump. */ NONE,
-        /** Too far from its tank. */ FAR,
-        /** Stands higher than what it draws from. */ HIGH,
-        /** Does not turn. */ STILL,
+        /** Neither pump nor tank. */ NONE,
+        /** No longer used, kept for what is saved. */ FAR, HIGH,
+        /** Only a pump that does not turn. */ STILL,
         /** Something that pushes by itself: a pumpjack, a tap, or a valve with a pump somewhere behind it. */ FED,
-        OK;
-        /** The better a pump is, the later it stands here. */
-        boolean dry() { return this == FAR || this == HIGH; }
+        /** A pump that turns and pushes in. */ OK,
+        /** A tank in range, drawn from without a pump. */ TANK
     }
 
     static final Booster NOTHING = new Booster(State.NONE, 0);
-    /** Pipes between a pump and its tank: a pump pushes far but does not draw far. */
-    static final int DRAWS = 5;
-    private static final int LOOK = 128;
+    private static final int LOOK = 256;
     /** What brings its oil up by its own force and may stand right at a terminal. */
     static final TagKey<Block> PUSHES = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(TfmgPetro.MODID, "pushes_into_pipelines"));
 
-    private static boolean passesOn(Object be) {
+    /** The pipes on the way, from the far one back to the terminal. */
+    record Way(BlockPos pipe, Direction on, @Nullable Way back) {}
+    /** A tank or anything else that holds fluid, and how one gets there. @param side of it the pipe is on */
+    record Tank(BlockPos at, Direction side, @Nullable Way way) {
+        /** Null if it is gone, or a valve or a filter on the way does not let this fluid through. */
+        @Nullable
+        IFluidHandler open(ServerLevel level, FluidStack fluid) {
+            for (Way w = way; w != null; w = w.back) {
+                if (!level.isLoaded(w.pipe)) return null;
+                var pipe = FluidPropagator.getPipe(level, w.pipe);
+                if (pipe != null) { if (!pipe.canPullFluidFrom(fluid, level.getBlockState(w.pipe), w.on)) return null; }
+                else if (!(level.getBlockState(w.pipe).getBlock() instanceof BigPipeBlock || level.getBlockEntity(w.pipe) instanceof PumpBlockEntity)) return null;
+            }
+            return level.isLoaded(at) ? level.getCapability(Capabilities.FluidHandler.BLOCK, at, side) : null;
+        }
+    }
+    record Found(Booster booster, List<Tank> tanks) {}
+
+    static boolean passesOn(Object be) {
         return be instanceof ControlValveBlockEntity || be instanceof ManifoldBlockEntity || be instanceof DosingPumpBlockEntity || be instanceof SorterBlockEntity || be instanceof TapBlockEntity || be instanceof dev.trey.tfmgpetro.trade.MeterBlockEntity;
     }
 
@@ -63,77 +84,69 @@ record Booster(State state, int rate) {
         return f == null ? null : f.getOpposite();
     }
 
-    /** The best there is at a terminal. */
-    static Booster look(ServerLevel level, BlockPos terminal) {
-        BlockState t = level.getBlockState(terminal);
-        if (!(t.getBlock() instanceof PipelineTerminalBlock)) return NOTHING;
-        Booster best = NOTHING;
-        ArrayDeque<BlockPos> todo = new ArrayDeque<>();
-        Map<BlockPos, Integer> seen = new HashMap<>();
-        seen.put(terminal, 0);
-        for (Direction d : Direction.values()) if (d != t.getValue(PipelineTerminalBlock.FACING)) best = step(level, terminal, d, todo, seen, best);
-        while (!todo.isEmpty() && seen.size() < LOOK) {
-            BlockPos q = todo.poll();
-            var pipe = FluidPropagator.getPipe(level, q);
-            if (pipe != null) for (Direction d : FluidPropagator.getPipeConnections(level.getBlockState(q), pipe)) best = step(level, q, d, todo, seen, best);
-        }
-        return best;
-    }
+    private static final class Search {
+        record Node(BlockPos at, int far, @Nullable Way way) {}
+        final ServerLevel level;
+        final ArrayDeque<Node> todo = new ArrayDeque<>();
+        final Set<BlockPos> seen = new HashSet<>();
+        final List<Tank> tanks = new ArrayList<>();
+        int pump = -1;
+        /** Something that pushes by itself, and a valve or meter that can be drawn through. */
+        boolean fed, valve;
+        Search(ServerLevel l) { level = l; }
 
-    private static Booster better(Booster a, Booster b) { return b.state.ordinal() > a.state.ordinal() || b.state == a.state && b.rate > a.rate ? b : a; }
-
-    private static Booster step(ServerLevel level, BlockPos from, Direction d, ArrayDeque<BlockPos> todo, Map<BlockPos, Integer> seen, Booster best) {
-        BlockPos q = from.relative(d);
-        if (seen.containsKey(q) || !level.isLoaded(q)) return best;
-        BlockState s = level.getBlockState(q);
-        if (s.isAir()) return best;
-        var be = level.getBlockEntity(q);
-        if (be instanceof PumpBlockEntity pump) {
-            if (front(s) != d.getOpposite()) return best; // pumps the other way or past us
-            seen.put(q, 0);
-            return better(best, draws(level, q, pump));
-        }
-        var pipe = FluidPropagator.getPipe(level, q);
-        if (pipe != null) {
-            if (pipe.canHaveFlowToward(s, d.getOpposite())) { seen.put(q, 0); todo.add(q); }
-            return best;
-        }
-        return s.is(PUSHES) && level.getBlockState(from).getBlock() instanceof PipelineTerminalBlock || passesOn(be) ? better(best, new Booster(State.FED, 0)) : best;
-    }
-
-    /** What a pump that points at the terminal has behind it. */
-    private static Booster draws(ServerLevel level, BlockPos core, PumpBlockEntity pump) {
-        int rate = (int) (Math.abs(pump.getSpeed()) / 2);
-        Direction back = back(level.getBlockState(core));
-        ArrayDeque<BlockPos> todo = new ArrayDeque<>();
-        Map<BlockPos, Integer> far = new HashMap<>(); // pipes from the pump up to and with this one
-        far.put(core, 0);
-        todo.add(core);
-        boolean high = false;
-        while (!todo.isEmpty() && far.size() < LOOK) {
-            BlockPos q = todo.poll();
+        void step(BlockPos from, Direction d, int far, @Nullable Way way, boolean terminal) {
+            BlockPos q = from.relative(d);
+            if (seen.contains(q) || !level.isLoaded(q)) return;
             BlockState s = level.getBlockState(q);
+            if (s.isAir() || s.getBlock() instanceof PipelineTerminalBlock || s.getBlock() instanceof TapBlock && !terminal) return;
+            var be = level.getBlockEntity(q);
+            int range = Config.pipelineInputRange();
+            if (be instanceof PumpBlockEntity p) {
+                if (front(s) != d.getOpposite()) return; // pumps the other way or past us
+                seen.add(q);
+                pump = Math.max(pump, (int) (Math.abs(p.getSpeed()) / 2));
+                if (far < range) todo.add(new Node(q, far + 1, way));
+                return;
+            }
             var pipe = FluidPropagator.getPipe(level, q);
-            for (Direction d : q.equals(core) ? java.util.List.of(back) : pipe == null ? java.util.List.<Direction>of() : FluidPropagator.getPipeConnections(s, pipe)) {
-                BlockPos n = q.relative(d);
-                if (far.containsKey(n) || !level.isLoaded(n)) continue;
-                BlockState o = level.getBlockState(n);
-                var next = FluidPropagator.getPipe(level, n);
-                if (level.getBlockEntity(n) instanceof PumpBlockEntity) {
-                    if (front(o) == d.getOpposite()) return done(rate); // another one hands it over
-                } else if (next != null) {
-                    int by = far.get(q) + (o.getBlock() instanceof BigPumpNozzleBlock ? 0 : 1);
-                    if (!next.canHaveFlowToward(o, d.getOpposite()) || by > DRAWS) continue;
-                    far.put(n, by);
-                    todo.add(n);
-                } else if (level.getCapability(Capabilities.FluidHandler.BLOCK, n, d.getOpposite()) != null || !o.isAir() && !o.getFluidState().isEmpty()) {
-                    if (n.getY() >= core.getY() || passesOn(level.getBlockEntity(n))) return done(rate);
-                    high = true;
-                }
+            boolean big = s.getBlock() instanceof BigPipeBlock;
+            if (pipe != null || big) {
+                if (big ? !s.getValue(BigPipeBlock.ARM.get(d.getOpposite())) : !pipe.canHaveFlowToward(s, d.getOpposite())) return;
+                int by = far + (s.getBlock() instanceof BigPumpNozzleBlock ? 0 : 1);
+                if (by > range) return;
+                seen.add(q);
+                todo.add(new Node(q, by, way));
+            } else if (s.is(PUSHES)) fed |= terminal;
+            else if (level.getCapability(Capabilities.FluidHandler.BLOCK, q, d.getOpposite()) != null) {
+                if (be instanceof TapBlockEntity || be instanceof SorterBlockEntity) return; // they only take from a line
+                valve |= passesOn(be);
+                tanks.add(new Tank(q.immutable(), d.getOpposite(), way));
             }
         }
-        return new Booster(high ? State.HIGH : State.FAR, rate);
     }
 
-    private static Booster done(int rate) { return new Booster(rate > 0 ? State.OK : State.STILL, rate); }
+    /** All there is at a terminal. */
+    static Found look(ServerLevel level, BlockPos terminal) {
+        BlockState t = level.getBlockState(terminal);
+        if (!(t.getBlock() instanceof PipelineTerminalBlock)) return new Found(NOTHING, List.of());
+        Search x = new Search(level);
+        x.seen.add(terminal);
+        for (Direction d : Direction.values()) if (d != t.getValue(PipelineTerminalBlock.FACING)) x.step(terminal, d, 0, null, true);
+        while (!x.todo.isEmpty() && x.seen.size() < LOOK) {
+            var n = x.todo.poll();
+            BlockState s = level.getBlockState(n.at());
+            var pipe = FluidPropagator.getPipe(level, n.at());
+            List<Direction> out = new ArrayList<>();
+            if (level.getBlockEntity(n.at()) instanceof PumpBlockEntity) out.add(back(s));
+            else if (pipe != null) out.addAll(FluidPropagator.getPipeConnections(s, pipe));
+            else if (s.getBlock() instanceof BigPipeBlock) for (Direction d : Direction.values()) if (s.getValue(BigPipeBlock.ARM.get(d))) out.add(d);
+            for (Direction d : out) if (d != null) x.step(n.at(), d, n.far(), new Way(n.at(), d, n.way()), false);
+        }
+        // through a valve or meter as much as ever; its own settings hold it back
+        int own = x.valve ? PipelineData.ITS_OWN : Config.pipelineInputRate();
+        Booster b = x.pump > 0 ? new Booster(State.OK, x.tanks.isEmpty() ? x.pump : Math.max(x.pump, own))
+                : x.fed ? new Booster(State.FED, 0) : !x.tanks.isEmpty() ? new Booster(State.TANK, own) : x.pump == 0 ? new Booster(State.STILL, 0) : NOTHING;
+        return new Found(b, x.tanks);
+    }
 }
