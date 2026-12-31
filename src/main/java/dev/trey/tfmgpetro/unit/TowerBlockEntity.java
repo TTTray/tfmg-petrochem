@@ -153,6 +153,8 @@ public class TowerBlockEntity extends UnitBlockEntity {
     // ---- looking at what was built
 
     private boolean fresh = true;
+    /** Just read from the save: the one time to look for ways in that nothing hangs on. */
+    private boolean loaded;
     void scan() {
         look = false;
         int n = size();
@@ -210,6 +212,10 @@ public class TowerBlockEntity extends UnitBlockEntity {
                     TowerBlock.Shell.look(level, p, t, TowerBlock.Shell.Look.PORT);
                     l = TowerBlock.Shell.Look.PORT;
                 }
+                if (loaded && l == TowerBlock.Shell.Look.PORT && t.hasProperty(TowerBlock.Shell.LOOK)) { // a way in that nothing hangs on, left by an older version: wall again
+                    BlockPos q = p.relative(whole ? Round.out(n, c[0], c[1]) : TowerBlock.Shell.out(t));
+                    if (level.isLoaded(q) && level.getBlockState(q).isAir()) { TowerBlock.Shell.look(level, p, t, TowerBlock.Shell.Look.WALL); l = TowerBlock.Shell.Look.WALL; }
+                }
                 if (l == TowerBlock.Shell.Look.WINDOW) windows++;
                 if (l == TowerBlock.Shell.Look.PORT) ways.add(new UnitPort(UnitPort.Role.FEED, c[0], up, c[1], face(Round.out(n, c[0], c[1])), 0));
                 if (whole && t.getBlock() instanceof TowerBlock.Outlet) found.add(new Tap(p, up, trays.get(0, up + 1).cardinality(), Round.out(n, c[0], c[1])));
@@ -244,7 +250,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
         lamps();
         UnitIndex.of(level).put(this);
         if (fresh || others) for (UnitPort p : ports) level.invalidateCapabilities(at(p)); // a pipe may still hold on to what stood here before this chunk was loaded again
-        fresh = false;
+        fresh = loaded = false;
         if (open != hadOpen) leak();
         tell();
         setChanged();
@@ -783,6 +789,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
     }
     @Override
     protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) {
+        loaded = !client;
         super.read(t, r, client);
         int had = height();
         rings = Math.clamp(t.getInt("Rings"), 0, HIGH);

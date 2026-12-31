@@ -184,12 +184,14 @@ final class HandSelfTest {
         // the chunk of the corner goes and comes back while a pipe further on stays: what it holds on to must work again
         t = TowerBlockEntity.raise(l, o, 3, 14, 2, true);
         BlockPos port = o.offset(1, 1, 0);
+        l.setBlock(port.north(), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("create:mechanical_pump")).defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, Direction.SOUTH), 3);
         var pipe = BlockCapabilityCache.create(Capabilities.FluidHandler.BLOCK, l, port, Direction.NORTH);
         int before = pipe.getCapability() == null ? -1 : pipe.getCapability().fill(Job.of("tfmg:crude_oil", 100), IFluidHandler.FluidAction.EXECUTE);
         t = (TowerBlockEntity) reload(l, o);
         t.tick();
         int after = pipe.getCapability() == null ? -1 : pipe.getCapability().fill(Job.of("tfmg:crude_oil", 100), IFluidHandler.FluidAction.EXECUTE);
         boolean tower = before == 100 && after == 100 && t.feed.getFluidAmount() == 200;
+        l.setBlock(port.north(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
         clear(l, o);
         l.setBlock(o, Units.of(UnitKind.COOLING).block().get().defaultBlockState().setValue(UnitBlock.FACING, Direction.NORTH), 3);
         UnitBlockEntity u = (UnitBlockEntity) l.getBlockEntity(o);

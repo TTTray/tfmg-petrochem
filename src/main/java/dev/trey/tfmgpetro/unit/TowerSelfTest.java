@@ -381,6 +381,13 @@ final class TowerSelfTest {
             c.scan();
             c.scan();
             check.accept("tower: a wall put behind a pump that is there already lets it in", TowerBlock.Shell.look(l.getBlockState(wall)) == TowerBlock.Shell.Look.PORT && l.getCapability(Capabilities.FluidHandler.BLOCK, wall, Direction.EAST) != null);
+            // a way in without anything on it, as older worlds have them
+            BlockPos bare = q.offset(1, 2, 0);
+            l.setBlock(bare, l.getBlockState(bare).setValue(TowerBlock.Shell.LOOK, TowerBlock.Shell.Look.PORT), 2);
+            c.loadWithComponents(c.saveWithoutMetadata(l.registryAccess()), l.registryAccess());
+            c.scan();
+            c.scan();
+            check.accept("tower: a spare way in turns back into wall, one with a pump stays", TowerBlock.Shell.look(l.getBlockState(bare)) == TowerBlock.Shell.Look.WALL && TowerBlock.Shell.look(l.getBlockState(wall)) == TowerBlock.Shell.Look.PORT);
             l.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
             wipe(l, q);
         }
