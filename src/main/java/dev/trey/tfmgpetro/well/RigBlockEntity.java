@@ -265,7 +265,7 @@ public class RigBlockEntity extends KineticBlockEntity {
         t.add(Component.literal("     ").append(status()));
         t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.rig.has", pipes, casing, bit.isEmpty() ? 0 : 100 * (bit.getMaxDamage() - bit.getDamageValue()) / bit.getMaxDamage()).withStyle(ChatFormatting.GRAY)));
         t.add(Component.literal("     ").append(mud.getFluidAmount() < Config.mudPerBlock() ? Component.translatable("tfmgpetro.rig.no_mud").withStyle(ChatFormatting.YELLOW) : Component.translatable("tfmgpetro.rig.mud", mud.getFluidAmount()).withStyle(ChatFormatting.GRAY)));
-        super.addToGoggleTooltip(t, sneaking);
+        if (dev.trey.tfmgpetro.GoggleText.all(sneaking)) super.addToGoggleTooltip(t, sneaking);
         return true;
     }
 

@@ -355,7 +355,7 @@ final class TowerSelfTest {
             String without = c.status().getString();
             for (int x = 0; x < 4; x++) for (int z = 0; z < 4; z++) l.setBlock(q.offset(x, 15, z), Units.HEAD.get().defaultBlockState(), 3); // it comes off and goes on as one
             c.scan();
-            String with = c.status().getString(), head = Component.translatable("tfmgpetro.tower.no_head").getString();
+            String with = c.status().getString(), head = Component.translatable("tfmgpetro.tower.next_head", 4).getString();
             c.testSecond();
             check.accept("tower: goggles notice the head at once: " + without + " / " + with + " / " + c.status().getString(), without.equals(head) && !with.equals(head));
             BlockPos wall = q.offset(3, 5, 1), at = wall.east();

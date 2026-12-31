@@ -21,6 +21,9 @@ public final class ClientConfig {
     private static final ModConfigSpec.BooleanValue LOW = B
             .comment("Towers and machines without bolts and small edges, also close by. For computers without a graphics card.")
             .define("lowDetail", false);
+    private static final ModConfigSpec.BooleanValue GOGGLES = B
+            .comment("Goggles always tell everything about a machine. Off = what it does or lacks right now, and the rest while you sneak.")
+            .define("fullGoggles", false);
     static { B.pop(); }
     public static final ModConfigSpec SPEC = B.build();
 
@@ -28,6 +31,7 @@ public final class ClientConfig {
 
     public static boolean hideInsides() { return !SPEC.isLoaded() || HIDE.get(); }
     public static int simplerFrom() { return SPEC.isLoaded() ? FAR.get() : 64; }
+    public static boolean fullGoggles() { return SPEC.isLoaded() && GOGGLES.get(); }
     public static boolean lowDetail() { return SPEC.isLoaded() && LOW.get(); }
     /** Pictures and measuring only. */
     public static void detail(boolean hide, int far, boolean low) { HIDE.set(hide); FAR.set(far); LOW.set(low); SPEC.save(); }

@@ -311,7 +311,7 @@ public class ArmBlockEntity extends KineticBlockEntity {
         tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
         tooltip.add(Component.literal("    ").append(mode()));
         tooltip.add(Component.literal("    ").append(status()));
-        super.addToGoggleTooltip(tooltip, sneaking);
+        if (dev.trey.tfmgpetro.GoggleText.all(sneaking)) super.addToGoggleTooltip(tooltip, sneaking);
         return true;
     }
 

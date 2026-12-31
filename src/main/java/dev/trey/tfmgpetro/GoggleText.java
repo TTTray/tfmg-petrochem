@@ -12,6 +12,10 @@ import java.util.Optional;
 public final class GoggleText {
     static final int MOST = 45;
 
+    /** Whether a box tells everything: for whoever sneaks, or has it switched on for good. Otherwise it says what a thing does or lacks right now, and that there is more. */
+    public static boolean all(boolean sneaking) { return sneaking || !net.neoforged.fml.loading.FMLEnvironment.dist.isClient() || ClientConfig.fullGoggles(); }
+    public static void more(List<Component> lines) { lines.add(Component.literal("     ").append(Component.translatable("tfmgpetro.goggles.more").withStyle(net.minecraft.ChatFormatting.DARK_GRAY))); }
+
     /** Breaks every line that is too long between two words; what comes after stands a little further in. Colors stay. */
     public static void wrap(List<Component> lines) {
         for (int i = 0; i < lines.size(); i++) {

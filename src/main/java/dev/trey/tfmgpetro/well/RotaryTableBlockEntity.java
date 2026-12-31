@@ -184,7 +184,7 @@ public class RotaryTableBlockEntity extends KineticBlockEntity {
         t.add(Component.literal("     ").append(status()));
         if (holds) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.table.holds").withStyle(ChatFormatting.AQUA)));
         t.add(Component.literal("     ").append(mud.getFluidAmount() < Config.mudPerBlock() ? Component.translatable("tfmgpetro.table.no_mud").withStyle(ChatFormatting.GRAY) : Component.translatable("tfmgpetro.rig.mud", mud.getFluidAmount()).withStyle(ChatFormatting.GRAY)));
-        super.addToGoggleTooltip(t, sneaking);
+        if (dev.trey.tfmgpetro.GoggleText.all(sneaking)) super.addToGoggleTooltip(t, sneaking);
         return true;
     }
 

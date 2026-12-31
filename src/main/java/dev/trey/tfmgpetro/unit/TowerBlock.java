@@ -119,6 +119,52 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
             if (level.getBlockState(p).is(this)) level.scheduleTick(p, this, 2);
         }
         @Override protected void tick(BlockState s, ServerLevel level, BlockPos p, RandomSource r) { TowerBlockEntity.found(level, p); }
+
+        /** Two opposite corners are enough, the rest of the square comes out of the stack. Sneak for single blocks. */
+        @Override
+        public void setPlacedBy(Level level, BlockPos p, BlockState s, @Nullable LivingEntity who, ItemStack stack) {
+            super.setPlacedBy(level, p, s, who, stack);
+            if (level.isClientSide || !(who instanceof Player player) || player.isShiftKeyDown()) return;
+            for (int n = 5; n >= 3; n--) for (int sx : new int[]{-1, 1}) for (int sz : new int[]{-1, 1}) {
+                if (!loose(level, p.offset(sx * (n - 1), 0, sz * (n - 1)))) continue;
+                java.util.List<BlockPos> open = new java.util.ArrayList<>();
+                boolean fits = true;
+                for (int x = 0; x < n && fits; x++) for (int z = 0; z < n && fits; z++) {
+                    BlockPos q = p.offset(sx * x, 0, sz * z);
+                    if (loose(level, q)) continue;
+                    if (level.getBlockState(q).canBeReplaced() && level.getFluidState(q).isEmpty() && level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(q)).isEmpty()) open.add(q); else fits = false;
+                }
+                // The one in the hand is still counted: the game takes it off after this.
+                if (!fits || open.isEmpty() || !player.isCreative() && stack.getCount() - 1 < open.size()) continue;
+                for (BlockPos q : open) level.setBlock(q, defaultBlockState(), UPDATE_ALL);
+                if (!player.isCreative()) stack.shrink(open.size());
+                return;
+            }
+        }
+        private boolean loose(Level level, BlockPos p) { return level.getBlockState(p).is(this) && size(level.getBlockState(p)) == 0; }
+
+        /** Shells, trays and the rest on a square that is not whole would only pile up as loose blocks. */
+        @Override
+        protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos p, Player player, InteractionHand hand, BlockHitResult hit) {
+            if (size(s) == 0 && !player.isShiftKeyDown() && stack.getItem() instanceof BlockItem b && b.getBlock() instanceof TowerBlock t && t != this) {
+                if (!level.isClientSide) player.displayClientMessage(unfinished(level, p).withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+                return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            }
+            return super.useItemOn(stack, s, level, p, player, hand, hit);
+        }
+        /** How many are missing to the square these will most likely be. */
+        net.minecraft.network.chat.MutableComponent unfinished(Level level, BlockPos p) {
+            java.util.Set<BlockPos> all = new java.util.HashSet<>(java.util.Set.of(p));
+            java.util.ArrayDeque<BlockPos> next = new java.util.ArrayDeque<>(all);
+            int x0 = p.getX(), x1 = x0, z0 = p.getZ(), z1 = z0;
+            while (!next.isEmpty() && all.size() <= 25) {
+                BlockPos q = next.poll();
+                x0 = Math.min(x0, q.getX()); x1 = Math.max(x1, q.getX()); z0 = Math.min(z0, q.getZ()); z1 = Math.max(z1, q.getZ());
+                for (Direction d : Direction.Plane.HORIZONTAL) if (loose(level, q.relative(d)) && all.add(q.relative(d))) next.add(q.relative(d));
+            }
+            int n = Math.max(3, Math.max(x1 - x0, z1 - z0) + 1);
+            return n > 5 || all.size() >= n * n ? net.minecraft.network.chat.Component.translatable("tfmgpetro.tower.base_shape") : net.minecraft.network.chat.Component.translatable("tfmgpetro.tower.base_first", n, n, n * n - all.size());
+        }
     }
 
     /** The wall. */
@@ -154,7 +200,10 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
             if (n == 0) { s = s.setValue(TRAY, false); if (s.hasProperty(BAND)) s = s.setValue(BAND, Band.LOW); }
             return look(s) == Look.PORT && (n == 0 || Round.out(n, x, z) == null) ? s.setValue(LOOK, Look.WALL) : s;
         }
-        @Override VoxelShape round(BlockState s, int n, int x, int z) { return Round.wall(n, x, z, s.getValue(TRAY), s.hasProperty(BAND) && s.getValue(BAND) == Band.DECK); }
+        @Override VoxelShape round(BlockState s, int n, int x, int z) { return Round.wall(n, x, z, s.getValue(TRAY), decked(s)); }
+        static boolean decked(BlockState s) { return s.hasProperty(BAND) ? s.getValue(BAND) == Band.DECK : s.hasProperty(Outlet.DECK) && s.getValue(Outlet.DECK); }
+        /** Whether a walkway has room there: not where a pipe or a pump comes to the wall. */
+        static boolean room(Level level, BlockPos p, @Nullable Direction out) { return out == null || level.getBlockState(p.relative(out)).canBeReplaced(); }
         @Override protected void entityInside(BlockState s, Level level, BlockPos p, net.minecraft.world.entity.Entity e) { climb(s, p, e); }
         @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return look(s) == Look.PORT ? new DoorBlockEntity(p, s) : null; }
         @Override public boolean isLadder(BlockState s, LevelReader level, BlockPos p, LivingEntity e) { return size(s) > 0 && Round.ladder(size(s), s.getValue(Round.X), s.getValue(Round.Z)); }
@@ -164,6 +213,12 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
         @Override
         protected void neighborChanged(BlockState s, Level level, BlockPos p, Block who, BlockPos from, boolean moving) {
             super.neighborChanged(s, level, p, who, from, moving);
+            Direction o = level.isClientSide ? null : out(s);
+            if (o != null && from.equals(p.relative(o))) {
+                boolean air = level.getBlockState(from).isAir();
+                if (air && look(s) == Look.PORT) { look(level, p, s, Look.WALL); return; } // what was on it is gone: no blind flange stays behind
+                if (decked(s) != room(level, p, o) && TowerBlockEntity.around(level, p) instanceof TowerBlockEntity t && t.walkway(p.getY() - t.getBlockPos().getY())) t.look = true;
+            }
             if (!level.isClientSide && look(s) != Look.PORT && s.hasProperty(LOOK) && out(s) != null && from.equals(p.relative(out(s))) && meets(level, from, out(s).getOpposite())) look(level, p, s, Look.PORT);
         }
         /** A pipe put right on the wall gets a flange to hold on to: the way in for everything the tower takes. */
@@ -209,8 +264,11 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
     public static final class Outlet extends Shell {
         /** The lamp on it: red while the tower cannot work with the outputs it has. */
         public static final BooleanProperty WRONG = BooleanProperty.create("wrong");
-        Outlet(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(WRONG, false)); }
-        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { super.createBlockStateDefinition(b); b.add(WRONG); }
+        /** The walkway goes on in front of it, as long as no pipe is in the way. */
+        public static final BooleanProperty DECK = BooleanProperty.create("deck");
+        Outlet(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(WRONG, false).setValue(DECK, false)); }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { super.createBlockStateDefinition(b); b.add(WRONG, DECK); }
+        @Override BlockState cut(BlockState s, int n, int x, int z) { s = super.cut(s, n, x, z); return n == 0 ? s.setValue(DECK, false) : s; }
         @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new DoorBlockEntity(p, s); }
         /** One of them put down like a block helps nobody. */
         @Override protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {

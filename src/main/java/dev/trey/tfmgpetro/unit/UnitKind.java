@@ -58,7 +58,7 @@ public enum UnitKind {
     /** Small sections it is worth. */
     int fires() { return this == BIG_FURNACE ? 3 : 1; }
     /** Fewest layers inside that it works with. */
-    int layers() { return this == QUENCH ? 6 : this == AMINE ? 5 : this == COLUMN ? 2 : 4; }
+    public int layers() { return this == QUENCH ? 6 : this == AMINE ? 5 : this == COLUMN ? 2 : 4; }
 
     /** What its tag starts with in a control system. */
     public String prefix() { return switch (this) { case COLUMN -> "C"; case QUENCH -> "QT"; case FURNACE, BIG_FURNACE -> "CF"; case COOLING -> "CT"; case CHILLER, TRAIN -> "CH"; case EXCHANGER -> "HX"; case SEPARATOR -> "SEP"; case AMINE -> "AM"; case GLYCOL -> "GD"; case EXPANDER -> "EX"; case COLDBOX -> "CB"; case VAPORIZER -> "LV"; case TREATMENT -> "WT"; case ELECTROLYZER -> "EL"; case GENERATOR, SMALL_GENERATOR -> "G"; case TRANSFORMER, BIG_TRANSFORMER, LINE_TRANSFORMER -> "TR"; case BIG_MOTOR -> "M"; }; }

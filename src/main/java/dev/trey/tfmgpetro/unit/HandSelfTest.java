@@ -223,7 +223,56 @@ final class HandSelfTest {
         for (int i = 0; i < hatch.getSlots() && !fan.isEmpty(); i++) fan = hatch.insertItem(i, fan, false);
         check.accept("hand: with 64 shells waiting a hopper still brings the fan: " + hatch.getStackInSlot(0).getCount() + " " + full + sim, stuck && !full && sim && fan.isEmpty() && u.sections() == 1);
         clear(l, o);
+
+        tower(l, o, p, check);
         UnitBlockEntity.testing = UnitBlockEntity.pushing = false;
+    }
+
+    private static void tower(ServerLevel l, BlockPos o, FakePlayer p, BiConsumer<String, Boolean> check) {
+        // two opposite corners make a whole base; a shell on one that is not whole says so and stays in the hand; sneaking lays single blocks
+        for (int x = -2; x <= 8; x++) for (int z = -2; z <= 8; z++) l.setBlock(o.offset(x, -1, z), Blocks.STONE.defaultBlockState(), 2);
+        java.util.function.BiConsumer<BlockPos, ItemStack> on = (q, what) -> { p.setItemInHand(InteractionHand.MAIN_HAND, what); p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(q).add(0, 0.5, 0), Direction.UP, q, false)); };
+        p.moveTo(o.getX() - 5, o.getY(), o.getZ() - 5, 0, 0);
+        on.accept(o.below(), Units.BASE.toStack(16));
+        int left = p.getMainHandItem().getCount();
+        on.accept(o, Units.SHELL.toStack(64));
+        boolean kept = left == 15 && p.getMainHandItem().getCount() == 64 && l.getBlockState(o.above()).isAir();
+        p.setShiftKeyDown(true);
+        on.accept(o.offset(3, -1, 3), Units.BASE.toStack(15));
+        boolean single = p.getMainHandItem().getCount() == 14;
+        p.setShiftKeyDown(false);
+        l.setBlock(o.offset(3, 0, 3), Blocks.AIR.defaultBlockState(), 3);
+        on.accept(o.offset(3, -1, 3), Units.BASE.toStack(14));
+        boolean few = p.getMainHandItem().getCount() == 13;
+        l.setBlock(o.offset(3, 0, 3), Blocks.AIR.defaultBlockState(), 3);
+        on.accept(o.offset(3, -1, 3), Units.BASE.toStack(15));
+        boolean none = p.getMainHandItem().isEmpty();
+        TowerBlockEntity.found(l, o.offset(1, 0, 1));
+        boolean four = UnitIndex.of(l).get(o.offset(2, 0, 2)) instanceof TowerBlockEntity b && b.size() == 4;
+        check.accept("hand: two corners make a tower base " + none + four + ", with too few in the hand " + few + " or sneaking " + single + " only one block; a shell waits for the whole base " + kept, none && four && few && single && kept);
+        clear(l, o);
+
+        // the walkway stays when an output goes on the wall there, and leaves out only the block a pump stands in; a flange goes with its pipe
+        TowerBlockEntity w = TowerBlockEntity.raise(l, o, 4, 14, 3, false);
+        BlockPos tap = o.offset(3, 8, 1);
+        boolean before = l.getBlockState(tap).getValue(TowerBlock.Shell.BAND) == TowerBlock.Shell.Band.DECK;
+        l.setBlock(tap, Units.OUTLET.get().defaultBlockState(), 3);
+        w.scan();
+        boolean on1 = l.getBlockState(tap).getValue(TowerBlock.Outlet.DECK), beside = l.getBlockState(o.offset(3, 8, 2)).getValue(TowerBlock.Shell.BAND) == TowerBlock.Shell.Band.DECK;
+        l.setBlock(tap.east(), block("create:mechanical_pump").defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, Direction.EAST), 3);
+        if (w.look) w.scan();
+        boolean off1 = !l.getBlockState(tap).getValue(TowerBlock.Outlet.DECK) && l.getBlockState(o.offset(3, 8, 2)).getValue(TowerBlock.Shell.BAND) == TowerBlock.Shell.Band.DECK;
+        l.setBlock(tap.east(), Blocks.AIR.defaultBlockState(), 3);
+        if (w.look) w.scan();
+        boolean back1 = l.getBlockState(tap).getValue(TowerBlock.Outlet.DECK);
+        BlockPos in = o.offset(3, 2, 2);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(block("create:fluid_pipe"), 2));
+        p.gameMode.useItemOn(p, l, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(in).relative(Direction.EAST, 0.4), Direction.EAST, in, false));
+        boolean port = TowerBlock.Shell.look(l.getBlockState(in)) == TowerBlock.Shell.Look.PORT && !l.getBlockState(in.east()).isAir();
+        l.setBlock(in.east(), Blocks.AIR.defaultBlockState(), 3);
+        boolean gone = TowerBlock.Shell.look(l.getBlockState(in)) == TowerBlock.Shell.Look.WALL;
+        check.accept("hand: a walkway " + before + " stays at an output " + on1 + beside + ", makes room for a pump " + off1 + " and comes back " + back1 + "; a flange is there " + port + " as long as its pipe " + gone, before && on1 && beside && off1 && back1 && port && gone);
+        clear(l, o);
     }
 
     /** As if only its own chunk had been away. */

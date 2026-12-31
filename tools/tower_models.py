@@ -141,6 +141,25 @@ def round_box(p, cx, cz, y0, y1, r, mat, k=8, axis="y", v=None):
             p.quad([at(a, b, y) for a, b in q], [(.5 + a, .5 + b) for a, b in q], mat, o)
 
 
+def nozzle(q, at, r, back):
+    """A bolted steel flange one looks into, along z from 0. @param at where a point goes that is given across, up and in  @param back how far in it reaches"""
+    c = [(math.cos(math.radians(22.5 + 45 * k)), math.sin(math.radians(22.5 + 45 * k))) for k in range(8)]
+    face = lambda pts, uv, m, n: q.quad([at(*w) for w in pts], uv, m, tuple(b - a for a, b in zip(at(0, 0, 0), at(*n))))
+    for k in range(8):
+        (a, b), (d, e) = c[k], c[(k + 1) % 8]; mid = (a + d, b + e, 0); u0, u1 = k / 8, (k + 1) / 8; hole = r * .6
+        face([(a * r, b * r, 0), (d * r, e * r, 0), (d * r, e * r, .09), (a * r, b * r, .09)], [(u0, 0), (u1, 0), (u1, .09), (u0, .09)], "pipe", mid)
+        face([(a * r, b * r, .09), (d * r, e * r, .09), (d * .235, e * .235, .09), (a * .235, b * .235, .09)], [(u0, 0), (u1, 0), (u1, .1), (u0, .1)], "pipe", (0, 0, 1))
+        face([(a * .235, b * .235, .09), (d * .235, e * .235, .09), (d * .235, e * .235, back + .02), (a * .235, b * .235, back + .02)], [(u0, 0), (u1, 0), (u1, back), (u0, back)], "pipe", mid)
+        face([(a * hole, b * hole, 0), (d * hole, e * hole, 0), (d * r, e * r, 0), (a * r, b * r, 0)], [(.5 + a * hole, .5 + b * hole), (.5 + d * hole, .5 + e * hole), (.5 + d * r, .5 + e * r), (.5 + a * r, .5 + b * r)], "pipe", (0, 0, -1))
+        lip = hole * 1.09  # a copper seal around the hole
+        face([(a * hole, b * hole, -.004), (d * hole, e * hole, -.004), (d * lip, e * lip, -.004), (a * lip, b * lip, -.004)], [(.4, .4), (.6, .4), (.6, .5), (.4, .5)], "copper", (0, 0, -1))
+        face([(a * hole, b * hole, 0), (d * hole, e * hole, 0), (d * hole, e * hole, .12), (a * hole, b * hole, .12)], [(u0, 0), (u1, 0), (u1, .12), (u0, .12)], "frame", (-mid[0], -mid[1], 0))
+        t = math.radians(45 * k); x, y = r * .806 * math.cos(t), r * .806 * math.sin(t); q.box((x - .032, y - .032, -.03), (x + .032, y + .032, .085), "bolt", at)
+    for i in (0, 2, 4):
+        w = [c[0], c[i + 1], c[i + 2], c[(i + 3) % 8]]
+        face([(a * r * .6, b * r * .6, .12) for a, b in w], [(.5 + a * .2, .5 + b * .2) for a, b in w], "hole", (0, 0, -1))
+
+
 def parts():
     out = {}
     for n in (3, 4, 5):
@@ -158,14 +177,10 @@ def parts():
             if x > 0:
                 m = min(abs(x + .5 - n / 2) + .25, R)
                 deep = n / 2 - (R if m <= R * math.tan(math.pi / 8) else R * math.sqrt(2) - m) + .05
-                q = Part(); round_box(q, .5, .5, .1, max(.16, deep), .25, "copper", axis="z"); round_box(q, .5, .5, 0, .1, .4, "copper", axis="z"); out[f"port_{n}_{x}"] = (q, "cutout")
+                at = lambda a, y, b: (.5 + a, .5 + y, b)
+                q = Part(); e = max(.2, deep); nozzle(q, at, .345, e); round_box(q, .5, .5, e - .05, e + .02, .31, "copper", axis="z"); out[f"port_{n}_{x}"] = (q, "cutout")
                 # an output: a steel nozzle with a bolted flange one looks into, a copper collar, a red handwheel on its valve, a lamp, and a plate for the name above
-                q = Part(); e = max(.2, deep); at = lambda a, y, b: (.5 + a, .5 + y, b)
-                round_box(q, .5, .5, .09, e + .02, .235, "pipe", axis="z"); round_box(q, .5, .5, e - .05, e + .02, .31, "copper", axis="z"); round_box(q, .5, .5, .0, .09, .345, "pipe", axis="z")
-                for k in range(8):  # the hole, a little way in
-                    a0, a1 = math.radians(22.5 + 45 * k), math.radians(67.5 + 45 * k)
-                    for r0, r1, z, m in ((.215, .2, -.002, "copper"), (0, .2, -.004, "hole")): q.quad([at(math.cos(a0) * r0, math.sin(a0) * r0, z), at(math.cos(a1) * r0, math.sin(a1) * r0, z), at(math.cos(a1) * r1, math.sin(a1) * r1, z), at(math.cos(a0) * r1, math.sin(a0) * r1, z)] if r0 else [at(0, 0, z), at(0, 0, z), at(math.cos(a1) * r1, math.sin(a1) * r1, z), at(math.cos(a0) * r1, math.sin(a0) * r1, z)], [(.4, .4), (.6, .4), (.6, .6), (.4, .6)], m, (0, 0, -1))
-                    t = math.radians(45 * k); cx, cy = .278 * math.cos(t), .278 * math.sin(t); q.box((cx - .032, cy - .032, -.03), (cx + .032, cy + .032, .12), "bolt", at)
+                q = Part(); nozzle(q, at, .345, e); round_box(q, .5, .5, e - .05, e + .02, .31, "copper", axis="z")
                 # the valve: a stem out of the nozzle to the right, and the wheel on it
                 q.box((.2, -.05, .1), (.36, .05, .17), "pipe", at); q.box((.33, -.07, .06), (.40, .07, .19), "brass", at); q.box((.40, -.018, .106), (.47, .018, .142), "bolt", at)
                 w = [(.17 * math.cos(math.radians(22.5 + 45 * k)), .17 * math.sin(math.radians(22.5 + 45 * k))) for k in range(8)]
@@ -191,7 +206,7 @@ def parts():
     f = Part(); f.box((.25, 0, 0), (1, 3 / 16, 1), "tray")
     for b in (.25, .75): f.box((.65, 3 / 16, b - .1), (.85, 5 / 16, b + .1), "cap")
     out["tray_notch"] = (f, "cutout")
-    t = Part(); round_box(t, .5, .5, .6, .9, .25, "copper"); round_box(t, .5, .5, .9, 1, .4, "cap"); round_box(t, .5, .5, .84, .9, .33, "copper"); out["head_port"] = (t, "cutout")
+    t = Part(); nozzle(t, lambda a, y, b: (.5 + a, 1 - b, .5 + y), .4, .4); round_box(t, .5, .5, .6, .68, .31, "copper"); out["head_port"] = (t, "cutout")
     return out
 
 
@@ -239,7 +254,7 @@ def states():
             if (a, b) != way: shell.append({"when": when(n, a, b, band="deck"), "apply": old(f"{tw}deck_{x}", y)})
             if x > 0: shell.append({"when": when(n, a, b, look="port"), "apply": ap(f"port_{n}_{x}", y)})
             if x > 0 and (a, b) != way:
-                outlet += [{"when": when(n, a, b), "apply": old(f"{tw}plate1_{x}", y)}, {"when": when(n, a, b), "apply": ap(f"inner_{n}_{x}", y)}, {"when": when(n, a, b, tray="true"), "apply": ap(f"rim_{n}_{x}", y)}, {"when": when(n, a, b), "apply": ap(f"out_{n}_{x}", y)},
+                outlet += [{"when": when(n, a, b), "apply": old(f"{tw}plate1_{x}", y)}, {"when": when(n, a, b), "apply": ap(f"inner_{n}_{x}", y)}, {"when": when(n, a, b, tray="true"), "apply": ap(f"rim_{n}_{x}", y)}, {"when": when(n, a, b), "apply": ap(f"out_{n}_{x}", y)}, {"when": when(n, a, b, deck="true"), "apply": old(f"{tw}deck_{x}", y)},
                            {"when": when(n, a, b, wrong="false"), "apply": ap(f"out_ok_{n}_{x}", y)}, {"when": when(n, a, b, wrong="true"), "apply": ap(f"out_wrong_{n}_{x}", y)}]
             if (a, b) == way: base.append({"when": when(n, a, b), "apply": old(tw + "rungs", 270)})
             base.append({"when": when(n, a, b), "apply": old(f"{tw}base_{x}", y)}); base.append({"when": when(n, a, b), "apply": ap(f"base_top_{n}_{x}", y)})

@@ -193,7 +193,7 @@ public class WellheadBlockEntity extends KineticBlockEntity {
             if (share > 1) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.well.shares", share, Config.wellSpacing()).withStyle(ChatFormatting.YELLOW)));
         }
         if (!dirty.isEmpty()) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.well.dirty", dirty.getFluidAmount() / 1000).withStyle(ChatFormatting.GRAY)));
-        super.addToGoggleTooltip(t, sneaking);
+        if (dev.trey.tfmgpetro.GoggleText.all(sneaking)) super.addToGoggleTooltip(t, sneaking);
         return true;
     }
 

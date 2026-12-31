@@ -37,9 +37,9 @@ final class UnitCategory implements IRecipeCategory<Job> {
     }
 
     /** Goes in besides the feed, for one lot of it. */
-    private record Extra(FluidStack what, String note) {}
+    record Extra(FluidStack what, String note) {}
 
-    private List<Extra> extras(Job j) {
+    List<Extra> extras(Job j) {
         int n = j.amount();
         List<Extra> l = new ArrayList<>();
         boolean tempered = j.like().getFirst().getHoverName().getString().startsWith("Tempered");
@@ -62,7 +62,7 @@ final class UnitCategory implements IRecipeCategory<Job> {
         return l;
     }
 
-    private List<Extra> returns(Job j) {
+    List<Extra> returns(Job j) {
         int n = j.amount();
         if (dev.trey.tfmgpetro.unit.Gear.of(kind) instanceof dev.trey.tfmgpetro.unit.Gear g) return g.back() == null ? List.of() : List.of(new Extra(Job.of(g.back(), Math.max(1, (int) (n * g.ratio()))), "back"));
         return switch (kind) {
@@ -76,9 +76,9 @@ final class UnitCategory implements IRecipeCategory<Job> {
     @Override public Component getTitle() { return Units.of(kind).block().get().getName(); }
     @Override public IDrawable getIcon() { return icon; }
     @Override public int getWidth() { return W; }
-    @Override public int getHeight() { return kind == UnitKind.COLUMN ? 156 : 84; }
+    @Override public int getHeight() { return kind.walls() ? TowerPage.height(kind) : 84; }
 
-    private void put(IRecipeLayoutBuilder b, RecipeIngredientRole role, int x, int y, List<FluidStack> what) {
+    void put(IRecipeLayoutBuilder b, RecipeIngredientRole role, int x, int y, List<FluidStack> what) {
         long most = Math.max(1, what.getFirst().getAmount());
         b.addSlot(role, x + 1, y + 1).setBackground(slot, -1, -1).setFluidRenderer(most, false, 16, 16).addIngredients(NeoForgeTypes.FLUID_STACK, what);
     }
@@ -93,10 +93,11 @@ final class UnitCategory implements IRecipeCategory<Job> {
         return l;
     }
 
-    private int right(Job j, int i, int all) { return 2 + (kind == UnitKind.COLUMN ? all - 1 - i : i) * 19; }
+    private int right(Job j, int i, int all) { return 2 + i * 19; }
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder b, Job j, IFocusGroup f) {
+        if (kind.walls()) { TowerPage.slots(this, kind, b, j, slot); return; }
         put(b, RecipeIngredientRole.INPUT, 4, 2, j.like());
         int y = 24;
         for (Extra e : extras(j)) { put(b, RecipeIngredientRole.INPUT, 4, y, List.of(e.what)); y += 19; }
@@ -106,12 +107,11 @@ final class UnitCategory implements IRecipeCategory<Job> {
         for (Extra e : returns(j)) put(b, RecipeIngredientRole.OUTPUT, 100, y, List.of(e.what));
         b.addSlot(RecipeIngredientRole.CATALYST, 65, 24).addItemStack(Units.of(kind).item().toStack());
         if (dev.trey.tfmgpetro.unit.Site.way(kind) != null) b.addSlot(RecipeIngredientRole.CATALYST, 65, 43).addItemStacks(parts());
-        if (kind.walls() && kind != UnitKind.COLUMN) b.addSlot(RecipeIngredientRole.CATALYST, 65, 43).addItemStack(Units.BASE.toStack());
-        if (kind == UnitKind.COLUMN) b.addSlot(RecipeIngredientRole.CATALYST, 65, 43).addItemStack(Units.TRAY.toStack());
     }
 
     @Override
     public void draw(Job j, IRecipeSlotsView s, GuiGraphics g, double mx, double my) {
+        if (kind.walls()) { TowerPage.draw(this, kind, j, g); return; }
         var font = Minecraft.getInstance().font;
         arrow.draw(g, 62, 4);
         g.drawString(font, j.amount() + "", 25, 7, 0xFF404040, false);
@@ -129,9 +129,7 @@ final class UnitCategory implements IRecipeCategory<Job> {
             g.drawString(font, e.note, 121, y + 10, 0xFF808080, false);
         }
         String foot = switch (kind) {
-            case COLUMN -> j.out().size() + " outputs, " + Math.max(j.out().size() - 2, (j.blocks() + 2) / 3) + " trays, " + Config.unitColumnRate() + " mB/t at 4 x 4" + (j.cold() ? "" : ", heated");
             case FURNACE -> Config.unitFurnaceRate() * (Job.crude(j.like().getFirst()) ? Job.HEATS : 1) + " mB per tick for each section";
-            case QUENCH -> "2 outputs, 6 layers, " + Config.unitQuenchRate() + " mB/t at 5 x 5";
             case COOLING -> Config.unitCoolingRate() + " mB per tick for each cell";
             case EXCHANGER -> Config.unitExchangerRate() + " mB per tick";
             case CHILLER, TRAIN -> "Train section " + Config.unitTrainRate() + ", skid " + Config.unitChillerRate() + " mB/t";

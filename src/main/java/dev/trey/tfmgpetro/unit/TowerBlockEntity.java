@@ -195,7 +195,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
                 fresh |= whole && TowerBlock.size(s) == 0;
                 BlockState t = b.cut(s, whole ? n : 0, c[0], c[1]);
                 if (before != null && whole) t = renew(p, t, Round.out(n, c[0], c[1]));
-                if (whole) { t = t.setValue(TowerBlock.Shell.TRAY, tray); if (t.hasProperty(TowerBlock.Shell.BAND)) t = t.setValue(TowerBlock.Shell.BAND, deck ? TowerBlock.Shell.Band.DECK : TowerBlock.Shell.Band.at(up)); }
+                if (whole) { t = t.setValue(TowerBlock.Shell.TRAY, tray); boolean on = deck && TowerBlock.Shell.room(level, p, Round.out(n, c[0], c[1])); if (t.hasProperty(TowerBlock.Shell.BAND)) t = t.setValue(TowerBlock.Shell.BAND, on ? TowerBlock.Shell.Band.DECK : TowerBlock.Shell.Band.at(up)); if (t.hasProperty(TowerBlock.Outlet.DECK)) t = t.setValue(TowerBlock.Outlet.DECK, on); }
                 if (whole && t.hasProperty(TowerBlock.Hatch.DOOR)) {
                     t = t.setValue(TowerBlock.Hatch.LINK, TowerBlock.Hatch.Link.of(level.getBlockState(p.above()).is(Units.HATCH.get()), level.getBlockState(p.below()).is(Units.HATCH.get())));
                     if (t.getValue(TowerBlock.Hatch.DOOR) == TowerBlock.Hatch.Door.OPEN && door == null) door = p;
@@ -381,7 +381,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
     /** The ways in. */
     private List<UnitPort> inlets = List.of();
 
-    /** Around which ring there is a walkway: every fourth section, on the next free ring if something sticks out there, and wherever somebody wants one. */
+    /** Around which ring there is a walkway: every fourth section, on the next ring if there is a door, and wherever somebody wants one. Outputs and ways in do not take it away, it only leaves out the block a pipe stands in. */
     private boolean deck(List<int[]> ring, int y) {
         if (decks.get(y)) return true;
         if (bare.get(y)) return false;
@@ -393,12 +393,13 @@ public class TowerBlockEntity extends UnitBlockEntity {
         }
         return false;
     }
-    /** Nothing sticks out of the wall at this ring, and it is not one of the seams between two sections. */
+    boolean walkway(int y) { return y >= 1 && y <= rings && deck(Round.ring(size()), y); }
+    /** A walkway has a place at this ring: there is no door in it. */
     private boolean clear(List<int[]> ring, int y) {
         if (y < 3 || bare.get(y)) return false;
         for (int[] c : ring) {
             BlockState s = level.getBlockState(at(c[0], y, c[1]));
-            if (!(s.getBlock() instanceof TowerBlock.Shell) || s.getBlock() instanceof TowerBlock.Hatch || s.getBlock() instanceof TowerBlock.Outlet || TowerBlock.Shell.look(s) == TowerBlock.Shell.Look.PORT) return false;
+            if (!(s.getBlock() instanceof TowerBlock.Shell) || s.getBlock() instanceof TowerBlock.Hatch) return false;
         }
         return true;
     }
@@ -667,12 +668,14 @@ public class TowerBlockEntity extends UnitBlockEntity {
     Component lacks() {
         if (rings == 0) return say("no_shell");
         if (gap != null) return say("gap", gap.toShortString());
-        if (!head) return say("no_head");
+        boolean few = trays.cardinality() < kind.layers();
+        if (!head && few) return kind == UnitKind.COLUMN ? say("next_trays", trays.cardinality(), kind.layers()) : say("next_inside", Units.of(kind).item().get().getDescription(), trays.cardinality(), kind.layers());
+        if (!head) return say("next_head", trays.cardinality());
         if (open) return say("open");
         if (mixed) return say("mixed");
         if (suits && !feed.isEmpty()) fit();
+        if (few) return kind == UnitKind.COLUMN ? say("few", kind.layers(), trays.cardinality()) : say("few_in", kind.layers(), Units.of(kind).item().get().getDescription(), trays.cardinality());
         if (taps.isEmpty()) return say("no_outputs");
-        if (trays.cardinality() < kind.layers()) return kind == UnitKind.COLUMN ? say("few", kind.layers(), trays.cardinality()) : say("few_in", kind.layers(), Units.of(kind).item().get().getDescription(), trays.cardinality());
         return null;
     }
 
@@ -733,10 +736,11 @@ public class TowerBlockEntity extends UnitBlockEntity {
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         super.addToGoggleTooltip(t, sneaking);
         List<Component> mine = new ArrayList<>();
-        mine.add(line(say(kind == UnitKind.COLUMN ? "built" : "built_in", size(), size(), rings, trays(), Units.of(kind).item().get().getDescription()).withStyle(ChatFormatting.GRAY)));
+        boolean all = dev.trey.tfmgpetro.GoggleText.all(sneaking);
+        if (all || !head) mine.add(line(say(kind == UnitKind.COLUMN ? "built" : "built_in", size(), size(), rings, trays(), Units.of(kind).item().get().getDescription()).withStyle(ChatFormatting.GRAY)));
         if (lookedAt != null && (TowerBlock.Shell.look(level.getBlockState(lookedAt)) == TowerBlock.Shell.Look.PORT || level.getBlockState(lookedAt).is(Units.OUTLET.get()) || lookedAt.equals(dome()))) {
             mine.add(line(what(lookedAt)));
-            if (gives(lookedAt) == 0 && (kind == UnitKind.COLUMN || kind == UnitKind.QUENCH)) mine.add(line(say("way_back").withStyle(ChatFormatting.GRAY)));
+            if (all && gives(lookedAt) == 0 && (kind == UnitKind.COLUMN || kind == UnitKind.QUENCH)) mine.add(line(say("way_back").withStyle(ChatFormatting.GRAY)));
         }
         if (loose) mine.add(line(say("loose").withStyle(ChatFormatting.YELLOW)));
         t.addAll(Math.min(1, t.size()), mine);

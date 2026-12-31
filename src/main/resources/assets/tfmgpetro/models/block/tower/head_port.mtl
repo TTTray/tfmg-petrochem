@@ -1,6 +1,15 @@
-newmtl cap
+newmtl bolt
 Kd 1 1 1
-map_Kd create:block/brass_block
+map_Kd minecraft:block/iron_block
 newmtl copper
 Kd 1 1 1
 map_Kd create:block/fluid_tank
+newmtl frame
+Kd 1 1 1
+map_Kd tfmg:block/steel_frame
+newmtl hole
+Kd 1 1 1
+map_Kd minecraft:block/black_concrete
+newmtl pipe
+Kd 1 1 1
+map_Kd tfmg:block/steel_block
