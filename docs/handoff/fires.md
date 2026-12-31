@@ -4,9 +4,16 @@
 
 **Code.** `leak/*` (`Leaks` the holes, `Spill` the puddle, `Shots` guns and cannons, `Source` what can leak), `tank/TankFire.java`, `unit/UnitFire.java`, `fire/*` (firefighting gear), `tools/lang.d/fires.json`.
 
-**Decided.** Mobs never light or puncture anything. Only shots by players count. One puddle and one fire for each leak, for the frame rate. Nothing runs while it is OFF.
+**Decided.** Mobs never light or puncture anything. Only shots by players count. One puddle and one fire for each leak, for the frame rate. Open doors still spill with fires OFF. Ignition and punctures stay off.
 
 **Tests.** `LeakSelfTest`, `FireSelfTest` (part `units`).
 **Checked against the list** on December 29: 46, 48 to 50, 52, 53 and 56 are built and tested on the server, 51 is built only.
 **Open.** Guns (NTGL, Create Gunsmithing) and Create Big Cannons need a try in the whole pack; the self-tests run without them. How jets, puddles and big flames look, and the frame rate with a large fire.
 **Known limits.** A fire beside a machine is noticed when a block next to it changes, so one that burned before a reload is missed. A shot into the roof makes no hole. In FULL 20% of the fuel goes in the blast and the rest into the puddle.
+
+## December 31, 0.8.64 candidate, agent/fire64
+
+- **147 and 152.** The door, spill and goggles use the same fluid priority. Fuel floats over other liquids, water comes last and gas stays separate. The existing fuel and explosive amounts still control ignition and blasts. A new optional `Under` stack records what remains after the slick burns away. Old saves still load, but an old mixed puddle saved as water has no oil identity until more oil arrives. `Slick` caches a shaded mesh with continuous texture coordinates and a feathered boundary for `LeakRenderer`.
+- **158.** The old renderer selected every flame again from a changing cell count. Landing history could also reset when it filled up. `Flames` retains world positions and phases per spill and eases the height of each jet and ground flame. A burst sends the existing spill immediately with the old jets retired. Tank spread skips burning puddles. Lid flames ease in and out. Diesel still burns without a fuse. Use gasoline for the FULL burst check.
+- **Shots.** In the existing common config under `tankFires`, the server rolls `burningProjectileIgnitionChance` (1.0) or `bulletIgnitionChance` (0.15) once per new large tank hole in LEAKS or FULL. Plain arrows still do nothing. SAFE, separate explosion ignition and machine hits keep their existing rules.
+- **Verification pending.** `LeakSelfTest` adds mixed doors, ignition and burnout, mesh opacity, growth and repeated sync, FULL spill continuity, and chance endpoints with arrows and the CBC callback. The wrapper could not lock either queue slot in the sandbox, so compile and run `units` before merging. Check stations 3 and 18, the large tank before and after a blast, frame rate and the actual NTGL and CBC hooks in the pack.

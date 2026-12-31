@@ -58,7 +58,7 @@ public final class UnitFire implements Fires.Burning, dev.trey.tfmgpetro.leak.So
     @Nullable
     public static dev.trey.tfmgpetro.leak.Source source(Level l, BlockPos p) { return UnitIndex.of(l).get(p) instanceof UnitBlockEntity u && !u.isRemoved() && u.height() > 0 ? u.fire : null; }
 
-    /** What an open door lets out in a second: the more there is inside the harder it comes. Stops the unit until somebody shuts it and starts it again. @return the liquid there is most of */
+    /** What an open door lets out in a second: the more there is inside the harder it comes. Stops the unit until somebody shuts it and starts it again. @return the visible liquid */
     net.neoforged.neoforge.fluids.FluidStack door(ServerLevel l, UnitBlockEntity.Lip e) {
         java.util.List<net.neoforged.neoforge.fluids.FluidStack> what = new java.util.ArrayList<>();
         var most = net.neoforged.neoforge.fluids.FluidStack.EMPTY;
@@ -66,7 +66,7 @@ public final class UnitFire implements Fires.Burning, dev.trey.tfmgpetro.leak.So
             if (t.isEmpty()) continue;
             var f = t.drain((int) Math.max(250, t.getCapacity() / 6.0 * Math.sqrt((double) t.getFluidAmount() / t.getCapacity())), IFluidHandler.FluidAction.EXECUTE);
             what.add(f);
-            if (!f.is(Job.GAS) && f.getAmount() > most.getAmount()) most = f;
+            if (!f.is(Job.GAS) && dev.trey.tfmgpetro.leak.Leaks.prefer(f, most)) most = f;
         }
         if (what.isEmpty()) return most;
         if (u.trip.isEmpty()) { u.trip = "door"; l.playSound(null, e.at(), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 3, 0.6F); }
