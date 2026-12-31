@@ -64,7 +64,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
             l.add(part(kit.walls() > 0 ? "twloose_base" : n + "_skid"));
             for (String s : new String[]{"neck", "neck2", "tubes", "tubes2", "pass"}) l.add(part("door_" + s));
             for (String s : DOOR) l.add(part("tw3_" + s + "_1"));
-            for (String s : new String[]{"small", "small_ring"}) for (int i = 0; i < SMALL; i++) l.add(part(k == UnitKind.COOLING && s.equals("small") ? "nozzle_stub" : "nozzle_" + s)); // one can go in there
+            for (String s : new String[]{"small", "small_ring"}) for (int i = 0; i < SMALL; i++) l.add(part(s.equals("small") && k == UnitKind.COOLING ? "nozzle_stub" : s.equals("small") && k == UnitKind.EXCHANGER && i < 2 ? "nozzle_short" : "nozzle_" + s)); // one can go in there; at the ends of a round shell a long neck comes out below
             PARTS.put(k, List.copyOf(l));
             FAR.put(k, l.stream().map(x -> PLAIN.getOrDefault(x, x)).toList());
         }

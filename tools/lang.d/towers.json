@@ -27,7 +27,7 @@
  "tfmgpetro.tower.wait_quench": "Empty: pump hot gas in low on a flat wall, and Water for cooling",
  "tfmgpetro.tower.pump_away": "Empty: the pump at %s points away from the tower. Turn it with a wrench",
  "tfmgpetro.goggles.more": "Sneak for more",
- "tfmgpetro.tower.base_first": "Finish the base first: %s x %s, %s more. Or click the opposite corner with a Tower Base",
+ "tfmgpetro.tower.base_first": "Base: %s x %s, %s missing. Or place the opposite corner",
  "tfmgpetro.tower.base_shape": "The base has to be a square of 3 x 3, 4 x 4 or 5 x 5",
  "tfmgpetro.tower.no_shell": "Next: click the base with Tower Shell",
  "tfmgpetro.tower.next_trays": "Next: more Tower Shell, and Tower Trays inside, one every 3 rings. Trays: %s of at least %s",

@@ -16,6 +16,12 @@ public final class GoggleText {
     public static boolean all(boolean sneaking) { return sneaking || !net.neoforged.fml.loading.FMLEnvironment.dist.isClient() || ClientConfig.fullGoggles(); }
     public static void more(List<Component> lines) { lines.add(Component.literal("     ").append(Component.translatable("tfmgpetro.goggles.more").withStyle(net.minecraft.ChatFormatting.DARK_GRAY))); }
 
+    /** Hints that came after it go before the line that there is more. */
+    public static void last(List<Component> lines) {
+        String more = Component.translatable("tfmgpetro.goggles.more").getString();
+        if (lines.removeIf(c -> c.getString().strip().equals(more))) more(lines);
+    }
+
     /** Breaks every line that is too long between two words; what comes after stands a little further in. Colors stay. */
     public static void wrap(List<Component> lines) {
         for (int i = 0; i < lines.size(); i++) {

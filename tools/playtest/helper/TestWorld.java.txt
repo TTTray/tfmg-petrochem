@@ -61,6 +61,14 @@ public final class TestWorld {
                 if (l.getBlockEntity(p) instanceof com.simibubi.create.content.fluids.tank.CreativeFluidTankBlockEntity c) { ((com.simibubi.create.content.fluids.tank.CreativeFluidTankBlockEntity.CreativeSmartFluidTank) c.getTankInventory()).setContainedFluid(f); c.setChanged(); }
                 else { IFluidHandler h = l.getCapability(Capabilities.FluidHandler.BLOCK, p, null); TfmgPetro.LOG.info("[tw] fluid {} {}", String.join(" ", a), h == null ? "NO TANK" : h.fill(f, IFluidHandler.FluidAction.EXECUTE)); }
             }
+            case "longline" -> { // x y z n: two terminals n blocks apart, laid by a player; a mechanical pump on a motor at the first, a tank at each end
+                var m = Class.forName("dev.trey.tfmgpetro.pipeline.FeedSelfTest").getDeclaredMethod("bare", ServerLevel.class, BlockPos.class, int.class); m.setAccessible(true);
+                BlockPos o = at(a, 1), e = (BlockPos) m.invoke(null, l, o, Integer.parseInt(a[4]));
+                String[] c = {s(o.west(1)) + " create:fluid_pipe[east=true,west=true,north=false,south=false,up=false,down=false]", s(o.west(2)) + " create:mechanical_pump[facing=east]", s(o.west(2).south()) + " create:cogwheel[axis=x]", s(o.west(3).south()) + " create:creative_motor[facing=east]{ScrollValue:128}", s(o.west(3)) + " create:creative_fluid_tank",
+                    s(e.east(1)) + " create:fluid_pipe[east=true,west=true,north=false,south=false,up=false,down=false]", s(e.east(2)) + " create:fluid_tank"};
+                for (String x : c) cmd(l, "setblock " + x);
+                TfmgPetro.LOG.info("[tw] longline from {} to {}", s(o), s(e));
+            }
             case "audit" -> dev.trey.tfmgpetro.unit.LiveUnits.audit(l, Integer.parseInt(a[1]), Integer.parseInt(a[2]), Integer.parseInt(a[3]), Integer.parseInt(a[4]));
             case "runtower" -> dev.trey.tfmgpetro.unit.LiveUnits.run(l, at(a, 1), a[4], a[5]);
             case "spin" -> { var u = (dev.trey.tfmgpetro.unit.UnitBlockEntity) l.getBlockEntity(at(a, 1)); Direction d = u.drive(); cmd(l, "setblock " + s(u.getBlockPos().relative(d)) + " create:creative_motor[facing=" + d.getOpposite().getName() + "]{ScrollValue:256}"); }

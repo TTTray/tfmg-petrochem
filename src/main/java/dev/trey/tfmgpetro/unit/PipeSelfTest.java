@@ -276,6 +276,9 @@ final class PipeSelfTest {
         }
     }
 
+    /** Whether the pipe there goes on this way; no, if none could be put there. */
+    private static boolean arm(BlockPos p, Direction d) { BlockState s = l.getBlockState(p); return s.hasProperty(BigPipeBlock.ARM.get(d)) && s.getValue(BigPipeBlock.ARM.get(d)); }
+
     /** Point 146: every small pipe joins a big one in one line, whichever was there first, and the liquid gets through. */
     private static void mixed(BiConsumer<String, Boolean> check) {
         List<String> small = BuiltInRegistries.BLOCK.entrySet().stream().filter(x -> x.getValue() instanceof com.simibubi.create.content.fluids.pipes.FluidPipeBlock).map(x -> x.getKey().location().toString()).sorted().toList();
@@ -292,7 +295,7 @@ final class PipeSelfTest {
                     tank(at(7, 1, 0), 0);
                     for (int i = 0; i < 2; i++) if (i == 0 == (k == 2)) { aim(kind, at(2, 0, 0), U, 30); aim(kind, at(3, 0, 0), U, 30); } else for (int x = 6; x >= 4; x--) aim(BIG, at(x, 0, 0), U, 30);
                 }
-                boolean joined = l.getBlockState(at(3, 1, 0)).getValue(BigPipeBlock.ARM.get(E)) && l.getBlockState(at(4, 1, 0)).getValue(BigPipeBlock.ARM.get(W));
+                boolean joined = arm(at(3, 1, 0), E) && arm(at(4, 1, 0), W);
                 StringBuilder got = new StringBuilder();
                 for (boolean back : new boolean[]{false, true}) { // the pump on the small side, then on the big side; each way
                     BlockPos from = back ? at(7, 1, 0) : at(1, 1, 0), to = back ? at(1, 1, 0) : at(7, 1, 0);
@@ -324,11 +327,11 @@ final class PipeSelfTest {
             lay(BIG, at(0, 0, 0), E, E, E);
             lay(kind, at(2, 0, 0), S, S);
             tank(at(2, 0, 3), 0);
-            boolean t1 = l.getBlockState(at(2, 0, 0)).getValue(BigPipeBlock.ARM.get(S)) && l.getBlockState(at(2, 0, 1)).getValue(BigPipeBlock.ARM.get(N));
+            boolean t1 = arm(at(2, 0, 0), S) && arm(at(2, 0, 1), N);
             tank(at(8, 0, 0), 0);
             lay(kind, at(8, 0, 0), E, E, E);
             lay(BIG, at(10, 0, 0), S, S);
-            boolean t2 = l.getBlockState(at(10, 0, 0)).getValue(BigPipeBlock.ARM.get(S)) && l.getBlockState(at(10, 0, 1)).getValue(BigPipeBlock.ARM.get(N));
+            boolean t2 = arm(at(10, 0, 0), S) && arm(at(10, 0, 1), N);
             check.accept("pipes: " + kind + " into the side of a big pipe " + t1 + ", a big one into its side " + t2, t1 && t2);
             clear(14);
         }
@@ -373,9 +376,9 @@ final class PipeSelfTest {
         // a side that was cut takes no small pipe, put on again it does
         lay(BIG, at(0, 0, 0), E, E, E);
         set(at(2, 1, 0), block(PIPE).defaultBlockState());
-        boolean on = l.getBlockState(at(2, 0, 0)).getValue(BigPipeBlock.ARM.get(U));
+        boolean on = arm(at(2, 0, 0), U);
         wrench(at(2, 0, 0), N, 0, 0.42, 0);
-        boolean off = !l.getBlockState(at(2, 0, 0)).getValue(BigPipeBlock.ARM.get(U)) && l.getCapability(Capabilities.FluidHandler.BLOCK, at(2, 0, 0), U) == null;
+        boolean off = !arm(at(2, 0, 0), U) && l.getCapability(Capabilities.FluidHandler.BLOCK, at(2, 0, 0), U) == null;
         check.accept("pipes: a side cut off by wrench is shut for small pipes too: " + on + off, on && off);
         clear(10);
     }

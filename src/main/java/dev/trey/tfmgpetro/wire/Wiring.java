@@ -165,7 +165,7 @@ public final class Wiring {
         @Override public void remove() { super.remove(); end(wires); }
         @Override protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) { super.write(t, r, client); if (client) plug.write(t); }
         @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) { super.read(t, r, client); if (client) plug.read(t); }
-        @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) { super.addToGoggleTooltip(t, sneaking); plug.goggles(t); return true; }
+        @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) { super.addToGoggleTooltip(t, sneaking); plug.goggles(t); dev.trey.tfmgpetro.GoggleText.last(t); return true; }
     }
 
     // ---- the electrolyzer; the other units only turn
@@ -268,6 +268,7 @@ public final class Wiring {
                 else Plug.line(t, net.minecraft.ChatFormatting.AQUA, p.watts < -1 ? "tfmgpetro.wire.side_gives" : "tfmgpetro.wire.side_takes", v, String.format("%,d", Math.round(Math.abs(p.watts))), String.format("%.1f", Math.abs(p.watts) / p.volts));
                 limits[i].goggles(t);
             }
+            dev.trey.tfmgpetro.GoggleText.last(t);
             return true;
         }
     }
@@ -328,7 +329,7 @@ public final class Wiring {
         @Override public void remove() { super.remove(); end(wires); }
         @Override protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) { super.write(t, r, client); if (client) plug.write(t); }
         @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) { super.read(t, r, client); if (client) plug.read(t); }
-        @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) { super.addToGoggleTooltip(t, sneaking); plug.goggles(t); return true; }
+        @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) { super.addToGoggleTooltip(t, sneaking); plug.goggles(t); dev.trey.tfmgpetro.GoggleText.last(t); return true; }
     }
 
     /** The extra large motor. Its wires end at the foundation, the motor itself sits further up. */
@@ -406,7 +407,7 @@ public final class Wiring {
         @Override public void remove() { super.remove(); end(wires); }
         @Override protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) { super.write(t, r, client); if (client) { plug.write(t); limits.write(t); } else t.putDouble("Open", open); }
         @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) { super.read(t, r, client); if (client) { plug.read(t); limits.read(t); } else open = t.getDouble("Open"); }
-        @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) { super.addToGoggleTooltip(t, sneaking); plug.goggles(t); limits.goggles(t); return true; }
+        @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) { super.addToGoggleTooltip(t, sneaking); plug.goggles(t); limits.goggles(t); dev.trey.tfmgpetro.GoggleText.last(t); return true; }
     }
 
     /** A pylon also gives high voltage: over 2,000 V in larger steps. */
@@ -454,7 +455,7 @@ public final class Wiring {
         @Override public void remove() { super.remove(); end(wires); }
         @Override protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) { super.write(t, r, client); if (client) { plug.write(t); limits.write(t); } else t.putDouble("Open", open); }
         @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) { super.read(t, r, client); if (client) { plug.read(t); limits.read(t); } else open = t.getDouble("Open"); }
-        @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) { super.addToGoggleTooltip(t, sneaking); plug.goggles(t); limits.goggles(t); return true; }
+        @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) { super.addToGoggleTooltip(t, sneaking); plug.goggles(t); limits.goggles(t); dev.trey.tfmgpetro.GoggleText.last(t); return true; }
     }
 
     // ---- what one can click on

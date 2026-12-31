@@ -342,8 +342,8 @@ def add(out, P):
         for b in (-10.6, 0, 10.6): P.hexa(p, "z", 5, 6, a, 8 + b, 1.3); b and P.hexa(p, "z", 5, 6, 0, 8 + b, 1.3)
 
     # ---- flanges, looking towards +z, the outer face at 8, the middle at height 8: the same rim as on the pipes that go there
-    for nm, k in (("small", 1), ("big", 2), ("stub", 1)):  # the stub is for walls one can look behind
-        deep = 3 if nm == "stub" else -8 - 8 * k; p = out[f"unit_nozzle_{nm}"] = Part(); f, r, t = (5, 4, 2) if k == 1 else (13, 8, 4); tq, tf = P.tq, P.tf; c = V((0, 8, 0)); pt = lambda x, y, z: V((x, 8 + y, z))
+    for nm, k in (("small", 1), ("big", 2), ("stub", 1), ("short", 1)):  # the stub is for walls one can look behind
+        deep = 3 if nm == "stub" else 0 if nm == "short" else -8 - 8 * k; p = out[f"unit_nozzle_{nm}"] = Part(); f, r, t = (5, 4, 2) if k == 1 else (13, 8, 4); tq, tf = P.tq, P.tf; c = V((0, 8, 0)); pt = lambda x, y, z: V((x, 8 + y, z))
         for z, s in ((8, 1), (8 - t, -1)): tq(p, tf(22, 22, 10, 10), [pt(-f, f, z), pt(f, f, z), pt(f, -f, z), pt(-f, -f, z)], V((0, 0, s)))
         for i in range(4):
             co, si = ((1, 0), (0, 1), (-1, 0), (0, -1))[i]; at = lambda a, b, z: pt(a * co - b * si, a * si + b * co, z); o = V((-si, co, 0))
@@ -352,7 +352,7 @@ def add(out, P):
             for a in (-1, 1):
                 b = f - (1.2 if k == 1 else 2.4); x, y, _ = at(a * b, b, 0) if a > 0 else (0, 0, 0)
                 if a > 0: P.hexa(p, "z", 8 - t - .6 * k, 8 + .3 * k, x, y, .7 * k)
-        if nm == "stub": continue
+        if nm in ("stub", "short"): continue
         p = out[f"unit_nozzle_{nm}_ring"] = Part(); g = r + (.6 if k == 1 else 1)
         p.box((-g, 8 - g, 8 - t - 3 * k), (g, 8 + g, 8 - t - k), "ring", "worn")
     foundations(out, P)

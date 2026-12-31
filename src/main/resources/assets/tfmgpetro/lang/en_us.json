@@ -1127,7 +1127,7 @@
   "tfmgpetro.terminal.tray1": "No Cable Tray on it: lead one to a side",
   "tfmgpetro.terminal.tray2": "or to the bottom",
   "tfmgpetro.tower.any_feed": "crude oil or another feed, water",
-  "tfmgpetro.tower.base_first": "Finish the base first: %s x %s, %s more. Or click the opposite corner with a Tower Base",
+  "tfmgpetro.tower.base_first": "Base: %s x %s, %s missing. Or place the opposite corner",
   "tfmgpetro.tower.base_shape": "The base has to be a square of 3 x 3, 4 x 4 or 5 x 5",
   "tfmgpetro.tower.bolted": "Bolted",
   "tfmgpetro.tower.built": "%s x %s, rings: %s, trays: %s",
