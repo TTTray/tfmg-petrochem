@@ -43,6 +43,7 @@ final class FeedSelfTest {
         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         config(check);
         booster(level, player, check);
+        optional(level, player, check);
         taps(level, player, check);
         ends(level, player, check);
         posts(level, player, check);
@@ -193,7 +194,8 @@ final class FeedSelfTest {
         data.lookForBooster(level, start);
         check.accept("booster: a pumpjack right at the terminal needs none: " + data.booster(start), block("tfmg:pumpjack_base") != Blocks.AIR && data.booster(start).state() == Booster.State.FED);
 
-        // the longer, the less
+        // the longer, the less: for lines from before 0.8.61, with their terminals right at the tanks
+        data.makeOld(start);
         Config.pipelineLosses(true);
         PipelineSelfTest.spin(level, l, 128);
         l.length = 250;
@@ -216,6 +218,95 @@ final class FeedSelfTest {
             s.append(key.replace("tfmgpetro.pipeline.", "")).append(c.getString().length() > 46 ? " TOO LONG " : " ");
         }
         return s.toString();
+    }
+
+    /** A mechanical pump at x with a cogwheel and a creative motor beside it. @return where the motor is */
+    private static BlockPos pumped(ServerLevel level, BlockPos at, Direction way, int rpm) {
+        level.setBlock(at, block("create:mechanical_pump").defaultBlockState().setValue(BlockStateProperties.FACING, way), 3);
+        level.setBlock(at.south(), block("create:cogwheel").defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.X), 3);
+        BlockPos m = at.south().west();
+        level.setBlock(m, block("create:creative_motor").defaultBlockState().setValue(BlockStateProperties.FACING, Direction.EAST), 3);
+        CompoundTag speed = level.getBlockEntity(m).saveWithFullMetadata(level.registryAccess());
+        speed.putInt("ScrollValue", rpm);
+        level.getBlockEntity(m).loadWithComponents(speed, level.registryAccess());
+        return m;
+    }
+
+    /** Two terminals and nothing but pipe between them. */
+    private static BlockPos bare(ServerLevel level, BlockPos start, int length) {
+        level.setBlock(start, Pipelines.TERMINAL.get().defaultBlockState().setValue(PipelineTerminalBlock.FACING, Direction.EAST), 3);
+        for (int i = 1; i <= length; i++) { level.setBlock(start.east(i), Pipelines.PIPE.get().defaultBlockState(), 3); PipelineBlock.connect(level, start.east(i), Direction.WEST); }
+        level.setBlock(start.east(length + 1), Pipelines.TERMINAL.get().defaultBlockState().setValue(PipelineTerminalBlock.FACING, Direction.WEST), 3);
+        return start.east(length + 1);
+    }
+
+    /** Point 144: station 11 without a pump on the line. Tank, pipe, a mechanical pump, terminal, 150 blocks, terminal, pipes, tank. */
+    private static void optional(ServerLevel level, ServerPlayer player, BiConsumer<String, Boolean> check) {
+        PipelineData data = PipelineData.of(level);
+        for (int length : new int[]{150, 900}) {
+            BlockPos start = new BlockPos(2500, 80, 1000), end = bare(level, start, length);
+            BlockPos a = start.offset(-6, -1, -2), b = start.offset(1, 2, 2), c = end.offset(-1, -1, -2), d = end.offset(6, 2, 2);
+            for (BlockPos p : BlockPos.betweenClosed(a, start.offset(-1, 2, 2))) level.setBlock(p, p.getY() == 79 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 18);
+            for (BlockPos p : BlockPos.betweenClosed(end.offset(1, -1, -2), d)) level.setBlock(p, p.getY() == 79 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 18);
+            player.setPos(start.getX() - 2.5, 80, start.getZ() + 2.5);
+            player.setYRot(-90);
+            long now = 80_000_000 + length * 1000L;
+            data.settle(level);
+            check.accept("optional: with no pump anywhere two terminals make a line, and nothing flows: " + text(data, level, start),
+                    data.line(start) != null && data.flow(level, data.line(start)) == 0 && text(data, level, start).contains("brief_no_pressure"));
+            IFluidHandler from = tank(level, start.west(4), 8000), to = tank(level, end.east(4), 0);
+            pipes(player, level, start.west(4), Direction.EAST, 1);
+            pipes(player, level, end, Direction.EAST, 3);
+            BlockPos pump = start.west(2), motor = pumped(level, pump, Direction.EAST, 128);
+            pipes(player, level, pump, Direction.EAST, 1);
+            tick(level, a, b, 10);
+            data.step(level, now += 20);
+            data.lookForBooster(level, start);
+            data.step(level, now += 20);
+            for (int i = 0; i < 20 + length / 20; i++) { tick(level, a, b, 20); tick(level, c, d, 20); data.step(level, now += 20); }
+            PipelineData.Line l = data.line(start);
+            int flow = l == null ? -1 : data.flow(level, l), came = to.getFluidInTank(0).getAmount();
+            check.accept("optional: " + length + " blocks on a mechanical pump alone: " + flow + " mB per tick, " + came + " mB arrive " + text(data, level, start),
+                    l != null && l.pumps.isEmpty() && l.start == start.asLong() && came > 0 && flow == (length > 750 ? 64 * 750 / length : 64) && text(data, level, start).contains("slower") == length > 750);
+            // the pump stops, and with it everything
+            turn(level, pump, 0);
+            data.lookForBooster(level, start);
+            check.accept("optional: the pump stands still and so does the line: " + data.booster(start), data.flow(level, data.line(start)) == 0);
+            if (length > 750) { // a pump on the line brings it up
+                turn(level, pump, 128);
+                data.lookForBooster(level, start);
+                int alone = data.flow(level, data.line(start));
+                BlockPos mid = start.east(400);
+                for (int i = 0; i < 3; i++) level.setBlock(mid.east(i), Blocks.AIR.defaultBlockState(), 3);
+                BigPumps.testPlace(level, mid.east(), Direction.EAST);
+                data.settle(level);
+                PipelineData.Line with = data.line(start);
+                if (with != null) PipelineSelfTest.spin(level, with, 128);
+                int more = with == null ? -1 : data.flow(level, with);
+                check.accept("optional: a pump on the line raises " + alone + " to " + more, with != null && with.whole && with.pumps.size() == 1 && more > alone);
+            }
+            for (int i = 0; i <= length + 1; i++) for (int y = 0; y < 2; y++) for (int z = -1; z < 2; z++) if (!level.getBlockState(start.offset(i, y, z)).isAir()) level.setBlock(start.offset(i, y, z), Blocks.AIR.defaultBlockState(), 18);
+            for (BlockPos p : BlockPos.betweenClosed(a, start.offset(-1, 2, 2))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+            for (BlockPos p : BlockPos.betweenClosed(end.offset(1, -1, -2), d)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+            data.step(level, now += 20);
+        }
+        // the pump at the other end: the line turns that way by itself
+        BlockPos o = new BlockPos(2500, 80, 1020), end = bare(level, o, 20);
+        BlockPos a = end.offset(1, -1, -2), b = end.offset(6, 2, 2);
+        for (BlockPos p : BlockPos.betweenClosed(a, b)) level.setBlock(p, p.getY() == 79 ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), 18);
+        player.setPos(end.getX() + 2.5, 80, end.getZ() + 2.5);
+        data.settle(level);
+        tank(level, end.east(4), 8000);
+        PipelineSelfTest.click(player, level, end.east(4), Direction.WEST, item("create:fluid_pipe", 1), false);
+        pumped(level, end.east(2), Direction.WEST, 128);
+        PipelineSelfTest.click(player, level, end.east(2), Direction.WEST, item("create:fluid_pipe", 1), false);
+        tick(level, a, b, 10);
+        long now = 90_000_000;
+        for (int i = 0; i < 12; i++) { tick(level, a, b, 20); data.step(level, now += 20); }
+        PipelineData.Line l = data.line(o);
+        check.accept("optional: the pump put at the far terminal turns the line round: " + (l != null && l.start == end.asLong()) + ", " + (l == null ? 0 : l.inPipe() + l.atStart + l.atEnd), l != null && l.start == end.asLong() && l.inPipe() + l.atStart + l.atEnd > 0);
+        for (BlockPos p : BlockPos.betweenClosed(o.offset(0, 0, -1), b)) if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 18);
+        data.step(level, now += 20);
     }
 
     private static void taps(ServerLevel level, ServerPlayer player, BiConsumer<String, Boolean> check) {

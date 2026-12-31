@@ -1,6 +1,10 @@
 # Pipeline and drilling rig
 
-**What it does.** Long line that also works in unloaded chunks. A booster pump goes between the tank and the first terminal. The longer the line, the less it moves; more pumps help. Taps give a branch and need a pump before them. Girders make posts under a pipe.
+**What it does.** Long line that also works in unloaded chunks. All it needs is a terminal at each end and any turning pump on Create pipes that pushes into one of them (the "feed pump", `Booster.java`). Between-Bearings Pumps on the line are optional.
+
+**Rate (0.8.64, points 143 and 144, `PipelineData.flow`).** The feed pump alone gives its own rate up to 750 blocks, beyond that rate x 750 / length, never zero; goggles say "Slower: N blocks without a pump". Each running pump on the line adds its reach. A line never gets slower by adding a pump. Without pumps on the line the direction follows whichever terminal is pushed into. Lines of pre-0.8.61 terminals that take straight from tanks behave as before, except that too few pumps now means slower instead of nothing (flowFallsWithLength=true keeps its curve there). For lines with a feed pump that curve hardly matters any more.
+
+**Ends (143).** `PipelineData.chain` follows a line through its pumps and forgets stale pipes and joints on a click; `LineEnd.why` says what is in the way or who is joined. Taps give a branch and need pressure before them. Girders make posts under a pipe.
 
 **Code.** `pipeline/PipelineData.java` (the lines, saved with the world), `pipeline/Booster.java`, `TapBlockEntity.java`, `GirderPost.java`, `client/PipeModel.java`, `well/*` for the rig, `tools/create_look.py` (stem, table, tap), `tools/lang.d/pipeline.json`.
 

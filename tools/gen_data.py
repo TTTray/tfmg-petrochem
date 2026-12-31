@@ -850,81 +850,138 @@ def write_tooltips(lang):
             lang[f"tooltip.{NS}.{item}.{i}"] = text
 
 
-def WINDOW(ax, lo, hi, t):
-    """Where the upright glass pipe goes when it lies along that axis, from lo to hi: turned about the corner, then put back."""
-    n = (hi - lo) / 16; side = (1 - t) / 2
-    if ax == 1: return {"scale": [t, n, t], "translation": [side, lo / 16, side]}
-    if ax == 0: return {"scale": [t, n, t], "rotation": [0, 0, -90], "translation": [lo / 16, 1 - side, side]}
-    return {"scale": [t, n, t], "rotation": [90, 0, 0], "translation": [side, 1 - side, lo / 16]}
-
-
 def write_mains():
-    """Big pipes: Create's and TFMG's own fluid pipe, as thick as a block. Painted ones keep the flanges and get a body that takes the dye."""
+    """Big pipes: a body as thick as a block out of the sheets of Create's and TFMG's own fluid pipe, one texel to a sixteenth like theirs.
+    Their pipe is 8 wide, so a wider face is laid in strips of it instead of stretching it. Painted ones keep the flanges and get a body that takes the dye."""
     side = {d[0]: d for d in ("north", "south", "east", "west", "up", "down")}; axis = {"n": 2, "s": 2, "e": 0, "w": 0, "u": 1, "d": 1}
-    # Which of the pipe's middles goes with which open sides (all sides it looks at, by first letter).
-    middles = "lu_x:su:dnsu ru_x:nu:dnsu ld_x:ds:dnsu rd_x:dn:dnsu ud_x:du:dnsu u_x:u:dnsu d_x:d:dnsu lr_x:ns:dnsu l_x:s:dnsu r_x:n:dnsu lu_y:es:ensw ru_y:sw:ensw ld_y:en:ensw rd_y:nw:ensw ud_y:ns:ensw u_y:s:ensw d_y:n:ensw lr_y:ew:ensw l_y:e:ensw r_y:w:ensw lu_z:eu:deuw ru_z:uw:deuw ld_z:de:deuw rd_z:dw:deuw ud_z:du:deuw u_z:u:deuw d_z:d:deuw lr_z:ew:deuw l_z:e:deuw r_z:w:deuw"
-    # the coat: chunky like the pipes, lit along the middle; left the straight pipe, right the plate at a bend
-    img = Image.new("RGBA", (16, 16)); rnd = random.Random(7); row = (128, 184, 222, 246, 240, 218, 184, 122)
-    for y in range(8):
-        for x in range(8):
-            v = row[y] - (16 if rnd.random() < .16 else 0); e = min(x, y, 7 - x, 7 - y); w = (150, 214, 236, 226)[e] - (12 if rnd.random() < .2 else 0)
-            img.putpixel((x, y), (v, v, v, 255)); img.putpixel((x + 8, y), (w, w, w, 255)); img.putpixel((x, y + 8), (v, v, v, 255)); img.putpixel((x + 8, y + 8), (w, w, w, 255))
+    # which way u and v of a face run: (axis, sign)
+    FACE = {"down": ((0, 1), (2, -1)), "up": ((0, 1), (2, 1)), "north": ((0, -1), (1, -1)), "south": ((0, 1), (1, -1)), "west": ((2, 1), (1, -1)), "east": ((2, -1), (1, -1))}
+    normal = {"down": (1, 0), "up": (1, 1), "north": (2, 0), "south": (2, 1), "west": (0, 0), "east": (0, 1)}
+    def face(f, lo, hi, a, col, b, row, tex="#0", px=32, tint=False):
+        """One face of the box lo..hi on its own. Across axis a it shows the sheet from column col, along axis b from row `row`, pixel for pixel."""
+        k, end = normal[f]; lo, hi = list(lo), list(hi); lo[k] = hi[k] = hi[k] if end else lo[k]
+        (ua, us), (va, vs) = FACE[f]; turned = ua != a
+        span = lambda ax, sign, first: [round((first + c - lo[ax]) * 16 / px, 3) for c in ((lo[ax], hi[ax]) if sign > 0 else (hi[ax], lo[ax]))]
+        if not turned: U, V = span(ua, us, col), span(va, vs, row); uv = [U[0], V[0], U[1], V[1]]
+        else: U, V = span(va, vs, col), span(ua, us, row); uv = [U[0], V[1], U[1], V[0]]
+        return {"from": lo, "to": hi, "faces": {f: {"texture": tex, "uv": uv} | ({"rotation": 90} if turned else {}) | ({"tintindex": 0} if tint else {})}}
+    def cut(w):
+        """A width of the pipe in pieces of the 8 columns of the sheet: (from, to, first column), the edges with the dark edges of the pipe."""
+        return [(0, 5, 0), (5, w - 5, 2), (w - 5, w, 3)] if w > 10 else [(0, w / 2, 0), (w / 2, w, 8 - w / 2)]
+    def part(lo, hi, a, p, q):
+        l, h = list(lo), list(hi); l[a], h[a] = lo[a] + p, lo[a] + q
+        return l, h
+    def strips(f, lo, hi, ax, tex="#0"):
+        """A long face of a pipe that runs along ax."""
+        a = 3 - ax - normal[f][0]
+        return [face(f, *part(lo, hi, a, p, q), a, col, ax, lo[ax], tex) for p, q, col in cut(hi[a] - lo[a])]
+    def plate(f, lo, hi, tex="#0"):
+        """An end face: the end of the small pipe, its rim kept and its hole drawn out to the size."""
+        a, b = [i for i in range(3) if i != normal[f][0]]
+        def parts(w): return [(0, 3, 22)] + [(p, min(p + 4, w - 3), 25) for p in range(3, int(w - 3 + .9), 4)] + [(w - 3, w, 29)]
+        return [face(f, *part(*part(lo, hi, a, p, q), b, r, s), a, col, b, row, tex) for p, q, col in parts(round(hi[a] - lo[a], 3)) for r, s, row in parts(round(hi[b] - lo[b], 3))]
+    def place(d, y0, y1, w):
+        """A square piece w wide that sits at the side d, from y0 to y1 counted from the other side of the block."""
+        k = axis[d]; lo, hi = [round((16 - w) / 2, 3)] * 3, [round((16 + w) / 2, 3)] * 3
+        lo[k], hi[k] = (y0, y1) if d in "esu" else (16 - y1, 16 - y0)
+        return lo, hi, k
+    def ring(d, y0, y1, w, tex="#0"):
+        """A flange: rim of the pipe around, its end at both sides."""
+        lo, hi, k = place(d, y0, y1, w); out = []
+        for f, (n, _) in normal.items():
+            if n == k: out += plate(f, lo, hi, tex); continue
+            a = 3 - n - k; wide = hi[a] - lo[a]
+            for p in range(0, int(wide + .9), 8): out.append(face(f, *part(lo, hi, a, p, min(p + 8, wide)), k, 19 if y1 - y0 > 1 else 20, a, 22 if p == 0 else 24, tex))
+        return out
+    def tube(d, y0, y1, w, tex="#0"):
+        lo, hi, k = place(d, y0, y1, w)
+        return [e for f, (n, _) in normal.items() for e in (plate(f, lo, hi, tex) if n == k else strips(f, lo, hi, k, tex))]
+    # the coat, one texel to a sixteenth too: left the straight pipe, 14 across, right the plate at a bend
+    img = Image.new("RGBA", (32, 32)); rnd = random.Random(7); row = (122, 150, 184, 206, 222, 240, 246, 246, 240, 222, 196, 172, 140, 122)
+    for y in range(32):
+        for x in range(32):
+            if x < 16: v = row[y % 14] - (16 if rnd.random() < .1 else 0)
+            else: e = min((x - 16) % 14, y % 14, 13 - (x - 16) % 14, 13 - y % 14); v = (150, 196, 214, 228, 236, 232, 226)[e] - (12 if rnd.random() < .15 else 0)
+            img.putpixel((x, y), (v, v, v, 255))
     write_png(ASSETS / "textures/block/main_paint.png", img)
-    def box(a, b, ax, skip=()):
+    def coat(lo, hi, ax, skip=()):
         """ax: the way the pipe runs, None for a bend"""
-        faces = {}
-        for f in side.values():
-            k = axis[f[0]]
-            if f in skip or k == ax: continue
-            along = {0: 2, 1: 0, 2: 0}[k] == ax if ax is not None else True
-            faces[f] = {"texture": "#0", "tintindex": 0, "uv": [8, 0, 16, 8] if ax is None else [0, 0, (b[ax] - a[ax]) / 2, 8]} | ({} if along else {"rotation": 90})
-        return {"from": a, "to": b, "faces": faces}
+        out = []
+        for f, (n, _) in normal.items():
+            if f in skip or n == ax: continue
+            a, b = [i for i in range(3) if i != n] if ax is None else (3 - ax - n, ax)
+            out.append(face(f, lo, hi, a, 16 if ax is None else 0, b, 0, tint=True))
+        return out
     paint = lambda n, els: write_json(ASSETS / f"models/block/main_paint/{n}.json", {"textures": {"0": f"{NS}:block/main_paint", "particle": f"{NS}:block/main_paint"}, "elements": els}) or f"{NS}:block/main_paint/{n}"
-    painted = [({}, paint("bend", [box([1] * 3, [15] * 3, None)]))]
-    for ax, (p, q) in enumerate(("ew", "ud", "ns")):
-        a, b = [.98] * 3, [15.02] * 3; a[ax], b[ax] = 1, 15
-        painted.append(({side[c]: str(c in (p, q)).lower() for c in "nsewud"}, paint("xyz"[ax], [box(a, b, ax)])))
+    painted = [({}, paint("bend", coat([1] * 3, [15] * 3, None)))]
+    for ax, (p, q) in enumerate(("ew", "ud", "ns")): painted.append(({side[c]: str(c in (p, q)).lower() for c in "nsewud"}, paint("xyz"[ax], coat([1] * 3, [15] * 3, ax))))
     for c, d in side.items():
-        a, b = [1] * 3, [15] * 3; k = axis[c]; a[k], b[k] = (0, 1) if c in "nwd" else (15, 16); painted.append(({d: "true"}, paint(d, [box(a, b, k)])))
-    # One block: the body is 14 pixels thick, the last pixel to every side is the arm, and the flange is wider than both.
-    T = 1.75
-    for block, src in (("water_main", "create:block/fluid_pipe"), ("steel_main", "tfmg:block/steel_pipe")):
-        def big(m, scale, move): return write_json(ASSETS / f"models/block/{block}/{m.replace('/', '_')}.json", {"parent": f"{src}/{m}", "transform": {"origin": "corner", "scale": scale, "translation": move}}) or f"{NS}:block/{block}/{m.replace('/', '_')}"
+        a, b = [1] * 3, [15] * 3; k = axis[c]; a[k], b[k] = (0, 1) if c in "nwd" else (15, 16); painted.append(({d: "true"}, paint(d, coat(a, b, k))))
+    arms = "nsewud"
+    masks = [{c for i, c in enumerate(arms) if m >> i & 1} for m in range(64)]
+    when = lambda ms: {"OR": [{"paint": "false", "glass": "false"} | {side[c]: str(c in m).lower() for c in arms} for m in ms]}
+    for block in ("water_main", "steel_main"):
+        sheets = {"water_main": ("create:block/pipes", "create:block/pipes_connected", "create:block/glass_fluid_pipe"),
+                  "steel_main": ("tfmg:block/steel_pipes", "tfmg:block/steel_pipes_connected", "tfmg:block/steel_glass_fluid_pipe")}[block]
+        def make(n, els, cutout=False, **extra):
+            write_json(ASSETS / f"models/block/{block}/{n}.json", {"textures": {"0": sheets[0], "1": sheets[1], "2": sheets[2], "particle": sheets[0]}, "elements": els, **({"render_type": "minecraft:cutout"} if cutout else {}), **extra})
+            return f"{NS}:block/{block}/{n}"
         many = []
-        for r in middles.split():
-            m, on, looks = r.split(":"); many.append({"when": {"paint": "false", "glass": "false"} | {side[c]: str(c in on).lower() for c in looks}, "apply": {"model": big(m, [T] * 3, [(1 - T) / 2] * 3)}})
+        # the middle: its faces are laid along an arm they are not across
+        groups = {}
+        for m in masks:
+            if m: groups.setdefault("".join("xyz"[k] for k in sorted({axis[c] for c in m})), []).append(m)
+        for name, ms in groups.items():
+            els = []
+            for f, (n, _) in normal.items():
+                along = [k for k in map("xyz".index, name) if k != n]
+                els += strips(f, [1] * 3, [15] * 3, along[0]) if along else plate(f, [1] * 3, [15] * 3)
+            many.append({"when": when(ms), "apply": {"model": make("core_" + name, els)}})
         for c, d in side.items():
-            k = axis[c]; far = c not in "nwd"
-            across = lambda t, along, end: ([along if i == k else t for i in range(3)], [(end if far else 0) if i == k else (1 - t) / 2 for i in range(3)])
-            many.append({"when": {"paint": "false", "glass": "false", d: "true"}, "apply": {"model": big("connection/" + d, *across(T, .25, .75))}})
-            # Flanges are put on by client/BigPipeModel.java, which looks at what is next to the pipe. They stay inside the block, so those of two lines side by side never touch
-            big("rim/" + d, *across(1.58, 1.25, -.25)); thin = across(1.58, .5, .5); write_json(ASSETS / f"models/block/{block}/thin_{d}.json", {"parent": f"{src}/rim/{d}", "transform": {"origin": "corner", "scale": thin[0], "translation": thin[1]}})
-        # a branch gets the casing Create puts there, its middles know only ends, bends and straight pieces
-        many.append({"when": {"OR": [{"paint": "false", "glass": "false", side[a]: "true", side[b]: "true", side[c]: "true"} for a, b in ("ns", "ew", "ud") for c in side if c not in (a, b)]}, "apply": {"model": big("casing", [1.43] * 3, [-.215] * 3)}})
-        window = write_json(ASSETS / f"models/block/{block}/window.json", {"parent": f"{src}/window", "render_type": "minecraft:cutout", "transform": {"origin": "corner", "scale": [T, 1, T], "translation": [(1 - T) / 2, 0, (1 - T) / 2]}}) or f"{NS}:block/{block}/window"
-        many += [{"when": {"glass": "true", a: "true"}, "apply": {"model": window} | turn} for a, turn in (("up", {}), ("north", {"x": 90}), ("east", {"x": 90, "y": 90}))]
+            lo, hi, k = place(c, 15, 16, 14)
+            many.append({"when": {"paint": "false", "glass": "false", d: "true"}, "apply": {"model": make("arm_" + d, [e for f, (n, _) in normal.items() if n != k for e in strips(f, lo, hi, k)])}})
+        # Flanges are put on by client/BigPipeModel.java, which looks at what is next to the pipe. They stay inside the block, so those of two lines side by side never touch
+        rim = {c: ring(c, 14, 16, 15.8 - .04 * axis[c]) for c in side} # a hair apart, so flanges that cross do not flicker
+        for c, d in side.items(): make("rim_" + d, rim[c]); make("thin_" + d, ring(c, 15, 16, 15.8 - .04 * axis[c]))
+        # a branch gets a casing with the plate the small pipes have where they join
+        casing = []
+        for f, (n, _) in normal.items():
+            a, b = [i for i in range(3) if i != n]; casing.append(face(f, [.5] * 3, [15.5] * 3, a, 16, b, 0, "#1"))
+        many.append({"when": {"OR": [{"paint": "false", "glass": "false", side[a]: "true", side[b]: "true", side[c]: "true"} for a, b in ("ns", "ew", "ud") for c in side if c not in (a, b)]}, "apply": {"model": make("casing", casing)}})
+        # a window: the glass pipe in strips as well, and the far wall seen from inside
+        def glass(ax, lo, hi):
+            out = []
+            a_, b_ = [1] * 3, [15] * 3; a_[ax], b_[ax] = lo, hi
+            for f, (n, end) in normal.items():
+                if n == ax: continue
+                a = 3 - ax - n; far = next(g for g, v in normal.items() if v == (n, 1 - end))
+                for p, q, col in ((0, 5, 8), (5, 9, 10), (9, 14, 11)):
+                    l, h = part(a_, b_, a, p, q)
+                    out.append(face(f, l, h, a, col, ax, lo, "#2", 16))
+                    l2, h2 = list(l), list(h); l2[n] = h2[n] = b_[n] - .1 if end else a_[n] + .1
+                    out.append(face(far, l2, h2, a, col, ax, lo, "#2", 16))
+            return out
+        many += [{"when": {"glass": "true", a: "true"}, "apply": {"model": make("window_" + "xyz"[k], glass(k, 0, 16), True)}} for a, k in (("up", 1), ("north", 2), ("east", 0))]
         many += [{"when": {"paint": "true", "glass": "false"} | w, "apply": {"model": m}} for w, m in painted]
         # The end towards a small pipe narrows in steps to a small flange, in the last pixels of a straight piece; a bend has no room for that and gets a collar around the pipe
-        sheet = {"water_main": "create:block/pipes", "steel_main": "tfmg:block/steel_pipes"}[block]
-        turned = {"up": {}, "down": {"rotation": [180, 0, 0]}, "south": {"rotation": [90, 0, 0]}, "north": {"rotation": [-90, 0, 0]}, "east": {"rotation": [0, 0, -90]}, "west": {"rotation": [0, 0, 90]}}
-        def step(y0, y1, w, tint=False):
-            a = (16 - w) / 2; side_, cap = ({"texture": "#0", "tintindex": 0, "uv": [0, 0, 1, 8], "rotation": 90}, {"texture": "#0", "tintindex": 0, "uv": [8, 0, 16, 8]}) if tint else ({"texture": "#0", "uv": [0, 0, 4, 2]}, {"texture": "#0", "uv": [11, 11, 16, 16]})
-            return {"from": [a, y0, a], "to": [16 - a, y1, 16 - a], "faces": {f: dict(cap if f in ("up", "down") else side_) for f in ("north", "south", "east", "west", "up", "down")}}
-        flange = lambda y0, y1, w: (lambda e: e["faces"].update({f: {"texture": "#0", "uv": [9.5, 16, 10.5, 11], "rotation": 90} for f in ("north", "south", "east", "west")}) or e)(step(y0, y1, w))
-        for name, els, tex in (("taper", [step(10.9, 11.6, 14.04), step(11.6, 13, 12.4), step(13, 14.4, 10.6), flange(14.4, 16, 11.4)], sheet), ("collar", [flange(15.9, 17.2, 12.8), step(17.2, 18.4, 11.2)], sheet)):
-            for d, turn in turned.items(): write_json(ASSETS / f"models/block/{block}/{name}_{d}.json", {"textures": {"0": tex, "particle": tex}, "elements": els, **({"transform": {"origin": "center", **turn}} if turn else {})})
-        for d, turn in turned.items():
-            foot = flange(14.4, 16, 11.4); [f.update(texture="#1") for f in foot["faces"].values()]
-            write_json(ASSETS / f"models/block/{block}/painted_taper_{d}.json", {"textures": {"0": f"{NS}:block/main_paint", "1": sheet, "particle": sheet}, "elements": [step(10.9, 11.6, 14.04, True), step(11.6, 13, 12.4, True), step(13, 14.4, 10.6, True), foot], **({"transform": {"origin": "center", **turn}} if turn else {})})
+        for c, d in side.items():
+            make("taper_" + d, tube(c, 11, 12, 14) + tube(c, 12, 13, 12) + tube(c, 13, 14, 10) + ring(c, 14, 16, 12)); make("collar_" + d, ring(c, 16, 17, 12) + tube(c, 17, 18, 10))
+            coats = []
+            for y, w in ((11, 14), (12, 12), (13, 10)):
+                lo, hi, k = place(c, y, y + 1, w)
+                for f, (n, _) in normal.items():
+                    a, b = [i for i in range(3) if i != n]
+                    coats.append(face(f, lo, hi, a, 16, b, 0, tint=True) if n == k else face(f, lo, hi, 3 - k - n, 0, k, y, tint=True))
+            write_json(ASSETS / f"models/block/{block}/painted_taper_{d}.json", {"textures": {"0": f"{NS}:block/main_paint", "1": sheets[0], "particle": sheets[0]}, "elements": coats + ring(c, 14, 16, 12, "#1")})
         # the body of a straight piece without the end that narrows: low, high or both
-        for ax, (looks, turn) in enumerate(((("lr_y", "lr_z"), {"rotation": [0, 0, -90]}), (("ud_x", "ud_z"), {}), (("lr_x", "ud_y"), {"rotation": [90, 0, 0]}))):
-            for cut, (lo, hi) in {"low": (5, 16), "high": (0, 11), "both": (5, 11)}.items():
-                n = f"{'xyz'[ax]}_{cut}"
-                for i, m in enumerate(looks): write_json(ASSETS / f"models/block/{block}/body_{n}_{i}.json", {"parent": f"{src}/{m}", "transform": {"origin": "corner", "scale": [(hi - lo) / 8 if k == ax else T for k in range(3)], "translation": [(lo - 4 * (hi - lo) / 8) / 16 if k == ax else (1 - T) / 2 for k in range(3)]}})
-                write_json(ASSETS / f"models/block/{block}/window_{n}.json", {"parent": f"{src}/window", "render_type": "minecraft:cutout", "transform": {"origin": "corner", **WINDOW(ax, lo, hi, T)}})
-                if block == "water_main":
-                    a, b = [1] * 3, [15] * 3; a[ax], b[ax] = lo, hi; paint(f"body_{n}", [box(a, b, ax)])
-        write_json(ASSETS / f"blockstates/{block}.json", {"multipart": many}); big("item", [1.6] * 3, [-.3] * 3); simple_drop(block)
+        for ax in range(3):
+            for name, (lo, hi) in {"low": (5, 16), "high": (0, 11), "both": (5, 11)}.items():
+                n = f"{'xyz'[ax]}_{name}"; a, b = [1] * 3, [15] * 3; a[ax], b[ax] = lo, hi
+                make("body_" + n, [e for f, (m, _) in normal.items() for e in (plate(f, a, b) if m == ax else strips(f, a, b, ax))])
+                make("window_" + n, glass(ax, lo, hi), True)
+                if block == "water_main": paint("body_" + n, coat(a, b, ax))
+        write_json(ASSETS / f"blockstates/{block}.json", {"multipart": many})
+        make("item", [e for f, (n, _) in normal.items() if n != 2 for e in strips(f, [1, 1, 0], [15, 15, 16], 2)] + rim["n"] + rim["s"], parent="block/block"); simple_drop(block)
 
 
 def write_wire_assets(lang):
@@ -1113,7 +1170,7 @@ def write_well_assets(lang):
     write_png(ASSETS / "textures/item/seismic_scanner.png", img); write_json(ASSETS / "models/item/seismic_scanner.json", {"parent": "minecraft:item/handheld", "textures": {"layer0": f"{NS}:item/seismic_scanner"}})
     for b in ("drilling_rig", "well_casing", "frac_pump", "frac_mixer", "frac_interface", "metering_pump", "drill_stem", "drill_head", "rotary_table", "wellhead", "creative_pump"): simple_drop(b)
     # Create's own pump in the purple of its creative blocks
-    pump = {"parent": "minecraft:block/block", "loader": "neoforge:composite", "textures": {"particle": "create:block/creative_casing"}, "children": {"pump": {"parent": "create:block/mechanical_pump/block", "render_type": "minecraft:cutout"}, "motor": {"parent": f"{NS}:block/creative_pump_motor", "render_type": "minecraft:cutout"}}}
+    pump = {"parent": "minecraft:block/block", "loader": "neoforge:composite", "textures": {"particle": "create:block/creative_casing"}, "children": {"pump": {"parent": "create:block/mechanical_pump/block", "textures": {"4": "create:block/creative_fluid_tank"}, "render_type": "minecraft:cutout"}, "motor": {"parent": f"{NS}:block/creative_pump_motor", "render_type": "minecraft:cutout"}}}
     write_json(ASSETS / "models/block/creative_pump.json", pump)
     write_json(ASSETS / "models/item/creative_pump.json", {"parent": f"{NS}:block/creative_pump", "display": show(.6)})
     write_json(ASSETS / "blockstates/creative_pump.json", {"variants": {f"facing={d}": {"model": f"{NS}:block/creative_pump", **({"x": x} if x else {}), **({"y": y} if y else {})} for d, x, y in (("up", 0, 0), ("down", 180, 0), ("south", 90, 180), ("north", 90, 0), ("east", 90, 90), ("west", 90, 270))}})

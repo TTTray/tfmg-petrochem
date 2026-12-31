@@ -47,7 +47,7 @@ public class PipelineItem extends BlockItem {
         Player player = c.getPlayer();
         LineEnd end = LineEnd.find(level, c);
         if (end == null) {
-            LineEnd.sayBlocked(level, player);
+            LineEnd.sayBlocked(level, player, c);
             return InteractionResult.FAIL;
         }
         Direction ahead = end.ahead();

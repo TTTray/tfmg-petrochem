@@ -115,6 +115,9 @@ final class PipeSelfTest {
         p.setGameMode(GameType.CREATIVE);
         p.moveTo(O.getX() + 4.5, 91, O.getZ() + 3, 180, 0);
         long time = l.getGameTime();
+        like(check);
+        mixed(check);
+        p.setYRot(180); p.setXRot(0); p.setYHeadRot(180); // the rest was written for this look
         valves(check);
         through(check);
         corners(check);
@@ -215,6 +218,121 @@ final class PipeSelfTest {
     }
 
     private static boolean joined(BlockPos a, BlockPos b) { return BigPipes.at(l, a) instanceof BigPipes.Net n && n == BigPipes.at(l, b); }
+
+    /** Aims at the face and clicks it, so that what goes by the way the player looks comes out as in the game. */
+    private static void aim(String item, BlockPos on, Direction face, float pitch) {
+        Direction look = face.getOpposite();
+        p.setYRot(look.getAxis() == Direction.Axis.Y ? -90 : look.toYRot());
+        p.setXRot(look == D ? pitch : look == U ? -pitch : 10);
+        p.setYHeadRot(p.getYRot());
+        click(item, on, face);
+    }
+    private static String arms(BlockPos a) {
+        StringBuilder t = new StringBuilder();
+        for (BlockPos q : BlockPos.betweenClosed(a.offset(-1, 0, -3), a.offset(7, 4, 3))) {
+            BlockState s = l.getBlockState(q);
+            if (!BigPipeBlock.is(s) && !(s.getBlock() instanceof com.simibubi.create.content.fluids.pipes.FluidPipeBlock)) continue;
+            t.append(q.getX() - a.getX()).append(',').append(q.getY() - a.getY()).append(',').append(q.getZ() - a.getZ()).append('=');
+            for (Direction d : Direction.values()) if (s.getValue(BigPipeBlock.ARM.get(d))) t.append(d.getName().charAt(0));
+            t.append(' ');
+        }
+        return t.toString();
+    }
+    /** Point 135: what a player does with a pipe of Create comes out the same with a big one. */
+    private static void like(BiConsumer<String, Boolean> check) {
+        BlockPos o = at(2, 0, 0);
+        java.util.Map<String, java.util.function.Consumer<String>> builds = new java.util.LinkedHashMap<>();
+        java.util.function.Consumer<String> floor = i -> { for (BlockPos q : BlockPos.betweenClosed(o.offset(-1, 0, -3), o.offset(7, 0, 3))) set(q.immutable(), Blocks.STONE.defaultBlockState()); };
+        java.util.function.Consumer<String> run = i -> { floor.accept(i); aim(i, o, U, 30); for (int x = 0; x < 3; x++) aim(i, o.offset(x, 1, 0), E, 0); };
+        builds.put("one on the floor, looking ahead", i -> { floor.accept(i); aim(i, o, U, 30); });
+        builds.put("one on the floor, looking down", i -> { floor.accept(i); aim(i, o, U, 80); });
+        builds.put("straight run by its end", run::accept);
+        builds.put("corner at the end", i -> { run.accept(i); aim(i, o.offset(3, 1, 0), S, 0); });
+        builds.put("branch on the side of a middle piece", i -> { run.accept(i); aim(i, o.offset(1, 1, 0), S, 0); });
+        builds.put("branch upward", i -> { run.accept(i); aim(i, o.offset(1, 1, 0), U, 60); });
+        builds.put("corner, then on round", i -> { run.accept(i); aim(i, o.offset(3, 1, 0), S, 0); aim(i, o.offset(3, 1, 1), S, 0); aim(i, o.offset(3, 1, 2), W, 0); });
+        builds.put("up off a tank, then over", i -> { tank(o.above(), 0); aim(i, o.above(), U, 60); aim(i, o.above(2), U, 60); aim(i, o.above(3), N, 0); aim(i, o.offset(0, 3, -1), N, 0); });
+        builds.put("up off a tank, onto the open end, then its side", i -> { tank(o.above(), 0); aim(i, o.above(), U, 60); aim(i, o.above(2), E, 0); aim(i, o.offset(1, 2, 0), E, 0); });
+        builds.put("up off a block with no port, looking down, then over", i -> { set(o.above(), Blocks.STONE.defaultBlockState()); aim(i, o.above(), U, 70); aim(i, o.above(2), U, 70); aim(i, o.above(3), N, 0); aim(i, o.offset(0, 3, -1), N, 0); });
+        builds.put("off the side of a block with no port", i -> { set(o.above(), Blocks.STONE.defaultBlockState()); aim(i, o.above(), E, 0); aim(i, o.offset(1, 1, 0), E, 0); });
+        builds.put("off the side of a tank", i -> { tank(o.above(), 0); aim(i, o.above(), E, 0); aim(i, o.offset(1, 1, 0), E, 0); });
+        builds.put("into a tank", i -> { floor.accept(i); tank(o.offset(4, 1, 0), 0); aim(i, o, U, 30); for (int x = 0; x < 3; x++) aim(i, o.offset(x, 1, 0), E, 0); });
+        builds.put("from both ends, the last one in the middle", i -> { floor.accept(i); tank(o.offset(-1, 1, 0), 0); tank(o.offset(5, 1, 0), 0); aim(i, o.offset(-1, 1, 0), E, 0); aim(i, o.offset(0, 1, 0), E, 0); aim(i, o.offset(5, 1, 0), W, 0); aim(i, o.offset(4, 1, 0), W, 0); aim(i, o.offset(1, 1, 0), E, 0); aim(i, o.offset(2, 1, 0), E, 0); });
+        builds.put("from the other side", i -> { floor.accept(i); aim(i, o.offset(3, 0, 0), U, 30); for (int x = 3; x > 0; x--) aim(i, o.offset(x, 1, 0), W, 0); });
+        builds.put("broken in the middle", i -> { run.accept(i); l.destroyBlock(o.offset(1, 1, 0), false); });
+        builds.put("broken at the corner", i -> { run.accept(i); aim(i, o.offset(3, 1, 0), S, 0); l.destroyBlock(o.offset(3, 1, 0), false); });
+        builds.put("branch broken off again", i -> { run.accept(i); aim(i, o.offset(1, 1, 0), S, 0); l.destroyBlock(o.offset(1, 1, 1), false); });
+        builds.put("broken and put back", i -> { run.accept(i); l.destroyBlock(o.offset(1, 1, 0), false); aim(i, o.offset(0, 1, 0), E, 0); });
+        builds.put("floor beside an end", i -> { run.accept(i); aim(i, o.offset(3, 0, 1), U, 30); });
+        builds.put("floor in a gap, looking across", i -> { floor.accept(i); aim(i, o, U, 30); aim(i, o.offset(2, 0, 0), U, 30); p.setYRot(0); aim(i, o.offset(1, 0, 0), U, 30); });
+        for (var b : builds.entrySet()) {
+            String[] got = new String[2];
+            for (int k = 0; k < 2; k++) {
+                b.getValue().accept(k == 0 ? PIPE : BIG);
+                got[k] = arms(o);
+                clear(12);
+            }
+            check.accept("pipes like Create's: " + b.getKey() + ": Create " + got[0] + "/ big " + got[1], got[0].equals(got[1]));
+        }
+    }
+
+    /** Point 146: every small pipe joins a big one in one line, whichever was there first, and the liquid gets through. */
+    private static void mixed(BiConsumer<String, Boolean> check) {
+        List<String> small = BuiltInRegistries.BLOCK.entrySet().stream().filter(x -> x.getValue() instanceof com.simibubi.create.content.fluids.pipes.FluidPipeBlock).map(x -> x.getKey().location().toString()).sorted().toList();
+        String[] orders = {"big laid first, small clicked on its end", "small first, big clicked on its end", "both on the floor, big last", "both on the floor, small last"};
+        for (String kind : small) {
+            StringBuilder no = new StringBuilder();
+            for (int k = 0; k < 4; k++) {
+                for (int x = 0; x <= 7; x++) set(at(x, 0, 0), Blocks.STONE.defaultBlockState());
+                // tank, small x2, big x3, then the tank: 1 to 3 are one kind, 4 to 6 the other
+                if (k == 0) { tank(at(7, 1, 0), 0); lay(BIG, at(7, 1, 0), W, W, W); lay(kind, at(4, 1, 0), W, W); tank(at(1, 1, 0), 0); }
+                else if (k == 1) { tank(at(1, 1, 0), 0); lay(kind, at(1, 1, 0), E, E); lay(BIG, at(3, 1, 0), E, E, E); tank(at(7, 1, 0), 0); }
+                else {
+                    tank(at(1, 1, 0), 0);
+                    tank(at(7, 1, 0), 0);
+                    for (int i = 0; i < 2; i++) if (i == 0 == (k == 2)) { aim(kind, at(2, 0, 0), U, 30); aim(kind, at(3, 0, 0), U, 30); } else for (int x = 6; x >= 4; x--) aim(BIG, at(x, 0, 0), U, 30);
+                }
+                boolean joined = l.getBlockState(at(3, 1, 0)).getValue(BigPipeBlock.ARM.get(E)) && l.getBlockState(at(4, 1, 0)).getValue(BigPipeBlock.ARM.get(W));
+                StringBuilder got = new StringBuilder();
+                for (boolean back : new boolean[]{false, true}) { // the pump on the small side, then on the big side; each way
+                    BlockPos from = back ? at(7, 1, 0) : at(1, 1, 0), to = back ? at(1, 1, 0) : at(7, 1, 0);
+                    for (boolean near : new boolean[]{true, false}) {
+                        BlockPos q = near == back ? at(6, 1, 0) : at(2, 1, 0);
+                        BlockState was = l.getBlockState(q);
+                        level(from).drain(8000, IFluidHandler.FluidAction.EXECUTE);
+                        level(to).drain(8000, IFluidHandler.FluidAction.EXECUTE);
+                        level(from).fill(Job.of("minecraft:water", 4000), IFluidHandler.FluidAction.EXECUTE);
+                        pump(q, back ? W : E, S);
+                        run(120);
+                        got.append(in(to)).append(' ');
+                        if (in(to) < 3000) joined = false;
+                        set(q.south().relative(back ? W : E, back ? 1 : -1), Blocks.AIR.defaultBlockState());
+                        set(q.south(), Blocks.AIR.defaultBlockState());
+                        set(q.south().east(), Blocks.AIR.defaultBlockState());
+                        set(q.south().west(), Blocks.AIR.defaultBlockState());
+                        l.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
+                        click(was.getBlock() instanceof BigPipeBlock ? BIG : kind, q.below(), U);
+                        run(10);
+                    }
+                }
+                if (!joined) no.append(orders[k]).append(' ').append(arms(at(1, 0, 0))).append(got).append("; ");
+                clear(12);
+            }
+            check.accept("pipes: " + kind + " and a big pipe in one line " + no, no.isEmpty());
+            // a small pipe clicked into the side of a big one, and a big one against the side of a small one
+            tank(at(0, 0, 0), 0);
+            lay(BIG, at(0, 0, 0), E, E, E);
+            lay(kind, at(2, 0, 0), S, S);
+            tank(at(2, 0, 3), 0);
+            boolean t1 = l.getBlockState(at(2, 0, 0)).getValue(BigPipeBlock.ARM.get(S)) && l.getBlockState(at(2, 0, 1)).getValue(BigPipeBlock.ARM.get(N));
+            tank(at(8, 0, 0), 0);
+            lay(kind, at(8, 0, 0), E, E, E);
+            lay(BIG, at(10, 0, 0), S, S);
+            boolean t2 = l.getBlockState(at(10, 0, 0)).getValue(BigPipeBlock.ARM.get(S)) && l.getBlockState(at(10, 0, 1)).getValue(BigPipeBlock.ARM.get(N));
+            check.accept("pipes: " + kind + " into the side of a big pipe " + t1 + ", a big one into its side " + t2, t1 && t2);
+            clear(14);
+        }
+    }
 
     /** Point 100: the end of one line lies on the end of another and neither was clicked with the other. */
     private static void corners(BiConsumer<String, Boolean> check) {

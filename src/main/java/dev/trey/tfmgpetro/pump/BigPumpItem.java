@@ -66,7 +66,7 @@ public class BigPumpItem extends BlockItem {
             if (!(c.getLevel() instanceof ServerLevel server)) return InteractionResult.SUCCESS;
             LineEnd end = LineEnd.find(server, c);
             if (end == null || end.ahead().getAxis().isVertical()) {
-                LineEnd.sayBlocked(server, c.getPlayer());
+                LineEnd.sayBlocked(server, c.getPlayer(), c);
                 return InteractionResult.FAIL;
             }
             return placeAt(server, c, end.next().relative(end.ahead(), kind.front), end.ahead());

@@ -147,7 +147,7 @@ final class PartScenes {
         show(s, u.select().fromTo(0, 1, 6, 2, 1, 6), Direction.EAST);
         show(s, u.select().fromTo(4, 2, 6, 4, 3, 6), Direction.DOWN);
         say(s, "The Boiler Feed Pump works the same way. At 256 RPM one of them feeds three fully grown boilers for 3072 SU", u.vector().topOf(4, 1, 6));
-        warn(s, "Neither of them can push a Pipeline. That takes a Between-Bearings Pump", u.vector().topOf(3, 1, 2));
+        warn(s, "Neither goes on a Pipeline itself. Only a Between-Bearings Pump does, for a long way", u.vector().topOf(3, 1, 2));
         s.markAsFinished();
     }
 
