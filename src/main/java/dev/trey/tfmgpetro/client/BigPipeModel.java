@@ -105,7 +105,8 @@ final class BigPipeModel extends BakedModelWrapper<BakedModel> {
         var mc = net.minecraft.client.Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.player.tickCount % 10 != 0 || !(mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit)) return;
         BlockState s = mc.level.getBlockState(hit.getBlockPos());
-        if (s.getBlock() instanceof BigPipeBlock && com.simibubi.create.content.equipment.goggles.GogglesItem.isWearingGoggles(mc.player) && BigPipeBlock.end(mc.level, hit.getBlockPos(), s) != null)
+        var held = mc.player.getMainHandItem(); // while building it would pop up with every piece, so only with a free hand or the wrench
+        if (s.getBlock() instanceof BigPipeBlock && (held.isEmpty() || held.getItem() instanceof com.simibubi.create.content.equipment.wrench.WrenchItem) && com.simibubi.create.content.equipment.goggles.GogglesItem.isWearingGoggles(mc.player) && BigPipeBlock.end(mc.level, hit.getBlockPos(), s) != null)
             mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.translatable("tfmgpetro.pipe.open_end").withStyle(net.minecraft.ChatFormatting.GOLD), false);
     }
 

@@ -176,7 +176,8 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
         Direction face = c.getClickedFace();
         BlockState at = c.getLevel().getBlockState(c.getClickedPos().relative(face, -1));
         boolean on = is(at) || fits(c.getLevel(), c.getClickedPos(), face.getOpposite());
-        return look(c.getLevel(), c.getClickedPos(), defaultBlockState(), face.getOpposite(), on || face.getAxis().isHorizontal() ? face.getAxis() : c.getHorizontalDirection().getAxis(), !on && face.getAxis().isVertical());
+        // Joined to nothing it lies the way the player looks, like a pipe of Create: looking down on top of something it stands up.
+        return look(c.getLevel(), c.getClickedPos(), defaultBlockState(), face.getOpposite(), c.getNearestLookingDirection().getAxis(), !on && face.getAxis().isVertical());
     }
 
     /** For tests and pictures: laid as if by hand. */
