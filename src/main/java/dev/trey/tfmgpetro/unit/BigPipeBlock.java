@@ -176,8 +176,12 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
         Direction face = c.getClickedFace();
         BlockState at = c.getLevel().getBlockState(c.getClickedPos().relative(face, -1));
         boolean on = is(at) || fits(c.getLevel(), c.getClickedPos(), face.getOpposite());
-        // Joined to nothing it lies the way the player looks, like a pipe of Create: looking down on top of something it stands up.
-        return look(c.getLevel(), c.getClickedPos(), defaultBlockState(), face.getOpposite(), c.getNearestLookingDirection().getAxis(), !on && face.getAxis().isVertical());
+        BlockState s = look(c.getLevel(), c.getClickedPos(), defaultBlockState(), face.getOpposite(), on || face.getAxis().isHorizontal() ? face.getAxis() : c.getHorizontalDirection().getAxis(), !on && face.getAxis().isVertical());
+        // Looking down on top of something with no port it stands up, like a pipe of Create.
+        if (on || face.getAxis().isHorizontal() || c.getNearestLookingDirection().getAxis() != Direction.Axis.Y) return s;
+        for (Direction d : Direction.values()) if (s.getValue(ARM.get(d)) && (is(c.getLevel().getBlockState(c.getClickedPos().relative(d))) || fits(c.getLevel(), c.getClickedPos(), d))) return s;
+        for (Direction d : Direction.values()) s = s.setValue(ARM.get(d), d.getAxis() == Direction.Axis.Y);
+        return s.setValue(NODE, Rims.ALL);
     }
 
     /** For tests and pictures: laid as if by hand. */

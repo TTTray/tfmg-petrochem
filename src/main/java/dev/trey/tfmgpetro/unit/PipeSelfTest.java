@@ -116,6 +116,8 @@ final class PipeSelfTest {
         p.moveTo(O.getX() + 4.5, 91, O.getZ() + 3, 180, 0);
         long time = l.getGameTime();
         like(check);
+        mixed(check);
+        p.setYRot(180); p.setXRot(0); p.setYHeadRot(180); // the rest was written for this look
         valves(check);
         through(check);
         corners(check);
@@ -271,6 +273,64 @@ final class PipeSelfTest {
                 clear(12);
             }
             check.accept("pipes like Create's: " + b.getKey() + ": Create " + got[0] + "/ big " + got[1], got[0].equals(got[1]));
+        }
+    }
+
+    /** Point 146: every small pipe joins a big one in one line, whichever was there first, and the liquid gets through. */
+    private static void mixed(BiConsumer<String, Boolean> check) {
+        List<String> small = BuiltInRegistries.BLOCK.entrySet().stream().filter(x -> x.getValue() instanceof com.simibubi.create.content.fluids.pipes.FluidPipeBlock).map(x -> x.getKey().location().toString()).sorted().toList();
+        String[] orders = {"big laid first, small clicked on its end", "small first, big clicked on its end", "both on the floor, big last", "both on the floor, small last"};
+        for (String kind : small) {
+            StringBuilder no = new StringBuilder();
+            for (int k = 0; k < 4; k++) {
+                for (int x = 0; x <= 7; x++) set(at(x, 0, 0), Blocks.STONE.defaultBlockState());
+                // tank, small x2, big x3, then the tank: 1 to 3 are one kind, 4 to 6 the other
+                if (k == 0) { tank(at(7, 1, 0), 0); lay(BIG, at(7, 1, 0), W, W, W); lay(kind, at(4, 1, 0), W, W); tank(at(1, 1, 0), 0); }
+                else if (k == 1) { tank(at(1, 1, 0), 0); lay(kind, at(1, 1, 0), E, E); lay(BIG, at(3, 1, 0), E, E, E); tank(at(7, 1, 0), 0); }
+                else {
+                    tank(at(1, 1, 0), 0);
+                    tank(at(7, 1, 0), 0);
+                    for (int i = 0; i < 2; i++) if (i == 0 == (k == 2)) { aim(kind, at(2, 0, 0), U, 30); aim(kind, at(3, 0, 0), U, 30); } else for (int x = 6; x >= 4; x--) aim(BIG, at(x, 0, 0), U, 30);
+                }
+                boolean joined = l.getBlockState(at(3, 1, 0)).getValue(BigPipeBlock.ARM.get(E)) && l.getBlockState(at(4, 1, 0)).getValue(BigPipeBlock.ARM.get(W));
+                StringBuilder got = new StringBuilder();
+                for (boolean back : new boolean[]{false, true}) { // the pump on the small side, then on the big side; each way
+                    BlockPos from = back ? at(7, 1, 0) : at(1, 1, 0), to = back ? at(1, 1, 0) : at(7, 1, 0);
+                    for (boolean near : new boolean[]{true, false}) {
+                        BlockPos q = near == back ? at(6, 1, 0) : at(2, 1, 0);
+                        BlockState was = l.getBlockState(q);
+                        level(from).drain(8000, IFluidHandler.FluidAction.EXECUTE);
+                        level(to).drain(8000, IFluidHandler.FluidAction.EXECUTE);
+                        level(from).fill(Job.of("minecraft:water", 4000), IFluidHandler.FluidAction.EXECUTE);
+                        pump(q, back ? W : E, S);
+                        run(120);
+                        got.append(in(to)).append(' ');
+                        if (in(to) < 3000) joined = false;
+                        set(q.south().relative(back ? W : E, back ? 1 : -1), Blocks.AIR.defaultBlockState());
+                        set(q.south(), Blocks.AIR.defaultBlockState());
+                        set(q.south().east(), Blocks.AIR.defaultBlockState());
+                        set(q.south().west(), Blocks.AIR.defaultBlockState());
+                        l.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
+                        click(was.getBlock() instanceof BigPipeBlock ? BIG : kind, q.below(), U);
+                        run(10);
+                    }
+                }
+                if (!joined) no.append(orders[k]).append(' ').append(arms(at(1, 0, 0))).append(got).append("; ");
+                clear(12);
+            }
+            check.accept("pipes: " + kind + " and a big pipe in one line " + no, no.isEmpty());
+            // a small pipe clicked into the side of a big one, and a big one against the side of a small one
+            tank(at(0, 0, 0), 0);
+            lay(BIG, at(0, 0, 0), E, E, E);
+            lay(kind, at(2, 0, 0), S, S);
+            tank(at(2, 0, 3), 0);
+            boolean t1 = l.getBlockState(at(2, 0, 0)).getValue(BigPipeBlock.ARM.get(S)) && l.getBlockState(at(2, 0, 1)).getValue(BigPipeBlock.ARM.get(N));
+            tank(at(8, 0, 0), 0);
+            lay(kind, at(8, 0, 0), E, E, E);
+            lay(BIG, at(10, 0, 0), S, S);
+            boolean t2 = l.getBlockState(at(10, 0, 0)).getValue(BigPipeBlock.ARM.get(S)) && l.getBlockState(at(10, 0, 1)).getValue(BigPipeBlock.ARM.get(N));
+            check.accept("pipes: " + kind + " into the side of a big pipe " + t1 + ", a big one into its side " + t2, t1 && t2);
+            clear(14);
         }
     }
 
