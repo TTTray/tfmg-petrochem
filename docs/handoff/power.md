@@ -14,3 +14,5 @@
 **Open.** Hanging wires, the green and red preview line and goggles have not been seen in the game.
 
 **0.8.64 static review, December 31.** A line transformer shares its rate across ducts. Wire buffers and direction survive reload, and changing direction keeps the pending FE balance. TransformerSelfTest adds a save and reload check and two ducts at a one percent limit. The transformer hit shape uses one lookup of the foundation. Game tests pending.
+
+**0.8.65.** A transformer, pylon or battery droops at most 2% at its full rate (was 5%) and can no longer put out more than its volts, see `motors.md`.
