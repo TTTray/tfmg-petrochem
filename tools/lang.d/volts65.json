@@ -1,0 +1,5 @@
+{
+  "tfmgpetro.motor.set_to": "Gets %s. Empty-hand click sets it",
+  "tfmgpetro.motor.now_set": "Motor set to %s",
+  "tfmgpetro.motor.supply": "Supply too weak: gives %s of %s"
+}

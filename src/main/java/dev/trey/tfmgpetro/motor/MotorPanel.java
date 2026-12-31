@@ -59,7 +59,7 @@ public final class MotorPanel {
         if (!(c.player() instanceof ServerPlayer p) || !p.level().isLoaded(e.at) || p.distanceToSqr(e.at.getCenter()) > 144) return;
         if (!(p.level().getBlockEntity(e.at) instanceof MotorBlockEntity m)) return;
         if (e.change && !p.isSpectator() && p.mayBuild() && p.level().mayInteract(p, e.at)) {
-            if (e.rated > 0) m.rate(e.rated);
+            if (e.rated > 0) m.rate(e.rated); // 0 unless a volts button was pressed
             m.set(e.speed, e.on);
         }
         PacketDistributor.sendToPlayer(p, view(m, false));

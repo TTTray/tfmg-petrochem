@@ -101,6 +101,7 @@ public final class Wiring {
         @Override protected boolean wired() { return true; }
         @Override protected void terminals() { if (wires != null) wires.refreshConnectionEntities(); }
         @Override protected double volts() { return plug.wired && duct() == null ? plug.volts : super.volts(); }
+        @Override protected boolean sags() { return duct() == null && plug.sags(); }
         @Override public void buildCircuit(CircuitBuilder b) { (plug == null ? plug = new Plug() : plug).build(b, false); }
 
         @Override public void tick() {
@@ -108,6 +109,7 @@ public final class Wiring {
             if (level == null || level.isClientSide) return;
             // On a power duct already: nothing through the wires as well.
             double want = duct() != null ? 0 : asks();
+            plug.top = rated();
             double got = plug.draw(want / Rates.machine(), kind.use(256) * 0.05 / Rates.machine(), rated() * 0.8) * Rates.machine();
             int n = purse.add(got);
             gets(n, plug.watts > 0.5); // an open switch still lets a millionth of an ampere through
@@ -345,6 +347,7 @@ public final class Wiring {
         @Override public Plug plug() { return plug; }
         @Override public Studs studs() { return Studs.BIG_MOTOR; }
         @Override public double wireVolts() { return plug.wired ? plug.volts : 0; }
+        @Override public boolean wireSags() { return plug.sags(); }
         @Override public int hooked() { if (level != null && !level.isClientSide) plug.look(this); return plug.hooked; }
         @Override public void wireLines(List<Component> t) { if (plug.hooked == 2 && plug.volts >= 1) plug.goggles(t); }
         @Override public void addBehaviours(List<BlockEntityBehaviour> all) { super.addBehaviours(all); all.add(wires = wires(this)); }
@@ -355,6 +358,7 @@ public final class Wiring {
             if (level == null || level.isClientSide) return;
             MotorBlockEntity m = motor();
             double want = m == null || m.duct() != null ? 0 : m.asks();
+            plug.top = m == null ? 0 : m.rated();
             int n = purse.add(plug.draw(want / Rates.machine(), MotorKind.EXTRA.use(256) * 0.05 / Rates.machine(), m == null ? 4160 : m.rated() * 0.8) * Rates.machine());
             if (m != null) m.gets(n, plug.watts > 0.5);
             plug.tell(this);

@@ -575,13 +575,14 @@ def motor(col,R,L,ay,big=0):
     for z in(-1,1):  # a dark screen on both sides; MotorRenderer writes on it
         q=lambda a,g:sorted((z*(dz+a),z*(dz+g))); a,g=q(0,.7); p.box((xm-m-.4,ym-m*.6-.4,a),(xm+m+.4,ym+m*.6+.4,g),"brass","flat"); a,g=q(.7,.75); p.box((xm-m,ym-m*.6,a),(xm+m,ym+m*.6,g),"lcd","flat")
     # the name plate at the end of the box: MotorRenderer writes the rated volts on it
-    b=min(dz*.7,h*1.2); p.box((x0+w,ym-h*.3-.3,-b-.3),(x0+w+.5,ym+h*.3+.3,b+.3),"brass","flat"); p.box((x0+w+.5,ym-h*.3,-b),(x0+w+.55,ym+h*.3,b),"lcd","flat"); RATED[R]=(round(2-(x0+w+.6),2),round(ym,2),round(h*.055,3))
+    # It reaches out past the end shield and its bolts: set back on the box, the shield and the lifting eye hid the volts.
+    b=min(dz*.7,h*1.2); xn=-L*.035; p.box((x0+w,ym-h*.3-.5,-b-.5),(xn,ym+h*.3+.5,b+.5),"iron","bolt"); p.box((xn,ym-h*.3-.3,-b-.3),(xn+.5,ym+h*.3+.3,b+.3),"brass","flat"); p.box((xn+.5,ym-h*.3,-b),(xn+.55,ym+h*.3,b),"lcd","flat"); RATED[R]=(round(2-(xn+.6),2),round(ym,2),round(h*.055,3))
     LCD[R]=(round(-xm,2),round(ym,2),round(dz+.79,2),round(m*.06,3))
-    eye(p,-L*.2,ay+R*.9,0,.6*k**.7); return p
+    eye(p,-L*.81,ay+R*.9,0,.6*k**.7); return p  # at the back, nothing to read there
 
 def kit():
     """High Voltage Kit: a box over the terminal box of the large motor, two big insulators where its terminals were, and a flange for a power duct"""
-    p=Part(); x0,x1=-33,-14.8; p.box((x0,42.6,-13),(x1,46.4,13),"steel","frame"); p.box((x0+4.4,46.4,-4),(x1-5,47.2,4),"steel","bolt"); fl(p,"y",47.2,48,4.4,(-22,0),k=6)
+    p=Part(); x0,x1=-33,-14.8; p.box((x0,42.6,-12.75),(x1,46.4,12.75),"steel","frame"); p.box((x0+4.4,46.4,-4),(x1-5,47.2,4),"steel","bolt"); fl(p,"y",47.2,48,4.4,(-22,0),k=6)
     for z,m in((6.4,"red"),(-6.4,"blue")):
         q=lambda r:ng(10,r,(-19,z)); y=46.4
         for r in(2.3,2.1,1.9): loft(p,q(r),y,q(r*.93),y+.8,"y","white"); loft(p,q(r*.62),y+.8,q(r*.62),y+1.2,"y","white"); y+=1.2

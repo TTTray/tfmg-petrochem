@@ -33,6 +33,12 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
     public enum Fault { NONE, HIGH, JAM, LOW }
     /** Ticks without any power it runs on for, ticks of too much load until it trips, ticks of far too few volts until it stalls. */
     private static final int PATIENCE = 25, JAM = 60, SAG = 20;
+    /** Ticks of too many volts until it trips, so a bump does nothing, and of about double, a wrong hookup. */
+    private static final int OVER = 24, WRONG = 3;
+    /** How long it keeps saying that the supply is too weak. */
+    private static final int REMEMBER = 200;
+    /** And ticks the volts have to be down first: after the supply was turned down it takes 40 to see that nothing gave way. */
+    private static final int SURE = 60;
     /** Times its full power it takes at the end of that. */
     private static final int LOCKED = 5;
 
@@ -47,6 +53,10 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
     private int rated;
     /** A motor of an older version says nothing about volts: it takes on what it finds. */
     private boolean adopt, kit;
+    /** Somebody chose its volts. One that nobody did takes on what is on its terminals. */
+    private boolean hand;
+    /** Ticks it still says the supply is too weak, and what that gave. */
+    private int weakFor, weak, sagFor;
     private Fault fault = Fault.NONE;
     /** The volts it tripped or stalled at, for whoever comes to look. */
     private int seen;
@@ -92,12 +102,18 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
     public boolean none() { return none; }
     public int[] steps() { return kind.steps(kit); }
 
-    /** To the nearest step there is. */
+    /** To the nearest step there is, chosen by somebody. */
     public void rate(int volts) {
-        int best = near(volts);
+        hand = true;
         adopt = false;
+        setChanged();
+        takeOn(volts);
+    }
+    private void takeOn(int volts) {
+        int best = near(volts);
         if (best == rated) return;
         rated = best;
+        weakFor = sagFor = 0;
         dialed();
         wait = 0;
         changed();
@@ -112,6 +128,18 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         int s = near(Math.max(1, volts));
         return volts <= most(s) && volts >= least(s) ? s : 0;
     }
+    /** The step these volts are clearly meant for, 0 for none. */
+    private int meant(double volts) {
+        int s = near(Math.max(1, volts));
+        return volts <= s * 1.1 && volts >= s * 0.9 ? s : 0;
+    }
+    /** The step one click would set it to: there are volts that do not fit, they would fit another, and it is not the supply giving way. */
+    public int offered() {
+        double v = volts();
+        return v < 5 || v <= most(rated) && v >= least(rated) || weakFor > 0 ? 0 : fits(v);
+    }
+    /** The supply gives way under the load. */
+    protected boolean sags() { return kind == MotorKind.EXTRA && duct() == null && BigMotorBlockEntity.of(level, worldPosition) instanceof BigMotorBlockEntity b && b.wireSags(); }
     protected void dialed() { if (dial != null) dial.show(); }
     private RatedDial dial;
     /** Whether it has terminals; without any there is no need for a dial. */
@@ -128,6 +156,7 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         if (on == kit || kind != MotorKind.LARGE) return false;
         kit = on;
         rated = on ? 13_800 : 240;
+        hand = false;
         dialed();
         terminals();
         changed();
@@ -168,9 +197,24 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
     private void watch(double volts) {
         boolean live = volts >= 5;
         // Once the volts have settled.
-        if (adopt) { settled = live ? settled + 1 : 0; if (settled >= 20) rate((int) Math.round(volts)); }
-        high = live && !adopt && volts > most(rated) ? high + 1 : 0;
-        if (high >= 3 && fault != Fault.HIGH) trip(Fault.HIGH, volts);
+        sagFor = sags() ? Math.min(SURE, sagFor + 1) : 0;
+        if (sagFor >= SURE) {
+            if (weakFor == 0 || volts < weak) weak = (int) Math.round(volts);
+            if (weakFor == 0) sendData();
+            weakFor = REMEMBER;
+        } else if (weakFor > 0 && --weakFor == 0) sendData();
+        // An old one takes the nearest step of whatever is there, one that nobody set only volts that are clearly a step's.
+        int own = adopt ? live ? near(volts) : 0 : hand || weakFor > 0 || !live ? 0 : meant(volts);
+        settled = own != 0 && (adopt || own != rated) ? settled + 1 : 0;
+        if (settled >= 20) {
+            adopt = false;
+            settled = 0;
+            takeOn(own);
+            setChanged();
+        }
+        boolean much = live && !adopt && volts > most(rated) && (hand || meant(volts) == 0);
+        high = much ? high + 1 : 0;
+        if (high >= (volts >= rated * 1.9 ? WRONG : OVER) && fault != Fault.HIGH) trip(Fault.HIGH, volts);
         if (tripped()) return;
         if (wait > 0) wait--;
         if (fault == Fault.LOW && (!live || wait == 0 && volts >= rated * 0.85)) { fault = Fault.NONE; changed(); }
@@ -186,8 +230,14 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
     }
     /** What it burns on top of its full power while it cannot turn. */
     protected double extra() { return running ? kind.use(wanted()) * (LOCKED - 1) * jam / JAM : 0; }
-    /** What it would like to have from its terminals, FE per tick: what it burns, and something for its buffer. */
-    protected double wants() { return tripped() ? 0 : Math.min(kind.use(256) * 1.25, use + Math.max(0, room() - use) / 10); }
+    /**
+     * What it would like to have from its terminals, FE per tick: what it burns, and something for its buffer. Never much more than its full
+     * power: filling up at a quarter over it pulled 80 A on 240 V, which one pair of wires does not give, and the volts sat at 187.
+     */
+    protected double wants() {
+        double full = kind.use(256), fill = Math.max(0, room() - use) / 10;
+        return tripped() ? 0 : running ? Math.min(full * 1.1, use + Math.min(fill, full * 0.1)) : Math.min(full, use + fill);
+    }
     /** The same from outside, with what it burns while it is stalled. */
     public double asks() { return tripped() ? 0 : wants() + extra(); }
     /** Power out of wires, in whole FE; the rest of it is still to come. */
@@ -366,7 +416,7 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         super.lazyTick();
         if (level == null || level.isClientSide) return;
         from = source();
-        int now = java.util.Objects.hash(energy * 10 / kind.buffer(), (int) use, Math.min(jam, 1), hooked(), from, duct() != null, (int) volts() / 10);
+        int now = java.util.Objects.hash(energy * 10 / kind.buffer(), (int) use, Math.min(jam, 1), hooked(), from, duct() != null, (int) volts() / 10, weakFor > 0);
         if (now != shown) {
             shown = now;
             sendData();
@@ -413,6 +463,8 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         tag.putFloat("Share", share);
         if (!adopt) tag.putInt("Rated", rated);
         tag.putBoolean("Kit", kit);
+        tag.putBoolean("Hand", hand);
+        if (client) tag.putInt("Weak", weakFor > 0 ? weak : 0);
         tag.putInt("Fault", fault.ordinal());
         tag.putInt("Seen", seen);
         if (client) tag.putInt("Strength", strength);
@@ -435,6 +487,9 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         energy = Math.min(tag.getInt("Energy"), kind.buffer());
         kit = tag.getBoolean("Kit") && kind == MotorKind.LARGE;
         if (tag.contains("Rated")) { rated = near(tag.getInt("Rated")); adopt = false; } else adopt |= tag.contains("Target");
+        // Saved before anybody asked: a rating that is not the one it came with was chosen.
+        hand = tag.contains("Hand") ? tag.getBoolean("Hand") : tag.contains("Rated") && rated != (kit || kind == MotorKind.EXTRA ? 13_800 : 240);
+        if (client) { weak = tag.getInt("Weak"); weakFor = weak > 0 ? REMEMBER : 0; }
         fault = Fault.values()[Math.clamp(tag.getInt("Fault"), 0, 3)];
         seen = tag.getInt("Seen");
         none = tag.getBoolean("None");
@@ -454,7 +509,7 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         int v = level != null && level.isClientSide ? told : (int) Math.round(volts());
         if (fault == Fault.JAM) return Component.translatable("tfmgpetro.motor.reset").withStyle(ChatFormatting.YELLOW);
         if (fault == Fault.HIGH && v <= most(rated)) return Component.translatable("tfmgpetro.motor.reset").withStyle(ChatFormatting.YELLOW);
-        if (v < 5 || v <= most(rated) && v >= least(rated)) return null;
+        if (weakFor > 0 || v < 5 || v <= most(rated) && v >= least(rated)) return null;
         int s = fits(v);
         return (s == 0 ? Component.translatable(v > most(rated) ? "tfmgpetro.motor.needs_less" : "tfmgpetro.motor.needs_more", show(rated)) : Component.translatable("tfmgpetro.motor.set_to", show(s))).withStyle(ChatFormatting.YELLOW);
     }
@@ -466,6 +521,7 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         if (!on) return Component.translatable("tfmgpetro.motor.off").withStyle(ChatFormatting.RED);
         if (redstone == 15) return Component.translatable("tfmgpetro.motor.redstone").withStyle(ChatFormatting.RED);
         if (target == 0) return Component.translatable("tfmgpetro.motor.zero").withStyle(ChatFormatting.YELLOW);
+        if (weakFor > 0) return Component.translatable("tfmgpetro.motor.supply", show(weak), show(rated)).withStyle(ChatFormatting.RED);
         if (fault == Fault.LOW) return Component.translatable("tfmgpetro.motor.low", show(seen)).withStyle(ChatFormatting.RED);
         if (!running && none) return trouble().copy().withStyle(ChatFormatting.RED);
         if (!running) return Component.translatable("tfmgpetro.motor.power", energy * 100 / Math.max(1, start())).withStyle(ChatFormatting.YELLOW);

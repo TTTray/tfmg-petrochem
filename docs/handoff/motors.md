@@ -18,3 +18,12 @@
 **Open.** The bang and hitboxes want a try by hand. All four sizes were seen in the game on December 29.
 
 **0.8.64 static review, December 31.** The motor now syncs MotorVolts separately from the wire plug's Volts. TransformerSelfTest checks the update sent for a High Voltage Kit with a live duct and bare screws. Game tests pending.
+
+**0.8.65 (Trey's playtest, December 31).**
+- *"trips on the low side, 615 V"*: Power Grid 0.6.2 `VoltageSourceCoupling.setResistance` takes `new - old` in **float** when it alters its matrix. Switching a source on from our 1e9 ohms lost up to 32 ohms, the matrix then had a resistance below zero, and 480 V screws read up to 715 V. `Plug.source` now gets there by halves. Never call `setResistance` on a source across more than a factor of two.
+- Trips: 1.2 s above 1.25 times the rating, 3 ticks from 1.9 times.
+- A motor nobody set (`hand` false: new, or kit just put on) takes on volts within 10% of a step. One set by hand keeps it, and one empty-hand click sets it to what is there.
+- Supply too weak (`Plug.sags`: the volts were there with nothing to do and are gone under load) has its own goggle line and never says to set the volts.
+- A running motor asks for at most 1.1 times its full power. The name plate reaches past the end shield, the lifting eye is at the back.
+- Tests: `SteadySelfTest` (hand hung wires, volts watched every tick).
+- **Open:** a Large Motor at full load on 240 V takes about 64 A, close to what one pair of 80 A wires gives (72 A). Asked for more, it collapses to about 185 V and can stall.

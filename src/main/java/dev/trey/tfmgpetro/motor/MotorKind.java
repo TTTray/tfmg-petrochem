@@ -13,11 +13,11 @@ import java.util.List;
 
 /** The sizes. FACING is the way the shaft sticks out; the body lies behind it. The core is the block with the shaft. */
 public enum MotorKind {
-    SMALL("small_motor", 1, 0, 0, 9.28F, 13.21F, 0.127F, 4.82F, 6.12F, 0.12F),
-    MEDIUM("medium_motor", 3, 0, 0, 25.92F, 13.21F, 0.158F, 5.54F, 17, 0.14F),
-    LARGE("large_motor", 3, 1, 1, 25.92F, 39.81F, 0.408F, 13.03F, 17, 0.36F),
+    SMALL("small_motor", 1, 0, 0, 9.28F, 13.21F, 0.127F, 4.82F, 1.89F, 0.12F),
+    MEDIUM("medium_motor", 3, 0, 0, 25.92F, 13.21F, 0.158F, 5.54F, 3.01F, 0.14F),
+    LARGE("large_motor", 3, 1, 1, 25.92F, 39.81F, 0.408F, 13.03F, 3.01F, 0.36F),
     /** The bearing at the front of the one that is built on a foundation, {@link dev.trey.tfmgpetro.unit.BigMotorBlockEntity}. */
-    EXTRA("extra_large_motor_core", 1, 0, 0, 40, 40.5F, 0.62F, 16.8F, 25.4F, 0.52F);
+    EXTRA("extra_large_motor_core", 1, 0, 0, 40, 40.5F, 0.62F, 16.8F, 17.8F, 0.52F);
 
     /** What one puts down in one piece. */
     public static final MotorKind[] LOOSE = {SMALL, MEDIUM, LARGE};

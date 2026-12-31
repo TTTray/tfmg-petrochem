@@ -15,7 +15,7 @@ final class MotorScreen extends Screen {
     private static final int W = 230, H = 174;
     private MotorPanel.View view;
     private int speed, age, rated;
-    private boolean on, dirty;
+    private boolean on, dirty, picked;
 
     private MotorScreen(MotorPanel.View v) {
         super(text("title"));
@@ -54,7 +54,7 @@ final class MotorScreen extends Screen {
         int[] volts = minecraft.level != null && minecraft.level.getBlockEntity(view.at()) instanceof dev.trey.tfmgpetro.motor.MotorBlockEntity m ? m.kind.steps(view.kit()) : dev.trey.tfmgpetro.motor.MotorKind.LARGE.steps(view.kit());
         for (int i = 0, each = (w + 3) / volts.length; i < volts.length; i++) {
             int v = volts[i];
-            Button one = Button.builder(Component.literal(dev.trey.tfmgpetro.motor.MotorBlockEntity.show(v)), btn -> { rated = v; dirty = true; send(); rebuildWidgets(); }).bounds(x + i * each, y + 60, each - 3, 20).build();
+            Button one = Button.builder(Component.literal(dev.trey.tfmgpetro.motor.MotorBlockEntity.show(v)), btn -> { rated = v; dirty = picked = true; send(); rebuildWidgets(); }).bounds(x + i * each, y + 60, each - 3, 20).build();
             one.active = v != rated;
             addRenderableWidget(one);
         }
@@ -67,8 +67,8 @@ final class MotorScreen extends Screen {
     }
 
     private void send() {
-        PacketDistributor.sendToServer(new MotorPanel.Edit(view.at(), dirty, speed, on, rated));
-        dirty = false;
+        PacketDistributor.sendToServer(new MotorPanel.Edit(view.at(), dirty, speed, on, picked ? rated : 0));
+        dirty = picked = false;
     }
 
     @Override public void removed() { if (dirty) send(); }
