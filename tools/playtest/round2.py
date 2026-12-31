@@ -60,17 +60,17 @@ c(f'item replace block {x+14} -60 -8 container.20 with minecraft:bow[enchantment
 # ---- 5: the pipeline, 80 blocks to the south
 x=pad(5); X=x+16; tw(f"tank {X-2} -60 -26 tfmg:crude_oil 95"); 
 for z in range(-21,-13): lay("steel",(X,-60,z),None,"south")
-mark(HERE,X,-13); mark(HIT,X,-12,X,68); mark(HERE,X,69); tw(f"tank {X-2} -60 71 tfmg:crude_oil 0")
+mark(HERE,X,-13); mark(HIT,X,-12,X,69); mark(HERE,X,70); tw(f"tank {X-2} -60 71 tfmg:crude_oil 0")
 step(1,X-3,-11,"Terminal on the lime, at the end of the pipe"); step(2,X+3,-11,"Sneak + click it with Pipeline. Follow yellow"); step(3,X-3,66,"Second terminal on the lime",rot=8); step(4,X+3,66,"No pump. Does oil arrive in this tank?",rot=8); step(5,X+5,-11,"Then add pumps on the way: does it get faster?"); sign(X+5,66,["Back to","the start"],go(5),rot=8)
 box(X+8,-8,"pipeline 320","pipeline_terminal 4","big_pump 2","pipeline_tap 2","create:creative_motor 3","create:mechanical_pump 4","create:fluid_pipe 32","tfmg:steel_pipe 32","create:wrench","create:goggles","minecraft:yellow_dye 8")
 # ---- 6: big pipes
-x=pad(6); ctank(x+6,-60,-28,"tfmg:diesel"); pump(x+6,-60,-27,"south"); lay("steel",(x+6,-60,-26),None,"south"); mark("minecraft:orange_concrete",x+6,-26,x+6,-16); c(f"fill {x+5} -60 -15 {x+7} -57 -13 create:fluid_tank")
+x=pad(6); ctank(x+6,-60,-28,"tfmg:diesel"); mark(HERE,x+6,-27); mark("minecraft:orange_concrete",x+6,-26,x+6,-16); c(f"fill {x+5} -60 -15 {x+7} -57 -13 create:fluid_tank")
 ctank(x+14,-60,-28,"minecraft:water"); pump(x+14,-60,-27,"south"); 
 for z in range(-26,-20): lay("steel",(x+14,-60,z),None,"south")
 c(f"fill {x+11} -60 -20 {x+17} -60 -16 minecraft:stone_bricks",f"fill {x+12} -60 -19 {x+16} -60 -17 air",f"setblock {x+14} -60 -20 air")
 for z in range(-28,-18):
     for k in (0,1): lay("steel",(x+24+k,-60,z),None,"south")
-step(1,x+4,-13+1,"Orange line: mix big pipe and small pipe"); step(2,x+14,-13,"This one is open: it runs out like a Create pipe"); step(3,x+16,-13,"Click pipes with an empty hand: no message?"); step(4,x+24,-13,"Side by side: they stay apart"); step(5,x+26,-13,"Wrench between them: joined, again: apart")
+step(1,x+4,-13+1,"Orange: mix big, small pipe. Pump last, on lime"); step(2,x+14,-13,"This one is open: it runs out like a Create pipe"); step(3,x+16,-13,"Click pipes with an empty hand: no message?"); step(4,x+24,-13,"Side by side: they stay apart"); step(5,x+26,-13,"Wrench between them: joined, again: apart")
 box(x+10,-8,"steel_main 64","water_main 64","create:fluid_pipe 64","tfmg:steel_pipe 64","creative_pump 4","create:creative_fluid_tank 4","create:fluid_tank 16","create:wrench","create:goggles","minecraft:red_dye 8")
 # ---- 7: motors on wires by hand
 x=pad(7); t=x+12; tw(f"@unit TRANSFORMER 1 {t} -60 -24 south"); sb(t,-60,-30,"powergrid:creative_voltage_source[facing=south]"); tw(f"@w volts 13800 {t} -60 -30")

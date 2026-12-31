@@ -114,10 +114,17 @@ public class PipelineTerminalBlock extends Block implements IWrenchable, EntityB
         BlockState s = defaultBlockState();
         for (Direction d : Direction.Plane.HORIZONTAL)
             if (Pipelines.isPipe(c.getLevel().getBlockState(c.getClickedPos().relative(d)).getBlock())) return s.setValue(FACING, d);
+        // Beside a tank, a machine or an ordinary pipe the line starts away from that, wherever the player stands.
+        for (Direction d : Direction.Plane.HORIZONTAL) if (open(c, d) && supply(c.getLevel(), c.getClickedPos().relative(d.getOpposite()), d)) return s.setValue(FACING, d);
         // Put onto the side of a tank it looks away from it, on the ground the way the player looks, and never into a wall if the other way is open.
         Direction way = c.getClickedFace().getAxis().isHorizontal() ? c.getClickedFace() : c.getHorizontalDirection();
         if (!open(c, way) && open(c, way.getOpposite())) way = way.getOpposite();
         return s.setValue(FACING, way);
+    }
+
+    private static boolean supply(Level level, BlockPos p, Direction side) {
+        return level.isLoaded(p) && (com.simibubi.create.content.fluids.FluidPropagator.getPipe(level, p) != null || dev.trey.tfmgpetro.unit.BigPipeBlock.is(level.getBlockState(p))
+                || level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, p, side) != null);
     }
 
     private static boolean open(BlockPlaceContext c, Direction d) { return c.getLevel().getBlockState(c.getClickedPos().relative(d)).canBeReplaced(); }

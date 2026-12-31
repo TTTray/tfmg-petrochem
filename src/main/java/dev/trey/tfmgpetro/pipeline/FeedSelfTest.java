@@ -238,6 +238,21 @@ final class FeedSelfTest {
         for (int i = 0; i < 80; i++) data.step(level, now += 20);
         check.accept("input: through Create, TFMG and Big Steel Pipe, no pump: " + data.booster(o) + ", " + from.getFluidInTank(0).getAmount() + " left, " + to.getFluidInTank(0).getAmount() + " arrived",
                 data.line(o) != null && data.line(o).start == o.asLong() && from.getFluidInTank(0).isEmpty() && to.getFluidInTank(0).getAmount() == 8000);
+        // put beside a pipe from all sides, whatever way the player looks: the line goes away from the pipe
+        BlockPos spot = o.offset(0, 0, 8);
+        boolean away = true;
+        for (Direction side : Direction.Plane.HORIZONTAL) for (int turn = 0; turn < 4; turn++) {
+            level.setBlock(spot.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            level.setBlock(spot.relative(side), block("create:fluid_pipe").defaultBlockState(), 3);
+            player.setYRot(turn * 90);
+            PipelineSelfTest.click(player, level, spot.below(), Direction.UP, new ItemStack(Pipelines.TERMINAL.get()), false);
+            BlockState put = level.getBlockState(spot);
+            away &= put.is(Pipelines.TERMINAL.get()) && put.getValue(PipelineTerminalBlock.FACING) == side.getOpposite();
+            level.setBlock(spot, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(spot.relative(side), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        }
+        level.setBlock(spot.below(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        check.accept("terminal: beside a pipe the line starts away from it, wherever one stands", away);
         // the source is empty and the far tank full: it must not come back
         for (int i = 0; i < 20; i++) data.step(level, now += 20);
         check.accept("input: the source runs empty and nothing is pumped back", data.line(o).start == o.asLong() && from.getFluidInTank(0).isEmpty() && to.getFluidInTank(0).getAmount() == 8000);
