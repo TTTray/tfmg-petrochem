@@ -48,5 +48,16 @@
   or wires on the two insulators in front.
 - Placed next to a shaft they line up with it, otherwise the shaft points at you.
 
+**Where does a motor get its power?** From one of three, and it needs only one. Goggles say which it runs on right now:
+- **Wires** of Power Grid on the red and blue screws. *Wires: 240 V, takes ...*
+- **FE** from a block right beside it: a Cable Tray that goes into it, or a cable or machine of any mod. *Runs on FE from: Cable Tray*. FE has no volts.
+- **A Power Duct** on top of a large motor with a High Voltage Kit, or at the back or a side of the Extra Large one.
+
+The number *1333 / 2666 FE* is its own small buffer, not a supply. When nothing comes in it stops and says why: no wires, only one wire,
+wired but 0 V (check the breaker), or too few volts. What is left in the buffer is *kept, not used now*.
+
+**Where do the wires go?** On the red and blue screws **on top** of the small, medium and large motor, and on the two insulators **low at the front** of the Extra Large one.
+A High Voltage Kit moves them to the two big insulators on the box it adds.
+
 Config, `[motors]`: capacity of each, idling (`smallIdle`, `mediumIdle`, `largeIdle`, `extraIdle`, `idleOnFe`, in percent) and `suPerFe`. The default needs a little more power per SU than the motors of Crafts & Additions and
 New Age, so running their generators from it gains nothing.

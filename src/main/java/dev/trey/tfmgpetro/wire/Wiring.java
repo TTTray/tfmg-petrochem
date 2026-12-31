@@ -117,7 +117,8 @@ public final class Wiring {
         @Override public void remove() { super.remove(); end(wires); }
         @Override protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) { super.write(t, r, client); if (client) plug.write(t); }
         @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) { super.read(t, r, client); if (client) plug.read(t); }
-        @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) { super.addToGoggleTooltip(t, sneaking); plug.goggles(t); return true; }
+        @Override protected int hooked() { if (level != null && !level.isClientSide) plug.look(this); return plug.hooked; }
+        @Override protected void wireLines(List<Component> t) { if (plug.hooked == 2 && plug.volts >= 1) plug.goggles(t); }
     }
 
     /** The unseen blocks of a big motor. The one under the terminals passes a wire on to the motor. */
@@ -169,7 +170,141 @@ public final class Wiring {
 
     // ---- the electrolyzer; the other units only turn
 
-    public static dev.trey.tfmgpetro.unit.UnitBlockEntity unit(BlockPos p, BlockState s) { return s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock b && b.kind == dev.trey.tfmgpetro.unit.UnitKind.ELECTROLYZER ? new Unit(p, s) : s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock b && b.kind == dev.trey.tfmgpetro.unit.UnitKind.BIG_MOTOR ? new BigMotor(p, s) : dev.trey.tfmgpetro.unit.Units.make(p, s); }
+    public static dev.trey.tfmgpetro.unit.UnitBlockEntity unit(BlockPos p, BlockState s) { return s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock b && b.kind == dev.trey.tfmgpetro.unit.UnitKind.ELECTROLYZER ? new Unit(p, s) : s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock b && b.kind == dev.trey.tfmgpetro.unit.UnitKind.BIG_MOTOR ? new BigMotor(p, s) : s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock b && studs(b.kind) != null ? new Transformer(p, s) : dev.trey.tfmgpetro.unit.Units.make(p, s); }
+
+    /** Where the screws of a unit are, null if it has none or is a motor or the electrolyzer with their own. */
+    private static Studs studs(dev.trey.tfmgpetro.unit.UnitKind k) {
+        return switch (k) { case TRANSFORMER -> Studs.TRANSFORMER; case BIG_TRANSFORMER -> Studs.BIG_TRANSFORMER; case LINE_TRANSFORMER -> Studs.LINE_TRANSFORMER; default -> null; };
+    }
+
+    // ---- transformers: a pair of screws for each side
+
+    /**
+     * Each pair works with the side it belongs to, on the line there or, without one, on a little buffer of its own, and the transformer moves
+     * power between the two sides as ever. It finds out by itself which way: volts that are there while it gives nothing come from elsewhere,
+     * so it takes from the wires; else it holds its own.
+     */
+    private static final class Transformer extends dev.trey.tfmgpetro.unit.ElectricBlockEntity implements OnWire {
+        private Plug[] pairs;
+        private ElectricBehaviour wires;
+        private final Limits[] limits = {new Limits(), new Limits()};
+        /** FE that went over the screws and is not booked yet: owed to the side, or by it. */
+        private final double[] open = new double[2], got = new double[2], was = new double[2];
+        private final boolean[] takes = new boolean[2], idle = new boolean[2];
+        private final int[] odd = new int[2];
+
+        Transformer(BlockPos p, BlockState s) { super(p, s); }
+        private Plug pair(int side) {
+            if (pairs == null) pairs = new Plug[]{new Plug(), new Plug()};
+            return pairs[side];
+        }
+        @Override public Plug plug() { return pair(0); }
+        @Override public Studs studs() { return Wiring.studs(kind); }
+        @Override public int terminalCount() { return 4; }
+        @Override public InteractionResult onWire(BlockState s, UseOnContext c) { return sections() == 0 ? InteractionResult.PASS : OnWire.super.onWire(s, c); }
+        @Override public void addBehaviours(List<BlockEntityBehaviour> all) { super.addBehaviours(all); all.add(wires = wires(this)); }
+        @Override public void buildCircuit(CircuitBuilder b) {
+            b.setTerminalCount(4);
+            for (int i = 0; i < 2; i++) pair(i).add(b, true, i * 2);
+        }
+        @Override protected boolean wired(int side) { return pair(side).hooked == 2; }
+        @Override protected double screwVolts(int side) { return pair(side).hooked == 2 ? pair(side).volts : 0; }
+
+        @Override public void tick() {
+            super.tick();
+            if (level == null || level.isClientSide) return;
+            for (int side = 0; side < 2; side++) screws(side);
+        }
+
+        private void screws(int side) {
+            Plug p = pair(side);
+            if (p.loose()) { limits[side].thin = 0; limits[side].held = false; takes[side] = idle[side] = false; p.tell(this); return; }
+            dev.trey.tfmgpetro.duct.Tank t = may() && p.hooked == 2 ? tanks(side).stream().findFirst().orElse(null) : null;
+            if (t == null) { p.rest(); p.tell(this); return; }
+            double emf = sideVolts(side), fe = Rates.stored(), rate = passes() * limit() / 100 / fe;
+            p.most = limits[side].amps(wires, level.getGameTime(), p.volts < 1 ? 0 : Math.abs(p.watts) / p.volts, side * 2);
+            // Which way: a few ticks of the same before it turns round.
+            // With nothing to give it holds no voltage at all, or it would read its own.
+            boolean odds = takes[side] ? p.volts < emf * 0.3 : idle[side] && p.volts >= emf * 0.5;
+            odd[side] = odds ? odd[side] + 1 : 0;
+            if (odd[side] > 5) { takes[side] = !takes[side]; odd[side] = 0; open[side] = got[side] = 0; }
+            if (takes[side]) {
+                p.hold(0, rate, 0, 0);
+                double e = t.fill() * t.room(), want = open[side] >= rate * fe ? 0 : Math.clamp(got[side] - 0.5 * (e - was[side]) + 0.15 * (0.85 * t.room() - e), 0, t.space());
+                was[side] = e;
+                got[side] = p.draw(Math.min(want / fe, p.most * Math.max(p.volts, Config.wireLeastVolts())), rate * 0.05) * fe;
+                open[side] = Math.max(0, open[side]) + got[side];
+                if (open[side] > 0) open[side] -= t.put(open[side]);
+                idle[side] = false;
+            } else {
+                p.draw(0);
+                double give = open[side] <= -rate * fe ? 0 : t.spare() / fe;
+                open[side] = Math.min(0, open[side]) + p.hold(give > 0 ? emf : 0, rate, give, 0) * fe;
+                if (open[side] < 0) open[side] += t.take(-open[side]);
+                idle[side] = give <= 0;
+            }
+            p.tell(this);
+        }
+
+        @Override public void remove() { super.remove(); end(wires); }
+        @Override protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) {
+            super.write(t, r, client);
+            for (int i = 0; i < 2; i++) if (client) { pair(i).write(t); limits[i].write(t, i); } else t.putDouble("Open" + i, open[i]);
+        }
+        @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) {
+            super.read(t, r, client);
+            for (int i = 0; i < 2; i++) if (client) { pair(i).read(t); limits[i].read(t, i); } else open[i] = t.getDouble("Open" + i);
+        }
+        /** Per side one line: what its screws are for while they are bare, else what goes over them. */
+        @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
+            super.addToGoggleTooltip(t, sneaking);
+            if (sections() == 0) return true;
+            for (int i = 0; i < 2; i++) {
+                Plug p = pair(i);
+                String v = dev.trey.tfmgpetro.duct.DuctNet.show(sideVolts(i), "V");
+                if (p.hooked == 0) Plug.line(t, net.minecraft.ChatFormatting.DARK_GRAY, "tfmgpetro.wire." + (i == 0 ? "top" : "front"), v);
+                else if (p.hooked == 1) Plug.line(t, net.minecraft.ChatFormatting.YELLOW, "tfmgpetro.wire.side_one", v);
+                else if (p.volts < 1) Plug.line(t, net.minecraft.ChatFormatting.YELLOW, "tfmgpetro.wire.side_dead", v);
+                else Plug.line(t, net.minecraft.ChatFormatting.AQUA, p.watts < -1 ? "tfmgpetro.wire.side_gives" : "tfmgpetro.wire.side_takes", v, String.format("%,d", Math.round(Math.abs(p.watts))), String.format("%.1f", Math.abs(p.watts) / p.volts));
+                limits[i].goggles(t);
+            }
+            return true;
+        }
+    }
+
+    /**
+     * The unseen blocks of the units. A click with a wire on one of a transformer's insulators, which stand on them, goes on to its foundation.
+     */
+    public static dev.trey.tfmgpetro.unit.UnitPartBlock part(net.minecraft.world.level.block.state.BlockBehaviour.Properties p) { return new Part(p); }
+
+    private static final class Part extends dev.trey.tfmgpetro.unit.UnitPartBlock implements IElectric {
+        Part(Properties p) { super(p); }
+        @Override public int terminalCount() { return 0; }
+        @Override public boolean accepts(ItemStack wire) { return true; }
+        @Override public ITerminalPlacement terminal(BlockState s, int i) { return null; }
+
+        /** The foundation, if this is a block of a finished transformer. */
+        private static Transformer of(Level l, BlockPos p) {
+            return unit(l, p) instanceof Transformer t && t.sections() > 0 ? t : null;
+        }
+        @Override public InteractionResult onWire(BlockState s, UseOnContext c) {
+            Level l = c.getLevel();
+            Transformer t = of(l, c.getClickedPos());
+            if (t == null) return InteractionResult.PASS;
+            BlockPos core = t.getBlockPos();
+            return t.onWire(l.getBlockState(core), new UseOnContext(l, c.getPlayer(), c.getHand(), c.getItemInHand(), new BlockHitResult(c.getClickLocation(), c.getClickedFace(), core, false)));
+        }
+        @Nullable @Override public ElectricBehaviour getBehaviour(Level l, BlockPos p, BlockState s) {
+            Transformer t = of(l, p);
+            return t == null ? null : BlockEntityBehaviour.get(t, ElectricBehaviour.TYPE);
+        }
+        @Override protected VoxelShape getShape(BlockState s, net.minecraft.world.level.BlockGetter l, BlockPos p, net.minecraft.world.phys.shapes.CollisionContext c) {
+            VoxelShape own = super.getShape(s, l, p, c);
+            if (!(l instanceof Level w) || of(w, p) == null) return own;
+            Transformer t = of(w, p);
+            return screws(own, t.studs(), t.facing(), p.subtract(t.getBlockPos()));
+        }
+    }
 
     private static final class Unit extends dev.trey.tfmgpetro.unit.UnitBlockEntity implements OnWire {
         private Plug plug;
@@ -206,6 +341,8 @@ public final class Wiring {
         @Override public Plug plug() { return plug; }
         @Override public Studs studs() { return Studs.BIG_MOTOR; }
         @Override public double wireVolts() { return plug.wired ? plug.volts : 0; }
+        @Override public int hooked() { if (level != null && !level.isClientSide) plug.look(this); return plug.hooked; }
+        @Override public void wireLines(List<Component> t) { if (plug.hooked == 2 && plug.volts >= 1) plug.goggles(t); }
         @Override public void addBehaviours(List<BlockEntityBehaviour> all) { super.addBehaviours(all); all.add(wires = wires(this)); }
         @Override public void buildCircuit(CircuitBuilder b) { (plug == null ? plug = new Plug() : plug).build(b, false); }
 
@@ -222,7 +359,6 @@ public final class Wiring {
         @Override public void remove() { super.remove(); end(wires); }
         @Override protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) { super.write(t, r, client); if (client) plug.write(t); }
         @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) { super.read(t, r, client); if (client) plug.read(t); }
-        @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) { super.addToGoggleTooltip(t, sneaking); if (sections() > 0 && plug.volts >= 1) plug.goggles(t); return true; }
     }
 
     // ---- what holds a voltage
@@ -327,7 +463,33 @@ public final class Wiring {
     public static VoxelShape post(VoxelShape own, BlockState s) { return Studs.POST.on(own, s, s.getValue(BlockStateProperties.HORIZONTAL_FACING)); }
     public static VoxelShape pylon(VoxelShape own, BlockState s) { return Studs.PYLON.on(own, s, s.getValue(BlockStateProperties.HORIZONTAL_FACING)); }
     public static VoxelShape battery(BlockState s) { return Studs.BATTERY.on(net.minecraft.world.phys.shapes.Shapes.block(), s, s.getValue(BlockStateProperties.HORIZONTAL_FACING)); }
-    public static VoxelShape unit(VoxelShape own, BlockState s) { return s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock b && b.kind == dev.trey.tfmgpetro.unit.UnitKind.ELECTROLYZER ? Studs.UNIT.on(own, s, s.getValue(BlockStateProperties.HORIZONTAL_FACING)) : s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock m && m.kind == dev.trey.tfmgpetro.unit.UnitKind.BIG_MOTOR ? Studs.BIG_MOTOR.on(own, s, s.getValue(BlockStateProperties.HORIZONTAL_FACING)) : own; }
+    public static VoxelShape unit(VoxelShape own, BlockState s) { return s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock t && studs(t.kind) != null ? screws(own, studs(t.kind), s.getValue(BlockStateProperties.HORIZONTAL_FACING), BlockPos.ZERO) : s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock b && b.kind == dev.trey.tfmgpetro.unit.UnitKind.ELECTROLYZER ? Studs.UNIT.on(own, s, s.getValue(BlockStateProperties.HORIZONTAL_FACING)) : s.getBlock() instanceof dev.trey.tfmgpetro.unit.UnitBlock m && m.kind == dev.trey.tfmgpetro.unit.UnitKind.BIG_MOTOR ? Studs.BIG_MOTOR.on(own, s, s.getValue(BlockStateProperties.HORIZONTAL_FACING)) : own; }
+
+    private record Cell(Studs studs, Direction front, BlockPos at, VoxelShape own) {}
+    private static final java.util.Map<Cell, VoxelShape> CELLS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * The shape of a block of a transformer with its screws. The hull goes in steps of four pixels and would bury them, so what is over
+     * an insulator on top, or in front of a screw low in front, is cut away from what one looks at.
+     */
+    private static VoxelShape screws(VoxelShape machine, Studs studs, Direction front, BlockPos cell) {
+        return CELLS.computeIfAbsent(new Cell(studs, front, cell, machine), k -> {
+            VoxelShape whole = machine, on = net.minecraft.world.phys.shapes.Shapes.empty();
+            for (int i = 0; i < 4; i++) {
+                var box = studs.at(front, i).getShape().bounds().move(-cell.getX(), -cell.getY(), -cell.getZ());
+                var mid = box.getCenter();
+                if (i < 2) {
+                    if (mid.y >= 0 && mid.y < 1) whole = cut(whole, new net.minecraft.world.phys.AABB(0, box.minY, 0, 1, 2, 1));
+                } else if (mid.x >= -0.5 && mid.x < 1.5 && mid.y >= 0 && mid.y < 1 && mid.z >= -0.5 && mid.z < 1.5) {
+                    var out = box.expandTowards(front.getStepX() * 2, 1, front.getStepZ() * 2);
+                    whole = cut(whole, out);
+                }
+                if (mid.x >= 0 && mid.x < 1 && mid.y >= 0 && mid.y < 1 && mid.z >= 0 && mid.z < 1) on = net.minecraft.world.phys.shapes.Shapes.or(on, studs.at(front, i).getShape().move(-cell.getX(), -cell.getY(), -cell.getZ()));
+            }
+            return net.minecraft.world.phys.shapes.Shapes.or(whole, on).optimize();
+        });
+    }
+    private static VoxelShape cut(VoxelShape of, net.minecraft.world.phys.AABB away) { return net.minecraft.world.phys.shapes.Shapes.join(of, net.minecraft.world.phys.shapes.Shapes.create(away), net.minecraft.world.phys.shapes.BooleanOp.ONLY_FIRST); }
 
     private Wiring() {}
 }

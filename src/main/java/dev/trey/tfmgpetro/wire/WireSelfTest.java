@@ -346,6 +346,7 @@ public final class WireSelfTest {
         WireFieldTest.generator(l, check);
         clear(l);
         TerminalSelfTest.run(l, check);
+        TransformerSelfTest.run(l, check);
         dev.trey.tfmgpetro.power.StationSelfTest.run(l, check);
         TfmgPetro.LOG.info("[tfmgpetro selftest] wires done, asked {} W with full tanks", Math.round(asks));
     }

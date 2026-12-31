@@ -18,7 +18,8 @@
 
 With **Create: Power Grid** installed, everything electric here also runs on its wires. The mod works without it too, on FE alone.
 
-- **Terminals**, red for plus and blue for minus: on top of all three **motors**, the **Battery Cabinet** and the cabinet in the foot of a **Power Pylon**, at the foot of
+- **Terminals**, red for plus and blue for minus: on top of all three **motors**, low at the front of the **Extra Large Motor**, on the **transformers** (on top and low in front), on the
+  **Duct** and **Tray Terminal**, the **Battery Cabinet** and the cabinet in the foot of a **Power Pylon**, at the foot of
   **Light Posts** and at the front of the **Electrolyzer**. Any wire of Power Grid fits. Goggles show volts, watts and amps.
 - **What a machine takes**: the watts it needs right now, at any voltage from **120 V** up; motors want the volts they are set to. Twice the volts means half the amps, so big plants want a high voltage: a large
   motor at full load takes 17,400 W, that is 72 A at 240 V and more than a copper wire likes, 36 A at 480 V, but only 1.3 A at 13,800 V with a High Voltage Kit.

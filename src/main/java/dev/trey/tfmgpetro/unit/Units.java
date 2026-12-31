@@ -62,7 +62,7 @@ public final class Units {
             KINDS.put(k, new Set(b, switch (k) { case COLUMN -> BASE_ITEM; case QUENCH -> SPRAY_ITEM; case AMINE -> PACKING_ITEM; case GLYCOL -> DRYING_ITEM; default -> PetroRegistry.ITEMS.registerItem(b.getId().getPath(), p -> new Foundation(b.get(), p)); }));
         }
     }
-    public static final DeferredBlock<UnitPartBlock> PART = PetroRegistry.BLOCKS.registerBlock("unit_part", UnitPartBlock::new, steel().noLootTable().dynamicShape());
+    public static final DeferredBlock<UnitPartBlock> PART = PetroRegistry.BLOCKS.registerBlock("unit_part", p -> dev.trey.tfmgpetro.power.Wires.<java.util.function.Function<BlockBehaviour.Properties, UnitPartBlock>>or(() -> dev.trey.tfmgpetro.wire.Wiring::part, () -> UnitPartBlock::new).apply(p), steel().noLootTable().dynamicShape());
     public static final DeferredBlock<ShaftBlock> SHAFT = PetroRegistry.BLOCKS.registerBlock("generator_shaft", ShaftBlock::new, steel().noLootTable().dynamicShape());
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ShaftBlockEntity>> SHAFT_ENTITY = ENTITIES.register("generator_shaft", () -> BlockEntityType.Builder.of(ShaftBlockEntity::new, SHAFT.get()).build(null));
     private static BlockBehaviour.Properties pipe() { return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2, 6).sound(SoundType.COPPER).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false); }

@@ -78,7 +78,7 @@ public class DuctBlock extends Block implements IWrenchable, net.minecraft.world
         if (!l.isLoaded(q)) return false;
         BlockState s = l.getBlockState(q);
         if (s.isAir() || s.getBlock() instanceof DuctBlock) return false;
-        if (s.getBlock() instanceof Plugged t) { if (t.high() == high) return t.fits(s, d.getOpposite()); if (!t.takesFe() || high) return false; }
+        if (s.getBlock() instanceof Plugged t) { if (t.high() == high || t.either()) return t.fits(s, d.getOpposite()); if (!t.takesFe() || high) return false; }
         if (dev.trey.tfmgpetro.motor.MotorPartBlock.plug(l, q, d.getOpposite())) return high;
         int port = ElectricBlockEntity.portAt(l, q, d.getOpposite());
         if (port != 0) return port == (high ? 1 : 2);
@@ -87,7 +87,7 @@ public class DuctBlock extends Block implements IWrenchable, net.minecraft.world
         return e != null && (e.canReceive() || e.canExtract());
     }
     /** Something of ours that a duct or tray can end at. */
-    public interface Plugged { boolean high(); boolean fits(BlockState s, Direction side); /** a tray may go there as well */ default boolean takesFe() { return false; } }
+    public interface Plugged { boolean high(); boolean fits(BlockState s, Direction side); /** both a duct and a tray join it */ default boolean either() { return false; } /** a tray may go there as well */ default boolean takesFe() { return false; } }
 
     /** Ends, corners and branches tell in goggles what goes on; straight pieces are only blocks. */
     @javax.annotation.Nullable @Override public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos p, BlockState s) { return s.getValue(NODE) ? new DuctEndBlockEntity(p, s) : null; }
@@ -108,7 +108,7 @@ public class DuctBlock extends Block implements IWrenchable, net.minecraft.world
             else if (fits(l, p, d)) no = "apart";
             else if (o.getBlock() instanceof dev.trey.tfmgpetro.power.Strung t && !t.footOf(o, q).equals(q)) return "foot";
             else if (o.getBlock() instanceof CabinetBlock c && c.high == high) return CabinetBlock.lower(o) ? "front" : "top";
-            else if (o.getBlock() instanceof Plugged t) { if (t.high() != high) return high ? "tray" : "duct"; }
+            else if (o.getBlock() instanceof Plugged t) { if (t.high() != high && !t.either()) return high ? "tray" : "duct"; }
             else if (ElectricBlockEntity.is(l, q)) { int port = ElectricBlockEntity.portAt(l, q, d.getOpposite()); return port == 1 ? "duct" : port == 2 ? "tray" : "flange"; }
             else if (high && l.getCapability(Capabilities.EnergyStorage.BLOCK, q, d.getOpposite()) != null) return "fe";
         }

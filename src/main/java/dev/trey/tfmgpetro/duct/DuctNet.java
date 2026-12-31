@@ -31,7 +31,7 @@ import java.util.WeakHashMap;
  * All ducts, or all trays, that hang together: one amount of power, however long they are. The blocks know nothing and nothing of them ticks.
  * Found by walking along the blocks when somebody asks, forgotten when one of them changes.
  */
-public final class DuctNet {
+public final class DuctNet implements Tank {
     /** Longest that is followed. */
     private static final int LONGEST = 16_384;
     /** How many ticks of its rate it holds, so that everything on it has time to answer. */

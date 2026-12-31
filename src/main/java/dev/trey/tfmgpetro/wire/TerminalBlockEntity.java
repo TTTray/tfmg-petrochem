@@ -30,6 +30,8 @@ public class TerminalBlockEntity extends SmartBlockEntity implements OnWire, IHa
     /** It has a duct or tray: for goggles. */
     private boolean joined;
     private int told;
+    /** The volts it works at: those of the line that touches it, else of its own kind. */
+    private boolean hot;
 
     public TerminalBlockEntity(BlockPos p, BlockState s) { super(WireContent.TERMINAL_ENTITY.get(), p, s); }
 
@@ -40,12 +42,14 @@ public class TerminalBlockEntity extends SmartBlockEntity implements OnWire, IHa
     @Override public void addBehaviours(List<BlockEntityBehaviour> all) { all.add(wires = Wiring.wires(this)); }
     @Override public void buildCircuit(CircuitBuilder b) { (plug == null ? plug = new Plug() : plug).build(b, true); }
 
+    /** A line of its own kind first, else the other: a Tray Terminal works on a Power Duct as well, and the other way round. */
     @Nullable
     private DuctNet net() {
-        for (Direction d : Direction.values()) {
+        for (boolean h : new boolean[]{high(), !high()}) for (Direction d : Direction.values()) {
             if (d == Direction.UP) continue;
-            if (DuctNet.beside(level, worldPosition, d, high()) instanceof DuctNet n) return n;
+            if (DuctNet.beside(level, worldPosition, d, h) instanceof DuctNet n) { hot = h; return n; }
         }
+        hot = high();
         return null;
     }
 
@@ -55,13 +59,13 @@ public class TerminalBlockEntity extends SmartBlockEntity implements OnWire, IHa
         if (level == null || level.isClientSide) return;
         if ((level.getGameTime() + worldPosition.hashCode()) % 20 == 0) {
             joined = net() != null;
-            int sum = java.util.Objects.hash(joined, limits.held, limits.thin);
+            int sum = java.util.Objects.hash(joined, hot, limits.held, limits.thin);
             if (sum != told) { told = sum; sendData(); }
         }
         if (plug.loose()) { limits.thin = 0; limits.held = false; plug.tell(this); return; }
         plug.most = limits.amps(wires, level.getGameTime(), plug.volts < 1 ? 0 : Math.abs(plug.watts) / plug.volts);
-        double fe = Rates.stored(), rate = (high() ? Config.ductRate() : Config.trayRate()) / fe, volts = high() ? Config.highVolts() : Config.lowVolts();
         DuctNet n = net();
+        double fe = Rates.stored(), rate = (hot ? Config.ductRate() : Config.trayRate()) / fe, volts = hot ? Config.highVolts() : Config.lowVolts();
         if (out()) {
             open = Math.min(0, open) + plug.hold(volts, rate, n == null || open <= -rate * fe ? 0 : n.spare() / fe, 0) * fe;
             if (open < 0 && n != null) open += n.take(-open);
@@ -84,12 +88,12 @@ public class TerminalBlockEntity extends SmartBlockEntity implements OnWire, IHa
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
         t.add(Component.literal("    ").append(status()));
         if (!joined) for (int i = 1; i < 3; i++) t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.terminal." + (high() ? "duct" : "tray") + i).withStyle(ChatFormatting.YELLOW)));
-        plug.goggles(t);
+        plug.goggles(t, DuctNet.show(joined ? hot ? Config.highVolts() : Config.lowVolts() : high() ? Config.highVolts() : Config.lowVolts(), "V"));
         limits.goggles(t);
         return true;
     }
 
     @Override public void remove() { super.remove(); Wiring.end(wires); }
-    @Override protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) { super.write(t, r, client); if (client) { plug.write(t); limits.write(t); t.putBoolean("Joined", joined); } else t.putDouble("Open", open); }
-    @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) { super.read(t, r, client); if (client) { plug.read(t); limits.read(t); joined = t.getBoolean("Joined"); } else open = t.getDouble("Open"); }
+    @Override protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) { super.write(t, r, client); if (client) { plug.write(t); limits.write(t); t.putBoolean("Joined", joined); t.putBoolean("High", hot); } else t.putDouble("Open", open); }
+    @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) { super.read(t, r, client); if (client) { plug.read(t); limits.read(t); joined = t.getBoolean("Joined"); hot = t.getBoolean("High"); } else open = t.getDouble("Open"); }
 }

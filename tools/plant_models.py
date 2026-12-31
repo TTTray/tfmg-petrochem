@@ -585,7 +585,7 @@ def kit():
     for z,m in((6.4,"red"),(-6.4,"blue")):
         q=lambda r:ng(10,r,(-19,z)); y=46.4
         for r in(2.3,2.1,1.9): loft(p,q(r),y,q(r*.93),y+.8,"y","white"); loft(p,q(r*.62),y+.8,q(r*.62),y+1.2,"y","white"); y+=1.2
-        loft(p,q(1),y,q(1),50.6,"y","copper"); p.box((-17.4,44.4,z-1.3),(-14.7,45.4,z+1.3),m,"flat")
+        loft(p,q(1.6),y,q(1.6),50.6,"y",m); p.box((-17.4,44.4,z-1.3),(-14.7,45.4,z+1.3),m,"flat")
     p.box((-14.8,43,-3),(-14.6,46,3),"yellow","worn"); return p
 
 # ---------------------------------------------------------------- the parts, one model each

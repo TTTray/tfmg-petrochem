@@ -54,6 +54,11 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
     private int dry, gap = 1;
     /** Nothing came in for a while. */
     private boolean none;
+    /** When a block beside it last pushed FE in, and which; screws with a wire on them and whether there is a duct, as the client hears them. */
+    private long fedAt = -1000;
+    private String from = "";
+    private int toldHooked = -1;
+    private boolean toldDuct;
     private int settled, high, sag, jam, wait, rest = 100, ran;
     /** Tenths of its strength that the volts leave it. */
     private int strength = 10;
@@ -314,12 +319,55 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
 
     private int start() { return kind.buffer() * 9 / 10; }
 
+    /** Screws with a wire on them, below zero on a motor without any. */
+    protected int hooked() { return kind == MotorKind.EXTRA && BigMotorBlockEntity.of(level, worldPosition) instanceof BigMotorBlockEntity b ? b.hooked() : -1; }
+    /** What goes over its wires, for goggles. */
+    protected void wireLines(List<Component> t) { if (kind == MotorKind.EXTRA && BigMotorBlockEntity.of(level, worldPosition) instanceof BigMotorBlockEntity b) b.wireLines(t); }
+
+    /** The id of the block beside it that FE comes out of: a tray that goes into it, else one that gives, else one that could. */
+    private String source() {
+        if (level.getGameTime() - fedAt > 40) return "";
+        Direction front = getBlockState().getValue(MotorBlock.FACING);
+        List<BlockPos> own = new java.util.ArrayList<>(List.of(worldPosition));
+        for (var spot : kind.spots) own.add(spot.at(worldPosition, front));
+        for (int pass = 0; pass < 3; pass++) for (BlockPos p : own) for (Direction d : Direction.values()) {
+            BlockPos q = p.relative(d);
+            if (own.contains(q) || !level.isLoaded(q)) continue;
+            BlockState s = level.getBlockState(q);
+            IEnergyStorage e = pass == 0 ? null : level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, q, d.getOpposite());
+            if (pass == 0 ? s.getBlock() instanceof dev.trey.tfmgpetro.duct.DuctBlock b && !b.high && s.getValue(dev.trey.tfmgpetro.duct.DuctBlock.ARM.get(d.getOpposite())) : e != null && (pass == 2 || e.canExtract()))
+                return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString();
+        }
+        return "beside";
+    }
+
+    /** Why nothing comes in: no wires, one wire, wires without volts, too few volts, or nothing at all. */
+    public Component trouble() {
+        boolean client = level != null && level.isClientSide;
+        int h = client ? toldHooked : hooked(), v = client ? told : (int) Math.round(volts());
+        String key = (client ? toldDuct : duct() != null) ? v < 5 ? "duct_dead" : "none" : h < 0 ? "none" : h == 0 ? "no_wires" : h == 1 ? "one_wire" : v < 5 ? "dead" : "few";
+        return Component.translatable("tfmgpetro.motor." + key, show(Math.max(0, v)), show(rated));
+    }
+
+    /** What it runs on right now: volts and amps from a duct or wires, FE from the block beside it. */
+    private void supply(List<Component> t) {
+        boolean client = level != null && level.isClientSide;
+        int v = client ? told : (int) Math.round(volts());
+        double watts = DuctNet.watts(use());
+        if ((client ? toldDuct : duct() != null) && v >= 5) t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.motor.on_duct", show(v), String.format("%.1f", watts / v)).withStyle(ChatFormatting.AQUA)));
+        wireLines(t);
+        if (!from.isEmpty()) t.add(Component.literal("    ").append((from.equals("beside") ? Component.translatable("tfmgpetro.motor.fe_beside")
+                : Component.translatable("tfmgpetro.motor.fe_from", net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(from)).getName())).withStyle(ChatFormatting.AQUA)));
+    }
+
     /** Goggles and display: every tenth of the buffer is close enough. */
     @Override
     public void lazyTick() {
         super.lazyTick();
-        int now = energy * 10 / kind.buffer() + 100 * (int) use + Math.min(jam, 1) * 7_000_000;
-        if (level != null && !level.isClientSide && now != shown) {
+        if (level == null || level.isClientSide) return;
+        from = source();
+        int now = java.util.Objects.hash(energy * 10 / kind.buffer(), (int) use, Math.min(jam, 1), hooked(), from, duct() != null, (int) volts() / 10);
+        if (now != shown) {
             shown = now;
             sendData();
         }
@@ -342,7 +390,12 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
     /** Looks the motor up every time, so mods may hold on to it for as long as they like. */
     record Input(Level level, BlockPos core) implements IEnergyStorage {
         private MotorBlockEntity motor() { return level.isLoaded(core) && level.getBlockEntity(core) instanceof MotorBlockEntity m ? m : null; }
-        @Override public int receiveEnergy(int most, boolean simulate) { MotorBlockEntity m = motor(); return m == null ? 0 : m.receive(most, simulate); }
+        @Override public int receiveEnergy(int most, boolean simulate) {
+            MotorBlockEntity m = motor();
+            int n = m == null ? 0 : m.receive(most, simulate);
+            if (n > 0 && !simulate) m.fedAt = level.getGameTime();
+            return n;
+        }
         @Override public int extractEnergy(int most, boolean simulate) { return 0; }
         @Override public int getEnergyStored() { MotorBlockEntity m = motor(); return m == null ? 0 : m.energy; }
         @Override public int getMaxEnergyStored() { MotorBlockEntity m = motor(); return m == null ? 1 : m.kind.buffer(); }
@@ -366,6 +419,7 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         if (client) tag.putInt("Jam", jam);
         tag.putBoolean("None", none);
         if (client) tag.putInt("Volts", (int) Math.round(volts()));
+        if (client) { tag.putInt("Hooked", hooked()); tag.putString("From", from); tag.putBoolean("OnDuct", duct() != null); }
         if (client) tag.putDouble("Use", use());
         super.write(tag, r, client);
     }
@@ -384,7 +438,7 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         fault = Fault.values()[Math.clamp(tag.getInt("Fault"), 0, 3)];
         seen = tag.getInt("Seen");
         none = tag.getBoolean("None");
-        if (client) { strength = tag.getInt("Strength"); jam = tag.getInt("Jam"); told = tag.getInt("Volts"); }
+        if (client) { strength = tag.getInt("Strength"); jam = tag.getInt("Jam"); told = tag.getInt("Volts"); toldHooked = tag.getInt("Hooked"); from = tag.getString("From"); toldDuct = tag.getBoolean("OnDuct"); }
         share = tag.contains("Share") ? tag.getFloat("Share") : 1;
         if (client) use = tag.getDouble("Use");
         super.read(tag, r, client);
@@ -413,7 +467,7 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         if (redstone == 15) return Component.translatable("tfmgpetro.motor.redstone").withStyle(ChatFormatting.RED);
         if (target == 0) return Component.translatable("tfmgpetro.motor.zero").withStyle(ChatFormatting.YELLOW);
         if (fault == Fault.LOW) return Component.translatable("tfmgpetro.motor.low", show(seen)).withStyle(ChatFormatting.RED);
-        if (!running && none) return Component.translatable("tfmgpetro.motor.none").withStyle(ChatFormatting.RED);
+        if (!running && none) return trouble().copy().withStyle(ChatFormatting.RED);
         if (!running) return Component.translatable("tfmgpetro.motor.power", energy * 100 / Math.max(1, start())).withStyle(ChatFormatting.YELLOW);
         if (jam > 0) return Component.translatable("tfmgpetro.motor.stalls").withStyle(ChatFormatting.RED);
         if (strength < 10) return Component.translatable("tfmgpetro.motor.weak", strength * 10).withStyle(ChatFormatting.YELLOW);
@@ -425,11 +479,21 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         super.addToGoggleTooltip(tooltip, sneaking);
+        lines(tooltip);
+        return true;
+    }
+    /** Our own part of the goggles, apart from Create's, which only a client can make. */
+    public void lines(List<Component> tooltip) {
         tooltip.add(Component.literal("    ").append(status()));
         if (advice() instanceof Component c) tooltip.add(Component.literal("    ").append(c));
+        supply(tooltip);
         tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.motor.rated", show(rated)).withStyle(ChatFormatting.GRAY)));
-        tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.motor.stored", energy, kind.buffer()).withStyle(ChatFormatting.AQUA)));
-        return true;
+        // FE that just lies there must not look like power it could run on.
+        boolean idle = !running && none && energy > 0;
+        tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.motor." + (idle ? "kept" : "stored"), energy, kind.buffer()).withStyle(idle ? ChatFormatting.DARK_GRAY : ChatFormatting.AQUA)));
+        boolean client = level != null && level.isClientSide;
+        if ((client ? toldHooked : hooked()) == 0 && !(client ? toldDuct : duct() != null))
+            tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.wire.screws", show(rated)).withStyle(ChatFormatting.DARK_GRAY)));
     }
 
     @Override protected AABB createRenderBoundingBox() { return new AABB(worldPosition).inflate(kind == MotorKind.EXTRA ? 7 : kind.length); }

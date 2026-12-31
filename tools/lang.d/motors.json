@@ -29,5 +29,14 @@
   "block.tfmgpetro.extra_large_motor_core": "Extra Large Electric Motor",
   "tooltip.tfmgpetro.extra_large_motor.1": "393,216 SU at 256 RPM, four large motors in one. 5 wide, 7 long, 5 high; the shaft comes out at the front",
   "tooltip.tfmgpetro.extra_large_motor.2": "Build it on this: 2 Stators, a Rotor, Bushings and a Control Panel",
-  "tooltip.tfmgpetro.extra_large_motor.3": "Runs on 4,160 or 13,800 volts only: a Power Duct at the back or a side, or wires on the two insulators in front"
+  "tooltip.tfmgpetro.extra_large_motor.3": "Runs on 4,160 or 13,800 volts only: a Power Duct at the back or a side, or wires on the two insulators in front",
+  "tfmgpetro.motor.no_wires": "No power: no wires, no FE coming in",
+  "tfmgpetro.motor.one_wire": "Only one wire: it needs red and blue",
+  "tfmgpetro.motor.dead": "Wired, but 0 V: check the breaker",
+  "tfmgpetro.motor.few": "Too few volts: %s, needs %s",
+  "tfmgpetro.motor.duct_dead": "Power Duct at 0 V: check its supply",
+  "tfmgpetro.motor.kept": "%s / %s FE kept, not used now",
+  "tfmgpetro.motor.on_duct": "On the duct now: %s, %s A",
+  "tfmgpetro.motor.fe_from": "Runs on FE from: %s",
+  "tfmgpetro.motor.fe_beside": "Runs on FE from a block beside it"
 }

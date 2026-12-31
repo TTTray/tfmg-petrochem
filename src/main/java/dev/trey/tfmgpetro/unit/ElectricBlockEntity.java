@@ -3,6 +3,7 @@ package dev.trey.tfmgpetro.unit;
 import dev.trey.tfmgpetro.Config;
 import dev.trey.tfmgpetro.duct.DuctBlock;
 import dev.trey.tfmgpetro.duct.DuctNet;
+import dev.trey.tfmgpetro.duct.Tank;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -90,6 +91,52 @@ public class ElectricBlockEntity extends UnitBlockEntity {
         return l;
     }
 
+    // ---- the two sides of a transformer: 0 the high one (13.8 kV, or 69 kV), 1 the low one (480 V, or 13.8 kV)
+
+    /** Behind a pair of screws where that side has no line of its own: a few ticks of power. */
+    static final class Buffer implements Tank {
+        double energy;
+        private final double room;
+        Buffer(double room) { this.room = room; }
+        @Override public double room() { return room; }
+        @Override public double fill() { return energy / room; }
+        @Override public double spare() { return energy; }
+        @Override public double space() { return Math.max(0, room - energy); }
+        @Override public double take(double most) { double n = Math.max(0, Math.min(most, energy)); energy -= n; return n; }
+        @Override public double put(double most) { double n = Math.max(0, Math.min(most, space())); energy += n; return n; }
+    }
+    private final Buffer[] buffers = new Buffer[2];
+    private Buffer buffer(int side) { return buffers[side] != null ? buffers[side] : (buffers[side] = new Buffer(passes() * 4)); }
+    /** FE per tick it can pass. */
+    public double passes() { return kind == UnitKind.LINE_TRANSFORMER ? Config.highLineRate() : kind == UnitKind.TRANSFORMER ? Config.transformerRate() : Config.bigTransformerRate(); }
+    public boolean transforms() { return kind == UnitKind.TRANSFORMER || kind == UnitKind.BIG_TRANSFORMER || kind == UnitKind.LINE_TRANSFORMER; }
+    public double sideVolts(int side) { return kind == UnitKind.LINE_TRANSFORMER ? side == 0 ? 69_000 : Config.highVolts() : side == 0 ? Config.highVolts() : Config.lowVolts(); }
+    /** Both screws of that side have a wire. */
+    protected boolean wired(int side) { return false; }
+    /** May move power just now. */
+    protected boolean may() { return sections() > 0 && !held() && !tripped() && limit() > 0; }
+
+    /** What that side draws from and feeds: its lines, at 69 kV the pylon, and failing that its screws. */
+    public List<Tank> tanks(int side) {
+        List<Tank> l = new ArrayList<>(3);
+        if (kind != UnitKind.LINE_TRANSFORMER) l.addAll(nets(side == 0 ? DUCT : TRAY));
+        else if (side == 1) l.addAll(nets(DUCT));
+        else if (pylon() instanceof BlockPos q && level instanceof net.minecraft.server.level.ServerLevel s && dev.trey.tfmgpetro.power.Grid.of(s).highFill(q) >= 0) l.add(pole(dev.trey.tfmgpetro.power.Grid.of(s), q));
+        if (l.isEmpty() && wired(side)) l.add(buffer(side));
+        return l;
+    }
+    /** The line on the pylon behind, as one more thing to fill and empty. */
+    private Tank pole(dev.trey.tfmgpetro.power.Grid g, BlockPos q) {
+        return new Tank() {
+            @Override public double room() { return g.highRoom(q); }
+            @Override public double fill() { return Math.max(0, g.highFill(q)); }
+            @Override public double spare() { return fill() * room(); }
+            @Override public double space() { return (1 - fill()) * room(); }
+            @Override public double take(double most) { return g.highTake(level.getGameTime(), q, most); }
+            @Override public double put(double most) { return g.highPut(level.getGameTime(), q, most); }
+        };
+    }
+
     @Override
     public void tick() {
         super.tick();
@@ -139,13 +186,13 @@ public class ElectricBlockEntity extends UnitBlockEntity {
 
     private void level() {
         double left = (kind == UnitKind.TRANSFORMER ? Config.transformerRate() : Config.bigTransformerRate()) * limit() / 100.0, keep = 1 - Config.transformerLoss() / 100;
-        List<DuctNet> high = nets(DUCT), low = nets(TRAY);
+        List<Tank> high = tanks(0), low = tanks(1);
         says = high.isEmpty() ? "no_duct" : low.isEmpty() ? "no_tray" : "";
         double rate = left;
-        for (DuctNet h : high) for (DuctNet t : low) {
+        for (Tank h : high) for (Tank t : low) {
             double a = h.fill(), b = t.fill();
             // Down as soon as there is more above; up only when the duct is all but empty, so that batteries can start a plant that stands still.
-            DuctNet from = a > b ? h : b > a + 0.25 ? t : null, to = from == h ? t : h;
+            Tank from = a > b ? h : b > a + 0.25 ? t : null, to = from == h ? t : h;
             if (from == null || left <= 0) continue;
             double x = Math.min(Math.min(left, Math.abs(a - b) / (1 / h.room() + 1 / t.room())), Math.min(from.spare(), to.space() / keep));
             if (x <= 0) continue;
@@ -154,27 +201,26 @@ public class ElectricBlockEntity extends UnitBlockEntity {
             left -= x;
             now += x * keep;
         }
-        if (left < rate * 0.02 && low.stream().anyMatch(DuctNet::lacks)) says = "full";
+        if (left < rate * 0.02 && low.stream().anyMatch(Tank::lacks)) says = "full";
     }
 
     /** Self-test only: something else on the shaft. */
     public static void testLoad(Level l, BlockPos p, float perRpm) { if (l.getBlockEntity(p) instanceof ShaftBlockEntity s) s.load(perRpm); }
 
-    /** Between the duct and a pylon that stands behind it: up to 69 kV there, down again at the other end. */
+    /** Between the duct and a pylon that stands behind it: up to 69 kV there, down again at the other end. Its screws do for either. */
     private void line() {
-        List<DuctNet> l = nets(DUCT);
+        List<Tank> l = tanks(1), far = tanks(0);
         BlockPos q = pylon();
-        says = l.isEmpty() ? "no_duct" : q == null ? "no_pylon" : "";
+        says = l.isEmpty() ? "no_duct" : far.isEmpty() ? q == null ? "no_pylon" : "pylon_off" : "";
         if (!says.isEmpty()) return;
-        var g = dev.trey.tfmgpetro.power.Grid.of((net.minecraft.server.level.ServerLevel) level);
-        double b = g.highFill(q), room = g.highRoom(q), left = Config.highLineRate() * limit() / 100.0, keep = 1 - Config.transformerLoss() / 100;
-        if (b < 0) { says = "pylon_off"; return; }
-        if (!g.wired(q)) says = "no_wire";
-        for (DuctNet n : l) {
-            double a = n.fill(), x = Math.min(left, Math.abs(a - b) / (1 / n.room() + 1 / room));
+        if (q != null && far.getFirst() != buffers[0] && !dev.trey.tfmgpetro.power.Grid.of((net.minecraft.server.level.ServerLevel) level).wired(q)) says = "no_wire";
+        double left = Config.highLineRate() * limit() / 100.0, keep = 1 - Config.transformerLoss() / 100;
+        Tank f = far.getFirst();
+        for (Tank n : l) {
+            double b = f.fill(), room = f.room(), a = n.fill(), x = Math.min(left, Math.abs(a - b) / (1 / n.room() + 1 / room));
             // A line is a second's worth of power and a duct a fifth of that, so both ends settle in the middle and the power goes where it is used.
-            if (a > b + 0.02) { double t = g.highPut(level.getGameTime(), q, Math.min(x, n.spare()) * keep) / keep; n.take(t); now += t * keep; }
-            else if (b > a + 0.02) { double t = g.highTake(level.getGameTime(), q, Math.min(x, n.space() / keep)); n.put(t * keep); now += t * keep; }
+            if (a > b + 0.02) { double t = f.put(Math.min(x, n.spare()) * keep) / keep; n.take(t); now += t * keep; }
+            else if (b > a + 0.02) { double t = f.take(Math.min(x, n.space() / keep)); n.put(t * keep); now += t * keep; }
         }
     }
     @Nullable private BlockPos pylon() {
@@ -199,7 +245,8 @@ public class ElectricBlockEntity extends UnitBlockEntity {
             for (Port p : plugs(kind)) { Direction d = side(p.face); if (level.isLoaded(at(p).relative(d))) DuctBlock.greet(level, at(p).relative(d), d.getOpposite()); }
         }
         rated(shown);
-        if (!says.isEmpty()) hint(Component.translatable("tfmgpetro.electric." + says));
+        // With Power Grid a side that is missing may as well get wires, so the texts say both.
+        if (!says.isEmpty()) hint(Component.translatable("tfmgpetro.electric." + says + (dev.trey.tfmgpetro.power.Wires.ON && transforms() && says.startsWith("no_") && !says.equals("no_wire") ? kind == UnitKind.LINE_TRANSFORMER ? "_line" : "_side" : "")));
         return shown > 0;
     }
 
@@ -215,7 +262,14 @@ public class ElectricBlockEntity extends UnitBlockEntity {
     }
     /** For the control room: watts, volts of the duct and of the tray, RPM of the shaft. */
     public double watts() { return DuctNet.watts(shown); }
-    public double volts(boolean high) { if (kind == UnitKind.LINE_TRANSFORMER) if (!high) high = true; else return pylon() instanceof BlockPos q && level instanceof net.minecraft.server.level.ServerLevel s && dev.trey.tfmgpetro.power.Grid.of(s).highFill(q) > 0.002 ? 69_000 : 0; return nets(high ? DUCT : TRAY).stream().mapToDouble(DuctNet::volts).max().orElse(0); }
+    public double volts(boolean high) {
+        int side = high ? 0 : 1;
+        if (kind == UnitKind.LINE_TRANSFORMER && high && pylon() instanceof BlockPos q && level instanceof net.minecraft.server.level.ServerLevel s) return dev.trey.tfmgpetro.power.Grid.of(s).highFill(q) > 0.002 ? 69_000 : 0;
+        List<DuctNet> l = kind == UnitKind.LINE_TRANSFORMER ? high ? List.of() : nets(DUCT) : nets(high ? DUCT : TRAY);
+        return l.isEmpty() ? screwVolts(side) : l.stream().mapToDouble(DuctNet::volts).max().orElse(0);
+    }
+    /** Volts on the screws of a side, 0 without wires. */
+    protected double screwVolts(int side) { return 0; }
     public double rpm() { return shaft() instanceof ShaftBlockEntity s ? Math.abs(s.getSpeed()) : 0; }
     @Override
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {

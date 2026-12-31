@@ -22,18 +22,22 @@ final class Limits {
     private long next;
 
     /** @return the most amps the terminals may pass now */
-    double amps(ElectricBehaviour b, long time, double now) {
+    double amps(ElectricBehaviour b, long time, double now) { return amps(b, time, now, 0); }
+
+    /** @param first the plus screw of the pair that is meant */
+    double amps(ElectricBehaviour b, long time, double now, int first) {
         if (time >= next || time < next - 20) {
             next = time + 20;
             wires.clear();
             thin = both = 0;
             double[] sum = new double[2];
             for (var e : b.getConnections().entrySet()) for (BaseWireEntity w : e.getValue()) {
-                if (w.isRemoved() || w.getWireEntry() == null) continue;
+                int i = e.getKey().getTerminal() - first;
+                if (i < 0 || i > 1 || w.isRemoved() || w.getWireEntry() == null) continue;
                 double m = w.getWireEntry().maximumCurrent();
                 wires.add(w);
                 thin = thin == 0 ? m : Math.min(thin, m);
-                if (e.getKey().getTerminal() < 2) sum[e.getKey().getTerminal()] += m;
+                sum[i] += m;
             }
             both = sum[0] == 0 ? sum[1] : sum[1] == 0 ? sum[0] : Math.min(sum[0], sum[1]);
         }
@@ -46,8 +50,10 @@ final class Limits {
         return may;
     }
 
-    void write(CompoundTag t) { t.putFloat("Thin", (float) thin); t.putBoolean("Hot", held); }
-    void read(CompoundTag t) { thin = t.getFloat("Thin"); held = t.getBoolean("Hot"); }
+    void write(CompoundTag t) { write(t, 0); }
+    void read(CompoundTag t) { read(t, 0); }
+    void write(CompoundTag t, int n) { t.putFloat("Thin" + (n == 0 ? "" : n), (float) thin); t.putBoolean("Hot" + (n == 0 ? "" : n), held); }
+    void read(CompoundTag t, int n) { thin = t.getFloat("Thin" + (n == 0 ? "" : n)); held = t.getBoolean("Hot" + (n == 0 ? "" : n)); }
 
     void goggles(List<Component> t) {
         if (thin <= 0) return;
