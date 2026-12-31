@@ -592,9 +592,10 @@ public final class PipelineSelfTest {
             level.setBlock(edge, Pipelines.PIPE.get().defaultBlockState(), 18);
             for (int i = 1; i <= 3; i++) { data.add(edge.east(i)); data.join(edge.east(i - 1), edge.east(i)); }
             PipelineData.repairLine(level, edge.west(), Direction.EAST);
+            boolean asleep = !level.isLoaded(edge.east()); // in a big pack something else may have woken it by now
             click(player, level, edge.west(), Direction.UP, pipe.copy(), true);
             why.apply(edge.west(), pipe);
-            check.accept("taken: clicking a terminal leaves the distant end unloaded", !level.isLoaded(edge.east()) && data.joined(edge.east(2), edge.east(3)));
+            check.accept("taken: clicking a terminal leaves the distant end unloaded, it slept before: " + asleep, (!asleep || !level.isLoaded(edge.east())) && data.joined(edge.east(2), edge.east(3)));
             for (int i = 3; i >= 1; i--) data.remove(edge.east(i));
             level.setBlock(edge, Blocks.AIR.defaultBlockState(), 18);
             level.setBlock(edge.west(), Blocks.AIR.defaultBlockState(), 18);

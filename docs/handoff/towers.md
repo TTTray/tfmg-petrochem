@@ -12,3 +12,10 @@
 **Open.** Names on the plates are small from a distance. Trey has not played it yet.
 
 **0.8.64 static review, December 31.** Extra bases check build and interaction permissions and loaded positions. Only successful placements spend items. HandSelfTest covers the off hand and Create's DeployerFakePlayer. Walkway checks visit only the four candidate rings for that height. All 1,248 height and clearance comparisons matched in a separate calculation. Game tests pending.
+
+## December 31, 0.8.64
+- **Base:** two opposite corners fill the square (`TowerBlock.Base.setPlacedBy`), sneak for single blocks. A shell on an unfinished base says what is missing.
+- **Goggles** tell the next step in building order (`lacks()`): base, shells, trays, head, outputs. Short text for every machine, the rest while sneaking or with the client setting `fullGoggles` (`GoggleText.all`).
+- **Walkways** stay at outputs and leave out only the block a pipe stands in (`Outlet.DECK`, `Shell.room`). A way in turns back into wall when its pipe goes.
+- **JEI:** `jei/TowerPage` draws the tower with its outputs, trays and a parts list. It has to stay under 152 pixels high, Trey plays at a large GUI scale.
+- **Test world:** `tools/playtest/guide20.py` with `fixworld.sh` changes the finished world; station 20 is towers from scratch, station 18 sends the heavy gas into its own tower.
