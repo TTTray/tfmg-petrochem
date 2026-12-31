@@ -41,7 +41,7 @@ KIT=("create:wrench","create:goggles","minecraft:scaffolding 64","minecraft:ladd
 # ---- 1 to 3: towers from nothing. What they need waits at the back, taps beside it
 def tower(n,size,rings,feeds,parts,steps):
     x=pad(n); a=x+16; mark(HERE,a,-24,a+size-1,-24+size-1)
-    for i,f in enumerate(feeds): ctank(a+i,-59-0+i,-27,f); pump(a+i,-59+i,-26,"south"); pump(a+i,-59+i,-25,"south") if 0 else lay("steel",(a+i,-59+i,-25),None,"south")
+    for i,f in enumerate(feeds): ctank(a+i+(size>3),-59+i,-26,f); pump(a+i+(size>3),-59+i,-25,"south")
     c(f"fill {a-3} -60 -21 {a-3} {-61+rings} -21 minecraft:white_concrete"); sb(a-3,-60+rings,-21,"minecraft:lime_concrete")
     for i,s in enumerate(steps): step(i+1,x+12+i*2,-14,s)
     box(x+14,-8,*parts,*KIT); return x

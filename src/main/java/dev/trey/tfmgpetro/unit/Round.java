@@ -60,6 +60,12 @@ public final class Round {
     static double out(double x, double z) { x = Math.abs(x); z = Math.abs(z); return Math.max(Math.max(x, z), (x + z) / Math.sqrt(2)); }
 
     private static final Map<String, VoxelShape> SHAPES = new ConcurrentHashMap<>();
+    /** Not computeIfAbsent: one shape asks for another, and the map refuses that now and then ("Recursive update"), which ended the game while loading. */
+    private static VoxelShape kept(String key, java.util.function.Function<String, VoxelShape> make) {
+        VoxelShape s = SHAPES.get(key);
+        if (s == null) { s = make.apply(key); VoxelShape first = SHAPES.putIfAbsent(key, s); if (first != null) s = first; }
+        return s;
+    }
 
     /** What is between two distances from the middle, in steps of a pixel. A ring block may reach out of its place, as far as over in pixels. */
     private static VoxelShape band(int n, int x, int z, double from, double to, double y0, double y1, int over) {
@@ -80,7 +86,7 @@ public final class Round {
 
     /** @param walk 1 a walkway around it, 2 one that goes out a block and a block to each side, round a pipe or a pump */
     static VoxelShape wall(int n, int x, int z, boolean tray, int walk) {
-        return SHAPES.computeIfAbsent("w" + n + x + z + tray + walk, k -> {
+        return kept("w" + n + x + z + tray + walk, k -> {
             VoxelShape w = band(n, x, z, flat(n) - WALL, flat(n) + 0.01, 0, 16);
             if (tray && !ladder(n, x, z)) w = Shapes.or(w, band(n, x, z, 0, flat(n) - WALL, 0, 3));
             if (walk == 0 || ladder(n, x, z)) return w; // at the rungs see TowerBlock.Shell
@@ -92,11 +98,11 @@ public final class Round {
         });
     }
     /** The floor of the walkway in this block. */
-    static VoxelShape ledge(int n, int x, int z) { return SHAPES.computeIfAbsent("l" + n + x + z, k -> band(n, x, z, flat(n), flat(n) + 9 / 16.0, 4, 5.5, 8)); }
-    static VoxelShape rim(int n, int x, int z, boolean tray) { return !tray || ladder(n, x, z) ? Shapes.empty() : SHAPES.computeIfAbsent("r" + n + x + z, k -> band(n, x, z, 0, flat(n) - WALL, 0, 3)); }
-    static VoxelShape base(int n, int x, int z) { return ring(n, x, z) ? SHAPES.computeIfAbsent("b" + n + x + z, k -> Shapes.or(Block.box(ladder(n, x, z) ? 2 : 0, 0, 0, 16, 4, 16), band(n, x, z, 0, flat(n) + 0.02, 4, 16))) : Shapes.block(); }
+    static VoxelShape ledge(int n, int x, int z) { return kept("l" + n + x + z, k -> band(n, x, z, flat(n), flat(n) + 9 / 16.0, 4, 5.5, 8)); }
+    static VoxelShape rim(int n, int x, int z, boolean tray) { return !tray || ladder(n, x, z) ? Shapes.empty() : kept("r" + n + x + z, k -> band(n, x, z, 0, flat(n) - WALL, 0, 3)); }
+    static VoxelShape base(int n, int x, int z) { return ring(n, x, z) ? kept("b" + n + x + z, k -> Shapes.or(Block.box(ladder(n, x, z) ? 2 : 0, 0, 0, 16, 4, 16), band(n, x, z, 0, flat(n) + 0.02, 4, 16))) : Shapes.block(); }
     static VoxelShape head(int n, int x, int z) {
-        return SHAPES.computeIfAbsent("h" + n + x + z, k -> {
+        return kept("h" + n + x + z, k -> {
             double r = flat(n);
             VoxelShape s = Shapes.or(band(n, x, z, 0, r, 0, 4), band(n, x, z, 0, r * 0.9, 4, 8), band(n, x, z, 0, r * 0.7, 8, 10), band(n, x, z, 0, r * 0.45, 10, 13));
             return x == n / 2 && z == n / 2 ? Shapes.or(s, Block.box(2, 10, 2, 14, 16, 14)) : s;
