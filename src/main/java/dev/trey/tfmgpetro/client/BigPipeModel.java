@@ -43,7 +43,7 @@ final class BigPipeModel extends BakedModelWrapper<BakedModel> {
     static {
         for (String b : new String[]{"water_main/", "steel_main/"}) {
             for (Direction d : Direction.values()) for (String n : new String[]{"rim_", "thin_", "taper_", "collar_", "painted_taper_"}) add(b + n + d.getName());
-            for (Direction.Axis a : Direction.Axis.values()) for (String c : new String[]{"low", "high", "both"}) for (String n : new String[]{b + "body_%s_%s_0", b + "body_%s_%s_1", b + "window_%s_%s", "main_paint/body_%s_%s"}) add(n.formatted(a.getName(), c));
+            for (Direction.Axis a : Direction.Axis.values()) for (String c : new String[]{"low", "high", "both"}) for (String n : new String[]{b + "body_%s_%s", b + "window_%s_%s", "main_paint/body_%s_%s"}) add(n.formatted(a.getName(), c));
         }
     }
     private static void add(String n) { PARTS.put(n, BigPumpRenderer.model(n)); }
@@ -135,7 +135,7 @@ final class BigPipeModel extends BakedModelWrapper<BakedModel> {
             String n = line.getName() + (low && high ? "_both" : low ? "_low" : "_high");
             if (glass) put(all, s, of + "window_" + n, side, rand, type);
             else if (paint) put(all, s, "main_paint/body_" + n, side, rand, type);
-            else for (int i = 0; i < 2; i++) put(all, s, of + "body_" + n + "_" + i, side, rand, type);
+            else put(all, s, of + "body_" + n, side, rand, type);
         }
         for (Direction d : Direction.values()) {
             int e = ends >> 3 * d.ordinal() & 7;

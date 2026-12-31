@@ -13,52 +13,90 @@
       "to": [
         15,
         11,
-        15
+        1
       ],
       "faces": {
         "north": {
           "texture": "#0",
-          "tintindex": 0,
           "uv": [
-            0,
-            0,
+            7.0,
             5.5,
-            8
+            0.0,
+            0.0
           ],
-          "rotation": 90
-        },
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        0,
+        15
+      ],
+      "to": [
+        15,
+        11,
+        15
+      ],
+      "faces": {
         "south": {
           "texture": "#0",
-          "tintindex": 0,
           "uv": [
-            0,
-            0,
+            0.0,
             5.5,
-            8
+            7.0,
+            0.0
           ],
-          "rotation": 90
-        },
-        "east": {
-          "texture": "#0",
-          "tintindex": 0,
-          "uv": [
-            0,
-            0,
-            5.5,
-            8
-          ],
-          "rotation": 90
-        },
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        1,
+        11,
+        15
+      ],
+      "faces": {
         "west": {
           "texture": "#0",
-          "tintindex": 0,
           "uv": [
-            0,
-            0,
+            0.0,
             5.5,
-            8
+            7.0,
+            0.0
           ],
-          "rotation": 90
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        15,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        11,
+        15
+      ],
+      "faces": {
+        "east": {
+          "texture": "#0",
+          "uv": [
+            7.0,
+            5.5,
+            0.0,
+            0.0
+          ],
+          "tintindex": 0
         }
       }
     }

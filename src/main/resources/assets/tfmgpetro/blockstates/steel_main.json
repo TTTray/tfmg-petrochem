@@ -2,392 +2,695 @@
   "multipart": [
     {
       "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "false",
-        "north": "false",
-        "south": "true",
-        "up": "true"
+        "OR": [
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          }
+        ]
       },
       "apply": {
-        "model": "tfmgpetro:block/steel_main/lu_x"
+        "model": "tfmgpetro:block/steel_main/core_z"
       }
     },
     {
       "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "false",
-        "north": "true",
-        "south": "false",
-        "up": "true"
+        "OR": [
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          }
+        ]
       },
       "apply": {
-        "model": "tfmgpetro:block/steel_main/ru_x"
+        "model": "tfmgpetro:block/steel_main/core_x"
       }
     },
     {
       "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "true",
-        "north": "false",
-        "south": "true",
-        "up": "false"
+        "OR": [
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "false",
+            "east": "true",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "true",
+            "east": "true",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "east": "true",
+            "west": "false",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "false",
+            "east": "false",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "true",
+            "east": "false",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "true",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "false"
+          }
+        ]
       },
       "apply": {
-        "model": "tfmgpetro:block/steel_main/ld_x"
+        "model": "tfmgpetro:block/steel_main/core_xz"
       }
     },
     {
       "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "true",
-        "north": "true",
-        "south": "false",
-        "up": "false"
+        "OR": [
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          }
+        ]
       },
       "apply": {
-        "model": "tfmgpetro:block/steel_main/rd_x"
+        "model": "tfmgpetro:block/steel_main/core_y"
       }
     },
     {
       "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "true",
-        "north": "false",
-        "south": "false",
-        "up": "true"
+        "OR": [
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "false",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          }
+        ]
       },
       "apply": {
-        "model": "tfmgpetro:block/steel_main/ud_x"
+        "model": "tfmgpetro:block/steel_main/core_yz"
       }
     },
     {
       "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "false",
-        "north": "false",
-        "south": "false",
-        "up": "true"
+        "OR": [
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "false",
+            "up": "true",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "true",
+            "up": "true",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "true",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "false",
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "true",
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "false",
+            "east": "false",
+            "west": "true",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "true",
+            "down": "true"
+          }
+        ]
       },
       "apply": {
-        "model": "tfmgpetro:block/steel_main/u_x"
+        "model": "tfmgpetro:block/steel_main/core_xy"
       }
     },
     {
       "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "true",
-        "north": "false",
-        "south": "false",
-        "up": "false"
+        "OR": [
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "false",
+            "east": "true",
+            "west": "false",
+            "up": "true",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "true",
+            "east": "true",
+            "west": "false",
+            "up": "true",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "east": "true",
+            "west": "false",
+            "up": "true",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "false",
+            "east": "false",
+            "west": "true",
+            "up": "true",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "true",
+            "east": "false",
+            "west": "true",
+            "up": "true",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "true",
+            "up": "true",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "true",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "true",
+            "east": "true",
+            "west": "true",
+            "up": "true",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "east": "true",
+            "west": "true",
+            "up": "true",
+            "down": "false"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "false",
+            "east": "true",
+            "west": "false",
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "true",
+            "east": "true",
+            "west": "false",
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "east": "true",
+            "west": "false",
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "false",
+            "east": "false",
+            "west": "true",
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "true",
+            "east": "false",
+            "west": "true",
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "true",
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "true",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "east": "true",
+            "west": "true",
+            "up": "false",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "false",
+            "east": "true",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "true",
+            "east": "true",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "east": "true",
+            "west": "false",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "false",
+            "east": "false",
+            "west": "true",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "true",
+            "east": "false",
+            "west": "true",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "east": "false",
+            "west": "true",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "false",
+            "east": "true",
+            "west": "true",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "false",
+            "south": "true",
+            "east": "true",
+            "west": "true",
+            "up": "true",
+            "down": "true"
+          },
+          {
+            "paint": "false",
+            "glass": "false",
+            "north": "true",
+            "south": "true",
+            "east": "true",
+            "west": "true",
+            "up": "true",
+            "down": "true"
+          }
+        ]
       },
       "apply": {
-        "model": "tfmgpetro:block/steel_main/d_x"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "false",
-        "north": "true",
-        "south": "true",
-        "up": "false"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/lr_x"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "false",
-        "north": "false",
-        "south": "true",
-        "up": "false"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/l_x"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "false",
-        "north": "true",
-        "south": "false",
-        "up": "false"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/r_x"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "east": "true",
-        "north": "false",
-        "south": "true",
-        "west": "false"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/lu_y"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "east": "false",
-        "north": "false",
-        "south": "true",
-        "west": "true"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/ru_y"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "east": "true",
-        "north": "true",
-        "south": "false",
-        "west": "false"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/ld_y"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "east": "false",
-        "north": "true",
-        "south": "false",
-        "west": "true"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/rd_y"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "east": "false",
-        "north": "true",
-        "south": "true",
-        "west": "false"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/ud_y"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "east": "false",
-        "north": "false",
-        "south": "true",
-        "west": "false"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/u_y"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "east": "false",
-        "north": "true",
-        "south": "false",
-        "west": "false"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/d_y"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "east": "true",
-        "north": "false",
-        "south": "false",
-        "west": "true"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/lr_y"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "east": "true",
-        "north": "false",
-        "south": "false",
-        "west": "false"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/l_y"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "east": "false",
-        "north": "false",
-        "south": "false",
-        "west": "true"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/r_y"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "false",
-        "east": "true",
-        "up": "true",
-        "west": "false"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/lu_z"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "false",
-        "east": "false",
-        "up": "true",
-        "west": "true"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/ru_z"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "true",
-        "east": "true",
-        "up": "false",
-        "west": "false"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/ld_z"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "true",
-        "east": "false",
-        "up": "false",
-        "west": "true"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/rd_z"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "true",
-        "east": "false",
-        "up": "true",
-        "west": "false"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/ud_z"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "false",
-        "east": "false",
-        "up": "true",
-        "west": "false"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/u_z"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "true",
-        "east": "false",
-        "up": "false",
-        "west": "false"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/d_z"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "false",
-        "east": "true",
-        "up": "false",
-        "west": "true"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/lr_z"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "false",
-        "east": "true",
-        "up": "false",
-        "west": "false"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/l_z"
-      }
-    },
-    {
-      "when": {
-        "paint": "false",
-        "glass": "false",
-        "down": "false",
-        "east": "false",
-        "up": "false",
-        "west": "true"
-      },
-      "apply": {
-        "model": "tfmgpetro:block/steel_main/r_z"
+        "model": "tfmgpetro:block/steel_main/core_xyz"
       }
     },
     {
@@ -397,7 +700,7 @@
         "north": "true"
       },
       "apply": {
-        "model": "tfmgpetro:block/steel_main/connection_north"
+        "model": "tfmgpetro:block/steel_main/arm_north"
       }
     },
     {
@@ -407,7 +710,7 @@
         "south": "true"
       },
       "apply": {
-        "model": "tfmgpetro:block/steel_main/connection_south"
+        "model": "tfmgpetro:block/steel_main/arm_south"
       }
     },
     {
@@ -417,7 +720,7 @@
         "east": "true"
       },
       "apply": {
-        "model": "tfmgpetro:block/steel_main/connection_east"
+        "model": "tfmgpetro:block/steel_main/arm_east"
       }
     },
     {
@@ -427,7 +730,7 @@
         "west": "true"
       },
       "apply": {
-        "model": "tfmgpetro:block/steel_main/connection_west"
+        "model": "tfmgpetro:block/steel_main/arm_west"
       }
     },
     {
@@ -437,7 +740,7 @@
         "up": "true"
       },
       "apply": {
-        "model": "tfmgpetro:block/steel_main/connection_up"
+        "model": "tfmgpetro:block/steel_main/arm_up"
       }
     },
     {
@@ -447,7 +750,7 @@
         "down": "true"
       },
       "apply": {
-        "model": "tfmgpetro:block/steel_main/connection_down"
+        "model": "tfmgpetro:block/steel_main/arm_down"
       }
     },
     {
@@ -549,7 +852,7 @@
         "up": "true"
       },
       "apply": {
-        "model": "tfmgpetro:block/steel_main/window"
+        "model": "tfmgpetro:block/steel_main/window_y"
       }
     },
     {
@@ -558,8 +861,7 @@
         "north": "true"
       },
       "apply": {
-        "model": "tfmgpetro:block/steel_main/window",
-        "x": 90
+        "model": "tfmgpetro:block/steel_main/window_z"
       }
     },
     {
@@ -568,9 +870,7 @@
         "east": "true"
       },
       "apply": {
-        "model": "tfmgpetro:block/steel_main/window",
-        "x": 90,
-        "y": 90
+        "model": "tfmgpetro:block/steel_main/window_x"
       }
     },
     {
