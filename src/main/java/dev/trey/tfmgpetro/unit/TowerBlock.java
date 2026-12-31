@@ -131,11 +131,22 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
             for (double a = 0; a <= 1; a += 0.25) for (double[] e : new double[][]{{a, 0, 0}, {a, 1, 0}, {a, 0, 1}, {a, 1, 1}, {0, a, 0}, {1, a, 0}, {0, a, 1}, {1, a, 1}, {0, 0, a}, {1, 0, a}, {0, 1, a}, {1, 1, a}})
                 level.sendParticles(who, green, true, at.getX() + e[0], at.getY() + e[1], at.getZ() + e[2], 1, 0, 0, 0, 0);
         }
-        /** @return where a pipe or pump stands against this foundation block */
-        @Nullable static BlockPos against(Level level, BlockPos base) {
-            if (size(level.getBlockState(base)) == 0) return null;
-            for (Direction d : Direction.Plane.HORIZONTAL) if (level.isLoaded(base.relative(d)) && Shell.pipe(level.getBlockState(base.relative(d)).getBlock())) return base.relative(d);
-            return null;
+        /** A foundation that is put against a pipe: the square of base blocks is looked round, whole or not yet closed. */
+        static void against(ServerLevel level, BlockPos p, Player who) {
+            java.util.Set<BlockPos> all = new java.util.HashSet<>(java.util.Set.of(p));
+            java.util.ArrayDeque<BlockPos> next = new java.util.ArrayDeque<>(all);
+            BlockPos pipe = null;
+            while (!next.isEmpty() && all.size() <= 25) {
+                BlockPos q = next.poll();
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    BlockPos r = q.relative(d);
+                    if (!level.isLoaded(r)) continue;
+                    BlockState s = level.getBlockState(r);
+                    if (s.getBlock() instanceof Base || s.getBlock() instanceof Core) { if (all.add(r)) next.add(r); }
+                    else if (pipe == null && Shell.pipe(s.getBlock())) pipe = r;
+                }
+            }
+            if (pipe != null && all.size() >= 9) higher(level, pipe, who);
         }
 
         /** Two opposite corners are enough, the rest of the square comes out of the stack. Sneak for single blocks. */
@@ -248,7 +259,7 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
                 boolean air = level.getBlockState(from).isAir();
                 if (air && look(s) == Look.PORT) { look(level, p, s, Look.WALL); return; } // what was on it is gone: no blind flange stays behind
                 // what stands in front decides where a walkway goes out round it
-                if (TowerBlockEntity.around(level, p) instanceof TowerBlockEntity t && (t.walkway(p.getY() - t.getBlockPos().getY()) || t.walkway(p.getY() - t.getBlockPos().getY() - 1))) t.look = true;
+                if (TowerBlockEntity.around(level, p) instanceof TowerBlockEntity t && (t.walkway(p.getY() - t.getBlockPos().getY()) || t.walkway(p.getY() - t.getBlockPos().getY() - 1) || t.walkway(p.getY() - t.getBlockPos().getY() - 2))) t.look = true;
             }
             if (!level.isClientSide && look(s) != Look.PORT && s.hasProperty(LOOK) && out(s) != null && from.equals(p.relative(out(s))) && meets(level, from, out(s).getOpposite())) look(level, p, s, Look.PORT);
         }

@@ -84,7 +84,7 @@ public final class Round {
             VoxelShape w = band(n, x, z, flat(n) - WALL, flat(n) + 0.01, 0, 16);
             if (tray && !ladder(n, x, z)) w = Shapes.or(w, band(n, x, z, 0, flat(n) - WALL, 0, 3));
             if (walk == 0 || ladder(n, x, z)) return w; // at the rungs see TowerBlock.Shell
-            w = Shapes.or(w, ledge(n, x, z));
+            w = Shapes.or(w, band(n, x, z, flat(n), flat(n) + 9 / 16.0, 4, 5.5, 8)); // not ledge(): the map does not stand being asked from inside itself
             Direction out = walk == 2 ? out(n, x, z) : null;
             if (out == null) return w;
             double deep = out.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 32 : -16, face = out.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 13.5 : 2.5;
