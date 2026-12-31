@@ -150,7 +150,7 @@ public final class PetroClient {
         event.register(InstrumentRenderer.NEEDLE);
         event.register(TapRenderer.WHEEL);
         event.register(FireMonitorRenderer.GUN);
-        for (ModelResourceLocation m : List.of(DrillStringRenderer.COLLAR, DrillStringRenderer.RING, DrillStringRenderer.STEM, RigRenderer.TABLE, RigRenderer.STRING, RigRenderer.TIP, FracRenderer.PLUNGER, InterfaceRenderer.WIDE, InterfaceRenderer.THIN)) event.register(m);
+        for (ModelResourceLocation m : List.of(DrillStringRenderer.COLLAR, DrillStringRenderer.RING, DrillStringRenderer.STEM, RigRenderer.TABLE, RigRenderer.STRING, RigRenderer.TIP, FracRenderer.PLUNGER, InterfaceRenderer.PIPE)) event.register(m);
     }
 
     @SubscribeEvent

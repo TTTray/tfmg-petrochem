@@ -20,6 +20,30 @@ def el(a, b, sides=None, rot=None, **faces):
     return {"from": list(a), "to": list(b), "faces": out, **({"rotation": {"origin": [8, 8, 8], "axis": "y", "angle": rot}} if rot else {})}
 
 
+def pipe(axis, at, lo, hi, r=4, flanges=()):
+    """a round pipe along x, y or z (0, 1, 2) from lo to hi (16 pixels at most), one texel to a pixel: Create's banded pipe. at is where it runs, the other two places.
+    flanges: places along it where a flange of two pixels begins"""
+    others = [i for i in range(3) if i != axis]
+    turn = {0: ("north", "south", "up", "down"), 1: (), 2: ("east", "west")}[axis]
+    long_ = {0: ("north", "south", "up", "down"), 1: ("north", "south", "east", "west"), 2: ("east", "west", "up", "down")}[axis]
+    ends = {0: ("west", "east"), 1: ("down", "up"), 2: ("north", "south")}[axis]
+    def one(a0, a1, wide, tall, side, end):
+        a, b = [0] * 3, [0] * 3
+        a[axis], b[axis] = a0, a1
+        for i, c, h in zip(others, at, (wide, tall)): a[i], b[i] = c - h, c + h
+        faces = {}
+        for f in long_:
+            w = 2 * (wide if (f in ("north", "south") and others[0] == 0) or (f in ("up", "down") and others[0] == 0) else tall if f in ("north", "south", "up", "down") and axis == 0 else wide if f in ("up", "down") else tall)
+            faces[f] = {"texture": C + "pipes", "uv": [round(v, 3) for v in side(w, a1 - a0)], **({"rotation": 90} if f in turn else {})}
+        for f in ends: faces[f] = {"texture": C + end[0], "uv": end[1]}
+        return {"from": [round(v, 3) for v in a], "to": [round(v, 3) for v in b], "faces": faces}
+    body = lambda w, l: [6 - w / 4, 0, 6 + w / 4, l / 2]
+    out = [one(lo, hi, x, y, body, RIM) for x, y in ((r, r * .45), (r * .45, r), (r * .75, r * .75))]
+    edge = lambda w, l: [9.5, 11, 10.5, 16]
+    for f in flanges: out += [one(f, f + 2, x, y, edge, RIM) for x, y in ((r + 1.2, r * .55), (r * .55, r + 1.2), (r + .3, r + .3))]
+    return out
+
+
 def model(elements, particle):
     elements, tex = json.loads(json.dumps(elements)), {}  # its own copy: a part may be used in several models
     for e in elements:
@@ -164,18 +188,25 @@ def models():
     for w, glow in (("on", "minecraft:block/glowstone"), ("off", "minecraft:block/white_concrete")): m["pole_lamp_" + w] = model([el((7.2, 3, 9), (8.8, 4.4, 17), IRON, ends=IRON), el((5.5, 1.6, 15), (10.5, 4.6, 24), IRON, ends=IRON), el((6, 1, 15.6), (10, 1.6, 23.4), glow, ends=glow)], "industrial_iron_block")
     m["drill_tip"] = {"parent": C + "mechanical_drill/head"}
     m["drill_collar"] = model([el((4, 4, 0), (12, 12, 3), IRON, ends=IRON, north="industrial_iron_block_top", south=IRON), el((3, 3, 3), (13, 13, 9), IRON, ends=IRON, north="industrial_iron_block_top", south="industrial_iron_block_top")], "industrial_iron_block")
-    # Pump head: gearbox sides, copper at the front, three plungers that go up and down.
-    sleeves = [el((x, 12, 3), (x + 4, 14, 7), IRON, ends=IRON) for x in (1, 6, 11)]
-    caps = [el((x, 11, 12), (x + 4, 14, 16), ("engine", [10, 1, 14, 4]), ends=("engine", [10, 1, 14, 5])) for x in (1, 6, 11)]
-    # Clear the moving plungers at z=3..7. The mixer has room for a full collar.
-    def skid_port(y, z0, z1):
-        return [el((5, y, z0 + .4), (11, 14.6, z1 - .4), IRON, ends=TOP),
-                el((4, 14.6, z0), (12, 16, z1), EDGE, ends=RIM)] + [
-                    for_bolt(x, 14, z, .35) for x in (4.5, 11.5) for z in (z0 + .5, z1 - .5)]
-    m["frac_pump"] = model([el((0, 0, 0), (16, 12, 11), "andesite_casing", north="andesite_casing", east=("gearbox", [5, 4, 16, 16]), west=("gearbox", [0, 4, 11, 16]), up="gearbox_top", down="gearbox_top"),
-                            el((0, 0, 11), (16, 11, 16), "copper_casing", south=("copper_casing", [0, 5, 16, 16]), up="copper_underside", down="copper_underside"),
-                            el((0, 3, 10.9), (0.1, 13, 11), None)] + sleeves + caps + skid_port(12, 7.2, 10.9), "andesite_casing")
-    m["frac_pump"]["elements"] = [e for e in m["frac_pump"]["elements"] if e["faces"]]
+    # Pump head: a triplex pump as on a frac skid, to be read from above and from the front: at the back the steel crank case the shaft goes through, then three bright
+    # plungers over an open gap, in front the copper fluid end with a bolted brass valve cover for each. Suction header under it and discharge header over it, both run on into the next pump of the row.
+    I, IT, CU, BR, ZN = IRON, "industrial_iron_block_top", "copper_underside", "brass_block", "zinc_block"
+    def disc(x, y, z0, z1, r, t): return [el((x - a, y - b, z0), (x + a, y + b, z1), t, ends=t) for a, b in ((r, r * .5), (r * .5, r), (r * .8, r * .8))]
+    rails = [el((x, 0, 0), (x + 2, 2, 16), I, ends=IT) for x in (1.5, 12.5)]
+    case = [el((2.6, y0, z0), (13.4, y1, z1), I, ends=IT) for y0, y1, z0, z1 in ((2, 12, 1.5, 6), (3.5, 10.5, 0.2, 7.3), (3, 11.2, 0.8, 6.8))]
+    bearings = [el((x, 5, 5), (x + 1.6, 11, 11), "gearbox", ends=I) for x in (1, 13.4)] + [el((x, 2, 6), (x + 1.6, 5, 10), I, ends=IT) for x in (1, 13.4)]
+    lid = [el((4.5, 12, 1.5), (11.5, 13, 5.5), BR, ends=BR)]
+    guides = [e for x in (4, 8, 12) for e in disc(x, 7.8, 7.2, 8.2, 1.9, BR)]
+    deck = [el((2, 2, 7), (14, 3.4, 11), I, ends=IT)]  # the floor of the gap, so the plungers stand out against it
+    end = [el((1.4, 3.4, 11), (14.6, 10.6, 14.2), CU, ends=CU)]
+    stuffing = [e for x in (4, 8, 12) for e in disc(x, 7.8, 10, 11, 1.9, BR)]
+    covers = [e for x in (4, 8, 12) for e in disc(x, 7, 14.2, 15.2, 1.9, I) + disc(x, 7, 15.2, 16, 1.0, BR)]
+    suction = pipe(0, (1.8, 13), 0, 16, 1.4, flanges=(0, 14))
+    discharge = pipe(0, (12.6, 13.4), 0, 16, 1.4, flanges=(0, 14))
+    necks = [e for x in (4, 8, 12) for y0, y1 in ((10.6, 11.6), (3, 3.4)) for e in pipe(1, (x, 13.4) if y0 > 5 else (x, 13), y0, y1, 1.1)]
+    top = pipe(1, (8, 13.4), 13.6, 16, 1.6, flanges=(14,))  # a pipe from above goes on here
+    m["frac_pump"] = model(rails + case + bearings + lid + guides + deck + end + stuffing + covers + suction + discharge + necks + top, "copper_casing")
+    m["frac_plunger"] = model([el((0.9, 6.7, 6.6), (3.1, 8.9, 11.6), ZN, ends=ZN), el((0.4, 6.2, 8.6), (3.6, 9.4, 9.4), I, ends=IT)], "industrial_iron_block")
     # Metering pump, pumps to the south: a casing with a copper pipe right through, a brass head with a dial and two plungers' caps on top.
     m["metering_pump"] = model([el((0, 0, 0), (16, 3, 16), IRON, ends="industrial_iron_block_top"), el((1, 3, 2), (15, 11, 14), "andesite_casing", east="gearbox", west="gearbox", ends="gearbox_top"),
                                 el((4, 4, 13.9), (12, 12, 16), ("pipes", [11, 11, 16, 12]), south=RIM, north=RIM, ends=("pipes", [11, 11, 16, 12])), el((4, 4, 0), (12, 12, 2.1), ("pipes", [11, 11, 16, 12]), south=RIM, north=RIM, ends=("pipes", [11, 11, 16, 12])),
@@ -187,16 +218,16 @@ def models():
     # the inside of the creative pump: a purple block with a white arrow on every side, up is the way it pumps
     arrow = [(7, 4.4, 9, 8), (5, 8, 11, 9.2), (6, 9.2, 10, 10.4), (7, 10.4, 9, 11.6)]; WHITE = "minecraft:block/white_concrete"
     m["creative_pump_motor"] = model([el((3, 3, 3), (13, 13, 13), "creative_casing", ends="creative_casing")] + [el((a, y0, 2.7), (b, y1, 13.3), WHITE, ends=WHITE) for a, y0, b, y1 in arrow] + [el((2.7, y0, a), (13.3, y1, b), WHITE, ends=WHITE) for a, y0, b, y1 in arrow], "creative_casing")
-    m["frac_plunger"] = model([el((0.8, 9, 3.8), (3.2, 17, 6.2), ("mechanical_press_pole", [6.8, 6, 9.2, 14]), up=("mechanical_press_pole", [11, 1, 15, 5])), el((0, 15.4, 3), (4, 17.2, 7), IRON, ends=IRON)], "industrial_iron_block")
     # Mixer: a basin with sand in it on top of a gearbox.
     side = ("basin", [0, 0, 8, 2.5])
     m["frac_mixer"] = model([el((0, 0, 0), (16, 11, 16), "andesite_casing", east="gearbox", west="gearbox", down="gearbox_top"), el((0, 11, 0), (16, 16, 2), side, up="basin", ends=None), el((0, 11, 14), (16, 16, 16), side), el((0, 11, 2), (2, 16, 14), side), el((14, 11, 2), (16, 16, 14), side),
-                             el((2, 11, 2), (14, 13, 14), None, up="minecraft:block/sand")] + skid_port(13, 4, 12), "andesite_casing")
+                             el((2, 11, 2), (14, 13, 14), None, up="minecraft:block/sand"), el((3.5, 13, 3.5), (12.5, 14.2, 12.5), "minecraft:block/sand", ends="minecraft:block/sand"), el((5.5, 14.2, 5.5), (10.5, 15.2, 10.5), "minecraft:block/sand", ends="minecraft:block/sand")]
+                             + [el(a, b, "brass_casing", ends="brass_casing") for a, b in (((0, 15, 0), (16, 16.2, 1.5)), ((0, 15, 14.5), (16, 16.2, 16)), ((0, 15, 1.5), (1.5, 16.2, 14.5)), ((14.5, 15, 1.5), (16, 16.2, 14.5)))]
+                             + pipe(2, (8, 5), 14, 16, 3, flanges=(14,)), "andesite_casing")
     for e, uv in zip(m["frac_mixer"]["elements"][1:5], ([0, 8, 8, 9], [0, 15, 8, 16], [0, 9, 1, 15], [7, 9, 8, 15])): e["faces"]["up"] = {"uv": uv, "texture": e["faces"]["north"]["texture"]}
     # The interface: a copper socket on an iron foot. Create's own interface head comes out of it.
     m["frac_interface"] = model([el((0, 0, 0), (16, 5, 16), IRON, ends="industrial_iron_block_top"), el((1, 5, 1), (15, 14, 15), ("portable_fluid_interface", [0.5, 9, 7.5, 13.5]), up=("portable_fluid_interface", [8.5, 0.5, 15.5, 7.5]))], "copper_casing")
-    m["frac_arm_wide"] = model([el((4, 0, 4), (12, 16, 12), PIPE, ends=RIM), el((3, 0, 3), (13, 2, 13), ("pipes", [9.5, 11, 10.5, 16]), ends=RIM)], "copper_casing")
-    m["frac_arm"] = model([el((5, 0, 5), (11, 16, 11), ("pipes", [0.5, 0, 3.5, 8]), ends=RIM)], "copper_casing")
+    m["frac_arm"] = model(pipe(1, (8, 8), 0, 16, 4, flanges=(0,)), "copper_casing")
     # Wellhead: a cross of copper pipes on an iron foot.
     cross = [el((1, 0, 1), (15, 3, 15), IRON, ends="industrial_iron_block_top"), el((3, 3, 3), (13, 13, 13), CASE, ends=CASE), el((3, 14, 3), (13, 16, 13), ("pipes", [11, 14.9, 16, 15.9]), ends=RIM), el((4, 13, 4), (12, 14, 12), ("pipes", [0, 0, 4, .5]))]
     for a, b, f, along in (((3, 3, 0), (13, 13, 2), "north", "ew"), ((3, 3, 14), (13, 13, 16), "south", "ew"), ((0, 3, 3), (2, 13, 13), "west", "ns"), ((14, 3, 3), (16, 13, 13), "east", "ns")):

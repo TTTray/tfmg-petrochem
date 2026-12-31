@@ -16,7 +16,7 @@ import org.joml.Vector3f;
 
 /** Create's interface head on a copper pipe that slides out to the wellhead, and leans a little if it has to. */
 final class InterfaceRenderer implements BlockEntityRenderer<InterfaceBlockEntity> {
-    static final ModelResourceLocation WIDE = BigPumpRenderer.model("frac_arm_wide"), THIN = BigPumpRenderer.model("frac_arm");
+    static final ModelResourceLocation PIPE = BigPumpRenderer.model("frac_arm");
 
     @Override public int getViewDistance() { return 128; }
     @Override public boolean shouldRenderOffScreen(InterfaceBlockEntity h) { return true; }
@@ -36,12 +36,12 @@ final class InterfaceRenderer implements BlockEntityRenderer<InterfaceBlockEntit
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(new Quaternionf().rotationTo(new Vector3f(0, 1, 0), way));
         pose.translate(-0.5, -0.5, -0.5);
-        // From the head backwards into the socket: the thin pipe slides in the wide one.
+        // From the head backwards into the socket, block by block.
         for (int i = 0; i < Math.ceil(far) + 0.5; i++) {
             pose.pushPose();
             double y = far - 0.5 - i;
             pose.translate(0, y, 0);
-            if (y > -0.6) BigPumpRenderer.draw(i < Math.ceil(far / 2) ? THIN : WIDE, pose, buffers, light, overlay);
+            if (y > -0.6) BigPumpRenderer.draw(PIPE, pose, buffers, light, overlay);
             pose.popPose();
         }
         CachedBuffers.partial(AllPartialModels.PORTABLE_FLUID_INTERFACE_TOP, h.getBlockState()).translate(0, far, 0).light(light).renderInto(pose, buffers.getBuffer(RenderType.cutoutMipped()));
