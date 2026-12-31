@@ -4,6 +4,8 @@
 
 **Code.** `unit/BigPipeBlock.java` (shape and joining), `unit/BigPipes.java` (the net: one object for a line, no fluid in it), `client/BigPipeModel.java`, `valve/Way.java` (which way a valve flows now), `valve/Push.java` (passes pressure on), `valve/Reach.java`, `valve/CreativePump.java`, `client/ValueScreen.java` (slider windows), `tools/lang.d/pipes.json`.
 
+**0.8.64 (135, 136, 146, 156).** Placing matches Create's fluid pipe (`PipeSelfTest.like` compares both, one click after another); the one intended difference is that two lines side by side stay two. The "open end" line shows only with goggles and a free hand or wrench, or on an empty-handed click. Models are one texel per 1/16, cut from strips of Create's and TFMG's sheets (`write_mains` in `gen_data.py`). Every small pipe joins a big one (tested). The Creative Pump uses Create's creative purple.
+
 **Decided.** Two lines side by side stay two until a wrench clicks the seam. A pump on the suction side works through a valve, whichever way the valve was placed (76, asked for several times).
 
 **Traps.** The line forgets its pressure on saving, Create's small pipes do not: test after a reload. Asking for a fluid is not the same as taking it: `took(..., false)`.

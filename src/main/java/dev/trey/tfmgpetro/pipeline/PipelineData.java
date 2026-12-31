@@ -41,6 +41,10 @@ import java.util.Set;
  */
 public final class PipelineData extends SavedData {
     static final int PERIOD = 20, BUFFER = 128_000, PER_BLOCK = 2000;
+    /** So far the pump at the sending terminal gets on its own at its full rate; beyond that it is slower, never nothing. */
+    static final int UNAIDED = 750;
+    /** What a pumpjack or a tap beside a terminal counts as. */
+    private static final int ITS_OWN = 512;
 
     /** What an end of a run is screwed to. kind: 0 nothing, 1 terminal, 2 a pump's suction, 3 a pump's discharge. */
     record Joint(int kind, long pos) {
@@ -499,7 +503,7 @@ public final class PipelineData extends SavedData {
 
     /** Looks for the pump again. */
     void lookForBooster(ServerLevel level, BlockPos terminal) {
-        if (isOld(terminal) || isTap(terminal.asLong())) return;
+        if (isTap(terminal.asLong())) return;
         Booster now = Booster.look(level, terminal);
         if (!now.equals(boosters.put(terminal.asLong(), now))) setDirty();
     }
@@ -563,8 +567,8 @@ public final class PipelineData extends SavedData {
                 Joint to = r.first.equals(from) ? r.last : r.first;
                 if (to.kind == 1 && taps.contains(to.pos)) break; // nothing can be pushed into a tap from its open end
                 if (to.kind == 1 && to.pos != t) {
-                    // The pumps say which way it flows; without one there is no telling, and no line.
-                    if (!pumps.isEmpty()) complete(level, t, to.pos, length, pumps);
+                    // The pumps on the line say which way it flows, without any the one that pushes into one of the two terminals.
+                    if (!pumps.isEmpty() || leads(level, t, to.pos)) complete(level, t, to.pos, length, pumps);
                     break;
                 }
                 if (to.kind != 2) break; // nothing there, or a pump facing the wrong way
@@ -582,6 +586,32 @@ public final class PipelineData extends SavedData {
         lines.removeIf(l -> !l.whole && l.empty());
         lineAt.values().removeIf(l -> !lines.contains(l));
     }
+
+    /** Which end of a line without pumps sends: the better fed one, else as it was. */
+    private boolean leads(ServerLevel level, long a, long b) {
+        for (long t : new long[]{a, b}) if (level.isLoaded(BlockPos.of(t))) lookForBooster(level, BlockPos.of(t));
+        if (fed(a) != fed(b)) return fed(a) > fed(b);
+        for (Line l : lines) if (l.start == a && l.end == b) return true; else if (l.start == b && l.end == a) return false;
+        return a < b;
+    }
+
+    /** How good what pushes into a terminal is. */
+    private int fed(long terminal) {
+        if (taps.contains(terminal)) return 100;
+        Booster b = boosters.get(terminal);
+        return b == null ? 0 : b.state().ordinal();
+    }
+
+    /** The pump found at the sending terminal, also for one of the old kind that would not need it. */
+    Booster feed(Line l) { return isTap(l.start) ? FED : boosters.getOrDefault(l.start, Booster.NOTHING); }
+
+    /** mB per tick it brings, 0 if there is none or it does not work. */
+    private int feedRate(Line l) {
+        Booster b = feed(l);
+        return b.state() == Booster.State.OK ? b.rate() : b.state() == Booster.State.FED ? ITS_OWN : 0;
+    }
+
+    private static int thinned(int rate, long reach, int length) { return rate <= 0 || reach >= length ? rate : Math.max(1, (int) (rate * reach / length)); }
 
     private void complete(ServerLevel level, long start, long end, int length, List<Long> pumps) {
         Line line = lines.stream().filter(l -> l.start == start && l.end == end).findFirst().orElse(null);
@@ -739,7 +769,7 @@ public final class PipelineData extends SavedData {
             if (!l.whole || !belongs(r, l)) continue;
             Joint from = new Joint(1, l.start);
             // With losses the whole pressure is used up on the way, however short the line: that is what makes a short one faster.
-            float reach = 0, falls = Config.pipelineLosses() ? 0.9F * (float) Math.min(10, reach(l) / (double) Math.max(1, l.length)) : 0.9F;
+            float reach = l.pumps.isEmpty() ? UNAIDED : 0, falls = Config.pipelineLosses() && !l.pumps.isEmpty() ? 0.9F * (float) Math.min(10, reach(l) / (double) Math.max(1, l.length)) : 0.9F;
             int before = 0;
             for (int guard = 0; guard < 1000; guard++) {
                 Run at = bolted.get(from);
@@ -826,12 +856,18 @@ public final class PipelineData extends SavedData {
             if (keep == l.kept.isEmpty()) keepLoaded(level, l, keep);
             int flow = flow(level, l);
             BlockPos start = BlockPos.of(l.start), end = BlockPos.of(l.end);
-            if (level.isLoaded(start) && (now / PERIOD + l.start) % 5 == 0) lookForBooster(level, start);
+            if (level.isLoaded(start) && (now / PERIOD + l.start) % 5 == 0) {
+                lookForBooster(level, start);
+                if (l.whole && l.pumps.isEmpty() && level.isLoaded(end)) { // a pump that has come to the other end turns it around
+                    lookForBooster(level, end);
+                    if (fed(l.end) > fed(l.start)) changed = true;
+                }
+            }
             if (level.isLoaded(start) && outlets.containsKey(l.start)) { // turned around: it no longer pushes out here
                 press(level, start, 0);
                 outlets.remove(l.start);
             }
-            if (l.whole && flow > 0 && level.isLoaded(start) && !isTap(l.start)) pull(level, l, start, flow * PERIOD, isOld(start));
+            if (l.whole && flow > 0 && level.isLoaded(start) && !isTap(l.start)) pull(level, l, start, flow * PERIOD, isOld(start) && !l.pumps.isEmpty());
             if (l.whole) l.move(now, flow);
             if (!level.isLoaded(end)) continue;
             l.mixed = false;
@@ -852,11 +888,14 @@ public final class PipelineData extends SavedData {
     /** mB per tick with one more standard pump as fast as the slowest one; as much as now if that changes nothing. */
     int flowWithOneMore(ServerLevel level, Line l) {
         int now = flow(level, l);
-        if (now == 0 || !Config.pipelineLosses()) return now;
+        if (now == 0 || !Config.pipelineLosses() || l.pumps.isEmpty()) return now;
         return (int) Math.round(now / share(l.length, reach(l)) * share(l.length + PumpKind.STANDARD.length(), reach(l) + PumpKind.STANDARD.pipeline()));
     }
 
-    /** mB per tick: the weakest pump decides, and the distance they have to push it. */
+    /**
+     * mB per tick. Pumps on the line are not needed: the pump at the sending terminal carries it alone, slower over a long way.
+     * Pumps on the line, the weakest deciding, take it further. Never nothing for the length alone.
+     */
     int flow(ServerLevel level, Line l) {
         if (!l.whole || isHeld(l)) return 0;
         int least = Integer.MAX_VALUE;
@@ -866,9 +905,23 @@ public final class PipelineData extends SavedData {
             if (level.isLoaded(pos) && (testing || level.shouldTickBlocksAt(pos)) && level.getBlockEntity(pos) instanceof BigPumpBlockEntity pump) pumpFlow.put(p, (int) (Math.abs(pump.getSpeed()) / 2));
             least = Math.min(least, pumpFlow.getOrDefault(p, 0));
         }
-        if (l.pumps.isEmpty()) return 0;
-        if (Config.pipelineLosses()) return least == 0 ? 0 : Math.max(1, (int) Math.round(least * share(l.length, reach(l))));
-        return reach(l) < l.length ? 0 : least;
+        boolean turning = !l.pumps.isEmpty() && least > 0;
+        int pushed = !turning ? 0 : Config.pipelineLosses() ? Math.max(1, (int) Math.round(least * share(l.length, reach(l)))) : thinned(least, reach(l), l.length);
+        // Lines from before 0.8.61 with their pumps stay as they were: a pump that stands still stops them.
+        int feed = !l.pumps.isEmpty() && isOld(BlockPos.of(l.start)) ? 0 : feedRate(l);
+        if (feed == 0) return pushed;
+        int alone = thinned(feed, UNAIDED, l.length), helped = turning ? thinned(Math.min(feed, least), UNAIDED + reach(l), l.length) : 0;
+        return Math.max(pushed, Math.max(alone, helped));
+    }
+
+    /** Blocks no pump is good for, so it moves less than it could. 0 if it does not. */
+    int slower(ServerLevel level, Line l) {
+        if (flow(level, l) == 0) return 0;
+        if (l.pumps.isEmpty()) return l.length > UNAIDED ? l.length : 0;
+        boolean old = isOld(BlockPos.of(l.start));
+        if (old && Config.pipelineLosses()) return 0; // there the length always counts, goggles say what one more pump does
+        long reach = reach(l) + (old || feedRate(l) == 0 ? 0 : UNAIDED);
+        return reach >= l.length ? 0 : (int) (l.length - reach(l));
     }
 
     /** @param all from any tank, as before there were booster pumps; otherwise only from what pushes by itself, like a pumpjack */

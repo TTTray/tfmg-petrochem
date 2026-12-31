@@ -45,8 +45,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Either end of a pipeline. The pumps decide which end sends. A booster pump brings the
- * oil from a tank to the sending end; the receiving end fills tanks that touch it or that Create pipes lead to. Right-click to read the line's state.
+ * Either end of a pipeline. Pumps on the line decide which end sends, without any the end a pump pushes into. That feed pump brings the
+ * oil from a tank to the sending end and is all a line needs; the receiving end fills tanks that touch it or that Create pipes lead to. Right-click to read the line's state.
  */
 public class PipelineTerminalBlock extends Block implements IWrenchable, EntityBlock {
     /** Shows with goggles what a click says in the chat, only shorter. The line itself is in {@link PipelineData}. */
@@ -192,6 +192,10 @@ public class PipelineTerminalBlock extends Block implements IWrenchable, EntityB
             LineEnd.say(level, player, "tap_way");
             return;
         }
+        if (l.pumps.isEmpty()) { // the pump that pushes into it decides
+            LineEnd.say(level, player, "follows_pump");
+            return;
+        }
         for (long p : l.pumps) BigPumpBlock.reverse(level, BlockPos.of(p)); // loads the few chunks they are in
         data.settle(level);
         if (player == null) return;
@@ -263,7 +267,7 @@ public class PipelineTerminalBlock extends Block implements IWrenchable, EntityB
         PipelineData data = PipelineData.of(level);
         PipelineData.Line l = data.line(terminal);
         if (l == null || !l.whole) return false;
-        Booster.State s = data.booster(BlockPos.of(l.start)).state();
+        Booster.State s = (l.pumps.isEmpty() ? data.feed(l) : data.booster(BlockPos.of(l.start))).state();
         return s != Booster.State.OK && s != Booster.State.FED;
     }
 
@@ -310,11 +314,11 @@ public class PipelineTerminalBlock extends Block implements IWrenchable, EntityB
         if (!l.whole) out.add(line("broken").withStyle(ChatFormatting.RED));
         else if (data.isStopped(l)) out.add(Component.translatable("tfmgpetro.dcs.held").withStyle(ChatFormatting.RED));
         else if (data.isHeld(l)) out.add(line("held").withStyle(ChatFormatting.YELLOW));
-        else if (!Config.pipelineLosses() && data.reach(l) < l.length) out.add(line("pumps", l.pumps.size(), PipelineData.of(level).reach(l), l.length).withStyle(ChatFormatting.RED));
-        else if (flow == 0) out.add(line("stopped").withStyle(ChatFormatting.RED));
+        else if (flow == 0) out.add(line(l.pumps.isEmpty() ? "no_pressure" : "stopped").withStyle(ChatFormatting.RED));
         else out.add(line("flow", l.moved / PipelineData.PERIOD, flow).withStyle(ChatFormatting.GREEN));
-        if (l.whole && start) out.addAll(booster(data.booster(pos), flow));
-        if (l.whole && Config.pipelineLosses() && flow > 0) out.add(line("one_more", data.flowWithOneMore(level, l)).withStyle(ChatFormatting.GRAY));
+        if (data.slower(level, l) > 0) out.add(line("slower", data.slower(level, l)).withStyle(ChatFormatting.YELLOW));
+        if (l.whole && start) out.addAll(booster(data, l, flow));
+        if (l.whole && Config.pipelineLosses() && flow > 0 && data.flowWithOneMore(level, l) > flow) out.add(line("one_more", data.flowWithOneMore(level, l)).withStyle(ChatFormatting.GRAY));
         out.add(line("oil", l.empty() ? Component.translatable("tfmgpetro.large_tank.empty") : l.fluid.getHoverName(), l.inPipe() / 1000, l.capacity() / 1000,
                 l.length / Config.pipelineSpeed()).withStyle(ChatFormatting.GRAY));
         if (l.mixed) out.add(line("mixed").withStyle(ChatFormatting.GRAY));
@@ -323,14 +327,15 @@ public class PipelineTerminalBlock extends Block implements IWrenchable, EntityB
     }
 
     /** What is wrong with the pump between tank and terminal, or what it brings. */
-    private static List<Component> booster(Booster b, int flow) {
+    private static List<Component> booster(PipelineData data, PipelineData.Line l, int flow) {
+        Booster b = l.pumps.isEmpty() ? data.feed(l) : data.booster(BlockPos.of(l.start));
         return switch (b.state()) {
             case FED -> List.of();
             case NONE -> List.of(line("booster_none").withStyle(ChatFormatting.RED), line("booster_none2").withStyle(ChatFormatting.GRAY));
             case FAR -> List.of(line("booster_dry").withStyle(ChatFormatting.RED), line("booster_far").withStyle(ChatFormatting.GRAY));
             case HIGH -> List.of(line("booster_dry").withStyle(ChatFormatting.RED), line("booster_high").withStyle(ChatFormatting.GRAY));
             case STILL -> List.of(line("booster_still").withStyle(ChatFormatting.RED));
-            case OK -> flow <= 0 ? List.of() : List.of(line("booster", b.rate()).withStyle(ChatFormatting.GRAY), line(b.rate() < flow ? "booster_holds" : "line_holds").withStyle(ChatFormatting.GRAY));
+            case OK -> flow <= 0 ? List.of() : l.pumps.isEmpty() ? List.of(line("booster", b.rate()).withStyle(ChatFormatting.GRAY)) : List.of(line("booster", b.rate()).withStyle(ChatFormatting.GRAY), line(b.rate() < flow ? "booster_holds" : "line_holds").withStyle(ChatFormatting.GRAY));
         };
     }
 
@@ -345,14 +350,14 @@ public class PipelineTerminalBlock extends Block implements IWrenchable, EntityB
         if (!l.whole) out.add(line("brief_broken").withStyle(ChatFormatting.RED));
         else if (data.isStopped(l)) out.add(Component.translatable("tfmgpetro.dcs.held").withStyle(ChatFormatting.RED));
         else if (data.isHeld(l)) out.add(line("brief_held").withStyle(ChatFormatting.YELLOW));
-        else if (!Config.pipelineLosses() && data.reach(l) < l.length) out.add(line("brief_pumps", data.reach(l), l.length).withStyle(ChatFormatting.RED));
-        else if (flow == 0) out.add(line("brief_stopped").withStyle(ChatFormatting.RED));
+        else if (flow == 0) out.add(line(l.pumps.isEmpty() ? "brief_no_pressure" : "brief_stopped").withStyle(ChatFormatting.RED));
         else {
             out.add(line(start ? "brief_sends" : "brief_receives", l.moved / PipelineData.PERIOD).withStyle(ChatFormatting.GREEN));
             out.add(line("brief_most", flow, l.length).withStyle(ChatFormatting.GRAY));
-            if (Config.pipelineLosses()) out.add(line("one_more", data.flowWithOneMore(level, l)).withStyle(ChatFormatting.GRAY));
+            if (data.slower(level, l) > 0) out.add(line("slower", data.slower(level, l)).withStyle(ChatFormatting.YELLOW));
+            if (Config.pipelineLosses() && data.flowWithOneMore(level, l) > flow) out.add(line("one_more", data.flowWithOneMore(level, l)).withStyle(ChatFormatting.GRAY));
         }
-        if (start && l.whole) out.addAll(booster(data.booster(pos), flow));
+        if (start && l.whole) out.addAll(booster(data, l, flow));
         return out;
     }
 

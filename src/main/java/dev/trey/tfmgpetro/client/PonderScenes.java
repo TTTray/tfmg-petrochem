@@ -234,7 +234,7 @@ final class PonderScenes implements PonderPlugin {
         scene.world().showSection(util.select().fromTo(1, 1, 6, 2, 1, 6), Direction.DOWN);
         scene.world().setKineticSpeed(util.select().position(1, 1, 6), 32);
         scene.idle(10);
-        scene.overlay().showText(90).text("A booster pump brings the oil from the tank to the Pipeline Terminal. Any pump does. Put it at most 5 pipes from the tank and no higher")
+        scene.overlay().showText(90).text("A pump brings the oil from the tank to the Pipeline Terminal. Any pump does, and it is all a line needs. At most 5 pipes from the tank")
                 .pointAt(util.vector().centerOf(1, 1, 6)).placeNearTarget().attachKeyFrame();
         scene.idle(100);
         scene.world().showSection(util.select().fromTo(3, 1, 6, 4, 1, 6), Direction.DOWN);
@@ -246,7 +246,7 @@ final class PonderScenes implements PonderPlugin {
         scene.world().showSection(util.select().fromTo(6, 1, 0, 6, 1, 4), Direction.SOUTH);
         scene.idle(10);
         scene.world().setKineticSpeed(util.select().fromTo(6, 1, 0, 6, 1, 7), 32);
-        scene.overlay().showText(90).text("Click the line with a Between-Bearings Pump to put it on the end, and power it. Add one every 500 blocks, or a large one every 1500")
+        scene.overlay().showText(90).text("Optional: a Between-Bearings Pump clicked onto the line, with power. Past 750 blocks it keeps the flow up")
                 .pointAt(util.vector().topOf(6, 1, 6)).placeNearTarget().attachKeyFrame();
         scene.idle(100);
         scene.world().showSection(util.select().fromTo(8, 1, 6, 9, 1, 6), Direction.DOWN);

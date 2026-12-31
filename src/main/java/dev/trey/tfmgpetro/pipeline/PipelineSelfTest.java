@@ -119,7 +119,7 @@ public final class PipelineSelfTest {
         spin(level, line, 128);
         int needed = line.pumpsNeeded();
         line.pumps = line.pumps.subList(0, needed - 1);
-        check.accept("pipeline: " + length + " blocks need " + needed + " pumps, one less gives nothing", needed == 6 && data.flow(level, line) == 0);
+        check.accept("pipeline: " + length + " blocks need " + needed + " pumps, one less is slower, not nothing: " + data.flow(level, line), needed == 6 && data.flow(level, line) == 512 * 5 * 500 / 3000 && data.slower(level, line) == 500);
 
         CompoundTag saved = data.save(new CompoundTag(), level.registryAccess());
         PipelineData copy = PipelineData.load(saved, level.registryAccess());
