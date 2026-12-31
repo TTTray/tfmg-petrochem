@@ -49,6 +49,17 @@ public final class Wiring {
 
     static MotorKind.Spot under(MotorKind k) { return Motor.under(k); }
 
+    /** The screws of our machine that has this block, as boxes in the world, plus and minus in turn. Empty for anything else. */
+    public static List<net.minecraft.world.phys.AABB> screws(Level l, BlockPos p) {
+        Object be = l.getBlockState(p).getBlock() instanceof MotorPartBlock ? l.getBlockEntity(MotorPartBlock.core(l.getBlockState(p), p)) : l.getBlockEntity(p);
+        if (!(be instanceof OnWire)) be = Part.owner(l, p);
+        if (!(be instanceof OnWire w && be instanceof net.minecraft.world.level.block.entity.BlockEntity e)) return List.of();
+        var boxes = new java.util.ArrayList<net.minecraft.world.phys.AABB>(4);
+        for (int i = 0; i < w.terminalCount(); i++)
+            if (w.terminal(e.getBlockState(), i) instanceof org.patryk3211.powergrid.electricity.base.TerminalBoundingBox t) boxes.add(t.getShape().bounds().move(e.getBlockPos()));
+        return boxes;
+    }
+
     /** Volts between the terminals, 0 without. */
     public static double volts(Object be) { return be instanceof OnWire w && w.plug() != null ? w.plug().volts : 0; }
     /** There are wires on it, but nothing comes through them: a breaker is open somewhere, or the generator stands still. */
@@ -286,6 +297,7 @@ public final class Wiring {
 
     private static final class Part extends dev.trey.tfmgpetro.unit.UnitPartBlock implements IElectric {
         Part(Properties p) { super(p); }
+        static dev.trey.tfmgpetro.unit.UnitBlockEntity owner(Level l, BlockPos p) { return unit(l, p); }
         @Override public int terminalCount() { return 0; }
         @Override public boolean accepts(ItemStack wire) { return true; }
         @Override public ITerminalPlacement terminal(BlockState s, int i) { return null; }

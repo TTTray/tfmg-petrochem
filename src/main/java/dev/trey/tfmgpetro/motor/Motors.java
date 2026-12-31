@@ -66,8 +66,8 @@ public final class Motors {
         ENTITIES.register(modBus);
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> KINDS.forEach((k, b) -> BlockStressValues.CAPACITIES.register(b.core.get(), k::stress))));
         modBus.addListener((RegisterCapabilitiesEvent e) -> {
-            e.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, s, be, side) -> new MotorBlockEntity.Input(level, pos), java.util.Arrays.stream(MotorKind.LOOSE).map(k -> of(k).core.get()).toArray(Block[]::new)); // the extra large one takes high voltage only
-            e.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, s, be, side) -> new MotorBlockEntity.Input(level, MotorPartBlock.core(s, pos)), parts());
+            e.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, s, be, side) -> new MotorBlockEntity.Input(level, pos, pos, side), java.util.Arrays.stream(MotorKind.LOOSE).map(k -> of(k).core.get()).toArray(Block[]::new)); // the extra large one takes high voltage only
+            e.registerBlock(Capabilities.EnergyStorage.BLOCK, (level, pos, s, be, side) -> new MotorBlockEntity.Input(level, MotorPartBlock.core(s, pos), pos, side), parts());
         });
         modBus.addListener((RegisterPayloadHandlersEvent e) -> MotorPanel.register(e.registrar("1").optional()));
     }

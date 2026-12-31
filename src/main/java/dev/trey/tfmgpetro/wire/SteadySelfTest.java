@@ -96,7 +96,7 @@ final class SteadySelfTest {
         motors.add(m);
         return m;
     }
-    private static BlockPos roof(MotorBlockEntity m) { return Wiring.under(m.kind).at(m.getBlockPos(), Direction.EAST); }
+    private static BlockPos roof(MotorBlockEntity m) { return m.kind == MotorKind.SMALL ? m.getBlockPos() : Wiring.under(m.kind).at(m.getBlockPos(), Direction.EAST); }
     /** An empty hand on the motor, from above. */
     private static void touch(ServerLevel l, net.neoforged.neoforge.common.util.FakePlayer p, MotorBlockEntity m) {
         p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -114,6 +114,8 @@ final class SteadySelfTest {
             pylon(l, check);
             trips(l, p, check);
             weak(l, check);
+            sources(l, check);
+            screws(l, check);
         } finally { worth.set(was); begin(l); }
     }
 
@@ -267,6 +269,56 @@ final class SteadySelfTest {
             told |= k.contains("motor.supply") && k.contains("motor.set_to");
         }
         check.accept("supply too weak: the goggles say so " + said + ", never to set the volts " + !told + ", still rated " + m.rated(), said && !told && m.rated() == 240);
+    }
+
+    /** The goggles and the window name what really pushed the FE, through the side it came in. */
+    private static void sources(ServerLevel l, BiConsumer<String, Boolean> check) {
+        begin(l);
+        BlockPos at = O.offset(9, 0, 5);
+        MotorBlockEntity m = set(l, MotorKind.SMALL, at, false);
+        // A tank of energy that gives nothing stands on one side, what pushes on the other.
+        set(l, MotorKind.SMALL, at.north(), false);
+        l.setBlock(at.south(), Blocks.GOLD_BLOCK.defaultBlockState(), 3);
+        var south = l.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, at, Direction.SOUTH);
+        var up = l.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, at, Direction.UP);
+        for (int i = 0; i < 100; i++) { south.receiveEnergy(1000, false); go(l, 1, 0); }
+        String one = m.runsOn().toString();
+        l.setBlock(at.above(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+        south.receiveEnergy(100, false);
+        go(l, 2, 0);
+        up.receiveEnergy(100, false);
+        String two = m.runsOn().toString();
+        go(l, 60, 0);
+        String kept = m.runsOn().toString();
+        check.accept("FE: named by the side it came through " + one.contains("gold_block") + ", two senders " + two.contains("fe_several") + ", none coming " + kept + ", measures " + m.measured(),
+                one.contains("motor.fe_from") && one.contains("gold_block") && two.contains("motor.fe_several") && kept.contains("fe_stored") && m.measured() < 0);
+    }
+
+    /** What lights up for a wire in the hand, from any block of each machine: its own terminals. */
+    private static void screws(ServerLevel l, BiConsumer<String, Boolean> check) {
+        begin(l);
+        StringBuilder how = new StringBuilder();
+        boolean ok = true;
+        for (MotorKind k : MotorKind.LOOSE) for (boolean kit : k == MotorKind.LARGE ? new boolean[]{false, true} : new boolean[]{false}) {
+            begin(l);
+            MotorBlockEntity m = set(l, k, O.offset(9, 1, 5), false);
+            if (kit) kit(l, m);
+            List<net.minecraft.world.phys.AABB> core = Wiring.screws(l, m.getBlockPos()), last = k.spots.isEmpty() ? core : Wiring.screws(l, k.spots.getLast().at(m.getBlockPos(), Direction.EAST));
+            var roof = BlockEntityBehaviour.get(m, ElectricBehaviour.TYPE);
+            boolean fine = core.size() == 2 && core.equals(last) && core.stream().allMatch(b -> b.minY >= roof(m).getY() + 0.5 && Math.abs(b.getCenter().x - roof(m).getX() - 0.5) < 0.6);
+            ok &= fine && roof != null;
+            how.append(k.id).append(kit ? " with kit " : " ").append(fine).append(", ");
+        }
+        begin(l);
+        BlockPos o = O.offset(9, 0, 7);
+        ElectricBlockEntity u = build(l, o, UnitKind.TRANSFORMER);
+        boolean four = Wiring.screws(l, o).size() == 4 && Wiring.screws(l, o.above()).size() == 4;
+        begin(l);
+        l.setBlock(o, dev.trey.tfmgpetro.unit.Units.of(UnitKind.BIG_MOTOR).block().get().defaultBlockState(), 3);
+        ((dev.trey.tfmgpetro.unit.BigMotorBlockEntity) l.getBlockEntity(o)).finish();
+        ticks(l, 2);
+        boolean big = Wiring.screws(l, o).size() == 2 && Wiring.screws(l, o.above(2)).size() == 2;
+        check.accept("screws that light up: " + how + "transformer " + four + ", extra large " + big + ", none on the floor " + Wiring.screws(l, o.below()).isEmpty(), ok && four && big && Wiring.screws(l, o.below()).isEmpty());
     }
 
     /** Ohms in the plus wire between a source and a breaker. */
