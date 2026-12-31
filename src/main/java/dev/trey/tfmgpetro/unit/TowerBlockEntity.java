@@ -57,6 +57,8 @@ public class TowerBlockEntity extends UnitBlockEntity {
     private boolean dome;
     /** Rings somebody put a walkway around, and those where it was taken off. */
     private final BitSet decks = new BitSet(), bare = new BitSet();
+    /** Where the walkways are now. */
+    private final BitSet walks = new BitSet();
     /** A tower saved before the outputs were blocks of their own: what its flanges gave, while it is looked over for the first time. */
     @Nullable private Map<BlockPos, Integer> before;
     private List<UnitPort> ports = List.of();
@@ -164,6 +166,8 @@ public class TowerBlockEntity extends UnitBlockEntity {
         }
         List<int[]> ring = Round.ring(n);
         int had = rings, hadTrays = trays.cardinality(), up = 1;
+        BitSet stood = (BitSet) walks.clone();
+        walks.clear();
         boolean hadHead = head, hadOpen = open;
         trays.clear();
         List<UnitPort> ways = new ArrayList<>();
@@ -191,14 +195,18 @@ public class TowerBlockEntity extends UnitBlockEntity {
                 if (is == null) is = k; else mixed |= is != k;
             }
             boolean fresh = false, deck = whole && deck(ring, up);
-            for (int[] c : ring) {
+            boolean[] bay = deck ? bays(ring, up) : null;
+            if (deck) walks.set(up);
+            for (int i = 0; i < ring.size(); i++) {
+                int[] c = ring.get(i);
+                int walk = !deck ? 0 : bay[i] ? 3 : bay[(i + 1) % bay.length] || bay[(i + bay.length - 1) % bay.length] ? 2 : 1;
                 BlockPos p = at(c[0], up, c[1]);
                 BlockState s = level.getBlockState(p);
                 if (!(s.getBlock() instanceof TowerBlock.Shell b)) continue;
                 fresh |= whole && TowerBlock.size(s) == 0;
                 BlockState t = b.cut(s, whole ? n : 0, c[0], c[1]);
                 if (before != null && whole) t = renew(p, t, Round.out(n, c[0], c[1]));
-                if (whole) { t = t.setValue(TowerBlock.Shell.TRAY, tray); boolean on = deck && TowerBlock.Shell.room(level, p, Round.out(n, c[0], c[1])); if (t.hasProperty(TowerBlock.Shell.BAND)) t = t.setValue(TowerBlock.Shell.BAND, on ? TowerBlock.Shell.Band.DECK : TowerBlock.Shell.Band.at(up)); if (t.hasProperty(TowerBlock.Outlet.DECK)) t = t.setValue(TowerBlock.Outlet.DECK, on); }
+                if (whole) { t = t.setValue(TowerBlock.Shell.TRAY, tray); if (t.hasProperty(TowerBlock.Shell.BAND)) { t = t.setValue(TowerBlock.Shell.BAND, walk == 0 ? TowerBlock.Shell.Band.at(up) : TowerBlock.Shell.Band.values()[2 + walk]); } if (t.hasProperty(TowerBlock.Outlet.WALK)) t = t.setValue(TowerBlock.Outlet.WALK, TowerBlock.Outlet.Walk.values()[walk]); }
                 if (whole && t.hasProperty(TowerBlock.Hatch.DOOR)) {
                     t = t.setValue(TowerBlock.Hatch.LINK, TowerBlock.Hatch.Link.of(level.getBlockState(p.above()).is(Units.HATCH.get()), level.getBlockState(p.below()).is(Units.HATCH.get())));
                     if (t.getValue(TowerBlock.Hatch.DOOR) == TowerBlock.Hatch.Door.OPEN && door == null) door = p;
@@ -227,6 +235,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
             if (fresh && level instanceof ServerLevel l) closed(l, up);
         }
         rings = up - 1;
+        for (int y = walks.nextSetBit(0); y > 0; y = walks.nextSetBit(y + 1)) if (!stood.get(y) && (stood.get(y - 1) || stood.get(y - 2))) lift(y);
         head = rings > 0;
         for (int x = 0; x < n && head; x++) for (int z = 0; z < n && head; z++) head = level.getBlockState(at(x, up, z)).is(Units.HEAD.get());
         if (head) {
@@ -316,7 +325,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
             BlockPos p = at(c[0], to, c[1]);
             BlockState s = level.getBlockState(p);
             if (s.getBlock() instanceof TowerBlock.Shell) continue;
-            if (!s.canBeReplaced() || !level.isInWorldBounds(p) || !level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(p), e -> net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(Round.wall(size(), c[0], c[1], false, false).move(p.getX(), p.getY(), p.getZ()), net.minecraft.world.phys.shapes.Shapes.create(e.getBoundingBox()), net.minecraft.world.phys.shapes.BooleanOp.AND)).isEmpty()) return say("in_the_way", p.toShortString());
+            if (!s.canBeReplaced() || !level.isInWorldBounds(p) || !level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(p), e -> net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(Round.wall(size(), c[0], c[1], false, 0).move(p.getX(), p.getY(), p.getZ()), net.minecraft.world.phys.shapes.Shapes.create(e.getBoundingBox()), net.minecraft.world.phys.shapes.BooleanOp.AND)).isEmpty()) return say("in_the_way", p.toShortString());
             if (stack.isEmpty()) { left++; continue; }
             level.setBlock(p, Units.SHELL.get().defaultBlockState(), Block.UPDATE_ALL);
             stack.consume(1, player);
@@ -379,6 +388,41 @@ public class TowerBlockEntity extends UnitBlockEntity {
     }
     private void sound(BlockPos p) { level.playSound(null, p, SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1, 0.9F); }
 
+    // ---- what a player does to it that no block of its own is asked about
+
+    @net.neoforged.fml.common.EventBusSubscriber(modid = dev.trey.tfmgpetro.TfmgPetro.MODID)
+    static final class Hands {
+        /** Sneak and click with an output: the game would not ask the block, and a loose output is of no use anyway. */
+        @net.neoforged.bus.api.SubscribeEvent
+        static void sneak(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) {
+            Player who = e.getEntity();
+            if (!who.isShiftKeyDown() || !who.mayBuild() || !e.getItemStack().is(Units.OUTLET.get().asItem())) return;
+            if (!(e.getLevel().getBlockState(e.getPos()).getBlock() instanceof TowerBlock || e.getLevel().getBlockState(e.getPos()).getBlock() instanceof TowerBlock.Core)) return;
+            TowerBlockEntity t = around(e.getLevel(), e.getPos());
+            if (t == null) return;
+            e.setCanceled(true);
+            e.setCancellationResult(net.minecraft.world.InteractionResult.sidedSuccess(e.getLevel().isClientSide));
+            if (!e.getLevel().isClientSide) who.displayClientMessage(t.choose(), true);
+        }
+        /** A pipe or pump put against the foundation, or a foundation put against a pipe. */
+        @net.neoforged.bus.api.SubscribeEvent
+        static void placed(net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent e) {
+            if (!(e.getEntity() instanceof Player who) || !(e.getLevel() instanceof ServerLevel l)) return;
+            BlockPos p = e.getPos();
+            BlockState s = l.getBlockState(p);
+            if (TowerBlock.Shell.pipe(s.getBlock())) {
+                for (Direction d : Direction.Plane.HORIZONTAL) if (l.isLoaded(p.relative(d)) && l.getBlockState(p.relative(d)).getBlock() instanceof TowerBlock.Base | l.getBlockState(p.relative(d)).getBlock() instanceof TowerBlock.Core && around(l, p.relative(d)) != null) { TowerBlock.Base.higher(l, p, who); return; }
+            } else if (s.is(Units.BASE.get())) l.getServer().tell(new net.minecraft.server.TickTask(l.getServer().getTickCount() + 3, () -> { // the square closes a moment later
+                TowerBlockEntity t = around(l, p);
+                if (t == null) return;
+                for (int x = 0; x < t.size(); x++) for (int z = 0; z < t.size(); z++) for (Direction d : Direction.Plane.HORIZONTAL) {
+                    BlockPos q = t.at(x, 0, z).relative(d);
+                    if (l.isLoaded(q) && TowerBlock.Shell.pipe(l.getBlockState(q).getBlock())) { TowerBlock.Base.higher(l, q, who); return; }
+                }
+            }));
+        }
+    }
+
     // ---- flanges
 
     private static UnitPort.Face face(Direction d) { return switch (d) { case WEST -> UnitPort.Face.LEFT; case EAST -> UnitPort.Face.RIGHT; case NORTH -> UnitPort.Face.FRONT; case SOUTH -> UnitPort.Face.BEHIND; default -> UnitPort.Face.TOP; }; }
@@ -388,20 +432,50 @@ public class TowerBlockEntity extends UnitBlockEntity {
     /** The ways in. */
     private List<UnitPort> inlets = List.of();
 
-    /** Around which ring there is a walkway: every fourth section, on the next ring if there is a door, and wherever somebody wants one. Outputs and ways in do not take it away, it only leaves out the block a pipe stands in. */
+    /** Around which ring there is a walkway: one in every twelve, the middle of a section if it is free, and wherever somebody wants one. */
     private boolean deck(List<int[]> ring, int y) {
         if (decks.get(y)) return true;
         if (bare.get(y)) return false;
-        // Only one group of four candidate rings can put a walkway at y.
-        int s = (y - 2) / 12;
-        if (y % 3 != 2 || s * 12 + 8 > HIGH) return false;
-        for (int off : new int[]{0, -3, 3, -6}) {
+        int s = (y - 2) / 12, first = -1;
+        for (int off : ALONG) {
             int at = s * 12 + 8 + off;
-            if (!clear(ring, at)) continue;
-            if (at == y) return true;
-            break;
+            if (at > HIGH || !clear(ring, at)) continue;
+            // Nothing to come out of the wall at the knees or the chest of whoever walks there: then it moves a ring up or down.
+            if (plain(ring, at) && plain(ring, at + 1)) return at == y;
+            if (first < 0) first = at;
         }
-        return false;
+        return first == y; // outputs everywhere: it stays, and leads round what sticks out
+    }
+    private static final int[] ALONG = {0, 1, -1, 2, -2, 3, -3, -4, -5, -6};
+    /** No output and no way in on this ring. */
+    private boolean plain(List<int[]> ring, int y) {
+        for (int[] c : ring) {
+            BlockState s = level.getBlockState(at(c[0], y, c[1]));
+            if (s.is(Units.OUTLET.get()) || TowerBlock.Shell.look(s) == TowerBlock.Shell.Look.PORT) return false;
+        }
+        return true;
+    }
+    /** Which way the walkway has to go out round a pipe or a pump that stands where one walks. */
+    private boolean[] bays(List<int[]> ring, int y) {
+        boolean[] bay = new boolean[ring.size()];
+        for (int i = 0; i < bay.length; i++) {
+            int[] c = ring.get(i);
+            Direction out = Round.out(size(), c[0], c[1]);
+            if (out == null || Round.ladder(size(), c[0], c[1])) continue;
+            BlockPos q = at(c[0], y, c[1]).relative(out);
+            bay[i] = inWay(q) || inWay(q.above());
+        }
+        return bay;
+    }
+    private boolean inWay(BlockPos q) {
+        if (!level.isLoaded(q)) return false;
+        BlockState s = level.getBlockState(q);
+        return !s.canBeReplaced() && !s.getCollisionShape(level, q).isEmpty();
+    }
+    /** Whoever stands on a walkway that moves up goes with it. */
+    private void lift(int y) {
+        double m = size() / 2.0, x = worldPosition.getX() + m, z = worldPosition.getZ() + m, floor = worldPosition.getY() + y + 5.5 / 16;
+        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(x - m - 1, floor - 1.3, z - m - 1, x + m + 1, floor - 0.7, z + m + 1))) if (Math.hypot(e.getX() - x, e.getZ() - z) > m - 0.2) e.teleportTo(e.getX(), floor + 0.01, e.getZ());
     }
     boolean walkway(int y) { return y >= 1 && y <= rings && deck(Round.ring(size()), y); }
     /** A walkway has a place at this ring: there is no door in it. */
@@ -417,7 +491,9 @@ public class TowerBlockEntity extends UnitBlockEntity {
     MutableComponent deck(int y) {
         List<int[]> ring = Round.ring(size());
         if (y < 1 || y > rings) return say("no_wall");
-        y = Math.min(rings, (y - 1) / 3 * 3 + 2); // in the middle of a section, clear of its seams
+        // the walkway that is here or a ring away, or else the middle of a section, clear of its seams
+        int mid = Math.min(rings, (y - 1) / 3 * 3 + 2);
+        y = deck(ring, y) ? y : y > 1 && deck(ring, y - 1) ? y - 1 : y < rings && deck(ring, y + 1) ? y + 1 : mid;
         boolean on = deck(ring, y);
         if (!on && !clear(ring, y)) return say("deck_blocked").withStyle(ChatFormatting.YELLOW);
         decks.set(y, !on);
@@ -517,12 +593,125 @@ public class TowerBlockEntity extends UnitBlockEntity {
     private FluidStack out(Job j, int i) { return j.out().get(nth(i, j.out().size())); }
     private int nth(int i, int of) { return kind == UnitKind.COLUMN ? i : of - 1 - i; }
 
-    /** Before it has seen a feed its outputs are named after what crude oil gives. */
+    // ---- what it is meant for, chosen with an output in the hand before anything is in it
+
+    /** The first feed of the chosen recipe and how many outputs it has; empty for crude oil. */
+    private String plan = "";
+    private int planOuts;
+
+    private static String id(Job j) { return j.like().isEmpty() ? "" : net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(j.like().getFirst().getFluid()).toString(); }
+    /** What can be chosen: every split once. Those the finished tower is too short for are left out. */
+    private List<Job> choices() {
+        List<Job> l = new ArrayList<>();
+        for (Job j : Job.all(level, kind)) if (!j.like().isEmpty() && l.stream().noneMatch(x -> id(x).equals(id(j)) && x.out().size() == j.out().size())) l.add(j);
+        l.sort(Comparator.comparing((Job j) -> !j.feed().test(Job.of("tfmg:crude_oil", 1))));
+        if (head) { List<Job> fit = l.stream().filter(j -> j.blocks() <= tall() || kind == UnitKind.COLUMN && !j.cold()).toList(); if (!fit.isEmpty()) return fit; }
+        return l;
+    }
+    /** The recipe everything is laid out for: what was chosen, or what goes with the feed that is in it. */
+    @Nullable
+    private Job aim() {
+        List<Job> all = choices();
+        if (all.isEmpty()) return null;
+        Job j = all.stream().filter(x -> id(x).equals(plan) && x.out().size() == planOuts).findFirst().orElse(all.getFirst());
+        if (feed.isEmpty() || j.feed().test(feed.getFluid())) return j;
+        return all.stream().filter(x -> x.feed().test(feed.getFluid())).findFirst().orElse(j);
+    }
+    /** Sneak and click with an output in the hand: the next thing it could be for. */
+    MutableComponent choose() {
+        List<Job> all = choices();
+        if (!feed.isEmpty()) all = all.stream().filter(j -> j.feed().test(feed.getFluid())).toList();
+        Job now = aim();
+        if (all.isEmpty() || now == null) return say("no_choice").withStyle(ChatFormatting.YELLOW);
+        int at = 0;
+        for (int i = 0; i < all.size(); i++) if (id(all.get(i)).equals(id(now)) && all.get(i).out().size() == now.out().size()) at = i;
+        Job j = all.get((at + 1) % all.size());
+        plan = id(j);
+        planOuts = j.out().size();
+        made.clear();
+        fits = null;
+        ran = 0;
+        roles();
+        look = true;
+        tell();
+        setChanged();
+        sendData();
+        return say("chosen_for", j.like().getFirst().getHoverName(), j.out().size(), wantLayers(j)).withStyle(ChatFormatting.GREEN);
+    }
+    private int wantLayers(@Nullable Job j) { return Math.max(kind.layers(), kind == UnitKind.COLUMN && j != null ? (j.blocks() + 2) / 3 : 0); }
+
+    /** Where the outputs of a split belong: the floor of each product from below (trays under it), and which output already has it. */
+    record Layout(Job job, int[] floor, int[] tap) {}
+    private int floor(int ring) { return ring > rings ? trays.cardinality() + 1 : trays.get(0, ring + 1).cardinality(); }
+    /** Around the outputs that are there, wherever they are; null if they cannot all be part of it. */
+    @Nullable
+    Layout layout(@Nullable Job j) {
+        if (j == null || rings == 0) return null;
+        int t = trays.cardinality(), k = j.out().size();
+        boolean whole = kind == UnitKind.COLUMN;
+        if (whole && j.blocks() > tall()) { // too short for it: a warm feed can still be cut more roughly
+            if (j.cold()) return null;
+            k = Math.min(k, t + 2);
+            j = j.fewer(k);
+            whole = false;
+        }
+        int need = whole ? Math.max(1, j.blocks() / 3 / Math.max(1, k - 1)) : 1, top = t + 1;
+        int[] here = new int[top + 1];
+        java.util.Arrays.fill(here, -1);
+        for (int i = 0; i < taps.size(); i++) {
+            int f = floor(taps.get(i).ring);
+            if (here[f] >= 0) return null; // two of them on one floor
+            here[f] = i;
+        }
+        int span = need * (k - 1) > t ? top : t;
+        double[][] cost = new double[k][top + 1];
+        int[][] from = new int[k][top + 1];
+        for (int i = 0; i < k; i++) for (int f = 0; f <= top; f++) {
+            double best = 1e9;
+            if (i == 0) { best = 0; for (int g = 0; g < f; g++) if (here[g] >= 0) best = 1e9; }
+            else { // no output may be left out between two products
+                int last = f - 1;
+                while (last > 0 && here[last] < 0) last--;
+                for (int g = f - need; g >= Math.max(0, last); g--) if (cost[i - 1][g] < best) { best = cost[i - 1][g]; from[i][f] = g; }
+            }
+            cost[i][f] = best + Math.abs(f - (k < 2 ? 0 : (double) i * span / (k - 1))) + (f > span && here[f] < 0 ? 100 : 0);
+        }
+        int end = -1;
+        for (int f = top, above = 0; f >= 0; f--) {
+            if (above == 0 && cost[k - 1][f] < 1e8 && (end < 0 || cost[k - 1][f] < cost[k - 1][end])) end = f;
+            if (here[f] >= 0) above++;
+        }
+        if (end < 0) return null;
+        int[] floor = new int[k], tap = new int[k];
+        for (int i = k - 1, f = end; i >= 0; f = from[i][f], i--) { floor[i] = f; tap[i] = here[f]; }
+        return new Layout(j, floor, tap);
+    }
+    /** The ring of a floor: that of its tray, or the next one where the wall is free. */
+    private int ringOf(int floor) {
+        if (floor > trays.cardinality()) return rings + 1;
+        int y = 1;
+        for (int n = 0, t = trays.nextSetBit(0); n < floor; n++, t = trays.nextSetBit(t + 1)) y = t;
+        for (int r = y; r <= rings && floor(r) == floor; r++) { int ring = r; if (ports.stream().noneMatch(p -> p.u() == ring && p.role() == UnitPort.Role.FEED)) return r; }
+        return y;
+    }
+
+    /** How many outputs it last ran with: then they keep their names. */
+    private int ran;
+    /** Which product each output will have, while some are still missing and nothing has run yet. */
+    @Nullable private int[] order;
+    private boolean planning() {
+        Job j = aim();
+        if (j == null || rings == 0 || taps.size() >= j.out().size() || taps.size() == ran && ran > 0 || level == null) return false;
+        for (FluidTank x : out) if (!x.isEmpty()) return false; // what is in them stays where it is
+        return feed.isEmpty() || fits == null || fits.job == null;
+    }
+    /** The names before anything has run. */
     private void expect() {
-        List<FluidStack> like = feed.isEmpty() ? kind == UnitKind.COLUMN ? List.of(Job.of("tfmg:crude_oil", 1)) : Job.all(level, kind).stream().findFirst().map(Job::like).orElse(List.of()) : List.of(feed.getFluid());
-        Fit f = like.isEmpty() ? null : fit(like.getFirst());
-        if (f == null || f.job == null) return;
-        for (FluidStack x : f.job.out()) made.add(x.copyWithAmount(1));
+        Job a = aim();
+        if (a == null) return;
+        FluidStack like = !feed.isEmpty() ? feed.getFluid() : a.like().isEmpty() ? FluidStack.EMPTY : a.like().getFirst();
+        Fit f = like.isEmpty() || planOuts > 0 && feed.isEmpty() ? null : fit(like);
+        for (FluidStack x : (f == null || f.job == null ? a : f.job).out()) made.add(x.copyWithAmount(1));
         shownKinds = made.size();
     }
 
@@ -530,11 +719,19 @@ public class TowerBlockEntity extends UnitBlockEntity {
 
     /** What leaves there: 1 and up a product, 0 a way in, which also gives back the coolant. */
     private int gives(BlockPos p) {
-        for (int i = 0; i < taps.size(); i++) if (taps.get(i).at.equals(p)) return 1 + Math.min(OUTS - 1, nth(i, Math.max(taps.size(), i + 1)));
+        for (int i = 0; i < taps.size(); i++) if (taps.get(i).at.equals(p)) return 1 + Math.min(OUTS - 1, order != null && i < order.length ? order[i] : nth(i, Math.max(taps.size(), i + 1)));
         return 0;
     }
     private void roles() {
-        if (made.isEmpty()) expect();
+        Layout laid = planning() ? layout(aim()) : null;
+        order = null;
+        if (laid != null) { // named by where they will be once all are on
+            made.clear();
+            for (FluidStack x : laid.job.out()) made.add(x.copyWithAmount(1));
+            shownKinds = made.size();
+            order = new int[taps.size()];
+            for (int i = 0; i < laid.tap.length; i++) if (laid.tap[i] >= 0) order[laid.tap[i]] = nth(i, laid.tap.length);
+        } else if (made.isEmpty()) expect();
         List<UnitPort> l = new ArrayList<>(inlets);
         for (Tap t : taps) l.add(new UnitPort(UnitPort.Role.OUT, t.at.getX() - worldPosition.getX(), t.ring, t.at.getZ() - worldPosition.getZ(), face(t.out), gives(t.at) - 1));
         ports = List.copyOf(l);
@@ -555,13 +752,37 @@ public class TowerBlockEntity extends UnitBlockEntity {
     private Component product(int g) { return g <= made.size() ? made.get(g - 1).getHoverName() : say("product", g); }
     MutableComponent what(BlockPos p) {
         int g = gives(p);
-        if (g == 0) return say("way_in", wants()).withStyle(ChatFormatting.AQUA);
-        return say("gives", product(g)).withStyle(ChatFormatting.GREEN);
+        if (g != 0) return say("gives", product(g)).withStyle(ChatFormatting.GREEN);
+        MutableComponent l = Component.empty();
+        for (Want w : goesIn()) { if (!l.getSiblings().isEmpty()) l.append(", "); l.append(w.name); }
+        return say("way_in", l).withStyle(ChatFormatting.AQUA);
     }
-    /** What goes in, by name. */
-    private Component wants() {
-        List<FluidStack> l = kind == UnitKind.COLUMN ? List.of() : Job.all(level, kind).stream().findFirst().map(Job::like).orElse(List.of());
-        return l.isEmpty() ? say("any_feed") : l.getFirst().getHoverName();
+    /** Something that goes in, and whether it is in. */
+    record Want(Component name, boolean in) {}
+    /** Everything the ways in take, the feed first. */
+    List<Want> goesIn() {
+        List<Want> l = new ArrayList<>();
+        Job j = aim();
+        Gear g = Gear.of(kind);
+        if (j != null && !j.like().isEmpty()) l.add(new Want(feed.isEmpty() ? j.like().getFirst().getHoverName() : feed.getFluid().getHoverName(), !feed.isEmpty()));
+        String helper = g != null ? g.helper() : kind == UnitKind.COLUMN && j != null && j.cold() ? "chilled_coolant" : "minecraft:water";
+        if (g != null && g.fills() != null) l.add(new Want(say("filling", buckets(g.fill()), Job.of(g.fills(), 1).getHoverName()), charge.getFluidAmount() >= g.fill()));
+        if (helper != null) l.add(new Want(Job.of(helper, 1).getHoverName(), !cool.isEmpty()));
+        if (kind == UnitKind.QUENCH) l.add(new Want(Job.of("pyrolysis_fuel_oil", 1).getHoverName(), !charge.isEmpty()));
+        return l;
+    }
+    /** What comes back out of a way in, null if nothing does. */
+    @Nullable
+    private Component returns() {
+        if (kind == UnitKind.QUENCH) return Job.of("warm_water", 1).getHoverName();
+        Job j = aim();
+        return kind != UnitKind.COLUMN ? null : Job.of(j != null && j.cold() ? "tfmg:cooling_fluid" : "warm_water", 1).getHoverName();
+    }
+    /** A click on a way in: what may go in, and what is not in yet. */
+    MutableComponent intake(BlockPos p) {
+        MutableComponent l = what(p), no = Component.empty();
+        for (Want w : goesIn()) if (!w.in) { if (!no.getSiblings().isEmpty()) no.append(", "); no.append(w.name); }
+        return no.getSiblings().isEmpty() ? l : l.append(". ").append(say("lacks", no).withStyle(ChatFormatting.YELLOW));
     }
 
     /** Client: a plate at each output. @param gives which product */
@@ -571,17 +792,13 @@ public class TowerBlockEntity extends UnitBlockEntity {
 
     /** Client: good places for the outputs that are still missing, for whoever holds one: ring, and what would leave there. */
     public List<Map.Entry<Integer, Component>> ghosts() {
-        List<Job> all = Job.all(level, kind);
-        FluidStack f = !feed.isEmpty() ? feed.getFluid() : kind == UnitKind.COLUMN ? Job.of("tfmg:crude_oil", 1) : all.isEmpty() ? FluidStack.EMPTY : all.getFirst().like().getFirst();
-        Job j = all.stream().filter(x -> x.feed().test(f) && x.blocks() <= tall()).max(Comparator.comparingInt(x -> x.out().size())).orElse(null);
-        if (j == null || rings == 0) return List.of();
-        int k = Math.min(j.out().size(), trays.cardinality() + 2);
-        List<Map.Entry<Integer, Component>> l = new ArrayList<>();
-        for (int i = 0; i < k; i++) {
-            int ring = spot(i, k);
-            if (taps.stream().noneMatch(t -> t.ring == ring)) l.add(Map.entry(ring, out(k == j.out().size() ? j : j.fewer(k), i).getHoverName()));
-        }
-        return l;
+        Job j = aim();
+        if (j == null) return List.of();
+        if (!feed.isEmpty()) { Fit f = fit(feed.getFluid()); if (f.job != null && f.job.out().size() == taps.size() && f.job.out().size() == j.out().size()) return List.of(); }
+        Layout l = layout(j);
+        List<Map.Entry<Integer, Component>> g = new ArrayList<>();
+        if (l != null) for (int i = 0; i < l.floor.length; i++) if (l.tap[i] < 0) g.add(Map.entry(ringOf(l.floor[i]), out(l.job, i).getHoverName()));
+        return g;
     }
     /** The ring for output i of k, spread over the trays; the last goes on the head if there are not enough. */
     private int spot(int i, int k) {
@@ -591,6 +808,14 @@ public class TowerBlockEntity extends UnitBlockEntity {
         for (int n = 0, t = trays.nextSetBit(0); n < f; n++, t = trays.nextSetBit(t + 1)) y = t;
         return y;
     }
+
+    /** Its outputs do not fit what is in it: the lamps on the base and the alarm in the control room. Gone by itself when they do. */
+    @Override public boolean misfit() {
+        if (level == null) return false;
+        if (level.isClientSide) return misfit;
+        return head && gap == null && !feed.isEmpty() && (taps.isEmpty() || fit().job == null);
+    }
+    private boolean misfit;
 
     /** What is not a pipe and holds something: into whatever tank wants it; at an output an empty one is filled. */
     boolean pour(ItemStack stack, Player player, net.minecraft.world.InteractionHand hand, BlockPos p) {
@@ -653,7 +878,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
 
     @Override boolean watched() { for (int y = 12; y < rings + 12; y += 12) if (dev.trey.tfmgpetro.Near.anybody(level, at(0, Math.min(y, rings + 1), 0))) return true; return false; }
     @Override net.minecraft.network.chat.MutableComponent waits() {
-        if (kind != UnitKind.COLUMN && kind != UnitKind.QUENCH) return super.waits();
+        if (!kind.walls()) return super.waits();
         BlockPos wrong = null; // a pump on the wall that only draws; fine for the warm water, but none pushes anything in
         for (UnitPort x : inlets) {
             BlockPos q = at(x);
@@ -670,7 +895,29 @@ public class TowerBlockEntity extends UnitBlockEntity {
             if (wrong == null) wrong = q.relative(out);
         }
         if (wrong != null) return say("pump_away", wrong.toShortString());
-        return say("wait_" + kind.name().toLowerCase(java.util.Locale.ROOT));
+        Job j = aim();
+        if (j == null) return super.waits();
+        // the one next thing: the outputs, then what is poured in once, water or steam, and the feed
+        Layout l = layout(j);
+        if (l != null && taps.size() < l.job.out().size()) return nextOutput(l);
+        if (l == null && !j.like().isEmpty()) { Component no = fit(j.like().getFirst()).wrong; if (no != null) return no.copy(); }
+        Gear g = Gear.of(kind);
+        Component need = null;
+        if (g != null && g.fills() != null && charge.getFluidAmount() < g.fill()) need = say("filling", buckets(g.fill()), Job.of(g.fills(), 1).getHoverName());
+        else {
+            List<Want> all = goesIn();
+            if (all.size() > 1 && !all.get(g != null && g.fills() != null ? 2 : 1).in && (g == null || g.helper() != null)) need = all.get(g != null && g.fills() != null ? 2 : 1).name;
+            else if (!all.isEmpty()) need = all.getFirst().name;
+        }
+        if (need == null) return super.waits();
+        return inlets.isEmpty() ? say("next_way_in", need) : say("next_pump", need);
+    }
+    private MutableComponent nextOutput(Layout l) {
+        int i = 0;
+        while (i < l.tap.length - 1 && l.tap[i] >= 0) i++;
+        int ring = ringOf(l.floor[i]);
+        Component name = out(l.job, i).getHoverName();
+        return ring > rings ? say("next_output_head", taps.size() + 1, l.tap.length, name) : say("next_output", taps.size() + 1, l.tap.length, name, ring);
     }
 
     /** What it still lacks before it can work. */
@@ -680,13 +927,18 @@ public class TowerBlockEntity extends UnitBlockEntity {
         if (rings == 0) return say("no_shell");
         if (gap != null) return say("gap", gap.toShortString());
         boolean few = trays.cardinality() < kind.layers();
-        if (!head && few) return kind == UnitKind.COLUMN ? say("next_trays", trays.cardinality(), kind.layers()) : say("next_inside", Units.of(kind).item().get().getDescription(), trays.cardinality(), kind.layers());
-        if (!head) return say("next_head", trays.cardinality());
+        if (!head) {
+            int want = wantLayers(aim()), n = trays.cardinality(), next = n == 0 ? 2 : trays.length() + 2;
+            Component inside = kind == UnitKind.COLUMN ? say("tray_name") : Units.of(kind).item().get().getDescription();
+            if (n < want) return rings < next ? say("next_wall", next) : say("next_layer", inside, next, n + 1, want);
+            if (rings < trays.length() - 1) return say("next_wall", trays.length() - 1);
+            return say("next_head", n);
+        }
         if (open) return say("open");
         if (mixed) return say("mixed");
         if (suits && !feed.isEmpty()) fit();
         if (few) return kind == UnitKind.COLUMN ? say("few", kind.layers(), trays.cardinality()) : say("few_in", kind.layers(), Units.of(kind).item().get().getDescription(), trays.cardinality());
-        if (taps.isEmpty()) return say("no_outputs");
+        if (taps.isEmpty()) { Layout l = layout(aim()); return l != null ? nextOutput(l) : say("no_outputs"); }
         return null;
     }
 
@@ -707,6 +959,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
     double flow(Job j) {
         made.clear();
         for (FluidStack f : j.out()) made.add(f.copyWithAmount(1));
+        ran = taps.size();
         if (shownKinds != made.size()) { shownKinds = made.size(); roles(); }
         if (kind == UnitKind.QUENCH) return wide(size()) / 2; // the full rate of a wide one
         if (kind != UnitKind.COLUMN) return wide(size());
@@ -749,9 +1002,15 @@ public class TowerBlockEntity extends UnitBlockEntity {
         List<Component> mine = new ArrayList<>();
         boolean all = dev.trey.tfmgpetro.GoggleText.all(sneaking);
         if (all || !head) mine.add(line(say(kind == UnitKind.COLUMN ? "built" : "built_in", size(), size(), rings, trays(), Units.of(kind).item().get().getDescription()).withStyle(ChatFormatting.GRAY)));
+        Job j = aim();
+        if (!runs() && feed.isEmpty() && rings > 0 && j != null && !j.like().isEmpty() && choices().size() > 1) mine.add(line(say("for", j.like().getFirst().getHoverName(), j.out().size()).withStyle(ChatFormatting.GRAY)));
         if (lookedAt != null && (TowerBlock.Shell.look(level.getBlockState(lookedAt)) == TowerBlock.Shell.Look.PORT || level.getBlockState(lookedAt).is(Units.OUTLET.get()) || lookedAt.equals(dome()))) {
-            mine.add(line(what(lookedAt)));
-            if (all && gives(lookedAt) == 0 && (kind == UnitKind.COLUMN || kind == UnitKind.QUENCH)) mine.add(line(say("way_back").withStyle(ChatFormatting.GRAY)));
+            if (gives(lookedAt) != 0) mine.add(line(what(lookedAt)));
+            else { // a way in: everything that may go in here, and what it still lacks
+                mine.add(line(say("way_takes").withStyle(ChatFormatting.AQUA)));
+                for (Want w : goesIn()) mine.add(line(say(w.in ? "want_in" : "want_no", w.name).withStyle(w.in ? ChatFormatting.GREEN : ChatFormatting.YELLOW)));
+                if (returns() != null) mine.add(line(say("way_back", returns()).withStyle(ChatFormatting.GRAY)));
+            }
         }
         if (loose) mine.add(line(say("loose").withStyle(ChatFormatting.YELLOW)));
         t.addAll(Math.min(1, t.size()), mine);
@@ -777,6 +1036,9 @@ public class TowerBlockEntity extends UnitBlockEntity {
         t.putLongArray("Decks", decks.toLongArray());
         t.putLongArray("Bare", bare.toLongArray());
         t.putInt("Outputs", 1); // since the outputs are blocks of their own
+        t.putString("Plan", plan);
+        t.putInt("PlanOuts", planOuts);
+        t.putInt("Ran", ran);
         ListTag m = new ListTag();
         for (FluidStack f : made) m.add(f.saveOptional(r));
         t.put("Made", m);
@@ -784,6 +1046,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
         t.putInt("Windows", windows);
         t.putIntArray("Signs", ports.stream().filter(p -> p.role() == UnitPort.Role.OUT).flatMapToInt(p -> java.util.stream.IntStream.of(p.r() | p.u() << 4 | p.b() << 12 | p.face().ordinal() << 16, gives(at(p)))).toArray());
         t.putBoolean("Loose", loose);
+        t.putBoolean("Misfit", misfit());
         if (door != null) t.putLong("Door", door.subtract(worldPosition).asLong());
         if (gap != null) t.putLong("Gap", gap.subtract(worldPosition).asLong());
     }
@@ -802,6 +1065,9 @@ public class TowerBlockEntity extends UnitBlockEntity {
         decks.or(BitSet.valueOf(t.getLongArray("Decks")));
         bare.clear();
         bare.or(BitSet.valueOf(t.getLongArray("Bare")));
+        plan = t.getString("Plan");
+        planOuts = t.getInt("PlanOuts");
+        ran = t.getInt("Ran");
         made.clear();
         for (Tag x : t.getList("Made", Tag.TAG_COMPOUND)) { FluidStack f = FluidStack.parseOptional(r, (CompoundTag) x); if (!f.isEmpty()) made.add(f); }
         if (!client && rings > 0 && !t.contains("Outputs")) old(t);
@@ -816,6 +1082,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
         up.sort(Comparator.comparingInt(Tap::ring));
         taps = List.copyOf(up);
         loose = t.getBoolean("Loose");
+        misfit = t.getBoolean("Misfit");
         door = t.contains("Door") ? BlockPos.of(t.getLong("Door")).offset(worldPosition) : null;
 
         gap = t.contains("Gap") ? BlockPos.of(t.getLong("Gap")).offset(worldPosition) : null;

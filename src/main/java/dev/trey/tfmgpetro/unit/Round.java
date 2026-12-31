@@ -78,13 +78,21 @@ public final class Round {
     }
     private static VoxelShape band(int n, int x, int z, double from, double to, double y0, double y1) { return band(n, x, z, from, to, y0, y1, 0); }
 
-    static VoxelShape wall(int n, int x, int z, boolean tray, boolean deck) {
-        return SHAPES.computeIfAbsent("w" + n + x + z + tray + deck, k -> {
+    /** @param walk 1 a walkway around it, 2 one that goes out a block and a block to each side, round a pipe or a pump */
+    static VoxelShape wall(int n, int x, int z, boolean tray, int walk) {
+        return SHAPES.computeIfAbsent("w" + n + x + z + tray + walk, k -> {
             VoxelShape w = band(n, x, z, flat(n) - WALL, flat(n) + 0.01, 0, 16);
             if (tray && !ladder(n, x, z)) w = Shapes.or(w, band(n, x, z, 0, flat(n) - WALL, 0, 3));
-            return deck && !ladder(n, x, z) ? Shapes.or(w, band(n, x, z, flat(n), flat(n) + 9 / 16.0, 4, 5.5, 8)) : w;
+            if (walk == 0 || ladder(n, x, z)) return w; // at the rungs see TowerBlock.Shell
+            w = Shapes.or(w, ledge(n, x, z));
+            Direction out = walk == 2 ? out(n, x, z) : null;
+            if (out == null) return w;
+            double deep = out.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 32 : -16, face = out.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 13.5 : 2.5;
+            return Shapes.or(w, out.getAxis() == Direction.Axis.X ? Block.box(Math.min(deep, face), 4, -16, Math.max(deep, face), 5.5, 32) : Block.box(-16, 4, Math.min(deep, face), 32, 5.5, Math.max(deep, face)));
         });
     }
+    /** The floor of the walkway in this block. */
+    static VoxelShape ledge(int n, int x, int z) { return SHAPES.computeIfAbsent("l" + n + x + z, k -> band(n, x, z, flat(n), flat(n) + 9 / 16.0, 4, 5.5, 8)); }
     static VoxelShape rim(int n, int x, int z, boolean tray) { return !tray || ladder(n, x, z) ? Shapes.empty() : SHAPES.computeIfAbsent("r" + n + x + z, k -> band(n, x, z, 0, flat(n) - WALL, 0, 3)); }
     static VoxelShape base(int n, int x, int z) { return ring(n, x, z) ? SHAPES.computeIfAbsent("b" + n + x + z, k -> Shapes.or(Block.box(ladder(n, x, z) ? 2 : 0, 0, 0, 16, 4, 16), band(n, x, z, 0, flat(n) + 0.02, 4, 16))) : Shapes.block(); }
     static VoxelShape head(int n, int x, int z) {

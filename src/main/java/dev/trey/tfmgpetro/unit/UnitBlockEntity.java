@@ -817,6 +817,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     // ---- from the control room
 
     public boolean tripped() { return !trip.isEmpty(); }
+    /** Built so that what is in it cannot be worked: a tower whose outputs do not fit. */
+    public boolean misfit() { return false; }
     public boolean held() { return stopped; }
     public int limit() { return limit; }
     public int rate() { return runs ? rate : 0; }

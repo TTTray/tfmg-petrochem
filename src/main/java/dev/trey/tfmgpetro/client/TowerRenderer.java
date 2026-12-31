@@ -19,11 +19,12 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 /** What stands on the trays, only for towers one can look into; and where a block of the wall is missing, for whoever wears goggles. */
 final class TowerRenderer {
-    private static final double FAR = 48;
+    private static final double FAR = 48, GHOSTS = 48;
 
     static void draw(TowerBlockEntity t, PoseStack pose, MultiBufferSource buffers) {
         Minecraft mc = Minecraft.getInstance();
         signs(t, pose, buffers);
+        if (t.misfit()) lamps(t, pose, buffers);
         if (t.windows() == 0 || t.trays() == 0 || t.getLevel() == null) return;
         var eye = mc.gameRenderer.getMainCamera().getPosition();
         boolean here = t.getLevel() == mc.level;
@@ -57,9 +58,16 @@ final class TowerRenderer {
         boolean here = t.getLevel() == mc.level;
         var eye = here ? dev.trey.tfmgpetro.arm.Ports.local(t.getLevel(), t.getBlockPos(), mc.gameRenderer.getMainCamera().getPosition()) : null;
         for (var s : t.signs) if (s.out() != Direction.UP && (eye == null || s.at().getCenter().distanceToSqr(eye) < 20 * 20)) plate(t, s.at().subtract(t.getBlockPos()), s.out(), t.text(s), 0xFF20160A, pose, buffers);
-        if (!here || mc.player == null || !mc.player.isHolding(x -> x.is(dev.trey.tfmgpetro.unit.Units.OUTLET.get().asItem())) || t.getBlockPos().getCenter().distanceToSqr(eye) > 40 * 40) return;
+        // the one on the head has its name too, on the side one stands at
+        if (eye != null) for (var s : t.signs) if (s.out() == Direction.UP && s.at().getCenter().distanceToSqr(eye) < 20 * 20) {
+            int n = t.size(), mid = n / 2;
+            Direction d = Direction.getNearest(eye.x - t.getBlockPos().getX() - n / 2.0, 0, eye.z - t.getBlockPos().getZ() - n / 2.0);
+            plate(t, new BlockPos(d.getAxis() == Direction.Axis.X ? d.getStepX() > 0 ? n - 1 : 0 : mid, s.at().getY() - t.getBlockPos().getY(), d.getAxis() == Direction.Axis.Z ? d.getStepZ() > 0 ? n - 1 : 0 : mid), d, t.text(s), 0xFFFFE9B0, pose, buffers);
+        }
+        if (!here || mc.player == null || !mc.player.isHolding(x -> x.is(dev.trey.tfmgpetro.unit.Units.OUTLET.get().asItem()))) return;
         int n = t.size(), mid = n / 2;
         double x = eye.x - t.getBlockPos().getX() - n / 2.0, z = eye.z - t.getBlockPos().getZ() - n / 2.0;
+        if (x * x + z * z > GHOSTS * GHOSTS) return; // how far out, not how high up: a tower is taller than that
         Direction d = Direction.getNearest(x, 0, z); // the side one stands at
         BlockPos cell = switch (d) { case EAST -> new BlockPos(n - 1, 0, mid); case NORTH -> new BlockPos(mid, 0, 0); case SOUTH -> new BlockPos(mid, 0, n - 1); default -> new BlockPos(0, 0, mid == (n - 1) / 2 ? mid + (n > 3 ? 1 : 0) : mid); };
         if (n == 3 && d == Direction.WEST) return; // only the ladder there
@@ -67,7 +75,20 @@ final class TowerRenderer {
             boolean head = g.getKey() > t.rings();
             BlockPos r = head ? new BlockPos(mid, g.getKey(), mid) : cell.above(g.getKey());
             Outliner.getInstance().showAABB(net.createmod.catnip.data.Pair.of(t, g.getKey()), new AABB(t.getBlockPos().offset(r)).deflate(0.05)).colored(0x4FBF5B).lineWidth(1 / 16F);
-            if (!head) plate(t, r, d, g.getValue(), 0xFF9BE8A4, pose, buffers);
+            plate(t, head ? cell.above(g.getKey()) : r, d, g.getValue(), 0xFF9BE8A4, pose, buffers); // the head's name hangs at the side one stands at
+        }
+    }
+    /** Red lamps on the four posts of the foundation: the outputs do not fit. */
+    private static void lamps(TowerBlockEntity t, PoseStack pose, MultiBufferSource buffers) {
+        if (t.getLevel() == null || (t.getLevel().getGameTime() / 10 & 1) != 0) return; // it blinks
+        var draw = Minecraft.getInstance().getBlockRenderer();
+        float n = t.size(), in = 2.6F / 16;
+        for (float x : new float[]{in, n - in}) for (float z : new float[]{in, n - in}) {
+            pose.pushPose();
+            pose.translate(x - 3 / 16F, 23 / 16F, z - 3 / 16F);
+            pose.scale(6 / 16F, 6 / 16F, 6 / 16F);
+            draw.renderSingleBlock(net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), pose, buffers, 0xF000F0, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
         }
     }
     /** @param r the block, from the corner of the tower */

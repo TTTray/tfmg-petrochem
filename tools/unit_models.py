@@ -98,8 +98,26 @@ def add(out, P):
             p = out[t + f"plate{c}"] = Part(); P.shell(p, q, -16 * c, q, 48 - 16 * c)
         p = out[t + "low"] = Part(); flange(p, 0, 2.4)
         p = out[t + "high"] = Part(); flange(p, 13.6, 16)
-        p = out[t + "deck"] = Part(); ring(p, "y", 4, 5.4, r, r + 9, "rim", n=n); deck(p, 5.5, r, r + 8, n); [ring(p, "y", 4 + h, 4.8 + h, r + 8, r + 9, "yellow", n=n) for h in (7, 13)]
+        p = out[t + "deck"] = Part(); ring(p, "y", 4, 5.4, r, r + 9, "rim", n=n); deck(p, 5.5, r, r + 8, n)
+        # its railing is a part of its own: it stops where the walkway goes out round a pipe
+        p = out[t + "rail"] = Part(); [ring(p, "y", 4 + h, 4.8 + h, r + 8, r + 9, "yellow", n=n) for h in (7, 13)]
         for i in range(n): a = math.radians(360 / n * (i + .5)); k = (r + 8.4) / math.cos(math.pi / n); x, z = k * math.cos(a), k * math.sin(a); p.box((x - .5, 5, z - .5), (x + .5, 18, z + .5), "yellow", "worn")
+        for x in {3: (1,), 4: (1, 2), 5: (1, 2, 3)}[w]:  # the bay: one block out in front of this block and of the ones beside it
+            h = w * 8; a = x * 16 - h; far, lift = -h - 16, x * .02  # two of them side by side do not flicker
+            p = out[f"{t}bay-cell_{x}"] = Part()
+            edge = lambda u: -min(r + 9, (r + 9) * math.sqrt(2) - abs(u)); turn = (r + 9) * (math.sqrt(2) - 1)  # where the walkway beside it runs
+            p.box((a, 4 + lift, far), (a + 16, 5.4 + lift, -r), "rim", "flat")
+            for x0, x1 in ((a - 16, a), (a, a + 16), (a + 16, a + 32)):
+                cuts = [x0, *[c for c in (-turn, turn) if x0 < c < x1], x1]
+                for u, v in zip(cuts, cuts[1:]):
+                    near = (-r, -r) if x0 == a else (edge(u), edge(v))
+                    for y, up in ((5.5 + lift, 1), (4 + lift, -1)): P.quad(p, P.tex("iron", "grate", max(4, round(v - u)), 16), [V((u, y, far)), V((v, y, far)), V((v, y, near[1])), V((u, y, near[0]))], V((0, up, 0)))
+                p.box((x0, 4 + lift, far), (x1, 5.4 + lift, far + 1.2), "rim", "flat")
+            for u in (a - 16, a + 30.8): p.box((u, 4 + lift, far), (u + 1.2, 5.4 + lift, edge(u + .6)), "rim", "flat")
+            for y in (11, 17):
+                p.box((a - 16, y, far), (a + 32, y + .8, far + 1), "yellow", "worn")
+                for u in (a - 16, a + 31): p.box((u, y, far), (u + 1, y + .8, edge(u + .5) + 1), "yellow", "worn")
+            for u, v in ((a - 15.5, far + .5), (a + .5, far + .5), (a + 15.5, far + .5), (a + 31.5, far + .5), (a - 15.5, edge(a - 15.5) + .5), (a + 31.5, edge(a + 31.5) + .5)): p.box((u - .5, 5, v - .5), (u + .5, 18, v + .5), "yellow", "worn")
         # rungs outside, on the north side where the cutter wants them
         x = {3: 0, 4: 8, 5: 0}[w]; p = out[t + "rungs"] = Part()
         for o in (-3.2, 3.2): p.box((x + o - .5, 0, -r - 2.4), (x + o + .5, 16, -r - 1.4), "yellow", "worn")
