@@ -27,7 +27,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /** Invisible. A wide base is bigger than its block; this is the part its flange is in, so pipes meet the flange. Belongs to the base. */
-public class FlareInletBlock extends Block implements IWrenchable {
+public class FlareInletBlock extends Block implements IWrenchable, com.simibubi.create.api.equipment.goggles.IProxyHoveringInformation {
+    @Override public BlockPos getInformationSource(Level level, BlockPos pos, BlockState s) {
+        var cap = FlareAccess.find(level, base(s, pos));
+        return cap == null ? pos : cap.getBlockPos();
+    }
     /** Towards the base. */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 

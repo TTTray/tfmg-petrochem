@@ -18,3 +18,5 @@
 **Open.** The bang and hitboxes want a try by hand. All four sizes were seen in the game on December 29.
 
 **0.8.64 static review, December 31.** The motor now syncs MotorVolts separately from the wire plug's Volts. TransformerSelfTest checks the update sent for a High Voltage Kit with a live duct and bare screws. Game tests pending.
+
+**December 31, 0.8.65 candidate, audit 4.** The final Create HUD pass in `GoggleText.display` bounds motor output after supply and wire hints. The detailed view stays available by sneaking or setting `fullGoggles`. Check the visible live voltage and fault advice on both motor sizes and the extra-large motor after integration.

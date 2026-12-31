@@ -25,7 +25,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * One piece of a flare stack. Pipes may feed any piece; the fluid goes straight to the cap on top. While the flare burns
  * every piece gives off light, so the ground around a tall stack is lit too.
  */
-public class FlareStackBlock extends Block implements IWrenchable {
+public class FlareStackBlock extends Block implements IWrenchable, com.simibubi.create.api.equipment.goggles.IProxyHoveringInformation {
+    @Override public BlockPos getInformationSource(Level level, BlockPos pos, BlockState s) {
+        var cap = FlareAccess.find(level, pos);
+        return cap == null ? pos : cap.getBlockPos();
+    }
     /** How brightly the flare burns: 0 off, 1 small, 2 medium, 3 full. */
     public static final IntegerProperty GLOW = IntegerProperty.create("glow", 0, 3);
     /** Which third of a section this is, from the height: every third block carries a flange, like on the columns. */

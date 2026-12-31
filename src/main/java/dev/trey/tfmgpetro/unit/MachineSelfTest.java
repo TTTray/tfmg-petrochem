@@ -72,6 +72,8 @@ final class MachineSelfTest {
         p.setGameMode(GameType.SURVIVAL);
         p.moveTo(o.getX() + 0.5, 91, o.getZ() - 5.5, 0, 0);
         try {
+            GoggleSelfTest.run(l, o, check);
+            remnants(o, check);
             buckets(o, check);
             looks(o, check);
             breaking(o, check);
@@ -84,11 +86,37 @@ final class MachineSelfTest {
         }
     }
 
+    private static void remnants(BlockPos o, BiConsumer<String, Boolean> check) {
+        for (int x = -48; x <= 48; x += 16) for (int z = -48; z <= 48; z += 16) l.getChunk(o.offset(x, 0, z));
+        UnitBlockEntity u = machine(UnitKind.FURNACE, o);
+        BlockPos real = o.relative(u.facing().getCounterClockWise());
+        var checks = UnitIndex.of(l).checks;
+        BlockPos lost = o.east(6);
+        // Simulate a legacy chunk containing an invisible part without its foundation.
+        l.setBlock(lost, Units.PART.get().defaultBlockState(), 2);
+        checks.scan(l.getChunkAt(lost));
+        checks.scan(l.getChunkAt(real));
+        checks.tick(l);
+        boolean loaded = l.getBlockState(lost).isAir() && l.getBlockState(real).is(Units.PART.get());
+        l.setBlock(lost, Units.PART.get().defaultBlockState(), 2);
+        hold(ItemStack.EMPTY);
+        click(lost, Direction.UP);
+        checks.tick(l);
+        check.accept("machines: load and click remove a stray part but keep the row across a chunk boundary",
+                loaded && l.getBlockState(lost).isAir() && UnitBlockEntity.of(l, real) == u);
+        clear(o);
+    }
+
     private static void buckets(BlockPos o, BiConsumer<String, Boolean> check) {
         StringBuilder bad = new StringBuilder();
         // every machine that wants a first filling, by hand, on any of its sides
         for (Object[] x : new Object[][]{{UnitKind.CHILLER, "tfmg:propane_bucket", 4}, {UnitKind.TRAIN, "tfmg:propylene_bucket", 8}, {UnitKind.COLDBOX, "tfmgpetro:mixed_refrigerant_bucket", 8}}) {
             UnitBlockEntity u = machine((UnitKind) x[0], o);
+            if (u.kind == UnitKind.CHILLER || u.kind == UnitKind.TRAIN) {
+                var lines = GoggleSelfTest.read(u);
+                check.accept("machines: " + u.kind + " goggles explain the second LPG tower and the shaft " + lines,
+                        GoggleSelfTest.fits(lines) && lines.toString().contains("goggles.propane") && lines.toString().contains("goggles.shaft_"));
+            }
             Item full = item((String) x[1]);
             int want = (int) x[2];
             if (full == Items.AIR) { bad.append(x[1]).append(" is no item  "); continue; }
@@ -220,10 +248,10 @@ final class MachineSelfTest {
         Direction d = u.drive();
         BlockPos in = o.relative(d);
         var shaft = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:shaft")).defaultBlockState();
-        boolean free = !UnitBlockEntity.driven(l, in, d);
+        boolean free = !UnitBlockEntity.driven(l, in, d) && GoggleSelfTest.read(u).toString().contains("goggles.shaft_row");
         hold(new ItemStack(item("create:shaft"), 2));
         click(o, d);
-        boolean placed = l.getBlockState(in).is(shaft.getBlock()) && UnitBlockEntity.driven(l, in, d);
+        boolean placed = l.getBlockState(in).is(shaft.getBlock()) && UnitBlockEntity.driven(l, in, d) && u.shaftHint() == null;
         l.setBlock(in, shaft.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS, d.getClockWise().getAxis()), 2);
         boolean across = !UnitBlockEntity.driven(l, in, d);
         check.accept("machines: the green box goes away once a shaft that connects is there, not for one that lies across " + free + placed + across, free && placed && across);

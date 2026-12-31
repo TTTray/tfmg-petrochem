@@ -123,6 +123,7 @@ public class FireMonitorBlockEntity extends BlockEntity implements IHaveGoggleIn
     @Override
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        if (!dev.trey.tfmgpetro.GoggleText.all(sneaking)) return dev.trey.tfmgpetro.GoggleText.brief(t, status());
         t.add(Component.literal("    ").append(status()));
         if (!tank.isEmpty()) t.add(Component.literal("    ").append(tank.getFluid().getHoverName()).append(String.format(" %,d / %,d mB", tank.getFluidAmount(), tank.getCapacity())).withStyle(ChatFormatting.GRAY));
         return true;

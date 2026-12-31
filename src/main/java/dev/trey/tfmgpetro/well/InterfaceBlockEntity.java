@@ -176,6 +176,7 @@ public class InterfaceBlockEntity extends BlockEntity implements IHaveGoggleInfo
     @Override
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        if (!dev.trey.tfmgpetro.GoggleText.all(sneaking)) return dev.trey.tfmgpetro.GoggleText.brief(t, status());
         t.add(Component.literal("     ").append(status()));
         t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.interface.skid", pumps, rate, Config.fracRate()).withStyle(ChatFormatting.GRAY)));
         return true;

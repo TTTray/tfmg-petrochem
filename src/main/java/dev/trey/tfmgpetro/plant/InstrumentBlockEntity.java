@@ -243,6 +243,7 @@ public class InstrumentBlockEntity extends BlockEntity implements IHaveGoggleInf
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        if (!dev.trey.tfmgpetro.GoggleText.all(sneaking)) return dev.trey.tfmgpetro.GoggleText.brief(tooltip, text().withStyle(piped ? ChatFormatting.AQUA : ChatFormatting.YELLOW));
         tooltip.add(Component.literal("    ").append(text().withStyle(piped ? ChatFormatting.AQUA : ChatFormatting.YELLOW)));
         if (kind() == InstrumentKind.FLOW && (total > 0 || batch > 0)) tooltip.add(Component.literal("    ").append(batch == 0 ? Component.translatable("tfmgpetro.meter.passed", buckets(total)) : Component.translatable("tfmgpetro.meter.of", buckets(total), batch)).withStyle(done ? ChatFormatting.GOLD : ChatFormatting.GRAY));
         if (!watch.isEmpty()) tooltip.add(Component.literal("    ").append(watching().copy().withStyle(ChatFormatting.GRAY)));

@@ -46,7 +46,14 @@ abstract class DistillationTowerMixin extends SmartBlockEntity {
 
     @Inject(method = "addToGoggleTooltip", at = @At("RETURN"))
     private void tfmgpetro$goggles(List<Component> tooltip, boolean sneaking, CallbackInfoReturnable<Boolean> cir) {
-        if (level != null) TowerRules.check(worldPosition, outputs, tank.getFluid(), tfmgpetro$tankTop()).describe(tooltip);
+        if (level == null) return;
+        var result = TowerRules.check(worldPosition, outputs, tank.getFluid(), tfmgpetro$tankTop());
+        if (dev.trey.tfmgpetro.GoggleText.all(sneaking)) { result.describe(tooltip); return; }
+        tooltip.clear();
+        dev.trey.tfmgpetro.GoggleText.line(tooltip, getBlockState().getBlock().getName());
+        if (result.special() && !result.ok() && result.outputs() > 0) result.describe(tooltip);
+        else dev.trey.tfmgpetro.GoggleText.line(tooltip, tank.isEmpty() ? Component.translatable("tfmgpetro.unit.no_feed") : tank.getFluid().getHoverName());
+        dev.trey.tfmgpetro.GoggleText.compact(tooltip);
     }
 
     /** Y of the highest tank block, or the controller's own if there is no tank. */

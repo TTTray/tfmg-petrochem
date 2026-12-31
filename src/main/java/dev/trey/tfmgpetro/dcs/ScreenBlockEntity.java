@@ -1,5 +1,7 @@
 package dev.trey.tfmgpetro.dcs;
 
+import dev.trey.tfmgpetro.GoggleText;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -18,7 +20,22 @@ import java.util.HashSet;
 import java.util.Set;
 
 /** The computer, a desk or an LCD panel. Of a wall only the upper left panel shows and knows anything. */
-public class ScreenBlockEntity extends BlockEntity {
+public class ScreenBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation {
+    @Override public boolean addToGoggleTooltip(java.util.List<net.minecraft.network.chat.Component> t, boolean sneak) {
+        var screen = main();
+        if (screen == null) return false;
+        GoggleText.line(t, getBlockState().getBlock().getName());
+        if (screen.code == 0) GoggleText.line(t, Component.translatable("tfmgpetro.goggles.link"));
+        else {
+            GoggleText.line(t, Component.translatable(screen.view.getInt("Alarm") > 0 ? "tfmgpetro.goggles.alarm" : screen.view.isEmpty() ? "tfmgpetro.goggles.wait" : "tfmgpetro.goggles.watch"));
+            if (GoggleText.all(sneak)) {
+                GoggleText.line(t, Component.literal(screen.view.getString("Name")));
+                GoggleText.line(t, Component.translatable("tfmgpetro.dcs.code", screen.code));
+            } else GoggleText.more(t);
+        }
+        return true;
+    }
+
     static final int WIDEST = 12, HIGHEST = 8;
     /** Plant, trends, alarms, overview. */
     static final int PAGES = 4;

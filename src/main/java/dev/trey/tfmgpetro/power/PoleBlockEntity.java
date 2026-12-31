@@ -81,8 +81,13 @@ public class PoleBlockEntity extends PostBlockEntity {
 
     @Override
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
-        if (lamp()) super.addToGoggleTooltip(t, sneaking); else t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        if (lamp() && dev.trey.tfmgpetro.GoggleText.all(sneaking)) super.addToGoggleTooltip(t, sneaking); else t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
         t.add(Component.literal("    ").append(Component.literal(DuctNet.show(told[0], "V") + "   " + DuctNet.show(told[1], "W")).withStyle(told[2] > 0 ? ChatFormatting.YELLOW : ChatFormatting.AQUA)));
+        if (!dev.trey.tfmgpetro.GoggleText.all(sneaking)) {
+            if (to.isEmpty()) dev.trey.tfmgpetro.GoggleText.line(t, Component.translatable("tfmgpetro.goggles.pole"));
+            dev.trey.tfmgpetro.GoggleText.compact(t);
+            return true;
+        }
         boolean high = ((PoleBlock) getBlockState().getBlock()).high;
         if (to.isEmpty()) for (String k : new String[]{"wire1", "wire2"}) t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.pole." + k).withStyle(ChatFormatting.GRAY)));
         else t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.string.count", to.size(), Strung.MOST).withStyle(ChatFormatting.GRAY)));

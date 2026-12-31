@@ -17,3 +17,11 @@
 **Open.** Nothing of this was seen in the game. Smoke amount and the guide's size are guesses. A few tiny overlapping faces remain on the cold box and chiller train (about 3 pixels each).
 
 **0.8.64 static review, December 31.** A furnace checks only its own roof when moving or clearing its stack. A solid obstruction stops the column. MachineSelfTest grows a furnace beside a second stack and checks that the second stays solid. Game tests pending.
+
+## December 31, 0.8.65 candidate, agent/polish65
+
+- Audit 4 and 5. Normal goggles show at most four lines of 45 characters each, including the sneak hint. Sneak or enable client `detail.fullGoggles` for flange labels, stress, recipes and other details. `GoggleText.display` runs at Create's overlay after optional subclasses append their lines. `GoggleSelfTest` exercises that pass on registered controller types, including the DCS and flares. Proxy shafts read their controller. Test the actual overlay with and without Power Grid.
+- `detail.showShaftSpots` defaults off. An undriven machine describes its connection in words. With the setting on, the old held-part and shaft checks still apply. `MachineSelfTest` clicks a shaft onto a furnace.
+- Audit 18. Run LPG through a second Distillation Tower for Propane. See both chiller tooltips, the filling prompt and the cooling Ponder caption in `tools/lang.d/polish65.json`.
+- Audit 21. `PartChecks` queues Machine Parts on chunk load, touch or neighbor updates. After controllers register, it removes unowned parts without drops. Legacy parts have no owner coordinates, so it waits for every possible foundation chunk along either row axis. A long cooling row can reach 39 blocks. The check retries on chunk load and never requests terrain. Test loading the part chunk first and approaching the foundation later.
+- Added checks are pending the boss's compile and game runs. The shared checkout baseline was `7f7a0fe4`.

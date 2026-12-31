@@ -68,6 +68,14 @@ public class BigPumpBlockEntity extends PumpBlockEntity {
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
+        if (!dev.trey.tfmgpetro.GoggleText.all(sneaking)) {
+            dev.trey.tfmgpetro.GoggleText.line(tooltip, getBlockState().getBlock().getName());
+            Component now = stopped ? Component.translatable("tfmgpetro.dcs.held").withStyle(ChatFormatting.RED)
+                    : getSpeed() != 0 ? Component.translatable("tfmgpetro.big_pump.flow", (int) (Math.abs(getSpeed()) / 2)).withStyle(ChatFormatting.AQUA)
+                    : kind.bent ? Component.translatable("tfmgpetro.goggles.pump", dev.trey.tfmgpetro.valve.ManifoldBlockEntity.name(getBlockState().getValue(BigPumpBlock.FACING).getClockWise()))
+                    : Component.translatable(kind.shaftUp > 0 ? "tfmgpetro.goggles.pump_high" : "tfmgpetro.goggles.pump_across");
+            return dev.trey.tfmgpetro.GoggleText.brief(tooltip, now);
+        }
         super.addToGoggleTooltip(tooltip, sneaking);
         if (stopped) tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.dcs.held").withStyle(ChatFormatting.RED)));
         tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.big_pump.flow", (int) (Math.abs(getSpeed()) / 2)).withStyle(ChatFormatting.AQUA)));

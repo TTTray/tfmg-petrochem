@@ -155,6 +155,7 @@ public class BatteryBlockEntity extends com.simibubi.create.foundation.blockEnti
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        if (!dev.trey.tfmgpetro.GoggleText.all(sneaking)) return dev.trey.tfmgpetro.GoggleText.brief(tooltip, status());
         tooltip.add(Component.literal("    ").append(status()));
         tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.power.in", bankIn, bankOut).withStyle(ChatFormatting.GRAY)));
         return true;

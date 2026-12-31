@@ -115,7 +115,15 @@ public class PylonBlockEntity extends com.simibubi.create.foundation.blockEntity
     @Override
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
-        if (shown.length < 9) return true;
+        if (shown.length < 9) return dev.trey.tfmgpetro.GoggleText.brief(t, status());
+        if (!dev.trey.tfmgpetro.GoggleText.all(sneaking)) {
+            if (shown[5] == 0) dev.trey.tfmgpetro.GoggleText.line(t, Component.translatable("tfmgpetro.dcs.held"));
+            else if (shown[4] != 0) line(t, "short", ChatFormatting.YELLOW);
+            else if (to.length == 0) for (int i = 1; i < 3; i++) line(t, "no_wire" + i, ChatFormatting.YELLOW);
+            else line(t, shown[1] + shown[2] == 0 ? "still" : shown[8] > 0 ? "gives" : "takes", ChatFormatting.AQUA, String.format("%,d", (int) shown[0]));
+            dev.trey.tfmgpetro.GoggleText.compact(t);
+            return true;
+        }
         if (to.length == 0) for (int i = 1; i < 3; i++) line(t, "no_wire" + i, ChatFormatting.YELLOW);
         else line(t, shown[1] + shown[2] == 0 ? "still" : shown[8] > 0 ? "gives" : "takes", shown[8] > 0 ? ChatFormatting.GREEN : ChatFormatting.AQUA, String.format("%,d", (int) shown[0]));
         t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.pylon.line", String.format("%,d", (int) shown[1]), String.format("%,d", (int) shown[2]), (int) shown[3]).withStyle(ChatFormatting.GRAY)));

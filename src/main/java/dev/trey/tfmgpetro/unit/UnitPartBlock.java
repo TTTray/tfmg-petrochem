@@ -36,7 +36,11 @@ public class UnitPartBlock extends Block implements net.minecraft.world.level.bl
     public UnitPartBlock(Properties p) { super(p); registerDefaultState(defaultBlockState().setValue(DOOR, false).setValue(LOW, false)); }
 
     @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(LOW) ? SKID : l instanceof Level w && UnitIndex.of(w).get(p) instanceof UnitBlockEntity u && u.sections() > 0 ? Hull.touch(u, p) : Shapes.block(); }
-    @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(LOW) ? SKID : l instanceof Level w && UnitIndex.of(w).get(p) instanceof UnitBlockEntity u && u.sections() > 0 ? Hull.of(u, p) : Shapes.block(); }
+    @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+        if (l instanceof net.minecraft.server.level.ServerLevel server && c instanceof net.minecraft.world.phys.shapes.EntityCollisionContext ctx && ctx.getEntity() instanceof Player)
+            PartChecks.touched(server, p);
+        return s.getValue(LOW) ? SKID : l instanceof Level w && UnitIndex.of(w).get(p) instanceof UnitBlockEntity u && u.sections() > 0 ? Hull.of(u, p) : Shapes.block();
+    }
     @Override protected VoxelShape getOcclusionShape(BlockState s, BlockGetter l, BlockPos p) { return s.getValue(LOW) ? Shapes.empty() : super.getOcclusionShape(s, l, p); }
 
     @Override protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) { b.add(DOOR, LOW); }
@@ -53,10 +57,13 @@ public class UnitPartBlock extends Block implements net.minecraft.world.level.bl
         super.onRemove(s, level, p, now, moving);
     }
 
+    @Override protected void attack(BlockState s, Level level, BlockPos p, Player player) { PartChecks.touched(level, p); }
+
     /** Takes longer to break than the pipes one is after. */
     static final float TOUGH = 0.55F;
     @Override
     public boolean onDestroyedByPlayer(BlockState s, Level level, BlockPos p, Player player, boolean harvest, net.minecraft.world.level.material.FluidState f) {
+        PartChecks.touched(level, p);
         return (!(UnitIndex.of(level).get(p) instanceof UnitBlockEntity u) || u.broken(p, player)) && super.onDestroyedByPlayer(s, level, p, player, harvest, f);
     }
     @Override protected float getDestroyProgress(BlockState s, Player player, BlockGetter l, BlockPos p) { return super.getDestroyProgress(s, player, l, p) * TOUGH; }
@@ -80,19 +87,21 @@ public class UnitPartBlock extends Block implements net.minecraft.world.level.bl
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState s, Level level, BlockPos p, Player player, InteractionHand hand, BlockHitResult hit) {
+        PartChecks.touched(level, p);
         if (stack.getItem() instanceof com.simibubi.create.content.equipment.wrench.WrenchItem) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION; // on to the door
         return UnitIndex.of(level).get(p) instanceof UnitBlockEntity u && (u.take(stack, player) || u.pour(stack, player, hand, u.flange(hit))) ? ItemInteractionResult.sidedSuccess(level.isClientSide) : super.useItemOn(stack, s, level, p, player, hand, hit);
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos p, Player player, BlockHitResult hit) {
+        PartChecks.touched(level, p);
         if (!(UnitIndex.of(level).get(p) instanceof UnitBlockEntity u)) return InteractionResult.PASS;
         if (dev.trey.tfmgpetro.Hands.busy(player) && !u.isDoor(p)) return InteractionResult.PASS;
         if (!level.isClientSide) if (u.isDoor(p)) u.knock(p, player); else u.ask(player);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    @Override protected void neighborChanged(BlockState s, Level level, BlockPos p, net.minecraft.world.level.block.Block who, BlockPos from, boolean moving) { super.neighborChanged(s, level, p, who, from, moving); dev.trey.tfmgpetro.leak.Leaks.beside(level, p, from); }
+    @Override protected void neighborChanged(BlockState s, Level level, BlockPos p, net.minecraft.world.level.block.Block who, BlockPos from, boolean moving) { super.neighborChanged(s, level, p, who, from, moving); PartChecks.touched(level, p); dev.trey.tfmgpetro.leak.Leaks.beside(level, p, from); }
     @Override
     protected void onProjectileHit(Level level, BlockState s, BlockHitResult hit, net.minecraft.world.entity.projectile.Projectile shot) {
         dev.trey.tfmgpetro.leak.Shots.hit(level, hit, shot);

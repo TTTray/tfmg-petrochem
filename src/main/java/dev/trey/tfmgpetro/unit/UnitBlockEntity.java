@@ -1258,24 +1258,49 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (!tank.isEmpty()) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit." + key).withStyle(ChatFormatting.GRAY)).append(tank.getFluid().getHoverName().copy().withStyle(ChatFormatting.AQUA)).append(Component.literal("  " + tank.getFluidAmount() + " mB").withStyle(ChatFormatting.DARK_GRAY)));
     }
 
+    @Nullable
+    Component shaftHint() {
+        if (level == null || sections == 0 && !kind.walls()) return null;
+        boolean gen = this instanceof ElectricBlockEntity e && e.generator();
+        if (!gen && (!kind.shaft() || kind == UnitKind.EXPANDER)) return null;
+        Direction d = drive();
+        BlockPos front = worldPosition.relative(d).above(gen ? kind.high / 2 : 0);
+        if (level.isLoaded(front) && driven(level, front, d)) return null;
+        if (gen) {
+            BlockPos end = front.relative(d, -kind.deep - 1);
+            if (level.isLoaded(end) && driven(level, end, d.getOpposite())) return null;
+        }
+        String where = gen ? "generator" : kind.walls() ? "tower" : kind.section != null ? "row" : "front";
+        return Component.translatable("tfmgpetro.goggles.shaft_" + where).withStyle(ChatFormatting.GOLD);
+    }
+
     @Override
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
-        t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
-        if (!(this instanceof TowerBlockEntity) && flange(eye.get()) instanceof UnitPort p) t.add(Component.literal("     ").append(label(p).copy().withStyle(gives(p) ? ChatFormatting.AQUA : ChatFormatting.GOLD)));
         boolean all = dev.trey.tfmgpetro.GoggleText.all(sneaking);
-        if (all && kind.most > 1 && sections > 0) t.add(Component.literal("     ").append(Component.translatable(kind.tower ? "tfmgpetro.unit.tall" : "tfmgpetro.unit.long", sections, kind.most, kind.tower ? sections * kind.high : sections * kind.wide).withStyle(ChatFormatting.GRAY)));
+        Component shaft = shaftHint();
+        boolean chiller = kind == UnitKind.CHILLER || kind == UnitKind.TRAIN;
+        boolean fill = chiller && sections > 0 && charge.getFluidAmount() < filling();
+        if (all || !fill || shaft == null) t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        if (!all) {
+            if (fill && !burns() && !tripped() && !held() && lacks() == null)
+                t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.goggles.fill", buckets(filling())).withStyle(ChatFormatting.YELLOW)));
+            else t.add(Component.literal("     ").append(dev.trey.tfmgpetro.GoggleText.action(status())));
+        }
+        if (shaft != null) t.add(Component.literal("     ").append(shaft));
+        if (fill || all && chiller) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.goggles.propane").withStyle(ChatFormatting.AQUA)));
+        if (!all) {
+            dev.trey.tfmgpetro.leak.Shown.tell(t, box());
+            dev.trey.tfmgpetro.GoggleText.compact(t);
+            return true;
+        }
+        if (!(this instanceof TowerBlockEntity) && flange(eye.get()) instanceof UnitPort p) t.add(Component.literal("     ").append(label(p).copy().withStyle(gives(p) ? ChatFormatting.AQUA : ChatFormatting.GOLD)));
+        if (kind.most > 1 && sections > 0) t.add(Component.literal("     ").append(Component.translatable(kind.tower ? "tfmgpetro.unit.tall" : "tfmgpetro.unit.long", sections, kind.most, kind.tower ? sections * kind.high : sections * kind.wide).withStyle(ChatFormatting.GRAY)));
         if (layers > 0 && sections > 0) t.add(Component.literal("     ").append(say("next", layers, kind.high).withStyle(ChatFormatting.GRAY)));
         if (started() && !free(null).isEmpty() && (sections > 0 || layers < kit().walls())) t.add(Component.literal("     ").append(say(sections > 0 ? "parts_next" : "parts", missing()).withStyle(ChatFormatting.GOLD)));
         if (door == 1) t.add(Component.literal("     ").append(say("loose").withStyle(ChatFormatting.YELLOW)));
         t.add(Component.literal("     ").append(status()));
         dev.trey.tfmgpetro.leak.Shown.tell(t, box());
         if (runs && !why.getString().isEmpty()) t.add(Component.literal("     ").append(why.copy().withStyle(ChatFormatting.YELLOW)));
-        if (!all) {
-            if (kind.furnace() && runs) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.heat", Math.round(heat * 100)).withStyle(ChatFormatting.GOLD)));
-            dev.trey.tfmgpetro.GoggleText.more(t);
-            dev.trey.tfmgpetro.GoggleText.wrap(t);
-            return true;
-        }
         if (kind.furnace() && sections > 0) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.heat", Math.round(heat * 100)).withStyle(ChatFormatting.GOLD)));
         if (needs > 0) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.needs", String.format("%,d", needs)).withStyle(ChatFormatting.GRAY)));
         if (limit < 100) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.limit", limit).withStyle(ChatFormatting.GRAY)));

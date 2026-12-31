@@ -109,6 +109,11 @@ public final class Units {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> BigPipes.chunk(e));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Unload e) -> BigPipes.chunk(e));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(BigPipes::unload);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(PartChecks::loaded);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(PartChecks::unloaded);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> {
+            if (e.getLevel() instanceof net.minecraft.server.level.ServerLevel l) UnitIndex.of(l).checks.tick(l);
+        });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(UnitBlockEntity::beside);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.LevelTickEvent.Post e) -> { if (!e.getLevel().isClientSide) BigPipes.tick(e.getLevel()); });
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Unload e) -> { if (e.getLevel() instanceof net.minecraft.world.level.Level l) UnitIndex.forget(l); });

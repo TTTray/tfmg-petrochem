@@ -2,6 +2,7 @@ package dev.trey.tfmgpetro.jei;
 
 import dev.trey.tfmgpetro.Config;
 import dev.trey.tfmgpetro.unit.Job;
+import dev.trey.tfmgpetro.unit.TowerPlan;
 import dev.trey.tfmgpetro.unit.UnitKind;
 import dev.trey.tfmgpetro.unit.Units;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -25,6 +26,27 @@ import java.util.List;
 final class UnitCategory implements IRecipeCategory<Job> {
     private static final int W = 170;
     private final UnitKind kind;
+    private int footprint = 4;
+    private final java.util.Map<Job, TowerPlan> plans = new java.util.WeakHashMap<>();
+    private TowerPlan plan(Job j) { return plans.computeIfAbsent(j, job -> TowerPlan.of(kind, job)); }
+
+    @Override public void createRecipeExtras(mezz.jei.api.gui.widgets.IRecipeExtrasBuilder builder, Job job, IFocusGroup focuses) {
+        if (!kind.walls()) return;
+        builder.addInputHandler(new mezz.jei.api.gui.inputs.IJeiInputHandler() {
+            @Override public net.minecraft.client.gui.navigation.ScreenRectangle getArea() {
+                return new net.minecraft.client.gui.navigation.ScreenRectangle(0, 0, W, TowerPage.HEIGHT);
+            }
+            @Override public boolean handleInput(double x, double y, mezz.jei.api.gui.inputs.IJeiUserInput input) {
+                var key = input.getKey();
+                if (key.getType() != com.mojang.blaze3d.platform.InputConstants.Type.MOUSE || key.getValue() != 0) return false;
+                int choice = TowerPage.button(x, y);
+                if (choice == 0) return false;
+                if (!input.isSimulate()) footprint = choice;
+                return true;
+            }
+        });
+    }
+
     private final RecipeType<Job> type;
     private final IDrawable icon, slot, arrow;
 
@@ -72,11 +94,14 @@ final class UnitCategory implements IRecipeCategory<Job> {
         };
     }
 
+    @Override public boolean isHandled(Job j) {
+        return !kind.walls() || !j.out().isEmpty() && j.out().size() <= 6;
+    }
     @Override public RecipeType<Job> getRecipeType() { return type; }
     @Override public Component getTitle() { return Units.of(kind).block().get().getName(); }
     @Override public IDrawable getIcon() { return icon; }
     @Override public int getWidth() { return W; }
-    @Override public int getHeight() { return kind.walls() ? TowerPage.height(kind) : 84; }
+    @Override public int getHeight() { return kind.walls() ? TowerPage.HEIGHT : 84; }
 
     void put(IRecipeLayoutBuilder b, RecipeIngredientRole role, int x, int y, List<FluidStack> what) {
         long most = Math.max(1, what.getFirst().getAmount());
@@ -97,7 +122,7 @@ final class UnitCategory implements IRecipeCategory<Job> {
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder b, Job j, IFocusGroup f) {
-        if (kind.walls()) { TowerPage.slots(this, kind, b, j, slot); return; }
+        if (kind.walls()) { TowerPage.slots(this, kind, b, j, slot, plan(j)); return; }
         put(b, RecipeIngredientRole.INPUT, 4, 2, j.like());
         int y = 24;
         for (Extra e : extras(j)) { put(b, RecipeIngredientRole.INPUT, 4, y, List.of(e.what)); y += 19; }
@@ -111,7 +136,7 @@ final class UnitCategory implements IRecipeCategory<Job> {
 
     @Override
     public void draw(Job j, IRecipeSlotsView s, GuiGraphics g, double mx, double my) {
-        if (kind.walls()) { TowerPage.draw(this, kind, j, g); return; }
+        if (kind.walls()) { TowerPage.draw(this, kind, j, g, plan(j), footprint, TowerPage.button(mx, my)); return; }
         var font = Minecraft.getInstance().font;
         arrow.draw(g, 62, 4);
         g.drawString(font, j.amount() + "", 25, 7, 0xFF404040, false);

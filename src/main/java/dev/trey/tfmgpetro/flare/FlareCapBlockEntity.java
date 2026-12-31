@@ -24,7 +24,25 @@ import java.util.List;
  * Burns whatever arrives the moment it arrives. Nothing is stored, so any number of different fluids can come in through
  * different pipes at once. The more it gets, the bigger the flame.
  */
-public class FlareCapBlockEntity extends BlockEntity implements IFluidHandler {
+public class FlareCapBlockEntity extends BlockEntity implements IFluidHandler, com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation {
+    private Component readout;
+    @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneak) {
+        dev.trey.tfmgpetro.GoggleText.line(t, getBlockState().getBlock().getName());
+        Component now = level != null && level.isClientSide && readout != null ? readout : status();
+        if (!dev.trey.tfmgpetro.GoggleText.all(sneak)) return dev.trey.tfmgpetro.GoggleText.brief(t, now);
+        dev.trey.tfmgpetro.GoggleText.line(t, now);
+        dev.trey.tfmgpetro.GoggleText.line(t, Component.translatable("tfmgpetro.goggles.flare", setLimit()));
+        return true;
+    }
+    @Override public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider r) {
+        var t = saveWithoutMetadata(r);
+        t.putString("Readout", Component.Serializer.toJson(status(), r));
+        return t;
+    }
+    @Override public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+
     private static final int WINDOW = 10, STAY_LIT = 100;
     static final int MAX_STACK = 256;
     private static final List<TagKey<Fluid>> FUEL = List.of(tag("tfmg", "flammable"), tag("c", "fuel"), tag(TfmgPetro.MODID, "burns"),
@@ -180,6 +198,13 @@ public class FlareCapBlockEntity extends BlockEntity implements IFluidHandler {
         fed = 0;
         rate = now / WINDOW;
         update(server, now);
+        if (server.getGameTime() % 20 == 0 && server.hasNearbyAlivePlayer(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), 64)) {
+            Component text = status();
+            if (!text.equals(readout)) {
+                readout = text;
+                server.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
     }
 
     void update(ServerLevel server, int fed) {
@@ -224,6 +249,7 @@ public class FlareCapBlockEntity extends BlockEntity implements IFluidHandler {
     @Override
     protected void loadAdditional(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider r) {
         super.loadAdditional(tag, r);
+        if (tag.contains("Readout")) readout = Component.Serializer.fromJson(tag.getString("Readout"), r);
         intensity = Math.clamp(tag.getInt("Intensity"), 0, 15);
         sinceFed = 0;
         int[] s = tag.getIntArray("Settings");

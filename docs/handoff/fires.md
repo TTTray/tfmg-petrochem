@@ -9,7 +9,7 @@
 **Tests.** `LeakSelfTest`, `FireSelfTest` (part `units`).
 **Checked against the list** on December 29: 46, 48 to 50, 52, 53 and 56 are built and tested on the server, 51 is built only.
 **Open.** Guns (NTGL, Create Gunsmithing) and Create Big Cannons need a try in the whole pack; the self-tests run without them. How jets, puddles and big flames look, and the frame rate with a large fire.
-**Known limits.** A fire beside a machine is noticed when a block next to it changes, so one that burned before a reload is missed. A shot into the roof makes no hole. In FULL 20% of the fuel goes in the blast and the rest into the puddle.
+**Known limits.** A shot into the roof makes no hole. In FULL 20% of the fuel goes in the blast and the rest into the puddle.
 
 ## December 31, 0.8.64 candidate, agent/fire64
 
@@ -20,3 +20,9 @@
 **December 31 (0.8.64), slim flare (142).** The necks that stuck out of every piece are gone: `client/FlareStubModel` draws one only on a side a pipe comes in from (`FlareStackBlock.pipeSides`, looked up when the chunk is drawn, so old flares too). Every third shows the same plate row (rows 7 and 8 of the tank sheet end on a black line). The pilot runs straight up one flat side on two clips. Test "a slim stack has a neck only..." (`FlareSelfTest`, part `refinery`). The hull (wide) flare is unchanged.
 
 **0.8.64 static review, December 31.** Spill landings, flame checks and cached pool cells skip unloaded chunks. LeakSelfTest checks an old landing outside loaded terrain. Game tests pending.
+
+## December 31, 0.8.65 candidate, audit 4 and 22
+
+`Leaks.beside` now watches a fire and each adjacent machine piece separately. `FireWatch` queues checks from newly loaded chunks when fires are enabled, including the outside edge when the machine loads last. The regular leak timer checks them after loading. A controller in a third chunk may arrive later. The four-second delay restarts on rediscovery. Merge the small watch changes in `Leaks.java` separately from the shot changes.
+
+`LeakSelfTest.beside` strikes flint and steel between two tanks on a chunk boundary and replays each load path after clearing the watches. Verify actual unloading and restarting with fires enabled in the boss's test world. Flare stacks and inlets now show the cap's operating status through goggles. Check the readout at the base of a tall flare.

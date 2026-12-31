@@ -115,8 +115,14 @@ public class FracBlockEntity extends KineticBlockEntity {
     @Override
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        if (!dev.trey.tfmgpetro.GoggleText.all(sneaking)) {
+            dev.trey.tfmgpetro.GoggleText.line(t, dev.trey.tfmgpetro.GoggleText.action(status()));
+            if (getSpeed() == 0) dev.trey.tfmgpetro.GoggleText.shaft(t, this, "side");
+            dev.trey.tfmgpetro.GoggleText.compact(t);
+            return true;
+        }
         t.add(Component.literal("     ").append(status()));
-        if (dev.trey.tfmgpetro.GoggleText.all(sneaking)) super.addToGoggleTooltip(t, sneaking);
+        super.addToGoggleTooltip(t, sneaking);
         return true;
     }
 

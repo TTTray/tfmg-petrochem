@@ -71,8 +71,11 @@ public final class Leaks extends SavedData {
     private final List<Spill> all = new ArrayList<>();
     private int ids;
     /** A real fire beside a machine: the fire, the piece of the machine it burns at, and since when. */
-    private record Beside(BlockPos machine, long since) {}
-    private final Map<BlockPos, Beside> beside = new HashMap<>();
+    private record Beside(BlockPos fire, BlockPos machine) {}
+    private final Map<Beside, Long> beside = new HashMap<>();
+    private final FireWatch watch = new FireWatch();
+    static FireWatch watch(ServerLevel l) { return of(l).watch; }
+    public static void testReloadFires(ServerLevel l, BlockPos p) { FireWatch.scan(l, l.getChunkAt(p)); }
 
     private Leaks(ServerLevel level) { this.level = level; }
     private static Factory<Leaks> factory(ServerLevel l) { return new Factory<>(() -> new Leaks(l), (t, r) -> { Leaks x = new Leaks(l); for (Tag s : t.getList("All", Tag.TAG_COMPOUND)) { Spill p = Spill.read(l, (CompoundTag) s, r); x.all.add(p); x.ids = Math.max(x.ids, p.id + 1); } return x; }); }
@@ -202,18 +205,18 @@ public final class Leaks extends SavedData {
 
     /** A block beside a machine has changed. If a fire burns there now it is looked at again every other second. */
     public static void beside(Level level, BlockPos machine, BlockPos fire) {
-        if (!(level instanceof ServerLevel l) || !Config.firesOn() || !(l.getBlockState(fire).getBlock() instanceof BaseFireBlock)) return;
+        if (!(level instanceof ServerLevel l) || !Config.firesOn() || !l.isLoaded(fire) || !(l.getBlockState(fire).getBlock() instanceof BaseFireBlock)) return;
         Leaks x = of(l);
-        if (x.beside.size() < WATCHED) x.beside.putIfAbsent(fire.immutable(), new Beside(machine.immutable(), l.getGameTime()));
+        if (x.beside.size() < WATCHED) x.beside.putIfAbsent(new Beside(fire.immutable(), machine.immutable()), l.getGameTime());
     }
     private void besides(boolean late) {
         for (var it = beside.entrySet().iterator(); it.hasNext(); ) {
             var e = it.next();
-            Beside b = e.getValue();
-            if (!level.isLoaded(e.getKey()) || !level.isLoaded(b.machine) || !(level.getBlockState(e.getKey()).getBlock() instanceof BaseFireBlock)) { it.remove(); continue; }
-            if (!late && level.getGameTime() - b.since < SINGE * 20L) continue;
+            Beside b = e.getKey();
+            if (!level.isLoaded(b.fire) || !FireWatch.present(level, b.machine) || !(level.getBlockState(b.fire).getBlock() instanceof BaseFireBlock)) { it.remove(); continue; }
+            if (!late && level.getGameTime() - e.getValue() < SINGE * 20L) continue;
             Source s = Source.at(level, b.machine);
-            if (s == null) it.remove(); else s.light(false);
+            if (s != null) s.light(false); // the controller can be in a third chunk, loaded later
         }
     }
 
@@ -221,10 +224,11 @@ public final class Leaks extends SavedData {
 
     private static void tick(LevelTickEvent.Post e) {
         if (LEVELS.isEmpty() || !(e.getLevel() instanceof ServerLevel l) || l.getGameTime() % 20 != 7 || !(peek(l) instanceof Leaks x)) return;
-        if (x.all.isEmpty() && x.beside.isEmpty()) return;
+        if (x.all.isEmpty() && x.beside.isEmpty() && x.watch.empty()) return;
         x.second(l.getGameTime() % 40 == 7, false);
     }
     private void second(boolean look, boolean late) {
+        watch.restore(level);
         if (!Config.firesOn()) beside.clear();
         else if (look && !beside.isEmpty()) besides(late);
         if (all.isEmpty()) return;
@@ -241,6 +245,7 @@ public final class Leaks extends SavedData {
         modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional().playToClient(Show.TYPE, Show.CODEC, (s, c) -> c.enqueueWork(() -> Shown.take(c.player().level(), s))));
         var bus = NeoForge.EVENT_BUS;
         bus.addListener(Leaks::tick);
+        bus.addListener(FireWatch::load);
         bus.addListener((LevelEvent.Load e) -> { if (e.getLevel() instanceof ServerLevel l && l.getDataStorage().get(factory(l), NAME) instanceof Leaks x) LEVELS.put(l, x); });
         bus.addListener((LevelEvent.Unload e) -> { if (e.getLevel() instanceof ServerLevel l) LEVELS.remove(l); });
         bus.addListener((ChunkWatchEvent.Sent e) -> {

@@ -181,10 +181,16 @@ public class RotaryTableBlockEntity extends KineticBlockEntity {
     @Override
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        if (!dev.trey.tfmgpetro.GoggleText.all(sneaking)) {
+            dev.trey.tfmgpetro.GoggleText.line(t, dev.trey.tfmgpetro.GoggleText.action(status()));
+            if (getSpeed() == 0) dev.trey.tfmgpetro.GoggleText.shaft(t, this, "back");
+            dev.trey.tfmgpetro.GoggleText.compact(t);
+            return true;
+        }
         t.add(Component.literal("     ").append(status()));
         if (holds) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.table.holds").withStyle(ChatFormatting.AQUA)));
         t.add(Component.literal("     ").append(mud.getFluidAmount() < Config.mudPerBlock() ? Component.translatable("tfmgpetro.table.no_mud").withStyle(ChatFormatting.GRAY) : Component.translatable("tfmgpetro.rig.mud", mud.getFluidAmount()).withStyle(ChatFormatting.GRAY)));
-        if (dev.trey.tfmgpetro.GoggleText.all(sneaking)) super.addToGoggleTooltip(t, sneaking);
+        super.addToGoggleTooltip(t, sneaking);
         return true;
     }
 

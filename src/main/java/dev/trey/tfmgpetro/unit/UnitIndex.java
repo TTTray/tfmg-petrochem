@@ -15,6 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 final class UnitIndex {
     private static final Map<Level, UnitIndex> LEVELS = new WeakHashMap<>();
     private final Map<Long, UnitBlockEntity[]> sections = new ConcurrentHashMap<>();
+    final PartChecks checks = new PartChecks();
     final Set<UnitBlockEntity> all = ConcurrentHashMap.newKeySet();
 
     static UnitIndex of(Level level) { synchronized (LEVELS) { return LEVELS.computeIfAbsent(level, l -> new UnitIndex()); } }

@@ -98,7 +98,7 @@ final class UnitScenes {
         }
         say(s, "Furnaces, cooling towers and cold boxes have walls as well: click them with stacks of Tower Shell, a layer each time", u.vector().topOf(9, 4, 6));
         say(s, "Some want Tube Bundles or Packing inside: click them with it, goggles tell how many. Furnaces, cooling towers and cold boxes have a door for that, a Tower Hatch. A wrench bolts it", u.vector().topOf(9, 4, 6));
-        say(s, "Look straight at a flange with goggles on: they tell what goes in or comes out there. Put a pump at every outlet", u.vector().topOf(9, 4, 6));
+        say(s, "Sneak with goggles on to see what goes in or out of a flange. Put a pump at every outlet", u.vector().topOf(9, 4, 6));
         unit(s, at, 1, 3, false, 0, 1);
         say(s, "Some can be made longer: go on with the same parts. Sneak and wrench takes the last one off", u.vector().topOf(5, 3, 5));
         unit(s, at, 2, 0, false, 0, 1);
@@ -140,7 +140,7 @@ final class UnitScenes {
         unit(s, train, 1, 0, true, 0, 1);
         show(s, u.select().fromTo(8, 1, 4, 12, 5, 8), Direction.DOWN);
         say(s, "A Chiller makes Chilled Coolant out of Cooling Fluid for the ethylene columns. The small one is a skid, the large one a row of up to three", u.vector().topOf(10, 5, 6));
-        say(s, "Fill in the refrigerant once, from the top: propane to start with, propylene later", u.vector().topOf(10, 5, 6));
+        say(s, "Run LPG through a second Distillation Tower to get Propane and Butane. Fill the chiller once from above with Propane. Use Propylene later for full power", u.vector().topOf(10, 5, 6));
         show(s, u.select().fromTo(0, 1, 0, 18, 6, 18).substract(u.select().fromTo(9, 1, 12, 16, 7, 16)).substract(u.select().fromTo(8, 1, 4, 12, 5, 8)), Direction.DOWN);
         say(s, "Big pipes go on the big flanges. The water goes around: cold out of the tower, warm back into it", u.vector().centerOf(17, 2, 10));
         say(s, "They work like Create pipes: a pump moves what is in them, small pipes join on any side, and a wrench gives a piece a window or takes a side off", u.vector().centerOf(17, 2, 10));

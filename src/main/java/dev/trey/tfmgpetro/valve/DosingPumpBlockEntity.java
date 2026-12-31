@@ -169,10 +169,16 @@ public class DosingPumpBlockEntity extends KineticBlockEntity implements Batch, 
     @Override
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        if (!dev.trey.tfmgpetro.GoggleText.all(sneaking)) {
+            dev.trey.tfmgpetro.GoggleText.line(t, dev.trey.tfmgpetro.GoggleText.action(status()));
+            if (getSpeed() == 0) dev.trey.tfmgpetro.GoggleText.shaft(t, this, "side");
+            dev.trey.tfmgpetro.GoggleText.compact(t);
+            return true;
+        }
         t.add(Component.literal("    ").append(always ? Component.translatable("tfmgpetro.doser.always") : Component.translatable("tfmgpetro.doser.lot", lot)).withStyle(ChatFormatting.GOLD));
         t.add(Component.literal("    ").append(status()));
         Reach.tell(t, level, worldPosition, front(), front().getOpposite(), com.simibubi.create.content.fluids.FluidPropagator.getPumpRange());
-        if (dev.trey.tfmgpetro.GoggleText.all(sneaking)) super.addToGoggleTooltip(t, sneaking);
+        super.addToGoggleTooltip(t, sneaking);
         return true;
     }
 
