@@ -241,11 +241,20 @@ final class MachineSelfTest {
         u.seconds(1);
         boolean back = solid.test(mid.above(19));
         check.accept("machines: a furnace stack is solid up to its rim and not beside it, and comes back " + column + !beside + no + fell + back, column && !beside && no && fell && back);
+        // a second section: the stack moves to the middle of the longer row, half in each of the two blocks there
+        u.grow(2);
+        u.seconds(1);
+        Direction right = d.getCounterClockWise();
+        BlockPos row = o.relative(d.getOpposite(), 1);
+        var two = l.getBlockState(row.relative(right, 2).above(19));
+        var three = l.getBlockState(row.relative(right, 3).above(19));
+        boolean halves = two.is(Units.STACK.get()) && three.is(Units.STACK.get()) && two.getValue(StackBlock.SHIFT) != 0 && three.getValue(StackBlock.SHIFT) != 0 && l.getBlockState(row.relative(right, 1).above(19)).isAir();
+        check.accept("machines: a longer furnace has its stack in the new middle " + halves, halves);
         p.setGameMode(GameType.CREATIVE);
-        u.giveBack(p);
+        for (int i = 0; i < 4 && u.sections() > 1; i++) u.giveBack(p);
         u.seconds(1);
         boolean gone = true;
-        for (int y = 11; y < 20; y++) gone &= l.getBlockState(mid.above(y)).isAir();
+        for (int y = 11; y < 20; y++) gone &= l.getBlockState(row.relative(right, 3).above(y)).isAir();
         check.accept("machines: the stack goes when the furnace is taken apart", gone);
         p.setGameMode(GameType.SURVIVAL);
         clear(o);
