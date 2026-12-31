@@ -99,6 +99,8 @@ final class LeakSelfTest {
         l = level;
         p = new FakePlayer(l, new GameProfile(new UUID(7, 8), "Archer"));
         BlockPos o = new BlockPos(1800, 80, 400);
+        BlockPos away = o.east(4096);
+        if (!l.isLoaded(away)) check.accept("leaks: an old landing in an unloaded chunk stays unloaded", dev.trey.tfmgpetro.leak.Cells.of(l, new long[]{away.asLong()}, 1, true).at.isEmpty() && !l.isLoaded(away));
         for (int x = -48; x <= 48; x += 16) for (int z = -48; z <= 48; z += 16) l.getChunk(o.offset(x, 0, z));
         p.setPos(o.getX() + 0.5, o.getY() + 5, o.getZ() - 20);
         var was = Config.tankFires();

@@ -418,8 +418,8 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         if (client) tag.putInt("Strength", strength);
         if (client) tag.putInt("Jam", jam);
         tag.putBoolean("None", none);
-        if (client) tag.putInt("Volts", (int) Math.round(volts()));
-        if (client) { tag.putInt("Hooked", hooked()); tag.putString("From", from); tag.putBoolean("OnDuct", duct() != null); }
+        // The wire plug writes its own Volts even when the duct feeds the motor.
+        if (client) { tag.putInt("MotorVolts", (int) Math.round(volts())); tag.putInt("Hooked", hooked()); tag.putString("From", from); tag.putBoolean("OnDuct", duct() != null); }
         if (client) tag.putDouble("Use", use());
         super.write(tag, r, client);
     }
@@ -438,7 +438,7 @@ public class MotorBlockEntity extends GeneratingKineticBlockEntity {
         fault = Fault.values()[Math.clamp(tag.getInt("Fault"), 0, 3)];
         seen = tag.getInt("Seen");
         none = tag.getBoolean("None");
-        if (client) { strength = tag.getInt("Strength"); jam = tag.getInt("Jam"); told = tag.getInt("Volts"); toldHooked = tag.getInt("Hooked"); from = tag.getString("From"); toldDuct = tag.getBoolean("OnDuct"); }
+        if (client) { strength = tag.getInt("Strength"); jam = tag.getInt("Jam"); told = tag.getInt("MotorVolts"); toldHooked = tag.getInt("Hooked"); from = tag.getString("From"); toldDuct = tag.getBoolean("OnDuct"); }
         share = tag.contains("Share") ? tag.getFloat("Share") : 1;
         if (client) use = tag.getDouble("Use");
         super.read(tag, r, client);

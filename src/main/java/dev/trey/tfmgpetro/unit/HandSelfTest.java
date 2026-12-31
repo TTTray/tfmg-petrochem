@@ -235,6 +235,27 @@ final class HandSelfTest {
         p.moveTo(o.getX() - 5, o.getY(), o.getZ() - 5, 0, 0);
         on.accept(o.below(), Units.BASE.toStack(16));
         int left = p.getMainHandItem().getCount();
+        BlockPos other = o.offset(2, -1, 2);
+        var hit = new BlockHitResult(other.getCenter().add(0, 0.5, 0), Direction.UP, other, false);
+        p.setItemInHand(InteractionHand.OFF_HAND, Units.BASE.toStack(9));
+        p.gameMode.useItemOn(p, l, p.getOffhandItem(), InteractionHand.OFF_HAND, hit);
+        check.accept("hand: the other corner spends eight offhand bases and none from the main hand", p.getOffhandItem().getCount() == 1 && p.getMainHandItem().getCount() == left && l.getBlockState(o.offset(1, 0, 1)).is(Units.BASE.get()));
+        p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        // Create's own Deployer, as it does it: above the corner that is missing, looking down
+        l.removeBlock(o, false);
+        l.removeBlock(o.offset(1, 0, 1), false);
+        var deployer = new com.simibubi.create.content.kinetics.deployer.DeployerFakePlayer(l, null);
+        deployer.setItemInHand(InteractionHand.MAIN_HAND, Units.BASE.toStack(8));
+        deployer.setXRot(90);
+        try {
+            Class<?> mode = Class.forName("com.simibubi.create.content.kinetics.deployer.DeployerBlockEntity$Mode");
+            var act = com.simibubi.create.content.kinetics.deployer.DeployerHandler.class.getDeclaredMethod("activate", deployer.getClass(), Vec3.class, BlockPos.class, Vec3.class, mode);
+            act.setAccessible(true);
+            act.invoke(null, deployer, Vec3.atCenterOf(o.above(2)), o, new Vec3(0, -1, 0), mode.getEnumConstants()[1]);
+        } catch (ReflectiveOperationException e) { dev.trey.tfmgpetro.TfmgPetro.LOG.error("deployer", e); }
+        check.accept("hand: a deployer fills only the two missing bases and pays for both: " + deployer.getMainHandItem().getCount() + " left", deployer.getMainHandItem().getCount() == 6 && l.getBlockState(o).is(Units.BASE.get()) && l.getBlockState(o.offset(1, 0, 1)).is(Units.BASE.get()));
+        l.setBlock(o, Units.BASE.get().defaultBlockState(), 3);
+        for (BlockPos q : BlockPos.betweenClosed(o, o.offset(2, 0, 2))) if (!q.equals(o)) l.removeBlock(q, false);
         on.accept(o, Units.SHELL.toStack(64));
         boolean kept = left == 15 && p.getMainHandItem().getCount() == 64 && l.getBlockState(o.above()).isAir();
         p.setShiftKeyDown(true);

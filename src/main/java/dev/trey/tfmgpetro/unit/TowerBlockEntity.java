@@ -109,6 +109,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
         }
     }
     private static boolean free(Level level, BlockPos p) {
+        if (!level.isLoaded(p)) return false;
         BlockState s = level.getBlockState(p);
         if (s.is(Units.BASE.get()) && TowerBlock.size(s) == 0) return true;
         return (s.is(Units.BASE.get()) || s.getBlock() instanceof TowerBlock.Core) && UnitIndex.of(level).get(p) instanceof TowerBlockEntity t && t.rings == 0;
@@ -385,7 +386,10 @@ public class TowerBlockEntity extends UnitBlockEntity {
     private boolean deck(List<int[]> ring, int y) {
         if (decks.get(y)) return true;
         if (bare.get(y)) return false;
-        for (int s = 0; s * 12 + 8 <= HIGH; s++) for (int off : new int[]{0, -3, 3, -6}) {
+        // Only one group of four candidate rings can put a walkway at y.
+        int s = (y - 2) / 12;
+        if (y % 3 != 2 || s * 12 + 8 > HIGH) return false;
+        for (int off : new int[]{0, -3, 3, -6}) {
             int at = s * 12 + 8 + off;
             if (!clear(ring, at)) continue;
             if (at == y) return true;
@@ -647,8 +651,9 @@ public class TowerBlockEntity extends UnitBlockEntity {
         BlockPos wrong = null; // a pump on the wall that only draws; fine for the warm water, but none pushes anything in
         for (UnitPort x : inlets) {
             BlockPos q = at(x);
+            if (!level.isLoaded(q)) continue;
             Direction out = TowerBlock.Shell.out(level.getBlockState(q));
-            if (out == null) continue;
+            if (out == null || !level.isLoaded(q.relative(out))) continue;
             BlockState b = level.getBlockState(q.relative(out));
             if (!com.simibubi.create.content.fluids.pump.PumpBlock.isPump(b)) {
                 if (!TowerBlock.Shell.pipe(b.getBlock()) && !BigPipeBlock.is(b)) continue; // nothing on it

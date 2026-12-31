@@ -124,24 +124,24 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
         @Override
         public void setPlacedBy(Level level, BlockPos p, BlockState s, @Nullable LivingEntity who, ItemStack stack) {
             super.setPlacedBy(level, p, s, who, stack);
-            if (level.isClientSide || !(who instanceof Player player) || player.isShiftKeyDown()) return;
+            if (level.isClientSide || !(who instanceof Player player) || player.isShiftKeyDown() || !player.mayBuild() || !stack.is(asItem())) return;
             for (int n = 5; n >= 3; n--) for (int sx : new int[]{-1, 1}) for (int sz : new int[]{-1, 1}) {
                 if (!loose(level, p.offset(sx * (n - 1), 0, sz * (n - 1)))) continue;
                 java.util.List<BlockPos> open = new java.util.ArrayList<>();
                 boolean fits = true;
                 for (int x = 0; x < n && fits; x++) for (int z = 0; z < n && fits; z++) {
                     BlockPos q = p.offset(sx * x, 0, sz * z);
+                    if (!level.isLoaded(q)) { fits = false; break; }
                     if (loose(level, q)) continue;
-                    if (level.getBlockState(q).canBeReplaced() && level.getFluidState(q).isEmpty() && level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(q)).isEmpty()) open.add(q); else fits = false;
+                    if (level.mayInteract(player, q) && level.getBlockState(q).canBeReplaced() && level.getFluidState(q).isEmpty() && level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(q)).isEmpty()) open.add(q); else fits = false;
                 }
                 // The one in the hand is still counted: the game takes it off after this.
                 if (!fits || open.isEmpty() || !player.isCreative() && stack.getCount() - 1 < open.size()) continue;
-                for (BlockPos q : open) level.setBlock(q, defaultBlockState(), UPDATE_ALL);
-                if (!player.isCreative()) stack.shrink(open.size());
+                for (BlockPos q : open) if (level.setBlock(q, defaultBlockState(), UPDATE_ALL)) stack.consume(1, player);
                 return;
             }
         }
-        private boolean loose(Level level, BlockPos p) { return level.getBlockState(p).is(this) && size(level.getBlockState(p)) == 0; }
+        private boolean loose(Level level, BlockPos p) { return level.isLoaded(p) && level.getBlockState(p).is(this) && size(level.getBlockState(p)) == 0; }
 
         /** Shells, trays and the rest on a square that is not whole would only pile up as loose blocks. */
         @Override
@@ -203,7 +203,7 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
         @Override VoxelShape round(BlockState s, int n, int x, int z) { return Round.wall(n, x, z, s.getValue(TRAY), decked(s)); }
         static boolean decked(BlockState s) { return s.hasProperty(BAND) ? s.getValue(BAND) == Band.DECK : s.hasProperty(Outlet.DECK) && s.getValue(Outlet.DECK); }
         /** Whether a walkway has room there: not where a pipe or a pump comes to the wall. */
-        static boolean room(Level level, BlockPos p, @Nullable Direction out) { return out == null || level.getBlockState(p.relative(out)).canBeReplaced(); }
+        static boolean room(Level level, BlockPos p, @Nullable Direction out) { return out == null || (level.isLoaded(p.relative(out)) ? level.getBlockState(p.relative(out)).canBeReplaced() : decked(level.getBlockState(p))); }
         @Override protected void entityInside(BlockState s, Level level, BlockPos p, net.minecraft.world.entity.Entity e) { climb(s, p, e); }
         @Nullable @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return look(s) == Look.PORT ? new DoorBlockEntity(p, s) : null; }
         @Override public boolean isLadder(BlockState s, LevelReader level, BlockPos p, LivingEntity e) { return size(s) > 0 && Round.ladder(size(s), s.getValue(Round.X), s.getValue(Round.Z)); }
@@ -215,6 +215,7 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
             super.neighborChanged(s, level, p, who, from, moving);
             Direction o = level.isClientSide ? null : out(s);
             if (o != null && from.equals(p.relative(o))) {
+                if (!level.isLoaded(from)) return;
                 boolean air = level.getBlockState(from).isAir();
                 if (air && look(s) == Look.PORT) { look(level, p, s, Look.WALL); return; } // what was on it is gone: no blind flange stays behind
                 if (decked(s) != room(level, p, o) && TowerBlockEntity.around(level, p) instanceof TowerBlockEntity t && t.walkway(p.getY() - t.getBlockPos().getY())) t.look = true;
@@ -237,6 +238,7 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
         }
         /** Whether what stands there ends at the wall: a big pipe with its arm this way, or a pump that points at it or away from it. */
         static boolean meets(Level level, BlockPos p, Direction to) {
+            if (!level.isLoaded(p)) return false;
             BlockState o = level.getBlockState(p);
             return BigPipeBlock.is(o) ? o.getValue(BigPipeBlock.ARM.get(to)) : o.getBlock() instanceof PumpBlock && o.getValue(PumpBlock.FACING).getAxis() == to.getAxis();
         }

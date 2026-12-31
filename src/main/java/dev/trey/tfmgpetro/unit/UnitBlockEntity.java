@@ -670,19 +670,29 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     private int stacked = -1;
     /** The blocks that make the stack solid, over the middle of the row: put where there is air, also for furnaces built before there were any, and moved when it grows. */
     private void stack() {
-        if (sections == 0 || shift != 0) return;
+        if (shift != 0 || sections == 0 && stacked == 0) return;
         Direction right = facing().getCounterClockWise();
         int long_ = sections * kind.wide, a = (long_ - 1) / 2, b = long_ / 2; // one column in the middle, or two halves either side of it
         boolean all = stacked != sections;
         stacked = sections;
         BlockPos base = worldPosition.relative(facing().getOpposite(), kind.deep / 2).above(kind.high);
-        for (int r = all ? 0 : a; r <= (all ? kind.most * kind.wide - 1 : b); r++) for (int y = 0; y < STACK; y++) {
-            BlockPos p = base.relative(right, r).above(y);
-            if (!level.isLoaded(p) || !level.isInWorldBounds(p)) continue;
-            BlockState is = level.getBlockState(p);
-            if (r != a && r != b) { if (is.is(Units.STACK.get())) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL); continue; }
+        for (int r = all ? 0 : a; r <= (all ? (sections + 1) * kind.wide - 1 : b); r++) {
+            BlockPos foot = base.relative(right, r);
+            if (!has(foot.below()) || !level.isInWorldBounds(foot)) continue; // the next furnace may stand right beside this one
+            if (!level.isLoaded(foot)) { if (all) stacked = -1; continue; }
+            if (sections == 0 || r != a && r != b) {
+                if (level.getBlockState(foot).is(Units.STACK.get())) level.setBlock(foot, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                continue;
+            }
             BlockState want = Units.STACK.get().defaultBlockState().setValue(StackBlock.SHIFT, a == b ? 0 : (r == a ? right : right.getOpposite()).get2DDataValue() + 1);
-            if (is != want && (is.isAir() || is.is(Units.STACK.get())) && want.canSurvive(level, p)) level.setBlock(p, want, Block.UPDATE_ALL);
+            for (int y = 0; y < STACK; y++) {
+                BlockPos p = foot.above(y);
+                if (!level.isInWorldBounds(p)) break;
+                BlockState is = level.getBlockState(p);
+                if (is == want) continue;
+                if (!is.isAir() && !is.is(Units.STACK.get()) || !want.canSurvive(level, p)) break;
+                level.setBlock(p, want, Block.UPDATE_ALL);
+            }
         }
     }
 

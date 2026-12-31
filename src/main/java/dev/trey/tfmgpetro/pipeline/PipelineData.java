@@ -275,6 +275,16 @@ public final class PipelineData extends SavedData {
         touch();
     }
 
+    /** Keep the last known joint when a click refreshes a pipe at the edge of the loaded chunks. */
+    Joint savedJoint(BlockPos p, Direction d) {
+        Run r = byPipe.get(p.asLong());
+        if (r != null) {
+            if (r.first.kind != 0 && r.pipes.getLong(0) == p.asLong() && toward(p, r.first, d)) return r.first;
+            if (r.last.kind != 0 && r.pipes.getLong(r.pipes.size() - 1) == p.asLong() && toward(p, r.last, d)) return r.last;
+        }
+        return Joint.NONE;
+    }
+
     /** What the end pipes are bolted to; asked for by the pipe block when a neighbour of an end changes. */
     void joints(BlockPos p, List<Joint> found) {
         Run r = byPipe.get(p.asLong());
@@ -462,9 +472,11 @@ public final class PipelineData extends SavedData {
             boolean here = r.pipes.getLong(0) == p.asLong();
             BlockPos end = BlockPos.of(here ? r.pipes.getLong(r.pipes.size() - 1) : r.pipes.getLong(0));
             PipelineBlock.refresh(level, p);
+            if (!level.isLoaded(end)) return;
             PipelineBlock.refresh(level, end);
             BlockPos beyond = null;
             for (Direction d : Direction.values()) {
+                if (!level.isLoaded(end.relative(d))) continue;
                 Joint j = Pipelines.jointAt(level, end.relative(d), d);
                 if (j.kind < 2 || d == ahead.getOpposite() && r.pipes.size() == 1) continue;
                 beyond = BlockPos.of(j.pos).relative(d, of(level).kindOf(j.pos).front + 1);
@@ -854,15 +866,15 @@ public final class PipelineData extends SavedData {
             boolean keep = l.whole && !asleep.contains(l.start) && Config.pipelineKeepRadius() >= 0 && keeping < Config.pipelineKeepLimit();
             if (keep) keeping++;
             if (keep == l.kept.isEmpty()) keepLoaded(level, l, keep);
-            int flow = flow(level, l);
             BlockPos start = BlockPos.of(l.start), end = BlockPos.of(l.end);
-            if (level.isLoaded(start) && (now / PERIOD + l.start) % 5 == 0) {
-                lookForBooster(level, start);
+            if ((now / PERIOD + l.start) % 5 == 0) {
+                if (level.isLoaded(start) && (l.pumps.isEmpty() || !isOld(start))) lookForBooster(level, start);
                 if (l.whole && l.pumps.isEmpty() && level.isLoaded(end)) { // a pump that has come to the other end turns it around
                     lookForBooster(level, end);
                     if (fed(l.end) > fed(l.start)) changed = true;
                 }
             }
+            int flow = flow(level, l);
             if (level.isLoaded(start) && outlets.containsKey(l.start)) { // turned around: it no longer pushes out here
                 press(level, start, 0);
                 outlets.remove(l.start);
@@ -872,6 +884,7 @@ public final class PipelineData extends SavedData {
             if (!level.isLoaded(end)) continue;
             l.mixed = false;
             for (Direction d : Direction.Plane.HORIZONTAL) {
+                if (!level.isLoaded(end.relative(d))) continue;
                 BlockState s = level.getBlockState(end.relative(d));
                 if (s.getBlock() instanceof SorterBlock && s.getValue(SorterBlock.FACING) == d) l.mixed = true;
             }
@@ -929,12 +942,14 @@ public final class PipelineData extends SavedData {
         // Goes on with the same fluid as long as there is some; then the next may follow, if the line is made for it.
         boolean next = l.mixed && l.atStart == 0;
         if (next && !l.fluid.isEmpty()) for (Direction d : Direction.values()) {
+            if (!level.isLoaded(at.relative(d))) continue;
             IFluidHandler tank = all || level.getBlockState(at.relative(d)).is(Booster.PUSHES) ? neighbour(level, at, d) : null;
             if (tank != null && !tank.drain(l.fluid.copyWithAmount(1000), FluidAction.SIMULATE).isEmpty()) next = false;
         }
         for (Direction d : Direction.values()) {
             int room = Math.min(most, BUFFER - l.atStart);
             if (room <= 0) return;
+            if (!level.isLoaded(at.relative(d))) continue;
             IFluidHandler tank = all || level.getBlockState(at.relative(d)).is(Booster.PUSHES) ? neighbour(level, at, d) : null;
             if (tank == null) continue;
             FluidStack want = l.empty() || next && l.atStart == 0 ? tank.drain(room, FluidAction.SIMULATE) : tank.drain(l.fluid.copyWithAmount(room), FluidAction.SIMULATE);
@@ -962,6 +977,7 @@ public final class PipelineData extends SavedData {
     @Nullable
     private static IFluidHandler neighbour(ServerLevel level, BlockPos at, Direction d) {
         BlockPos p = at.relative(d);
+        if (!level.isLoaded(p)) return null;
         BlockState s = level.getBlockState(p);
         if (s.isAir() || s.getBlock() instanceof PipelineTerminalBlock) return null;
         return level.getCapability(Capabilities.FluidHandler.BLOCK, p, d.getOpposite());

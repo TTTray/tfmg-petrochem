@@ -28,7 +28,7 @@ public final class Cells {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         while (!next.isEmpty() && c.at.size() < count) {
             Node n = next.poll();
-            if (n.far == 0 && !ground(l, p.set(n.x, n.y, n.z))) continue;
+            if (n.far == 0 && (!l.hasChunk(n.x >> 4, n.z >> 4) || !ground(l, p.set(n.x, n.y, n.z)))) continue;
             long here = BlockPos.asLong(n.x, n.y, n.z);
             c.at.add(here);
             c.set.add(here);

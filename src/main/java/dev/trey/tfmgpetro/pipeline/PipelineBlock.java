@@ -158,6 +158,7 @@ public class PipelineBlock extends Block implements IWrenchable, EntityBlock {
 
     /** Looks what an end is bolted to and draws the pipe to match. */
     static void refresh(ServerLevel level, BlockPos pos) {
+        if (!level.isLoaded(pos)) return;
         BlockState s = level.getBlockState(pos);
         boolean buried = s.getBlock() instanceof BuriedPipeBlock;
         if (!(s.getBlock() instanceof PipelineBlock) && !buried) return;
@@ -173,7 +174,7 @@ public class PipelineBlock extends Block implements IWrenchable, EntityBlock {
         for (Direction d : Direction.values()) {
             if (links + joints.size() >= 2) break;
             if (data.joined(pos, pos.relative(d))) continue;
-            PipelineData.Joint j = Pipelines.jointAt(level, pos.relative(d), d);
+            PipelineData.Joint j = level.isLoaded(pos.relative(d)) ? Pipelines.jointAt(level, pos.relative(d), d) : data.savedJoint(pos, d);
             if (j.kind() == 0) continue;
             joints.add(j);
             if (!buried) next = next.setValue(side(d), true);

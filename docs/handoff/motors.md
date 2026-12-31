@@ -16,3 +16,5 @@
 
 **Tests.** `BreakerSelfTest`, `VoltsSelfTest`, `WireSelfTest` (part `wires`), `PowerSelfTest`.
 **Open.** The bang and hitboxes want a try by hand. All four sizes were seen in the game on December 29.
+
+**0.8.64 static review, December 31.** The motor now syncs MotorVolts separately from the wire plug's Volts. TransformerSelfTest checks the update sent for a High Voltage Kit with a live duct and bare screws. Game tests pending.

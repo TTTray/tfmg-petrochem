@@ -242,9 +242,11 @@ final class MachineSelfTest {
         boolean back = solid.test(mid.above(19));
         check.accept("machines: a furnace stack is solid up to its rim and not beside it, and comes back " + column + !beside + no + fell + back, column && !beside && no && fell && back);
         // a second section: the stack moves to the middle of the longer row, half in each of the two blocks there
+        Direction right = d.getCounterClockWise();
+        machine(UnitKind.FURNACE, o.relative(right, 7));
         u.grow(2);
         u.seconds(1);
-        Direction right = d.getCounterClockWise();
+        check.accept("machines: growing one furnace leaves its neighbor's stack standing", l.getBlockState(mid.relative(right, 7).above(19)).is(Units.STACK.get()));
         BlockPos row = o.relative(d.getOpposite(), 1);
         var two = l.getBlockState(row.relative(right, 2).above(19));
         var three = l.getBlockState(row.relative(right, 3).above(19));

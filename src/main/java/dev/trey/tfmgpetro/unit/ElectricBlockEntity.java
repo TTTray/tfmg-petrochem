@@ -185,7 +185,7 @@ public class ElectricBlockEntity extends UnitBlockEntity {
     // ---- transformer
 
     private void level() {
-        double left = (kind == UnitKind.TRANSFORMER ? Config.transformerRate() : Config.bigTransformerRate()) * limit() / 100.0, keep = 1 - Config.transformerLoss() / 100;
+        double left = passes() * limit() / 100.0, keep = 1 - Config.transformerLoss() / 100;
         List<Tank> high = tanks(0), low = tanks(1);
         says = high.isEmpty() ? "no_duct" : low.isEmpty() ? "no_tray" : "";
         double rate = left;
@@ -214,13 +214,14 @@ public class ElectricBlockEntity extends UnitBlockEntity {
         says = l.isEmpty() ? "no_duct" : far.isEmpty() ? q == null ? "no_pylon" : "pylon_off" : "";
         if (!says.isEmpty()) return;
         if (q != null && far.getFirst() != buffers[0] && !dev.trey.tfmgpetro.power.Grid.of((net.minecraft.server.level.ServerLevel) level).wired(q)) says = "no_wire";
-        double left = Config.highLineRate() * limit() / 100.0, keep = 1 - Config.transformerLoss() / 100;
+        double left = passes() * limit() / 100.0, keep = 1 - Config.transformerLoss() / 100;
         Tank f = far.getFirst();
         for (Tank n : l) {
             double b = f.fill(), room = f.room(), a = n.fill(), x = Math.min(left, Math.abs(a - b) / (1 / n.room() + 1 / room));
             // A line is a second's worth of power and a duct a fifth of that, so both ends settle in the middle and the power goes where it is used.
-            if (a > b + 0.02) { double t = f.put(Math.min(x, n.spare()) * keep) / keep; n.take(t); now += t * keep; }
-            else if (b > a + 0.02) { double t = f.take(Math.min(x, n.space() / keep)); n.put(t * keep); now += t * keep; }
+            if (a > b + 0.02) { double t = f.put(Math.min(x, n.spare()) * keep) / keep; n.take(t); left -= t; now += t * keep; }
+            else if (b > a + 0.02) { double t = f.take(Math.min(x, n.space() / keep)); n.put(t * keep); left -= t; now += t * keep; }
+            if (left <= 0) break;
         }
     }
     @Nullable private BlockPos pylon() {
@@ -293,6 +294,7 @@ public class ElectricBlockEntity extends UnitBlockEntity {
         super.write(t, r, client);
         t.putDouble("Debt", debt);
         t.putBoolean("Greeted", greeted);
+        if (!client && transforms()) for (int i = 0; i < 2; i++) if (buffers[i] != null) t.putDouble("WireBuffer" + i, buffers[i].energy);
         if (client) { t.putString("Says", says); t.putDouble("HV", level == null ? 0 : volts(true)); t.putDouble("LV", level == null ? 0 : volts(false)); t.putDouble("Load", load()); }
     }
 
@@ -301,6 +303,10 @@ public class ElectricBlockEntity extends UnitBlockEntity {
         super.read(t, r, client);
         debt = t.getDouble("Debt");
         greeted = t.getBoolean("Greeted");
+        if (!client && transforms()) for (int i = 0; i < 2; i++) {
+            buffers[i] = null;
+            if (t.contains("WireBuffer" + i)) buffer(i).put(t.getDouble("WireBuffer" + i));
+        }
         if (client) { says = t.getString("Says"); told[0] = t.getDouble("HV"); told[1] = t.getDouble("LV"); told[2] = t.getDouble("Load"); }
     }
 }

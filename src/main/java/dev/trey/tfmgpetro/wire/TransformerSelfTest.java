@@ -155,6 +155,15 @@ final class TransformerSelfTest {
     /** Trey's small motor with red and blue wires from a switched off breaker, and the other ways to stand still. */
     private static void motorSays(ServerLevel l, BiConsumer<String, Boolean> check) {
         fresh(l);
+        MotorBlockEntity large = motor(l, MotorKind.LARGE, O.offset(9, 1, 5), 240);
+        kit(l, large);
+        BlockPos duct = Wiring.under(MotorKind.LARGE).at(large.getBlockPos(), Direction.EAST).above();
+        l.setBlock(duct, Ducts.DUCT.get().defaultBlockState(), 3);
+        DuctBlock.greet(l, duct, Direction.DOWN);
+        DuctNet.at(l, duct).put(1e9);
+        var tag = large.getUpdateTag(l.registryAccess());
+        check.accept("motor: goggles get the live duct voltage even with bare screws", tag.getBoolean("OnDuct") && tag.getInt("MotorVolts") > 0 && tag.getInt("MotorVolts") == Math.round(large.terminalVolts()) && tag.getFloat("Volts") == 0);
+        fresh(l);
         CreativeSourceBlockEntity s = source(l, O, 240);
         FeederBlockEntity f = put(l, O.offset(3, 0, 0), WireContent.FEEDER.get().defaultBlockState());
         f.limit(0);
@@ -218,6 +227,13 @@ final class TransformerSelfTest {
             double[] w = mean(l, s, load, 200);
             double in = w[0], got = w[1];
             List<String> says = keys(u);
+            var saved = u.saveWithFullMetadata(l.registryAccess());
+            var copy = net.minecraft.world.level.block.entity.BlockEntity.loadStatic(o, u.getBlockState(), saved, l.registryAccess());
+            var again = copy == null ? null : copy.saveWithoutMetadata(l.registryAccess());
+            for (int i = 0; i < 2; i++) {
+                double held = u.tanks(i).isEmpty() ? 0 : u.tanks(i).getFirst().spare();
+                check.accept(k.id + ": wire buffer " + i + " survives a reload, " + held + " FE", held > 0 && again != null && again.getDouble("WireBuffer" + i) == held && again.getBoolean("Takes" + i) == (i == 0));
+            }
             check.accept(String.format("%s: %d and %d wires by hand, %.0f W in at 13.8 kV, %.0f W out, lines %s", k.id, a, b, in, got, says), a == 2 && b == 2 && bare.contains("wire.top") && bare.contains("wire.front")
                     && got > 2000 && got < 2900 && in >= got * 0.99 && in < got * 1.1 && says.contains("wire.side_takes") && says.contains("wire.side_gives"));
             // the source gone: nothing is left over that keeps the load going
@@ -298,6 +314,17 @@ final class TransformerSelfTest {
         ticks(l, 4000);
         double[] r = mean(l, s, load, 2000);
         check.accept(String.format("two line transformers: %d wires, %.0f W in at 13.8 kV, %.0f W out, lines %s and %s", w, r[0], r[1], keys(one), keys(two)), w == 6 && r[1] > 4000 && r[1] < 5200 && r[0] >= r[1] * 0.99 && r[0] < r[1] * 1.2 && bare.contains("wire.top"));
+        // Two empty ducts draw from the same high side, sharing the one limit.
+        for (Direction d : new Direction[]{Direction.WEST, Direction.EAST}) {
+            BlockPos q = b.north().relative(d, 3);
+            l.setBlock(q, Ducts.DUCT.get().defaultBlockState(), 3);
+            DuctBlock.greet(l, q, d.getOpposite());
+        }
+        two.limit(1);
+        ticks(l, 1);
+        var ducts = two.tanks(1);
+        double received = ducts.stream().mapToDouble(t -> t.room() * t.fill()).sum();
+        check.accept("line transformer: two ducts share the one percent limit, " + received + " FE", ducts.size() == 2 && received > 0 && received <= two.passes() / 100);
         fresh(l);
     }
 

@@ -248,7 +248,7 @@ public final class Spill implements Fires.Burning {
     }
     /** Vanilla flames here would flicker independently of the pool. Leave the surrounding fire alone. */
     void clearFlames() {
-        if (fuel > 0) for (long p : cells().at) if (level.getBlockState(BlockPos.of(p)).getBlock() instanceof BaseFireBlock) level.removeBlock(BlockPos.of(p), false);
+        if (fuel > 0) for (long p : cells().at) if (level.isLoaded(BlockPos.of(p)) && level.getBlockState(BlockPos.of(p)).getBlock() instanceof BaseFireBlock) level.removeBlock(BlockPos.of(p), false);
     }
     boolean burningAt(BlockPos p) { return burning > 0 && fuel > 0 && cells != null && cells.set.contains(p.asLong()); }
     private Vec3 middle() { return jets.isEmpty() || !cells().at.isEmpty() ? cells().at.isEmpty() ? hot().getCenter() : Vec3.atBottomCenterOf(BlockPos.of(cells.at.getLong(0))) : jets.getFirst().at; }
@@ -270,6 +270,7 @@ public final class Spill implements Fires.Burning {
         int water = 0;
         for (long c : cells().at) {
             BlockPos p = BlockPos.of(c);
+            if (!level.isLoaded(p)) continue;
             BlockState state = level.getBlockState(p);
             if (state.getFluidState().is(FluidTags.WATER)) water++;
             if (fuel > 0 && state.getBlock() instanceof BaseFireBlock) level.removeBlock(p, false);
@@ -314,6 +315,7 @@ public final class Spill implements Fires.Burning {
         return false;
     }
     static boolean flame(Level l, BlockPos p) {
+        if (!l.isLoaded(p)) return false;
         BlockState s = l.getBlockState(p);
         return s.getBlock() instanceof BaseFireBlock || s.getFluidState().is(FluidTags.LAVA) || CampfireBlock.isLitCampfire(s);
     }

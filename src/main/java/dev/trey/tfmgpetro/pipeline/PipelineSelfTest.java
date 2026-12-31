@@ -584,6 +584,21 @@ public final class PipelineSelfTest {
         level.setBlock(lone.east(), Blocks.STONE.defaultBlockState(), 3);
         said = why.apply(lone, pipe);
         check.accept("taken: a terminal facing a block says so: " + said, said.startsWith("side_blocked["));
+        // A saved continuation beyond the last loaded chunk must stay asleep even for the failure message.
+        BlockPos edge = new BlockPos(9215, 80, 9200);
+        level.getChunk(edge);
+        if (!level.isLoaded(edge.east())) {
+            level.setBlock(edge.west(), Pipelines.TERMINAL.get().defaultBlockState().setValue(PipelineTerminalBlock.FACING, Direction.EAST), 18);
+            level.setBlock(edge, Pipelines.PIPE.get().defaultBlockState(), 18);
+            for (int i = 1; i <= 3; i++) { data.add(edge.east(i)); data.join(edge.east(i - 1), edge.east(i)); }
+            PipelineData.repairLine(level, edge.west(), Direction.EAST);
+            click(player, level, edge.west(), Direction.UP, pipe.copy(), true);
+            why.apply(edge.west(), pipe);
+            check.accept("taken: clicking a terminal leaves the distant end unloaded", !level.isLoaded(edge.east()) && data.joined(edge.east(2), edge.east(3)));
+            for (int i = 3; i >= 1; i--) data.remove(edge.east(i));
+            level.setBlock(edge, Blocks.AIR.defaultBlockState(), 18);
+            level.setBlock(edge.west(), Blocks.AIR.defaultBlockState(), 18);
+        }
         for (BlockPos p : BlockPos.betweenClosed(o.offset(-2, 0, -2), o.offset(59, 3, 11))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
     }
 

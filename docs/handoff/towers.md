@@ -10,3 +10,5 @@
 
 **Tests.** `TowerSelfTest`, `HandSelfTest`, `UnitSelfTest` (part `units`). **Seen in the game:** crude tower with six outputs, green boxes, plates.
 **Open.** Names on the plates are small from a distance. Trey has not played it yet.
+
+**0.8.64 static review, December 31.** Extra bases check build and interaction permissions and loaded positions. Only successful placements spend items. HandSelfTest covers the off hand and Create's DeployerFakePlayer. Walkway checks visit only the four candidate rings for that height. All 1,248 height and clearance comparisons matched in a separate calculation. Game tests pending.

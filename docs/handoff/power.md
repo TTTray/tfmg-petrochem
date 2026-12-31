@@ -12,3 +12,5 @@
 
 **Tests.** `TransformerSelfTest` (clicks on every screw of all three, wires by hand), `StationSelfTest` builds station 17 with clicks, `TerminalSelfTest`, `DuctSelfTest`, `GridSelfTest`. Works without Power Grid (`Wires.ON`).
 **Open.** Hanging wires, the green and red preview line and goggles have not been seen in the game.
+
+**0.8.64 static review, December 31.** A line transformer shares its rate across ducts. Wire buffers and direction survive reload, and changing direction keeps the pending FE balance. TransformerSelfTest adds a save and reload check and two ducts at a one percent limit. The transformer hit shape uses one lookup of the foundation. Game tests pending.

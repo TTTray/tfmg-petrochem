@@ -279,11 +279,31 @@ final class PipeSelfTest {
     /** Whether the pipe there goes on this way; no, if none could be put there. */
     private static boolean arm(BlockPos p, Direction d) { BlockState s = l.getBlockState(p); return s.hasProperty(BigPipeBlock.ARM.get(d)) && s.getValue(BigPipeBlock.ARM.get(d)); }
 
+    /** A registered pipe may be disabled by its mod. Try it between Create tanks without any big pipe first. */
+    private static boolean carries(String kind, Direction way) {
+        BlockPos from = way == E ? O : O.east(4), to = from.relative(way, 4);
+        tank(from, 4000);
+        tank(to, 0);
+        pump(from.relative(way), way, S);
+        lay(kind, to, way.getOpposite(), way.getOpposite());
+        boolean placed = l.getBlockState(from.relative(way, 2)).is(block(kind)) && l.getBlockState(from.relative(way, 3)).is(block(kind));
+        if (placed) run(120, 5, 2, 2);
+        boolean flows = placed && in(to) > 0;
+        clear(6);
+        return flows;
+    }
+
     /** Point 146: every small pipe joins a big one in one line, whichever was there first, and the liquid gets through. */
     private static void mixed(BiConsumer<String, Boolean> check) {
+        boolean control = carries(PIPE, E) && carries(PIPE, W);
+        check.accept("pipes: Create's own pipe carries water between the two tanks both ways", control);
         List<String> small = BuiltInRegistries.BLOCK.entrySet().stream().filter(x -> x.getValue() instanceof com.simibubi.create.content.fluids.pipes.FluidPipeBlock).map(x -> x.getKey().location().toString()).sorted().toList();
         String[] orders = {"big laid first, small clicked on its end", "small first, big clicked on its end", "both on the floor, big last", "both on the floor, small last"};
         for (String kind : small) {
+            if (control && !kind.equals(PIPE) && !kind.equals(STEEL) && !carries(kind, E) && !carries(kind, W)) {
+                dev.trey.tfmgpetro.TfmgPetro.LOG.info("[tfmgpetro selftest] SKIP pipes: {} could not be placed or passed no water between Create tanks in either direction", kind);
+                continue;
+            }
             StringBuilder no = new StringBuilder();
             for (int k = 0; k < 4; k++) {
                 for (int x = 0; x <= 7; x++) set(at(x, 0, 0), Blocks.STONE.defaultBlockState());

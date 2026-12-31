@@ -218,7 +218,7 @@ public final class Wiring {
 
         private void screws(int side) {
             Plug p = pair(side);
-            if (p.loose()) { limits[side].thin = 0; limits[side].held = false; takes[side] = idle[side] = false; p.tell(this); return; }
+            if (p.loose()) { limits[side].thin = 0; limits[side].held = idle[side] = false; odd[side] = 0; p.tell(this); return; }
             dev.trey.tfmgpetro.duct.Tank t = may() && p.hooked == 2 ? tanks(side).stream().findFirst().orElse(null) : null;
             if (t == null) { p.rest(); p.tell(this); return; }
             double emf = sideVolts(side), fe = Rates.stored(), rate = passes() * limit() / 100 / fe;
@@ -227,33 +227,37 @@ public final class Wiring {
             // With nothing to give it holds no voltage at all, or it would read its own.
             boolean odds = takes[side] ? p.volts < emf * 0.3 : idle[side] && p.volts >= emf * 0.5;
             odd[side] = odds ? odd[side] + 1 : 0;
-            if (odd[side] > 5) { takes[side] = !takes[side]; odd[side] = 0; open[side] = got[side] = 0; }
+            boolean turn = odd[side] > 5;
+            if (turn) { takes[side] = !takes[side]; odd[side] = 0; got[side] = 0; }
             if (takes[side]) {
-                p.hold(0, rate, 0, 0);
+                double last = p.hold(0, rate, 0, 0);
+                if (turn) open[side] += Math.min(0, last) * fe;
                 double e = t.fill() * t.room(), want = open[side] >= rate * fe ? 0 : Math.clamp(got[side] - 0.5 * (e - was[side]) + 0.15 * (0.85 * t.room() - e), 0, t.space());
                 was[side] = e;
                 got[side] = p.draw(Math.min(want / fe, p.most * Math.max(p.volts, Config.wireLeastVolts())), rate * 0.05) * fe;
-                open[side] = Math.max(0, open[side]) + got[side];
-                if (open[side] > 0) open[side] -= t.put(open[side]);
+                open[side] += got[side];
                 idle[side] = false;
             } else {
-                p.draw(0);
+                double last = p.draw(0);
+                if (turn) open[side] += last * fe;
                 double give = open[side] <= -rate * fe ? 0 : t.spare() / fe;
-                open[side] = Math.min(0, open[side]) + p.hold(give > 0 ? emf : 0, rate, give, 0) * fe;
-                if (open[side] < 0) open[side] += t.take(-open[side]);
+                open[side] += Math.min(0, p.hold(give > 0 ? emf : 0, rate, give, 0)) * fe;
                 idle[side] = give <= 0;
             }
+            // A change of direction cannot cancel what the wires already took or paid.
+            if (open[side] < 0) open[side] += t.take(-open[side]);
+            else if (open[side] > 0) open[side] -= t.put(open[side]);
             p.tell(this);
         }
 
         @Override public void remove() { super.remove(); end(wires); }
         @Override protected void write(CompoundTag t, HolderLookup.Provider r, boolean client) {
             super.write(t, r, client);
-            for (int i = 0; i < 2; i++) if (client) { pair(i).write(t); limits[i].write(t, i); } else t.putDouble("Open" + i, open[i]);
+            for (int i = 0; i < 2; i++) if (client) { pair(i).write(t); limits[i].write(t, i); } else { t.putDouble("Open" + i, open[i]); t.putBoolean("Takes" + i, takes[i]); }
         }
         @Override protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) {
             super.read(t, r, client);
-            for (int i = 0; i < 2; i++) if (client) { pair(i).read(t); limits[i].read(t, i); } else open[i] = t.getDouble("Open" + i);
+            for (int i = 0; i < 2; i++) if (client) { pair(i).read(t); limits[i].read(t, i); } else { open[i] = t.getDouble("Open" + i); takes[i] = t.getBoolean("Takes" + i); }
         }
         /** Per side one line: what its screws are for while they are bare, else what goes over them. */
         @Override public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
@@ -301,9 +305,8 @@ public final class Wiring {
         }
         @Override protected VoxelShape getShape(BlockState s, net.minecraft.world.level.BlockGetter l, BlockPos p, net.minecraft.world.phys.shapes.CollisionContext c) {
             VoxelShape own = super.getShape(s, l, p, c);
-            if (!(l instanceof Level w) || of(w, p) == null) return own;
-            Transformer t = of(w, p);
-            return screws(own, t.studs(), t.facing(), p.subtract(t.getBlockPos()));
+            Transformer t = l instanceof Level w ? of(w, p) : null;
+            return t == null ? own : screws(own, t.studs(), t.facing(), p.subtract(t.getBlockPos()));
         }
     }
 

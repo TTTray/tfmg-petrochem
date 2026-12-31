@@ -270,7 +270,11 @@ final class FeedSelfTest {
                     l != null && l.pumps.isEmpty() && l.start == start.asLong() && came > 0 && flow == (length > 750 ? 64 * 750 / length : 64) && text(data, level, start).contains("slower") == length > 750);
             // the pump stops, and with it everything
             turn(level, pump, 0);
-            data.lookForBooster(level, start);
+            l.fill(new FluidStack(Fluids.WATER, 1000), true);
+            int waiting = l.atStart;
+            now += PipelineData.PERIOD * (5 - Math.floorMod(now / PipelineData.PERIOD + l.start, 5));
+            data.step(level, now);
+            check.accept("optional: no last batch sent on the tick a stopped feed pump is detected", waiting > 0 && l.atStart == waiting && l.moved == 0);
             check.accept("optional: the pump stands still and so does the line: " + data.booster(start), data.flow(level, data.line(start)) == 0);
             if (length > 750) { // a pump on the line brings it up
                 turn(level, pump, 128);

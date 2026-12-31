@@ -53,6 +53,7 @@ public record LineEnd(BlockPos next, Direction ahead) {
         }
         if (s.getBlock() instanceof BigPumpPartBlock) {
             p = BigPumpPartBlock.core(s, p);
+            if (!level.isLoaded(p)) return null;
             s = level.getBlockState(p);
         }
         if (s.getBlock() instanceof BigPumpBlock pump) {
@@ -72,28 +73,31 @@ public record LineEnd(BlockPos next, Direction ahead) {
     /** Past whatever pipe already lies there, through pumps, to a free end. */
     @Nullable
     private static LineEnd follow(ServerLevel level, PipelineData data, BlockPos p, @Nullable Direction ahead, Direction look) {
+        if (!level.isLoaded(p)) return null;
         if (!Pipelines.isPipe(level.getBlockState(p).getBlock())) return ahead != null && level.getBlockState(p).canBeReplaced() ? new LineEnd(p, ahead) : null;
         PipelineData.repair(level, p);
         PipelineData.Chain chain = data.chain(level, p);
         for (BlockPos end : chain.open()) {
-            Direction d = onward(level, data, end, look);
-            if (level.getBlockState(end.relative(d)).canBeReplaced()) return new LineEnd(end.relative(d), d);
+            if (!level.isLoaded(end)) continue;
+            Direction d = onward(data, end, look);
+            if (level.isLoaded(end.relative(d)) && level.getBlockState(end.relative(d)).canBeReplaced()) return new LineEnd(end.relative(d), d);
         }
         for (PipelineData.Joint j : chain.pumps()) { // a pump the line reaches, with nothing on its other side yet
             BlockPos core = BlockPos.of(j.pos());
+            if (!level.isLoaded(core)) continue;
             BlockState s = level.getBlockState(core);
             if (!(s.getBlock() instanceof BigPumpBlock pump) || pump.kind.bent) continue;
             Direction d = j.kind() == 2 ? s.getValue(BigPumpBlock.FACING) : s.getValue(BigPumpBlock.FACING).getOpposite();
             BlockPos next = core.relative(d, pump.kind.front + 1);
-            if (level.getBlockState(next).canBeReplaced()) return new LineEnd(next, d);
+            if (level.isLoaded(next) && level.getBlockState(next).canBeReplaced()) return new LineEnd(next, d);
         }
         return null;
     }
 
     /** Straight on from the pipe before it, or away from what it is bolted to. */
-    private static Direction onward(ServerLevel level, PipelineData data, BlockPos end, Direction look) {
+    private static Direction onward(PipelineData data, BlockPos end, Direction look) {
         Direction d = look;
-        for (Direction x : Direction.values()) if (data.joined(end, end.relative(x)) || Pipelines.jointAt(level, end.relative(x), x).kind() != 0) d = x.getOpposite();
+        for (Direction x : Direction.values()) if (data.joined(end, end.relative(x)) || data.savedJoint(end, x).kind() != 0) d = x.getOpposite();
         return d;
     }
 
@@ -107,7 +111,7 @@ public record LineEnd(BlockPos next, Direction ahead) {
         LineEnd best = null;
         double near = Double.MAX_VALUE;
         for (BlockPos end : data.openEnds(p)) for (Direction x : Direction.Plane.HORIZONTAL) {
-            if (!data.joined(end, end.relative(x)) && Pipelines.jointAt(level, end.relative(x), x).kind() == 0 || end.distSqr(p) >= near) continue;
+            if (!level.isLoaded(end) || !data.joined(end, end.relative(x)) && data.savedJoint(end, x).kind() == 0 || end.distSqr(p) >= near) continue;
             near = end.distSqr(p);
             best = new LineEnd(end, x.getOpposite());
         }
@@ -129,6 +133,7 @@ public record LineEnd(BlockPos next, Direction ahead) {
         PipelineData data = PipelineData.of(level);
         if (s.getBlock() instanceof PipelineTerminalBlock || s.getBlock() instanceof TapBlock) {
             BlockPos front = p.relative(s.getValue(s.getBlock() instanceof TapBlock ? TapBlock.FACING : PipelineTerminalBlock.FACING));
+            if (!level.isLoaded(front)) return text("blocked");
             if (!data.isPipe(front) && !level.getBlockState(front).canBeReplaced()) {
                 return text("side_blocked", level.getBlockState(front).getBlock().getName(), front.getX(), front.getY(), front.getZ());
             }
@@ -137,8 +142,8 @@ public record LineEnd(BlockPos next, Direction ahead) {
         if (data.isPipe(p)) {
             PipelineData.Chain chain = data.chain(level, p);
             if (!chain.open().isEmpty()) {
-                BlockPos end = chain.open().getFirst(), next = end.relative(onward(level, data, end, c.getHorizontalDirection()));
-                if (!level.getBlockState(next).canBeReplaced()) {
+                BlockPos end = chain.open().getFirst(), next = end.relative(onward(data, end, c.getHorizontalDirection()));
+                if (level.isLoaded(next) && !level.getBlockState(next).canBeReplaced()) {
                     return text("end_blocked", end.getX(), end.getY(), end.getZ(), level.getBlockState(next).getBlock().getName());
                 }
             } else if (chain.terminals().size() > 1) {
