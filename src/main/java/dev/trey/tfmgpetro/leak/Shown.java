@@ -22,7 +22,7 @@ public final class Shown {
     public final Level level;
     public BlockPos core;
     public FluidStack of;
-    public List<Spill.Hole> holes;
+    public List<Spill.Hole> holes = List.of();
     public final List<Spill.Jet> jets = new ArrayList<>();
     public long[] from;
     public boolean burns, wild;
@@ -43,26 +43,43 @@ public final class Shown {
 
     static void take(Level l, Leaks.Show s) {
         if (!s.data().contains("Core")) { if (ALL.get(s.id()) instanceof Shown x) { x.area = 0; x.jets.clear(); x.holes = List.of(); x.burns = false; x.refreshFire = true; } return; } // the last bit dries up on the screen
-        CompoundTag t = s.data();
         Shown x = ALL.computeIfAbsent(s.id(), i -> new Shown(l, i));
         if (x.level != l) ALL.put(s.id(), x = new Shown(l, s.id()));
+        apply(x, s.data());
+    }
+
+    private static void apply(Shown x, CompoundTag t) {
+        Level l = x.level;
         BlockPos core = BlockPos.of(t.getLong("Core"));
         if (!core.equals(x.core) || x.wild != t.getBoolean("Wild")) x.cells = null;
         x.core = core;
-        x.refreshFire = true;
         FluidStack f = FluidStack.parseOptional(l.registryAccess(), t.getCompound("Of"));
         if (!f.isEmpty() || x.of == null) x.of = f;
         long[] from = t.getLongArray("From");
         if (x.from == null || !java.util.Arrays.equals(from, x.from) && from.length > 0) { x.from = from; x.cells = null; }
         x.wild = t.getBoolean("Wild");
-        x.burns = t.contains("GroundFire") ? t.getBoolean("GroundFire") : t.getInt("Burning") > 0;
+        boolean burns = t.contains("GroundFire") ? t.getBoolean("GroundFire") : t.getInt("Burning") > 0;
+        x.refreshFire |= burns != x.burns || t.contains("Jets");
+        x.burns = burns;
         x.area = t.getInt("Area");
-        x.holes = Spill.holes(t);
+        if (t.contains("Holes")) x.holes = Spill.holes(t);
+        if (!t.contains("Jets")) return;
         x.jets.clear();
         for (Tag j : t.getList("Jets", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) j;
             x.jets.add(new Spill.Jet(Spill.at(c), Spill.out(c), c.getFloat("Range"), c.getFloat("Fall"), c.getFloat("Wide"), FluidStack.parseOptional(l.registryAccess(), c.getCompound("Of")), c.getBoolean("Burns")));
         }
+    }
+
+    /** Self-test only. A new watcher gets everything, an area update leaves the lists alone. */
+    public static boolean testSync(Spill s) {
+        var r = s.level.registryAccess();
+        Shown view = new Shown(s.level, s.id);
+        apply(view, s.write(r, true));
+        CompoundTag delta = s.update(r);
+        apply(view, delta);
+        return !delta.contains("Holes") && !delta.contains("Jets") && view.holes.equals(s.holes)
+                && view.jets.size() == s.jets().size() && view.jets.getFirst().wide() == s.jets().getFirst().wide();
     }
 
     static boolean hole(Vec3 at) {

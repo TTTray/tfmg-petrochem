@@ -57,6 +57,7 @@ final class LeakRenderer {
             if (Math.abs(s.area - s.size) < 0.02F) s.size = s.area;
             boolean over = s.area == 0 && s.size <= 0 && s.jets.isEmpty() && s.holes.isEmpty() && s.flames.all.isEmpty();
             if (over || s.level != mc.level || !s.level.hasChunkAt(s.core)) { it.remove(); continue; }
+            if (s.area == 0 && s.size <= 0 && s.jets.isEmpty() && s.flames.all.isEmpty()) continue;
             if (Ports.world(s.level, s.core.getCenter()).distanceToSqr(eye) > FAR * FAR) {
                 if (s.area == 0 && s.jets.isEmpty()) s.flames.all.clear();
                 continue;
@@ -90,11 +91,13 @@ final class LeakRenderer {
         if (away > NEAR * 2) return;
         double much = switch (mc.options.particles().get()) { case ALL -> 1; case DECREASED -> 0.5; case MINIMAL -> 0.12; } * (ClientConfig.lowDetail() ? 0.4 : 1) * (away > NEAR ? 0.3 : 1);
         var r = s.level.random;
+        double spray = much * Math.min(1, 8.0 / Math.max(1, s.jets.size()));
+        Vec3 local = Ports.local(s.level, s.core, eye);
         for (Spill.Jet j : s.jets) {
-            if (r.nextDouble() > much) continue;
+            if (r.nextDouble() > spray || j.at().distanceToSqr(local) > NEAR * NEAR) continue;
             boolean gas = j.of().is(dev.trey.tfmgpetro.leak.Leaks.GAS);
             double side = (r.nextDouble() - 0.5) * 2 * j.wide(), x = j.at().x + j.out().getStepZ() * side, z = j.at().z + j.out().getStepX() * side, ox = j.out().getStepX(), oz = j.out().getStepZ();
-            if (gas) { add(s.level, ParticleTypes.CLOUD, x + ox * 0.2, j.at().y, z + oz * 0.2, ox * 0.25, 0.03, oz * 0.25); continue; }
+            if (gas) { add(s.level, ParticleTypes.CLOUD, x + ox * 0.2, j.at().y + j.out().getStepY() * 0.2, z + oz * 0.2, ox * 0.25, 0.03 + j.out().getStepY() * 0.25, oz * 0.25); continue; }
             if (j.of().isEmpty()) continue;
             var drop = new FluidParticleData(com.simibubi.create.AllParticleTypes.FLUID_PARTICLE.get(), j.of());
             add(s.level, drop, x + ox * (0.1 + j.range()), j.at().y - j.fall() + 0.15, z + oz * (0.1 + j.range()), ox * 0.05 + side * 0.1, 0.12, oz * 0.05 + side * 0.1);
@@ -153,10 +156,10 @@ final class LeakRenderer {
         var p = pose.last();
         BlockPos o = s.core;
         TextureAtlasSprite dark = atlas.apply(DARK);
-        if (o.getCenter().distanceToSqr(eye) < NEAR * NEAR * 2) for (Spill.Hole h : s.holes) hole(to, p, dark, h, o);
-        for (Spill.Jet j : s.jets) if (!j.of().isEmpty() && !j.of().is(dev.trey.tfmgpetro.leak.Leaks.GAS)) {
+        for (Spill.Hole h : s.holes) if (h.at().distanceToSqr(eye) <= NEAR * NEAR) hole(to, p, dark, h, o);
+        for (Spill.Jet j : s.jets) if (j.at().distanceToSqr(eye) <= NEAR * NEAR && !j.of().isEmpty() && !j.of().is(dev.trey.tfmgpetro.leak.Leaks.GAS)) {
             var look = IClientFluidTypeExtensions.of(j.of().getFluid());
-            jet(to, p, atlas.apply(look.getFlowingTexture(j.of())), look.getTintColor(j.of()), j, o, light(s.level, BlockPos.containing(j.at().add(j.out().getStepX() * 0.4, 0, j.out().getStepZ() * 0.4)), j.burns()));
+            jet(to, p, atlas.apply(look.getFlowingTexture(j.of())), look.getTintColor(j.of()), j, o, light(s.level, BlockPos.containing(j.at().relative(j.out(), 0.4)), j.burns()));
         }
         if (s.meshFor > 0 && s.cells != null && !s.of.isEmpty()) {
             var look = IClientFluidTypeExtensions.of(s.of.getFluid());
@@ -179,8 +182,9 @@ final class LeakRenderer {
             Vec3 at = f.at.subtract(Vec3.atLowerCornerOf(o));
             Quaternionf q = null;
             if (f.out != null) {
+                if (f.at.distanceToSqr(eye) > NEAR * NEAR) continue;
                 at = at.relative(f.out, 0.05);
-                q = new Quaternionf().rotationTo(0, 1, 0, f.out.getStepX(), 0.45F, f.out.getStepZ());
+                q = new Quaternionf().rotationTo(0, 1, 0, f.out.getStepX(), f.out.getStepY() + 0.45F, f.out.getStepZ());
             }
             flame(pose, fire, cam, at, tall, time, f.seed, q);
         }
@@ -197,32 +201,38 @@ final class LeakRenderer {
 
     private static int light(Level l, BlockPos p, boolean burns) { return burns ? 0xF000F0 : LevelRenderer.getLightColor(l, p); }
 
-    /** A dark gash with a bent rim. */
+    /** A dark gash with a bent rim. The second axis runs along Z on the roof and floor. */
+    private static final double[][] RIM = {{-1, -0.8}, {0.9, -1}, {1, 0.85}, {-0.85, 1}};
     private static void hole(VertexConsumer to, PoseStack.Pose p, TextureAtlasSprite t, Spill.Hole h, BlockPos o) {
         Direction d = h.out();
-        double sx = d.getStepZ(), sz = -d.getStepX();
+        boolean flat = d.getAxis().isVertical();
+        double sx = flat ? 1 : d.getStepZ(), sz = -d.getStepX();
         for (int k = 0; k < 2; k++) {
-            double r = k == 0 ? 0.13 : 0.075, off = k == 0 ? 0.012 : 0.02;
+            double r = h.radius() * (k == 0 ? 1 : 0.58), off = k == 0 ? 0.012 : 0.02;
             int c = k == 0 ? 0x8A8F94 : 0x101010;
-            double x = h.at().x - o.getX() + d.getStepX() * off, y = h.at().y - o.getY(), z = h.at().z - o.getZ() + d.getStepZ() * off;
-            double[][] q = {{-1, -0.8}, {0.9, -1}, {1, 0.85}, {-0.85, 1}};
-            for (double[] a : q) to.addVertex(p, (float) (x + sx * a[0] * r), (float) (y + a[1] * r), (float) (z + sz * a[0] * r)).setColor(c >> 16 & 255, c >> 8 & 255, c & 255, 255).setUv(t.getU(0.5F), t.getV(0.5F)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(k == 0 ? 0xA000A0 : 0).setNormal(p, 0, 1, 0);
+            double x = h.at().x - o.getX() + d.getStepX() * off, y = h.at().y - o.getY() + d.getStepY() * off, z = h.at().z - o.getZ() + d.getStepZ() * off;
+            for (double[] a : RIM) vertex(to, p, (float) (x + sx * a[0] * r), (float) (y + (flat ? 0 : a[1] * r)),
+                    (float) (z + (sz * a[0] - d.getStepY() * a[1]) * r), c, 255, t.getU(0.5F), t.getV(0.5F), k == 0 ? 0xA000A0 : 0);
         }
     }
 
-    /** An arc from the hole to the ground, seen from both sides; what has no force runs down the wall. */
+    /** Emit the arc directly. A busy tank can draw thousands of these quads per frame. */
     private static void jet(VertexConsumer to, PoseStack.Pose p, TextureAtlasSprite t, int c, Spill.Jet j, BlockPos o, int light) {
-        int n = (int) Math.clamp(Math.ceil(j.fall() * 2), 3, 16);
-        double sx = j.out().getStepZ() * j.wide(), sz = j.out().getStepX() * j.wide(), x0 = j.at().x - o.getX(), y0 = j.at().y - o.getY(), z0 = j.at().z - o.getZ(), fall = j.fall() - 0.02;
-        for (int cross = 0; cross < (j.wide() > 0.2F ? 1 : 2); cross++) for (int i = 0; i < n; i++) {
-            float[][] q = new float[4][];
-            for (int e = 0; e < 4; e++) {
-                double k = (i + (e >> 1)) / (double) n, out = 0.03 + j.range() * k, y = y0 - fall * k * k, s = e == 0 || e == 3 ? -1 : 1;
-                q[e] = cross == 0 ? new float[]{(float) (x0 + j.out().getStepX() * out + sx * s), (float) y, (float) (z0 + j.out().getStepZ() * out + sz * s)}
-                        : new float[]{(float) (x0 + j.out().getStepX() * (out + s * j.wide() * 0.5)), (float) (y + s * j.wide() * 0.7), (float) (z0 + j.out().getStepZ() * (out + s * j.wide() * 0.5))};
+        boolean vertical = j.out().getAxis().isVertical();
+        int n = vertical ? 1 : (int) Math.clamp(Math.ceil(j.fall() * 2), 3, 16);
+        double x0 = j.at().x - o.getX(), y0 = j.at().y - o.getY(), z0 = j.at().z - o.getZ(), fall = j.fall() - 0.02;
+        int dx = j.out().getStepX(), dz = j.out().getStepZ();
+        float u0 = t.getU(0), u1 = t.getU(j.wide() > 0.2F ? 0.34F : 0.1F), v0 = t.getV(0), v1 = t.getV(0.25F);
+        for (int cross = 0; cross < (j.wide() > 0.2F ? 1 : 2); cross++) {
+            double sx = vertical ? 1 - cross : cross == 0 ? dz : dx * 0.5;
+            double sy = vertical || cross == 0 ? 0 : 0.7;
+            double sz = vertical ? cross : cross == 0 ? dx : dz * 0.5;
+            for (int i = 0; i < n; i++) for (int e = 0; e < 4; e++) {
+                double k = (i + (e >> 1)) / (double) n, out = 0.03 + j.range() * k;
+                float side = e == 0 || e == 3 ? -j.wide() : j.wide();
+                vertex(to, p, (float) (x0 + dx * out + sx * side), (float) (y0 - fall * k * k + sy * side),
+                        (float) (z0 + dz * out + sz * side), c, 235, side < 0 ? u0 : u1, e < 2 ? v0 : v1, light);
             }
-            float u0 = t.getU(0), u1 = t.getU(j.wide() > 0.2F ? 0.34F : 0.1F), v0 = t.getV(0), v1 = t.getV(0.25F);
-            for (int e = 0; e < 4; e++) vertex(to, p, q[e][0], q[e][1], q[e][2], c, 235, e == 0 || e == 3 ? u0 : u1, e < 2 ? v0 : v1, light);
         }
     }
     private static void vertex(VertexConsumer to, PoseStack.Pose p, float x, float y, float z, int c, int a, float u, float v, int light) {

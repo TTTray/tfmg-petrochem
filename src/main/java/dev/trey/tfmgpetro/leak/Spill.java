@@ -27,6 +27,9 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 
 /** Everything that ran out of one tank or machine: its holes, one puddle, and one fire on all of it. Works once a second. */
@@ -34,7 +37,11 @@ public final class Spill implements Fires.Burning {
     /** mB on one block of ground. */
     static final int DEEP = 400;
     /** @param block the piece of wall it is in */
-    public record Hole(BlockPos block, Vec3 at, Direction out) {}
+    public record Hole(BlockPos block, Vec3 at, Direction out, int size) {
+        public Hole { size = Math.clamp(size, 1, 4); }
+        public double radius() { return 0.13 * Math.sqrt(size); }
+        Hole widen(int extra) { return new Hole(block, at, out, size + extra); }
+    }
     /** What runs out right now. @param range how far it shoots  @param fall how far down the ground is  @param wide half the width of it */
     public record Jet(Vec3 at, Direction out, float range, float fall, float wide, FluidStack of, boolean burns) {}
 
@@ -42,6 +49,9 @@ public final class Spill implements Fires.Burning {
     final ServerLevel level;
     BlockPos core;
     final List<Hole> holes = new ArrayList<>();
+    // Save in shot order, visit in height order so dry holes need no work.
+    private Map<BlockPos, List<Hole>> byHeight;
+    private AABB room;
     private List<Jet> jets = List.of(), doors = new ArrayList<>();
     /** Whose fluid it is that lies there, how much, and how much of that burns or goes off. */
     FluidStack of = FluidStack.EMPTY;
@@ -59,8 +69,41 @@ public final class Spill implements Fires.Burning {
     private Cells cells;
     private int cellsFor = -1, age, checked;
     boolean changed = true;
+    private boolean sendHoles = true, sendJets = true;
 
     Spill(ServerLevel level, int id, BlockPos core) { this.level = level; this.id = id; this.core = core.immutable(); }
+
+    void holesChanged() { byHeight = null; changed = sendHoles = true; }
+    void moved(BlockPos pos) {
+        core = pos.immutable();
+        holesChanged();
+        sendJets = true;
+    }
+
+    boolean puncture(Hole hit, int limit) {
+        int best = -1;
+        double nearest = Double.MAX_VALUE;
+        for (int i = 0; i < holes.size(); i++) {
+            Hole h = holes.get(i);
+            if (h.out != hit.out) continue;
+            double d = h.at.distanceToSqr(hit.at);
+            if (d <= h.radius() * h.radius() && d < nearest) { nearest = d; best = i; }
+        }
+        if (limit == 1 && holes.size() == 1) best = 0;
+        if (best >= 0) {
+            Hole old = holes.get(best), wider = old.widen(1);
+            if (!old.equals(wider)) { holes.set(best, wider); holesChanged(); }
+            return false;
+        }
+        // Keep the new impact at the crosshair. Never trim an old save on load.
+        if (holes.size() >= limit) {
+            Hole oldest = holes.removeFirst();
+            holes.set(0, holes.getFirst().widen(oldest.size));
+        }
+        holes.add(hit);
+        holesChanged();
+        return true;
+    }
 
     // ---- what runs in
 
@@ -106,25 +149,28 @@ public final class Spill implements Fires.Burning {
     /** Retire the jets immediately. The existing fire and spill id survive the blast. */
     void burst() {
         holes.clear();
+        holesChanged();
         jets = List.of();
-        changed = true;
+        sendJets = true;
         cellsFor = -1;
     }
     /** After an explosion: all over the place, more than fits. */
     void flood(BlockPos to, FluidStack f) { wild = true; changed = true; cellsFor = -1; pour(f, to, true); }
 
-    /** An open door or a hole. @param mb what came out of it in this second */
+    /** An open door or a hole. */
     Jet jet(Vec3 at, Direction out, double head, float wide, FluidStack f) {
         double fall = 0;
-        BlockPos land = null, in = BlockPos.containing(at.add(out.getStepX() * 0.3, 0.01, out.getStepZ() * 0.3));
+        BlockPos land = null, in = BlockPos.containing(at.relative(out, 0.3).add(0, 0.01, 0));
         float range = 0.05F;
         if (Cells.below(level, in) instanceof BlockPos q) { land = q; fall = at.y - q.getY(); }
         // as far as the pressure carries it, unless something is in the way
-        double wants = Math.min(4, 0.6 * Math.sqrt(Math.max(0, head) * Math.max(0.3, fall)));
+        double wants = out.getAxis().isVertical() ? 0 : Math.min(4, 0.6 * Math.sqrt(Math.max(0, head) * Math.max(0.3, fall)));
         for (double r = 0.5; r <= wants; r += 0.5) {
             BlockPos p = BlockPos.containing(at.add(out.getStepX() * (0.3 + r), 0.01, out.getStepZ() * (0.3 + r)));
             if (!level.isLoaded(p) || !Cells.open(level, p)) break;
             range = (float) r;
+            if (p.equals(in)) continue;
+            in = p;
             if (Cells.below(level, p) instanceof BlockPos q) { land = q; fall = at.y - q.getY(); }
         }
         pour(f, land, true);
@@ -140,19 +186,19 @@ public final class Spill implements Fires.Burning {
         age++;
         List<Jet> now = new ArrayList<>(doors);
         doors.clear();
-        if (!Config.leaks()) { holes.clear(); cloud = 0; if (burning > 0) putOut(); }
-        for (var it = holes.iterator(); it.hasNext(); ) {
-            Hole h = it.next();
-            if (!level.isLoaded(h.block)) continue;
-            Source s = Source.at(level, h.block);
-            if (s == null) { it.remove(); changed = true; continue; } // that piece of wall is gone
-            if (run(h, s) instanceof Jet j) now.add(j);
+        if (!Config.leaks()) {
+            if (!holes.isEmpty()) { holes.clear(); holesChanged(); }
+            cloud = 0;
+            if (burning > 0) putOut();
         }
         Source mine = Source.at(level, core);
+        if (!holes.isEmpty()) run(mine, now);
+        if (!holes.isEmpty() && now.isEmpty() && jets.isEmpty() && amount == 0 && cloud == 0 && burning == 0
+                && calm == 0 && calmSource == 0 && !burnedBefore && (mine == null || !mine.fire().burning())) return true;
         List<Jet> before = jets;
         if (Config.leaks()) fires(now, mine); else burnedBefore = false;
         if (burning > 0) now.replaceAll(j -> TankRemote.burns(j.of) ? new Jet(j.at, j.out, j.range, j.fall, j.wide, j.of, true) : j);
-        if (!same(before, now)) changed = true;
+        if (!same(before, now)) changed = sendJets = true;
         if (!now.isEmpty() && age % 2 == 0) level.playSound(null, BlockPos.containing(now.getFirst().at), SoundEvents.WATER_AMBIENT, SoundSource.BLOCKS, 0.8F, 0.7F);
         jets = now;
         double part = amount <= 0 ? 0 : 1 - Math.min(1, (10 + area() * 2.5) / amount);
@@ -171,19 +217,72 @@ public final class Spill implements Fires.Burning {
     }
     private static boolean same(List<Jet> a, List<Jet> b) {
         if (a.size() != b.size()) return false;
-        for (int i = 0; i < a.size(); i++) if (!FluidStack.isSameFluidSameComponents(a.get(i).of, b.get(i).of) || a.get(i).burns != b.get(i).burns || Math.abs(a.get(i).range - b.get(i).range) > 0.1 || !a.get(i).at.equals(b.get(i).at)) return false;
+        for (int i = 0; i < a.size(); i++) {
+            Jet x = a.get(i), y = b.get(i);
+            if (x.burns != y.burns || x.wide != y.wide || x.out != y.out || x.fall != y.fall || x.range != y.range
+                    || !x.at.equals(y.at) || !FluidStack.isSameFluidSameComponents(x.of, y.of)) return false;
+        }
         return true;
     }
 
-    /** The fuller it is above the hole, the harder it comes out; below the hole nothing leaks. */
-    @Nullable
-    private Jet run(Hole h, Source s) {
-        Source.Vessel best = null;
-        for (Source.Vessel v : s.vessels()) if (v.head(h.at.y) > 0.02 && (best == null || v.fluid().getAmount() > best.fluid().getAmount())) best = v;
-        if (best == null) return null;
-        double head = best.head(h.at.y);
-        FluidStack f = best.tank().drain(best.fluid().copyWithAmount((int) Math.max(20, Config.holeRate() * Math.sqrt(head))), FluidAction.EXECUTE);
-        return f.isEmpty() ? null : jet(h.at, h.out, head, 0.07F, f);
+    private record Flow(Hole hole, double head, int mb) {}
+
+    /** One snapshot and one drain per vessel, even when dozens of jets share it. */
+    private static final class Drain {
+        final Source.Vessel vessel;
+        final List<Flow> flows = new ArrayList<>();
+        int total;
+        Drain(Source.Vessel vessel) { this.vessel = vessel; }
+        int left() { return vessel.fluid().getAmount() - total; }
+        void add(Hole h) {
+            double head = vessel.head(h.at.y);
+            int mb = Math.min(left(), (int) (Math.max(20, Config.holeRate() * Math.sqrt(head)) * h.size));
+            total += mb;
+            flows.add(new Flow(h, head, mb));
+        }
+    }
+
+    private void run(@Nullable Source mine, List<Jet> now) {
+        AABB bounds = mine == null ? null : mine.room();
+        // Check ownership again after a rebuild. A tank can split into several smaller tanks.
+        if (mine == null || !bounds.equals(room) || byHeight == null || byHeight.size() != 1 || !byHeight.containsKey(mine.core())) {
+            room = bounds;
+            Map<BlockPos, List<Hole>> groups = new LinkedHashMap<>();
+            if (holes.removeIf(h -> {
+                if (!level.isLoaded(h.block)) { room = null; return false; } // retry unloaded pieces
+                Source owner = Source.at(level, h.block);
+                if (owner == null) return true;
+                groups.computeIfAbsent(owner.core(), k -> new ArrayList<>()).add(h);
+                return false;
+            })) holesChanged();
+            for (List<Hole> group : groups.values()) group.sort(Comparator.comparingDouble(h -> h.at.y));
+            byHeight = groups;
+        }
+        for (var group : byHeight.entrySet()) {
+            Source owner = mine != null && mine.core().equals(group.getKey()) ? mine : Source.at(level, group.getKey());
+            if (owner != null) drain(owner, group.getValue(), now);
+        }
+    }
+
+    private void drain(Source mine, List<Hole> sorted, List<Jet> now) {
+        List<Drain> drains = new ArrayList<>();
+        for (Source.Vessel v : mine.vessels()) drains.add(new Drain(v));
+        for (Hole h : sorted) {
+            Drain best = null;
+            for (Drain d : drains) if (d.left() > 0 && d.vessel.head(h.at.y) > 0.02 && (best == null || d.left() > best.left())) best = d;
+            if (best == null) break;
+            if (level.isLoaded(h.block)) best.add(h);
+        }
+        for (Drain d : drains) if (d.total > 0) {
+            FluidStack got = d.vessel.tank().drain(d.vessel.fluid().copyWithAmount(d.total), FluidAction.EXECUTE);
+            for (Flow flow : d.flows) {
+                if (got.isEmpty()) break;
+                Hole h = flow.hole;
+                int n = Math.min(flow.mb, got.getAmount());
+                now.add(jet(h.at, h.out, flow.head, (float) (0.07 * Math.sqrt(h.size)), got.copyWithAmount(n)));
+                got.shrink(n);
+            }
+        }
     }
 
     // ---- fire
@@ -287,7 +386,7 @@ public final class Spill implements Fires.Burning {
         Vec3 c = middle();
         level.playSound(null, c.x, c.y, c.z, SoundEvents.FIRE_AMBIENT, SoundSource.BLOCKS, 4, 0.7F);
         if (used > 0 || fuel > 0) for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, hot().inflate(0.8, 0.5, 0.8))) if (near(e.getX(), e.getY(), e.getZ())) burn(e);
-        for (Jet j : now) if (TankRemote.burns(j.of)) for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(j.at, j.at.add(j.out.getStepX() * 2.5, 0, j.out.getStepZ() * 2.5)).inflate(0.5))) burn(e);
+        for (Jet j : now) if (TankRemote.burns(j.of)) for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(j.at, j.at.relative(j.out, 2.5)).inflate(0.5))) burn(e);
         if (!feeds && fuel <= 0) { putOut(); return; }
         if (wet) return;
         if (feeds && mine != null && burning >= 3 && calmSource == 0) mine.light(blown);
@@ -310,7 +409,7 @@ public final class Spill implements Fires.Burning {
     private boolean spark() {
         for (long c : cells().at) if (flame(level, BlockPos.of(c))) return true;
         for (long c : cells.edge) if (flame(level, BlockPos.of(c))) return true;
-        if (cells.at.isEmpty()) for (Jet j : jets) if (flame(level, BlockPos.containing(j.at.add(j.out.getStepX() * 0.5, 0, j.out.getStepZ() * 0.5)))) return true;
+        if (cells.at.isEmpty()) for (Jet j : jets) if (flame(level, BlockPos.containing(j.at.relative(j.out, 0.5)))) return true;
         for (Player p : level.players()) if (p.isOnFire() && hot().inflate(0.5).intersects(p.getBoundingBox())) return true;
         return false;
     }
@@ -322,7 +421,16 @@ public final class Spill implements Fires.Burning {
 
     // ---- saved and sent
 
-    CompoundTag write(HolderLookup.Provider r, boolean client) {
+    /** Saves and new chunk watchers always get a full snapshot. A missing list in an update means unchanged. */
+    CompoundTag write(HolderLookup.Provider r, boolean client) { return write(r, client, false); }
+
+    CompoundTag update(HolderLookup.Provider r) {
+        CompoundTag data = write(r, true, true);
+        changed = sendHoles = sendJets = false;
+        return data;
+    }
+
+    private CompoundTag write(HolderLookup.Provider r, boolean client, boolean delta) {
         CompoundTag t = new CompoundTag();
         t.putInt("Id", id);
         t.putLong("Core", core.asLong());
@@ -331,9 +439,17 @@ public final class Spill implements Fires.Burning {
         t.putBoolean("Wild", wild);
         t.putLongArray("From", from);
         t.putInt("Burning", burning);
-        ListTag l = new ListTag();
-        for (Hole h : holes) { CompoundTag x = new CompoundTag(); x.putLong("Block", h.block.asLong()); at(x, h.at, h.out); l.add(x); }
-        t.put("Holes", l);
+        if (!delta || sendHoles) {
+            ListTag l = new ListTag();
+            for (Hole h : holes) {
+                CompoundTag x = new CompoundTag();
+                x.putLong("Block", h.block.asLong());
+                at(x, h.at, h.out);
+                if (h.size > 1) x.putInt("Size", h.size);
+                l.add(x);
+            }
+            t.put("Holes", l);
+        }
         if (!client) {
             if (!under.isEmpty()) t.put("Under", under.save(r));
             t.putDouble("Fuel", fuel);
@@ -343,7 +459,8 @@ public final class Spill implements Fires.Burning {
         }
         t.putInt("Area", from.length == 0 ? 0 : cells().at.size());
         t.putBoolean("GroundFire", burning > 0 && fuel > 0);
-        l = new ListTag();
+        if (delta && !sendJets) return t;
+        ListTag l = new ListTag();
         for (Jet j : jets) { CompoundTag x = new CompoundTag(); at(x, j.at, j.out); x.putFloat("Range", j.range); x.putFloat("Fall", j.fall); x.putFloat("Wide", j.wide); x.put("Of", j.of.saveOptional(r)); x.putBoolean("Burns", j.burns); l.add(x); }
         t.put("Jets", l);
         return t;
@@ -353,7 +470,10 @@ public final class Spill implements Fires.Burning {
     static Direction out(CompoundTag t) { return Direction.from3DDataValue(t.getByte("Out")); }
     static List<Hole> holes(CompoundTag t) {
         List<Hole> l = new ArrayList<>();
-        for (Tag x : t.getList("Holes", Tag.TAG_COMPOUND)) l.add(new Hole(BlockPos.of(((CompoundTag) x).getLong("Block")), at((CompoundTag) x), out((CompoundTag) x)));
+        for (Tag x : t.getList("Holes", Tag.TAG_COMPOUND)) {
+            CompoundTag h = (CompoundTag) x;
+            l.add(new Hole(BlockPos.of(h.getLong("Block")), at(h), out(h), h.contains("Size") ? h.getInt("Size") : 1));
+        }
         return l;
     }
     static Spill read(ServerLevel level, CompoundTag t, HolderLookup.Provider r) {
