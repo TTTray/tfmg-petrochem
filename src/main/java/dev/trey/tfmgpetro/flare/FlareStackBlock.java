@@ -38,7 +38,7 @@ public class FlareStackBlock extends Block implements IWrenchable {
 
     static int light(BlockState s) { return switch (s.getValue(GLOW)) { case 0 -> 0; case 1 -> 7; case 2 -> 11; default -> 15; }; }
     static int glowOf(int intensity) { return intensity <= 0 ? 0 : intensity < 5 ? 1 : intensity < 10 ? 2 : 3; }
-    private static final VoxelShape SLIM = Shapes.or(box(3, 0, 3, 13, 16, 13), box(0, 5, 5, 16, 11, 11), box(5, 5, 0, 11, 11, 16)), HULL = box(-12, 0, -12, 28, 16, 28);
+    private static final VoxelShape SLIM = box(3, 0, 3, 13, 16, 13), HULL = box(-12, 0, -12, 28, 16, 28);
     private final boolean hull;
 
     public FlareStackBlock(Properties p, boolean hull) {
@@ -48,6 +48,17 @@ public class FlareStackBlock extends Block implements IWrenchable {
     }
 
     public boolean isHull() { return hull; }
+
+    /** The sides of a slim piece a pipe comes in from, a bit for each horizontal direction: there, and only there, the model has a short neck. */
+    public static int pipeSides(BlockGetter l, BlockPos p) {
+        int m = 0;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos q = p.relative(d);
+            var t = com.simibubi.create.content.fluids.FluidPropagator.getPipe(l, q);
+            if (t != null && t.canHaveFlowToward(l.getBlockState(q), d.getOpposite()) || l.getBlockState(q).getBlock() instanceof dev.trey.tfmgpetro.unit.BigPipeBlock) m |= 1 << d.get2DDataValue();
+        }
+        return m;
+    }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(GLOW, Dyeable.COLOR, SECTION); }
     @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return hull ? HULL : SLIM; }

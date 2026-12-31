@@ -142,6 +142,7 @@ public final class PetroClient {
         event.register(MotorRenderer.KIT);
         PipeModel.register(event);
         BigPipeModel.register(event);
+        FlareStubModel.register(event);
         if (dev.trey.tfmgpetro.power.Wires.ON) StudModel.register(event);
         event.register(UnitRenderer.BEARING);
         event.register(UnitRenderer.DRIVE);
@@ -156,6 +157,7 @@ public final class PetroClient {
     static void wrapTankModel(ModelEvent.ModifyBakingResult event) {
         PipeModel.wrap(event);
         BigPipeModel.wrap(event);
+        FlareStubModel.wrap(event);
         if (dev.trey.tfmgpetro.power.Wires.ON) StudModel.wrap(event);
         for (var block : List.of(LargeTanks.TANK, LargeTanks.CONTROLLER)) {
             event.getModels().computeIfPresent(new ModelResourceLocation(block.getId(), ""),
