@@ -21,9 +21,9 @@ import java.util.List;
 final class TowerPage {
     private static final int X = 54, WIDE = 32, TOP = 8, RIGHT = 100;
 
-    /** Of the wall. With what is below it must stay under 160, or a small window cuts the page off. */
+    /** Of the wall. With what is below it must stay under 152, or a small window cuts the page off. */
     private static int tall(UnitKind k) { return k == UnitKind.COLUMN ? 108 : 80; }
-    static int height(UnitKind k) { return TOP + tall(k) + 41; }
+    static int height(UnitKind k) { return TOP + tall(k) + 34; }
 
     /** Layers of what is inside. */
     static int layers(UnitKind k, Job j) { return k == UnitKind.COLUMN ? Math.max(k.layers(), Math.max(j.out().size() - 2, (j.blocks() + 2) / 3)) : k.layers(); }
@@ -93,8 +93,8 @@ final class TowerPage {
         // what to build
         Component inside = Units.of(k).item().get().getDescription();
         String rate = k == UnitKind.COLUMN ? Config.unitColumnRate() + "" : k == UnitKind.QUENCH ? Config.unitQuenchRate() / 2 + "" : Math.round(dev.trey.tfmgpetro.unit.Gear.of(k).rate()) + "";
-        g.drawString(font, k == UnitKind.COLUMN ? Component.translatable(j.cold() ? "tfmgpetro.jei.trays" : "tfmgpetro.jei.trays_hot", layers, all) : Component.translatable("tfmgpetro.jei.layers", layers, inside, all), 4, bottom + 5, 0xFF404040, false);
-        g.drawString(font, Component.translatable("tfmgpetro.jei.build", rings(layers), rate), 4, bottom + 14, 0xFF606060, false);
+        g.drawString(font, k == UnitKind.COLUMN ? Component.translatable("tfmgpetro.jei.trays", layers, rings(layers), rate) : Component.translatable("tfmgpetro.jei.layers", layers, inside, rings(layers), rate), 4, bottom + 6, 0xFF404040, false);
+        if (k == UnitKind.COLUMN && !j.cold()) { g.drawString(font, Component.translatable("tfmgpetro.jei.heat"), 4, TOP + 2, 0xFF808080, false); g.drawString(font, Component.translatable("tfmgpetro.jei.heat2"), 4, TOP + 12, 0xFF808080, false); }
     }
     private static void side(GuiGraphics g, UnitKind k, int i, String amount, String note, boolean in) {
         var font = Minecraft.getInstance().font;

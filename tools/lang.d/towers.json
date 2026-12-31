@@ -33,12 +33,12 @@
  "tfmgpetro.tower.next_trays": "Next: more Tower Shell, and Tower Trays inside, one every 3 rings. Trays: %s of at least %s",
  "tfmgpetro.tower.next_inside": "Next: more Tower Shell, and %s inside, one layer every 3 rings. Layers: %s of %s",
  "tfmgpetro.tower.next_head": "Next: Tower Head on top. Or more rings and trays, there are %s",
- "tfmgpetro.jei.trays": "%s trays or more, %s outputs",
- "tfmgpetro.jei.trays_hot": "%s trays or more, %s outputs, heat",
- "tfmgpetro.jei.layers": "%s layers of %s, %s outputs",
- "tfmgpetro.jei.build": "At 4 x 4: %s rings, %s mB/t",
+ "tfmgpetro.jei.trays": "4 x 4: %s trays, %s rings, %s mB/t",
+ "tfmgpetro.jei.layers": "%s x %s, %s rings, %s mB/t",
  "tooltip.tfmgpetro.tower_base.1": "A square of 3 x 3, 4 x 4 or 5 x 5. Put down two opposite corners, the rest comes out of the stack",
  "tooltip.tfmgpetro.tower_base.2": "What you put inside decides what it is: Tower Trays split oil, Spray Rings quench hot gas, Packing cleans sour gas, Drying Packing dries gas",
  "tooltip.tfmgpetro.tower_base.3": "Wider towers do more at once: half as much at 3 x 3, twice as much at 5 x 5 as at 4 x 4",
- "tooltip.tfmgpetro.tower_base.5": "A split of oil wants heat: blaze burners below, one for every block of width. Hot crude from a furnace needs none"
+ "tooltip.tfmgpetro.tower_base.5": "A split of oil wants heat: blaze burners below, one for every block of width. Hot crude from a furnace needs none",
+ "tfmgpetro.jei.heat": "burners",
+ "tfmgpetro.jei.heat2": "below"
 }
