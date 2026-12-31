@@ -16,3 +16,5 @@
 **Open.** 76, 100 and 102 want trying by hand: both directions, both orders of placing, after a reload.
 
 **0.8.64 static review, December 31.** Loconautics 0.1.4BETA registers industrial_pipe with Create's FLUID_PIPE block entity. Its experimental.industrialFluids switch defaults off in production and can cancel placement. PipeSelfTest.mixed first checks Create's own pipe in both directions. Optional pipes that pass no water either way between Create tanks without a big pipe get a logged skip. Create and TFMG remain mandatory. Check both switch settings in the pack. Game tests pending.
+
+**December 31, 0.8.65 candidate, audit 4.** The manifold shows total flow or a pump check. Sneak for the six sides. Big pumps keep shaft stress and reach in the detailed view. Valves and meters show the current state before settings. See `GoggleSelfTest` in the units suite. Check flowing and stopped machines in the client.

@@ -262,10 +262,16 @@ public class RigBlockEntity extends KineticBlockEntity {
     @Override
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        if (!dev.trey.tfmgpetro.GoggleText.all(sneaking)) {
+            dev.trey.tfmgpetro.GoggleText.line(t, dev.trey.tfmgpetro.GoggleText.action(status()));
+            if (getSpeed() == 0) dev.trey.tfmgpetro.GoggleText.shaft(t, this, "side");
+            dev.trey.tfmgpetro.GoggleText.compact(t);
+            return true;
+        }
         t.add(Component.literal("     ").append(status()));
         t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.rig.has", pipes, casing, bit.isEmpty() ? 0 : 100 * (bit.getMaxDamage() - bit.getDamageValue()) / bit.getMaxDamage()).withStyle(ChatFormatting.GRAY)));
         t.add(Component.literal("     ").append(mud.getFluidAmount() < Config.mudPerBlock() ? Component.translatable("tfmgpetro.rig.no_mud").withStyle(ChatFormatting.YELLOW) : Component.translatable("tfmgpetro.rig.mud", mud.getFluidAmount()).withStyle(ChatFormatting.GRAY)));
-        if (dev.trey.tfmgpetro.GoggleText.all(sneaking)) super.addToGoggleTooltip(t, sneaking);
+        super.addToGoggleTooltip(t, sneaking);
         return true;
     }
 

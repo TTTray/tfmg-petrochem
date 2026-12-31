@@ -512,6 +512,28 @@ final class LeakSelfTest {
     private static void beside(BlockPos o, BiConsumer<String, Boolean> check) {
         clear(o);
         Config.setTankFires(Config.TankFires.SAFE);
+        // o.z is on the chunk boundary. One fire touches the north and south tanks.
+        LargeTankBlockEntity north = tank(o.offset(-1, 0, -3), 3, 3, "tfmg:diesel", 50);
+        LargeTankBlockEntity south = tank(o.offset(-1, 0, 1), 3, 3, "tfmg:diesel", 50);
+        click(o.below(), Direction.UP, new ItemStack(Items.FLINT_AND_STEEL));
+        Leaks.testBeside(l);
+        boolean both = north.burning() && south.burning();
+        north.putOut();
+        south.putOut();
+        Leaks.testClear(l);
+        Leaks.testReloadFires(l, o.north()); // machine chunk last
+        Leaks.testSeconds(l, 1);
+        boolean waits = !north.burning() && !south.burning();
+        Leaks.testBeside(l);
+        boolean across = north.burning() && south.burning();
+        north.putOut();
+        south.putOut();
+        Leaks.testClear(l);
+        Leaks.testReloadFires(l, o); // fire chunk last
+        Leaks.testBeside(l);
+        check.accept("leak: one fire lights both neighbors and recovers in either chunk load order " + both + waits + across,
+                both && waits && across && north.burning() && south.burning());
+        clear(o);
         LargeTankBlockEntity t = tank(o.offset(-8, 0, 0), 3, 3, "tfmg:diesel", 50);
         TowerBlockEntity w = TowerBlockEntity.raise(l, o.offset(4, 0, 0), 5, 8, 3, false);
         w.feed.setFluid(fluid("tfmg:diesel", 8000));

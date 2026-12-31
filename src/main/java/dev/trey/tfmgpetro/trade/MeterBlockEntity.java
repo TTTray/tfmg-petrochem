@@ -311,6 +311,7 @@ public class MeterBlockEntity extends TradeBlockEntity implements IHaveGoggleInf
     @Override
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        if (!dev.trey.tfmgpetro.GoggleText.all(sneaking)) return dev.trey.tfmgpetro.GoggleText.brief(t, status());
         if (!selling) t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.trade.batch", lot / 1000.0).withStyle(ChatFormatting.GOLD)));
         else t.add(Component.literal("    ").append(Component.translatable("tfmgpetro.trade.price", lot, tank.isEmpty() ? Component.literal("...") : tank.getFluid().getHoverName(), price.getCount(), price.getHoverName()).withStyle(ChatFormatting.GOLD)));
         t.add(Component.literal("    ").append(status()));

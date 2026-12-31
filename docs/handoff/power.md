@@ -16,3 +16,4 @@
 **0.8.64 static review, December 31.** A line transformer shares its rate across ducts. Wire buffers and direction survive reload, and changing direction keeps the pending FE balance. TransformerSelfTest adds a save and reload check and two ducts at a one percent limit. The transformer hit shape uses one lookup of the foundation. Game tests pending.
 
 **0.8.65.** A transformer, pylon or battery droops at most 2% at its full rate (was 5%) and can no longer put out more than its volts, see `motors.md`.
+**December 31, 0.8.65 candidate, audit 4.** The compact view puts one connection fault or current load first. Sneak for individual breaker outputs, pole links and wire details. `GoggleOverlayMixin` runs the final limit after optional subclasses append lines. DCS cabinets and screens use the main panel's existing synced plant view. Run the registry check with and without Power Grid and verify the overlay on a live plant.

@@ -40,8 +40,9 @@ final class GirderPost {
         List<BlockPos> cells = new ArrayList<>();
         BlockPos p = e.getPos().below();
         for (; cells.size() < most && level.isLoaded(p) && !level.isOutsideBuildHeight(p) && level.getBlockState(p).canBeReplaced() && level.mayInteract(player, p); p = p.below()) cells.add(p);
-        // No ground within reach, or not enough girders: one, like any block, instead of a pillar that hangs in the air.
-        if (cells.isEmpty() || !level.isLoaded(p) || level.isOutsideBuildHeight(p) || level.getBlockState(p).canBeReplaced()) return;
+        // A survival stack may run out in midair. Still stop at a protected cell or the world limit.
+        boolean spent = !player.isCreative() && cells.size() == e.getItemStack().getCount();
+        if (cells.isEmpty() || !spent && (!level.isLoaded(p) || level.isOutsideBuildHeight(p) || level.getBlockState(p).canBeReplaced())) return;
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.sidedSuccess(level.isClientSide));
         if (!(level instanceof ServerLevel server)) return;
@@ -50,8 +51,10 @@ final class GirderPost {
         if (EventHooks.onMultiBlockPlace(player, before, Direction.DOWN)) return;
         BlockState post = item.getBlock().defaultBlockState();
         if (post.hasProperty(BlockStateProperties.AXIS)) post = post.setValue(BlockStateProperties.AXIS, Direction.Axis.Y);
-        for (BlockPos q : cells) server.setBlock(q, Block.updateFromNeighbourShapes(post, server, q), Block.UPDATE_ALL);
-        e.getItemStack().consume(cells.size(), player);
+        for (BlockPos q : cells) {
+            if (!server.getBlockState(q).canBeReplaced() || !server.setBlock(q, Block.updateFromNeighbourShapes(post, server, q), Block.UPDATE_ALL)) break;
+            e.getItemStack().consume(1, player);
+        }
         var sound = post.getSoundType(server, cells.getFirst(), player);
         server.playSound(null, cells.getFirst(), sound.getPlaceSound(), SoundSource.BLOCKS, 1, sound.getPitch() * 0.8F);
     }

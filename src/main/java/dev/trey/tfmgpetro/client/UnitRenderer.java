@@ -292,6 +292,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
 
     /** With a shaft or a cogwheel in the hand one sees where it goes. */
     private static void inlet(UnitBlockEntity u) {
+        if (!dev.trey.tfmgpetro.ClientConfig.showShaftSpots()) return;
         var me = Minecraft.getInstance().player;
         boolean gen = u instanceof dev.trey.tfmgpetro.unit.ElectricBlockEntity e && e.generator();
         if (me == null || u.sections() == 0 && !u.kind.walls() || !u.kind.shaft() && !gen || u.getLevel() != me.level() || me.distanceToSqr(u.getBlockPos().getCenter()) > 16 * 16) return;

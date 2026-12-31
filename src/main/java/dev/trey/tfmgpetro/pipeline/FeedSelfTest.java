@@ -550,7 +550,9 @@ final class FeedSelfTest {
         check.accept("girders: sneaking places one", level.getBlockState(o.offset(3, -1, 0)).is(block("create:metal_girder")) && level.getBlockState(o.offset(3, -2, 0)).isAir() && girders.getCount() == 12);
         var few = item("create:metal_girder", 3);
         PipelineSelfTest.click(player, level, o, Direction.DOWN, few, false);
-        check.accept("girders: too few for the ground: one, like any block", level.getBlockState(o.below()).is(block("create:metal_girder")) && few.getCount() == 2);
+        boolean post = few.isEmpty() && level.getBlockState(o.below(4)).isAir();
+        for (int y = 1; y <= 3; y++) post &= level.getBlockState(o.below(y)).is(block("create:metal_girder"));
+        check.accept("girders: three in hand place three even with the ground seven blocks below", post);
         BlockPos big = o.offset(6, 0, 0);
         level.setBlock(big.above(), Blocks.STONE.defaultBlockState(), 3);
         PipelineSelfTest.click(player, level, big.above(), Direction.DOWN, new ItemStack(dev.trey.tfmgpetro.unit.Units.STEEL_PIPE_ITEM.get()), false);

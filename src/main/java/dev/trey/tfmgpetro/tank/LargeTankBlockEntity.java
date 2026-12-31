@@ -329,7 +329,18 @@ public class LargeTankBlockEntity extends BlockEntity implements IFluidHandler, 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         if (box == null) return false;
-        containedFluidTooltip(tooltip, sneaking, this);
+        if (!dev.trey.tfmgpetro.GoggleText.all(sneaking)) {
+            dev.trey.tfmgpetro.GoggleText.line(tooltip, extras.label().isEmpty() ? getBlockState().getBlock().getName() : displayName());
+            if (burning()) return dev.trey.tfmgpetro.GoggleText.brief(tooltip, Component.translatable("tfmgpetro.goggles.fire"));
+            dev.trey.tfmgpetro.leak.Shown.tell(tooltip, hot());
+            if (tooltip.size() == 1) {
+                dev.trey.tfmgpetro.GoggleText.line(tooltip, fluid.isEmpty() ? Component.translatable("tfmgpetro.large_tank.empty") : fluid.getHoverName());
+                dev.trey.tfmgpetro.GoggleText.line(tooltip, Component.literal(fluid.getAmount() + " / " + capacity + " mB"));
+            }
+            dev.trey.tfmgpetro.GoggleText.compact(tooltip);
+            return true;
+        }
+        containedFluidTooltip(tooltip, true, this);
         if (!extras.lock().isEmpty()) tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.large_tank.locked", extras.lock().getHoverName()))
                 .withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.large_tank.size", box.w(), box.d(), box.h()))

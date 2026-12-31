@@ -29,7 +29,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import javax.annotation.Nullable;
 
 /** The computer cabinet, two blocks high. Each one runs one control system. */
-public class ComputerBlock extends Block implements EntityBlock {
+public class ComputerBlock extends Block implements EntityBlock, com.simibubi.create.api.equipment.goggles.IProxyHoveringInformation {
+    @Override public BlockPos getInformationSource(Level l, BlockPos p, BlockState s) { return lower(s, p); }
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
 

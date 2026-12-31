@@ -194,6 +194,7 @@ public class ControlValveBlockEntity extends BlockEntity implements IHaveGoggleI
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        if (!dev.trey.tfmgpetro.GoggleText.all(sneaking)) return dev.trey.tfmgpetro.GoggleText.brief(tooltip, status());
         tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.valve.open", percent()).withStyle(ChatFormatting.GRAY)));
         if (wanted < MOST) tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.valve.unit", wanted).withStyle(ChatFormatting.GRAY)));
         tooltip.add(Component.literal("    ").append(status()));

@@ -186,6 +186,12 @@ public class WellheadBlockEntity extends KineticBlockEntity {
     @Override
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        if (!dev.trey.tfmgpetro.GoggleText.all(sneaking)) {
+            dev.trey.tfmgpetro.GoggleText.line(t, status());
+            if (getSpeed() == 0) dev.trey.tfmgpetro.GoggleText.shaft(t, this, "top");
+            dev.trey.tfmgpetro.GoggleText.compact(t);
+            return true;
+        }
         t.add(Component.literal("     ").append(status()));
         if (field != null && !field.empty()) {
             t.add(Component.literal("     ").append(Component.translatable(field.tight() ? "tfmgpetro.well.shale" : "tfmgpetro.well.field", field.oil(), field.gas()).withStyle(ChatFormatting.GRAY)));
@@ -193,7 +199,7 @@ public class WellheadBlockEntity extends KineticBlockEntity {
             if (share > 1) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.well.shares", share, Config.wellSpacing()).withStyle(ChatFormatting.YELLOW)));
         }
         if (!dirty.isEmpty()) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.well.dirty", dirty.getFluidAmount() / 1000).withStyle(ChatFormatting.GRAY)));
-        if (dev.trey.tfmgpetro.GoggleText.all(sneaking)) super.addToGoggleTooltip(t, sneaking);
+        super.addToGoggleTooltip(t, sneaking);
         return true;
     }
 

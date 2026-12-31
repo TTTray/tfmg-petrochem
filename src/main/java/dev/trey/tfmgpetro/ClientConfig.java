@@ -24,6 +24,10 @@ public final class ClientConfig {
     private static final ModConfigSpec.BooleanValue LOW = B
             .comment("Towers and machines without bolts and small edges, also close by. For computers without a graphics card.")
             .define("lowDetail", false);
+    private static final ModConfigSpec.BooleanValue SHAFT_SPOTS = B
+            .comment("Outline free shaft connections while holding a rotating part.")
+            .define("showShaftSpots", false);
+    public static boolean showShaftSpots() { return SPEC.isLoaded() && SHAFT_SPOTS.get(); }
     private static final ModConfigSpec.BooleanValue GOGGLES = B
             .comment("Goggles always tell everything about a machine. Off = what it does or lacks right now, and the rest while you sneak.")
             .define("fullGoggles", false);

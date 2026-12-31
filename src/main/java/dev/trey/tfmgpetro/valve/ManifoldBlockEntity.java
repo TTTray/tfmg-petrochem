@@ -243,6 +243,7 @@ public class ManifoldBlockEntity extends BlockEntity implements IHaveGoggleInfor
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        if (!dev.trey.tfmgpetro.GoggleText.all(sneaking)) return dev.trey.tfmgpetro.GoggleText.brief(tooltip, Component.translatable(flow > 0 ? "tfmgpetro.goggles.flow" : "tfmgpetro.goggles.manifold", flow));
         for (Direction d : Direction.values()) tooltip.add(Component.literal("    ").append(side(d)));
         return true;
     }

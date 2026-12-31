@@ -72,6 +72,68 @@ final class TowerSelfTest {
         check.accept("tower: a short one makes a simple split, 57 mB of something else are flushed out, 9 buckets are not: " + cuts + " " + on + waits, kinds >= 2 && kinds <= 3 && made > used / 2 && made <= used && on && waits);
     }
 
+    /** Count what left a survival inventory for the page, including the two different kinds of output. */
+    private static void plans(ServerLevel l, BlockPos o, BiConsumer<String, Boolean> check) {
+        for (int size = 3; size <= 5; size++) {
+            int layers = size == 3 ? 4 : size == 4 ? 14 : 20;
+            int outputs = size == 3 ? 6 : size == 4 ? 5 : 2;
+            var job = new Job(f -> true, 1000, java.util.Collections.nCopies(outputs, Job.of("tfmg:diesel", 100)), layers * 3, false, java.util.List.of());
+            var plan = TowerPlan.of(UnitKind.COLUMN, job);
+            var kit = plan.kit(size);
+            p.getInventory().clearContent();
+            int end = size - 1, mid = (size - 1) / 2;
+            BlockPos other = o.offset(end, 0, end);
+            l.setBlock(o.below(), Blocks.STONE.defaultBlockState(), 3);
+            l.setBlock(other.below(), Blocks.STONE.defaultBlockState(), 3);
+            hold(Units.BASE.toStack(kit.bases()));
+            click(l, o.below(), Direction.UP);
+            click(l, other.below(), Direction.UP);
+            TowerBlockEntity.found(l, other);
+            TowerBlockEntity t = at(l, o);
+            if (t == null) { check.accept("tower plan: base " + size, false); wipe(l, o); continue; }
+            boolean ok = held() == 0 && t.size() == size;
+            int shells = 0, inside = 0;
+            for (int y = 0; y < plan.rings(); y++) {
+                hold(Units.SHELL.toStack(64));
+                click(l, o.offset(mid, y, 0), y == 0 ? Direction.UP : Direction.NORTH);
+                shells += 64 - held();
+            }
+            hold(Units.HATCH.toStack(kit.hatches()));
+            click(l, o.offset(mid, 1, 0), Direction.NORTH);
+            click(l, o.offset(mid, 2, 0), Direction.NORTH);
+            ok &= held() == 0;
+            for (int i = 0; i < layers; i++) {
+                hold(Units.TRAY.toStack(64));
+                if (i == 0) click(l, o.offset(end, 2, mid), Direction.WEST);
+                else click(l, o.offset(1, plan.trays().get(i - 1), 1), Direction.UP);
+                inside += 64 - held();
+                ok &= t.tray(plan.trays().get(i));
+            }
+            hold(Units.HEAD.toStack(kit.heads()));
+            click(l, o.offset(end, plan.rings(), mid), Direction.EAST);
+            ok &= held() == 0 && t.height() == plan.rings() + 2;
+            hold(Units.OUTLET.toStack(kit.outputs()));
+            for (var tap : plan.outlets()) {
+                if (tap.ring() > plan.rings()) click(l, o.offset(size / 2, tap.ring(), size / 2), Direction.UP);
+                else click(l, o.offset(end, tap.ring(), mid), Direction.EAST);
+            }
+            t.scan();
+            int returned = p.getInventory().countItem(Units.SHELL.get().asItem());
+            ok &= held() == 0 && t.taps().size() == outputs && t.trays() == layers && shells == kit.shells() && inside == kit.inside() && returned == kit.returned();
+            ok &= (size == 3) == (t.dome() != null);
+            int previous = 0, drawn = 0;
+            for (int i = 0; i < t.taps().size(); i++) {
+                int ring = t.taps().get(i).ring();
+                ok &= i < outputs && ring == plan.outlets().get(i).ring();
+                drawn += plan.between(previous, ring);
+                previous = ring;
+            }
+            check.accept("tower plan: " + size + " wide, " + drawn + " layers, " + t.taps().size() + " outputs, spent " + shells + " shells and " + inside + " trays, got " + returned + " back", ok && drawn == layers);
+            wipe(l, o);
+        }
+        p.getInventory().clearContent();
+    }
+
     static void run(ServerLevel l, BiConsumer<String, Boolean> check) {
         UnitBlockEntity.testing = UnitBlockEntity.pushing = true;
         BlockPos o = new BlockPos(1000, 90, 700);
@@ -80,6 +142,7 @@ final class TowerSelfTest {
         p.setGameMode(GameType.SURVIVAL);
         p.moveTo(o.getX() - 3.5, 90, o.getZ() + 0.5, 0, 0);
 
+        plans(l, o.offset(0, 40, 0), check);
         outlets(l, o.offset(0, 40, 0), check);
         // the base: 3 x 3 closes, and grows to 4 x 4 as long as there is no wall on it
         for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) l.setBlock(o.offset(x, 0, z), Units.BASE.get().defaultBlockState(), 3);

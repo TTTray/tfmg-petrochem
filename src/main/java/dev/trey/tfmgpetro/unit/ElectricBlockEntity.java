@@ -283,7 +283,7 @@ public class ElectricBlockEntity extends UnitBlockEntity {
             t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.electric.volts", DuctNet.show(told[0], "V"), DuctNet.show(told[1], "V")).withStyle(ChatFormatting.AQUA)));
             t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.electric.load", Math.round(told[2])).withStyle(ChatFormatting.AQUA)));
         }
-        if (!all) dev.trey.tfmgpetro.GoggleText.more(t);
+        if (!all) dev.trey.tfmgpetro.GoggleText.compact(t);
         return true;
     }
     private final double[] told = new double[3];

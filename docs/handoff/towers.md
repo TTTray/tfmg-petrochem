@@ -19,3 +19,11 @@
 - **Walkways** stay at outputs and leave out only the block a pipe stands in (`Outlet.DECK`, `Shell.room`). A way in turns back into wall when its pipe goes.
 - **JEI:** `jei/TowerPage` draws the tower with its outputs, trays and a parts list. It has to stay under 152 pixels high, Trey plays at a large GUI scale.
 - **Test world:** `tools/playtest/guide20.py` with `fixworld.sh` changes the finished world; station 20 is towers from scratch, station 18 sends the heavy gas into its own tower.
+
+## December 31, 0.8.65 candidate, audit 10 and 11
+
+`TowerPlan` models a first tray at ring 2 and another every three rings. The preview uses the real tower's `spot` and `nth` through `TowerLayoutAccess`. Keep those invokers in sync with any signature changes in the tower branch. `TowerPage` numbers the outlets from the base, draws a head outlet on the dome and marks a compressed group with its layer count. The page is 170 by 151 GUI pixels. The 3x3, 4x4 and 5x5 buttons update the counts below the parts, starting at 4x4.
+
+Bring full rings first. Two hatches and every wall outlet each refund one shell. The head uses one item and a dome outlet refunds nothing. For a 4x4 build with 14 trays and five outlets, bring 16 bases, 528 shells, two hatches, 56 tray blocks, one head and five outputs. Seven shells come back.
+
+`TowerSelfTest.plans` uses survival clicks for four, fourteen and twenty layers. Run it after merging the tower branch. Check the buttons, numbers and breaks at GUI scale 4 on the client. No game run here.

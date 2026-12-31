@@ -122,6 +122,7 @@ public class BreakerBlockEntity extends BlockEntity implements IHaveGoggleInform
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         tooltip.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        if (!dev.trey.tfmgpetro.GoggleText.all(sneaking)) return dev.trey.tfmgpetro.GoggleText.brief(tooltip, status());
         tooltip.add(Component.literal("    ").append(status()));
         if (main) for (int i = 0; i < 4; i++) tooltip.add(Component.literal("    ").append(status(i)));
         return true;

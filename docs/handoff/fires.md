@@ -10,6 +10,7 @@
 **December 29 history.** Server checks covered 46, 48 to 50, 52, 53 and 56. They missed the six-hole cutoff. Keep 51 and 52 open pending the new playtest.
 **Open.** Guns (NTGL, Create Gunsmithing) and Create Big Cannons need a try in the whole pack; the self-tests run without them. How jets, puddles and big flames look, and the frame rate with a large fire.
 **Known limits.** A fire beside a machine is noticed when a block next to it changes, so one that burned before a reload is missed. In FULL 20% of the fuel goes in the blast and the rest into the puddle.
+**Known limits.** A shot into the roof makes no hole. In FULL 20% of the fuel goes in the blast and the rest into the puddle.
 
 ## December 31, 0.8.64 candidate, agent/fire64
 
@@ -30,3 +31,8 @@
 - `tankFires.maxPuncturesPerMachine` defaults to 64 and accepts 0–256. The old `holesPerMachine` setting is ignored, including custom values. Set the new key to 0 to disable new holes. At the limit the two oldest holes merge at the second one's position and the next hit gets its own hole. At 1 the single hole widens. A direct hit on the same face increases area and outflow up to four times normal, twice the diameter. Old saves without `Size` start at normal width. Goggles count holes, including dry ones. A Heavy Plate or another item in `c:plates/steel` closes even a fully widened hole.
 - One spill per source. The server caches holes in height order, stops at the liquid line and drains each vessel once a second at most. Only fluid actually withdrawn feeds jets. Gas pressure and liquid running down tower trays retain their existing behavior. New chunk watchers get a snapshot. Later updates omit unchanged hole and jet lists. Use matching clients. Streams, spray and jet flames draw within 40 blocks. Flame positions are indexed across updates.
 - **Pending verification.** Run `units` for `LeakSelfTest`. New cases cover 40 same-tick arrows and refill, widening, saves including six legacy holes, sync, patching, a roof, shot 65, limited fluid in a tank and tower, and an empty furnace. The timing log uses 64 holes. Try a copy with the old config, fire the Gunsmithing pistol and CBC rounds past six, check the window, roof, goggles, chunk re-entry and frame rate with burning streams. No compile, game run or timing result in this worktree.
+## December 31, 0.8.65 candidate, audit 4 and 22
+
+`Leaks.beside` now watches a fire and each adjacent machine piece separately. `FireWatch` queues checks from newly loaded chunks when fires are enabled, including the outside edge when the machine loads last. The regular leak timer checks them after loading. A controller in a third chunk may arrive later. The four-second delay restarts on rediscovery. Merge the small watch changes in `Leaks.java` separately from the shot changes.
+
+`LeakSelfTest.beside` strikes flint and steel between two tanks on a chunk boundary and replays each load path after clearing the watches. Verify actual unloading and restarting with fires enabled in the boss's test world. Flare stacks and inlets now show the cap's operating status through goggles. Check the readout at the base of a tall flare.

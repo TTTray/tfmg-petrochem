@@ -33,3 +33,4 @@
 - With a Power Grid wire in the hand the screws of the motor or transformer looked at are outlined red and blue (`Wiring.screws`, `WireClient.hints`), and the motor's goggle line says where they are.
 - The settings window shows the set volts, the measured volts and what it runs on, twice a second.
 - Not seen in a real client: the outlines and the window.
+**December 31, 0.8.65 candidate, audit 4.** The final Create HUD pass in `GoggleText.display` bounds motor output after supply and wire hints. The detailed view stays available by sneaking or setting `fullGoggles`. Check the visible live voltage and fault advice on both motor sizes and the extra-large motor after integration.
