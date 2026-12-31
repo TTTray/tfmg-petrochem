@@ -1170,7 +1170,7 @@ def write_well_assets(lang):
     write_png(ASSETS / "textures/item/seismic_scanner.png", img); write_json(ASSETS / "models/item/seismic_scanner.json", {"parent": "minecraft:item/handheld", "textures": {"layer0": f"{NS}:item/seismic_scanner"}})
     for b in ("drilling_rig", "well_casing", "frac_pump", "frac_mixer", "frac_interface", "metering_pump", "drill_stem", "drill_head", "rotary_table", "wellhead", "creative_pump"): simple_drop(b)
     # Create's own pump in the purple of its creative blocks
-    pump = {"parent": "minecraft:block/block", "loader": "neoforge:composite", "textures": {"particle": "create:block/creative_casing"}, "children": {"pump": {"parent": "create:block/mechanical_pump/block", "render_type": "minecraft:cutout"}, "motor": {"parent": f"{NS}:block/creative_pump_motor", "render_type": "minecraft:cutout"}}}
+    pump = {"parent": "minecraft:block/block", "loader": "neoforge:composite", "textures": {"particle": "create:block/creative_casing"}, "children": {"pump": {"parent": "create:block/mechanical_pump/block", "textures": {"4": "create:block/creative_fluid_tank"}, "render_type": "minecraft:cutout"}, "motor": {"parent": f"{NS}:block/creative_pump_motor", "render_type": "minecraft:cutout"}}}
     write_json(ASSETS / "models/block/creative_pump.json", pump)
     write_json(ASSETS / "models/item/creative_pump.json", {"parent": f"{NS}:block/creative_pump", "display": show(.6)})
     write_json(ASSETS / "blockstates/creative_pump.json", {"variants": {f"facing={d}": {"model": f"{NS}:block/creative_pump", **({"x": x} if x else {}), **({"y": y} if y else {})} for d, x, y in (("up", 0, 0), ("down", 180, 0), ("south", 90, 180), ("north", 90, 0), ("east", 90, 90), ("west", 90, 270))}})

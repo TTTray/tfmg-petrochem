@@ -7,6 +7,9 @@
   "children": {
     "pump": {
       "parent": "create:block/mechanical_pump/block",
+      "textures": {
+        "4": "create:block/creative_fluid_tank"
+      },
       "render_type": "minecraft:cutout"
     },
     "motor": {
