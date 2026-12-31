@@ -184,7 +184,7 @@ final class Plug {
 
     /** @param screws the volts its screws are for, said while nothing hangs on them */
     void goggles(List<Component> t, String screws) {
-        if (hooked == 0 && volts < 1) line(t, ChatFormatting.DARK_GRAY, screws == null ? "tfmgpetro.wire.none" : "tfmgpetro.wire.screws", screws);
+        if (hooked == 0 && volts < 1) line(t, ChatFormatting.DARK_GRAY, screws == null ? "tfmgpetro.wire.none" : "tfmgpetro.wire.screws", screws == null ? "" : screws); // null is refused as an argument and would end the game
         else if (hooked == 1) line(t, ChatFormatting.YELLOW, "tfmgpetro.wire.one");
         else if (volts < 1) line(t, ChatFormatting.YELLOW, "tfmgpetro.wire.dead");
         else t.add(Component.literal("    ").append(Component.translatable(watts < -1 ? "tfmgpetro.wire.gives" : "tfmgpetro.wire.takes", Math.round(volts), String.format("%,d", Math.round(Math.abs(watts))), String.format("%.1f", Math.abs(watts) / volts)).withStyle(volts < Config.wireLeastVolts() ? ChatFormatting.YELLOW : ChatFormatting.AQUA)));

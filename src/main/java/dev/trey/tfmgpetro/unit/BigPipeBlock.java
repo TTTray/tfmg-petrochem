@@ -86,7 +86,7 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
         return is(s) && (s.getValue(ARM.get(d)) || !s.getValue(GLASS) && !(s.getValue(CUT) && l.getBlockEntity(p) instanceof BigPipeBlockEntity b && (b.cuts() >> d.ordinal() & 1) == 1));
     }
 
-    static boolean is(BlockState s) { return s.getBlock() instanceof BigPipeBlock; }
+    public static boolean is(BlockState s) { return s.getBlock() instanceof BigPipeBlock; }
 
     /** Whether something that is no big pipe can be joined on that side. */
     static boolean fits(Level l, BlockPos p, Direction d) {
