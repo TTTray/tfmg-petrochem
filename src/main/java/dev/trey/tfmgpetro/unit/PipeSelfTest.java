@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.PipeBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -122,6 +123,9 @@ final class PipeSelfTest {
         through(check);
         corners(check);
         far(check);
+        open(check);
+        side(check);
+        others(check);
         ((ServerLevelData) l.getLevelData()).setGameTime(time);
     }
 
@@ -401,6 +405,97 @@ final class PipeSelfTest {
         boolean off = !arm(at(2, 0, 0), U) && l.getCapability(Capabilities.FluidHandler.BLOCK, at(2, 0, 0), U) == null;
         check.accept("pipes: a side cut off by wrench is shut for small pipes too: " + on + off, on && off);
         clear(10);
+    }
+
+    /** A big pipe is a pipe of Create at its ends: no word about them, what is pumped there runs out, and a pump draws there. */
+    private static void open(BiConsumer<String, Boolean> check) {
+        dev.trey.tfmgpetro.leak.Leaks.testClear(l);
+        for (int x = 0; x <= 8; x++) set(at(x, 0, 0), Blocks.STONE.defaultBlockState());
+        tank(at(0, 1, 0), 4000);
+        pump(at(1, 1, 0), E, S);
+        lay(BIG, at(1, 1, 0), E, E, E);
+        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var said = p.gameMode.useItemOn(p, l, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(at(4, 1, 0).getCenter().relative(U, 0.5), U, at(4, 1, 0), false));
+        check.accept("pipes: an empty hand on a big pipe does nothing: " + said, said == net.minecraft.world.InteractionResult.PASS);
+        run(100);
+        int left = in(at(0, 1, 0)), spills = dev.trey.tfmgpetro.leak.Leaks.testCount(l);
+        double lies = dev.trey.tfmgpetro.leak.Leaks.testAll(l).stream().mapToDouble(x -> x.amount()).sum();
+        check.accept("pipes: an open end runs out what is pumped to it: " + left + " left, " + spills + " leak, " + (int) lies + " mB on the ground", left < 1000 && spills == 1 && lies > 1000 && l.getBlockState(at(5, 1, 0)).isAir());
+        dev.trey.tfmgpetro.leak.Leaks.testClear(l);
+        // with something against it, nothing runs out
+        level(at(0, 1, 0)).fill(Job.of("minecraft:water", 4000), IFluidHandler.FluidAction.EXECUTE);
+        set(at(5, 1, 0), Blocks.STONE.defaultBlockState());
+        run(60);
+        check.accept("pipes: a block against the end shuts it: " + in(at(0, 1, 0)), in(at(0, 1, 0)) == 4000 && dev.trey.tfmgpetro.leak.Leaks.testCount(l) == 0);
+        clear(10);
+        // drawing: the open end stands in water
+        for (int x = 0; x <= 8; x++) set(at(x, 0, 0), Blocks.STONE.defaultBlockState());
+        tank(at(0, 1, 0), 0);
+        pump(at(1, 1, 0), W, S);
+        lay(BIG, at(1, 1, 0), E, E, E);
+        for (Direction d : new Direction[]{N, S, E}) set(at(5, 1, 0).relative(d), Blocks.STONE.defaultBlockState());
+        set(at(5, 1, 0), Blocks.WATER.defaultBlockState());
+        run(100);
+        check.accept("pipes: a pump draws up water that stands before an open end: " + in(at(0, 1, 0)), in(at(0, 1, 0)) >= 1000);
+        clear(10);
+        dev.trey.tfmgpetro.leak.Leaks.testClear(l);
+    }
+
+    /** Side by side: what joins and what does not, and the wrench. */
+    private static void side(BiConsumer<String, Boolean> check) {
+        for (int z = 0; z < 3; z++) set(at(0, 0, z), Blocks.STONE.defaultBlockState());
+        for (int z : new int[]{0, 2}) lay(BIG, at(0, 0, z), E, E, E, E);
+        lay(BIG, at(0, 0, 1), E, E, E, E); // the middle one, between the two
+        check.accept("pipes: a line laid between two others joins neither", arm(at(3, 0, 1), E) && !joined(at(3, 0, 0), at(3, 0, 1)) && !joined(at(3, 0, 1), at(3, 0, 2)));
+        clear(10);
+        // a line that runs into the side of another
+        set(at(0, 0, 3), Blocks.STONE.defaultBlockState());
+        lay(BIG, at(0, 0, 3), E, E, E, E, E);
+        set(at(3, 0, 0), Blocks.STONE.defaultBlockState());
+        lay(BIG, at(3, 0, 0), S);
+        boolean apart = !joined(at(3, 0, 1), at(3, 0, 3));
+        lay(BIG, at(3, 0, 1), S);
+        boolean into = arm(at(3, 0, 3), N) && joined(at(3, 0, 2), at(3, 0, 3));
+        check.accept("pipes: an end one short of a line stays apart, run into its side it joins: " + apart + into, apart && into);
+        wrench(at(3, 0, 2), U, 0, 0, 0.42);
+        boolean parted = !joined(at(3, 0, 2), at(3, 0, 3)) && !l.getBlockState(at(3, 0, 2)).getValue(BigPipeBlock.GLASS);
+        wrench(at(3, 0, 2), U, 0, 0, 0.42);
+        check.accept("pipes: the wrench on that seam parts them and joins them again: " + parted, parted && joined(at(3, 0, 2), at(3, 0, 3)));
+        clear(10);
+        dev.trey.tfmgpetro.leak.Leaks.testClear(l);
+    }
+
+    /** The small pipes that are no plain pipe: a window, a casing, the smart pipe and the valve, between two big pipes, both ways. */
+    private static void others(BiConsumer<String, Boolean> check) {
+        for (String kind : new String[]{"create:glass_fluid_pipe", "create:encased_fluid_pipe", "create:smart_fluid_pipe", "create:fluid_valve"}) {
+            StringBuilder got = new StringBuilder();
+            boolean all = true;
+            for (boolean back : new boolean[]{false, true}) {
+                tank(at(0, 0, 0), back ? 0 : 8000);
+                tank(at(8, 0, 0), back ? 8000 : 0);
+                pump(at(1, 0, 0), E, S);
+                if (back) set(at(1, 0, 0), l.getBlockState(at(1, 0, 0)).setValue(PumpBlock.FACING, W));
+                lay(BIG, at(1, 0, 0), E, E);
+                BlockState mid = block(kind).defaultBlockState();
+                if (mid.hasProperty(com.simibubi.create.content.fluids.pipes.GlassFluidPipeBlock.AXIS)) mid = mid.setValue(com.simibubi.create.content.fluids.pipes.GlassFluidPipeBlock.AXIS, Direction.Axis.X);
+                if (kind.endsWith("encased_fluid_pipe")) mid = mid.setValue(PipeBlock.WEST, true).setValue(PipeBlock.EAST, true).setValue(PipeBlock.NORTH, false).setValue(PipeBlock.SOUTH, false).setValue(PipeBlock.UP, false).setValue(PipeBlock.DOWN, false);
+                if (kind.endsWith("smart_fluid_pipe")) mid = mid.setValue(BlockStateProperties.ATTACH_FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR).setValue(BlockStateProperties.HORIZONTAL_FACING, E);
+                set(at(4, 0, 0), kind.endsWith("fluid_valve") ? block(kind).defaultBlockState().setValue(BlockStateProperties.FACING, U).setValue(com.simibubi.create.content.fluids.pipes.valve.FluidValveBlock.ENABLED, true).setValue(com.simibubi.create.content.kinetics.base.DirectionalAxisKineticBlock.AXIS_ALONG_FIRST_COORDINATE, false) : mid);
+                lay(BIG, at(8, 0, 0), W, W, W);
+                if (kind.endsWith("fluid_valve")) { // a shaft turns it open
+                    set(at(4, 0, 1), block("create:creative_motor").defaultBlockState().setValue(BlockStateProperties.FACING, N));
+                    motor(at(4, 0, 1), 256);
+                    run(60);
+                    if (!l.getBlockState(at(4, 0, 0)).getValue(com.simibubi.create.content.fluids.pipes.valve.FluidValveBlock.ENABLED)) motor(at(4, 0, 1), -256);
+                }
+                run(150);
+                int there = in(at(back ? 0 : 8, 0, 0));
+                got.append(there).append(' ');
+                all &= there > 3000;
+                clear(12);
+            }
+            check.accept("pipes: " + kind + " between big pipes carries both ways: " + got + arms(at(1, 0, 0)), all);
+        }
     }
 
     /** Point 108: the creative pump reaches through any line and its flow can be set. */

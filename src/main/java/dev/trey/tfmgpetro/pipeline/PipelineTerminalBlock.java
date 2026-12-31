@@ -342,7 +342,7 @@ public class PipelineTerminalBlock extends Block implements IWrenchable, EntityB
     }
 
     /** Nothing in it and nothing to fill it: the one line that says so is all there is to say. */
-    private static boolean dry(PipelineData data, PipelineData.Line l) { return l.empty() && data.feed(l).state() == Booster.State.NONE; }
+    private static boolean dry(PipelineData data, PipelineData.Line l) { return l.empty() && (l.pumps.isEmpty() ? data.feed(l) : data.booster(BlockPos.of(l.start))).state() == Booster.State.NONE; }
 
     private static MutableComponent noSupply() { return line("no_supply", Config.pipelineInputRange()); }
 

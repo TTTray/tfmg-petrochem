@@ -206,7 +206,7 @@ public final class BigPipes {
                 Set<Object> seen = new HashSet<>();
                 for (IFluidHandler h : others(from, top, seen)) { int n = h.fill(f.copyWithAmount(left), IFluidHandler.FluidAction.SIMULATE); if (n > 0) to.add(new Way(h, n, null)); }
                 // only what somebody pumps runs out, what a machine hands over by itself waits
-                if (me != null && Config.leaks()) for (Outlet o : open) if (o.clear()) to.add(new Way(o, left, null));
+                if (me != null) for (Outlet o : open) if (o.clear()) to.add(new Way(o, left, null));
                 Map<End, Integer> room = new IdentityHashMap<>();
                 if (me != null) for (End e : ends) if (e != me && (e.own.pushes() || e.felt < 0)) for (Far x : e.far) {
                     if (!x.out || !(x.handler(f) instanceof IFluidHandler h) || !seen.add(whose(x.at, h))) continue;
@@ -247,7 +247,7 @@ public final class BigPipes {
                 Set<Object> seen = new HashSet<>();
                 List<IFluidHandler> all_ = others(from, Integer.MAX_VALUE, seen);
                 if (me != null) for (End e : ends) if (e != me && e.own.draws()) for (Far x : e.far) if (!x.out && x.handler(like) instanceof IFluidHandler h && seen.add(whose(x.at, h))) all_.add(h);
-                if (me != null) for (Outlet o : open) if (o.clear() && level.getFluidState(o.face.getConnectedPos()).isSource()) all_.add(well(o.face));
+                if (me != null) for (Outlet o : open) if (o.clear() && (level.getFluidState(o.face.getConnectedPos()).isSource() || wells.containsKey(o.face))) all_.add(well(o.face));
                 for (IFluidHandler h : all_) {
                     if (all >= left) break;
                     FluidStack g = want == null ? h.drain(left - all, a) : h.drain(want.copyWithAmount(left - all), a);

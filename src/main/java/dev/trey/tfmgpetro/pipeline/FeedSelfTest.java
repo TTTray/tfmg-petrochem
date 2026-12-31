@@ -573,7 +573,7 @@ final class FeedSelfTest {
             int rate = (to.fluid().getAmount() - was) / 400;
             check.accept("old line: runs on without a booster pump at its full " + rate + " mB per tick, none lost", rate == 512 && data.flow(level, l) == 512 && PipelineSelfTest.all(l, from, to) == total);
             String says = text(data, level, start);
-            check.accept("old line: nobody asks for a booster: " + says, !says.contains("booster") && !PipelineTerminalBlock.remoteBoosterDry(level, start));
+            check.accept("old line: nobody asks for a booster: " + says, says.contains("brief_sends") && !says.contains("no_supply") && !says.contains("booster") && !PipelineTerminalBlock.remoteBoosterDry(level, start));
             PipelineData copy = PipelineData.load(data.save(new CompoundTag(), level.registryAccess()), level.registryAccess());
             check.accept("old line: still an old one after the next save", copy.isOld(start) && copy.isOld(end));
             // turned around it needs none either

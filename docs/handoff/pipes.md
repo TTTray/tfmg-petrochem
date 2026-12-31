@@ -2,9 +2,11 @@
 
 **What it does.** Big pipes join whatever they touch or point at, taper down to small things, and carry pressure on through valves. Valves and meters work in both directions. The Creative Pump has a slider (0 to 2,048 mB per tick) and reaches 1,000 pipes.
 
+**0.8.65.** No messages at all on a Big Steel Pipe (overlay and empty-hand click are gone, Trey: "these are supposed to be real pipes"). An open end is one like Create's: liquid a pump pushes towards it runs out as a leak of package `leak` (once a second, also with fires OFF), and a pump draws up a source standing there (Create's own `OpenEndedPipe`). What a machine hands over by itself (`BigPipes.serve`) does not run out. Pipes join where one is placed against another or run into it, not by lying side by side; near the seam the wrench parts and joins them. Water Mains on an old server with an open stub will now spill what is pumped to it.
+
 **Code.** `unit/BigPipeBlock.java` (shape and joining), `unit/BigPipes.java` (the net: one object for a line, no fluid in it), `client/BigPipeModel.java`, `valve/Way.java` (which way a valve flows now), `valve/Push.java` (passes pressure on), `valve/Reach.java`, `valve/CreativePump.java`, `client/ValueScreen.java` (slider windows), `tools/lang.d/pipes.json`.
 
-**0.8.64 (135, 136, 146, 156).** Placing matches Create's fluid pipe (`PipeSelfTest.like` compares both, one click after another); the one intended difference is that two lines side by side stay two. The "open end" line shows only with goggles and a free hand or wrench, or on an empty-handed click. Models are one texel per 1/16, cut from strips of Create's and TFMG's sheets (`write_mains` in `gen_data.py`). The mixed test checks working small pipes in both placement orders. The Creative Pump uses Create's creative purple.
+**0.8.64 (135, 136, 146, 156).** Placing matches Create's fluid pipe (`PipeSelfTest.like` compares both, one click after another); the one intended difference is that two lines side by side stay two. Models are one texel per 1/16, cut from strips of Create's and TFMG's sheets (`write_mains` in `gen_data.py`). The mixed test checks working small pipes in both placement orders. The Creative Pump uses Create's creative purple.
 
 **Decided.** Two lines side by side stay two until a wrench clicks the seam. A pump on the suction side works through a valve, whichever way the valve was placed (76, asked for several times).
 
