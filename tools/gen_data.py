@@ -21,6 +21,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 import content as C  # noqa: E402
+import zfight  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "src/main/resources"
@@ -1591,6 +1592,8 @@ def main():
     gen_data(fluids)
     undyed_steel()
     remove_stale()
+    stuck = zfight.settle()[1]  # faces of one plane that cover each other flicker in the game
+    assert not stuck, f"these models still flicker: {stuck}"
     print(f"{len(fluids)} fluids, {len(C.ITEMS)} items, {len(C.RECIPES)} recipes")
 
 

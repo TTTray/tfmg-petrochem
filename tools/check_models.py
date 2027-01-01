@@ -1,6 +1,7 @@
 """Finds models, textures and shapes that are named somewhere and do not exist. The server tests never look at one. Run it after the generators."""
 import json, re, sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
 
 ROOT = Path(__file__).resolve().parent.parent
 # made by the game at start out of TFMG's own textures, see assets/minecraft/atlases and DyeableTankSprites
@@ -47,4 +48,7 @@ for k, block in kinds:
 simple = re.search(r'SIMPLE = java\.util\.Set\.of\((.*?)\);', (J / "client/UnitRenderer.java").read_text(), re.S)
 for n in re.findall(r'"([a-z_0-9]+)"', simple.group(1)):
     for end in ("", "_far"): model(f"tfmgpetro:block/unit_{n}{end}", "UnitRenderer.SIMPLE")
+# faces in one plane that cover each other flicker in the game
+import zfight
+for where, n in zfight.report().items(): bad.add(f"{where}: {n} faces flicker against each other")
 print("\n".join(sorted(bad)) or "all models and textures are there"); sys.exit(bool(bad))
