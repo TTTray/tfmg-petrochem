@@ -75,6 +75,27 @@ final class TowerSelfTest {
         check.accept("tower: a short one makes a simple split, 57 mB of something else are flushed out, 9 buckets are not: " + cuts + " " + on + waits, kinds >= 2 && kinds <= 3 && made > used / 2 && made <= used && on && waits);
     }
 
+    /** Raw crude and two outputs: the gas goes off at the top. */
+    private static void stabilizer(ServerLevel l, BlockPos o, BiConsumer<String, Boolean> check) {
+        StringBuilder told = new StringBuilder();
+        boolean good = true;
+        for (int outs : new int[]{2, 3, 2}) for (int trays : outs == 3 ? new int[]{4} : new int[]{4, 3}) {
+            TowerBlockEntity t = TowerBlockEntity.raise(l, o, 3, trays * 3 + 2, 3, false);
+            t.suits = false;
+            t.flanges(outs);
+            t.feed.setFluid(Job.of("tfmg:crude_oil", 16_000));
+            t.cool.setFluid(Job.of("minecraft:water", 16_000));
+            t.seconds(4);
+            int used = 16_000 - t.feed.getFluidAmount(), low = t.out[0].getFluidAmount(), high = t.out[1].getFluidAmount();
+            boolean gas = t.out[0].getFluid().is(Job.fluid("stabilized_crude")) && t.out[1].getFluid().is(Job.fluid("associated_gas"));
+            boolean wants = outs == 2 && t.trays() >= 4;
+            good &= gas == wants && used > 0 && (!gas || Math.abs(low - used * 0.9) <= 4 && Math.abs(high - used * 0.3) <= 4 && t.rate() == 40);
+            told.append(outs).append(" outputs, ").append(t.trays()).append(" trays: ").append(t.out[0].getFluid().getHoverName().getString()).append(' ').append(low).append(" + ").append(t.out[1].getFluid().getHoverName().getString()).append(' ').append(high).append(" of ").append(used).append(" at ").append(t.rate()).append("; ");
+            wipe(l, o);
+        }
+        check.accept("tower: crude with two outputs and four trays is stabilized, four times as fast as a split; with others it is split as ever: " + told, good);
+    }
+
     /** Count what left a survival inventory for the page, including the two different kinds of output. */
     private static void plans(ServerLevel l, BlockPos o, BiConsumer<String, Boolean> check) {
         for (int size = 3; size <= 5; size++) {
@@ -454,6 +475,7 @@ final class TowerSelfTest {
 
         plans(l, o.offset(0, 40, 0), check);
         outlets(l, o.offset(0, 40, 0), check);
+        stabilizer(l, o.offset(0, 40, 0), check);
         walkways(l, o.offset(24, 0, 0), check);
         purpose(l, o.offset(24, 0, 0), check);
         fromNothing(l, o.offset(24, 0, 0), check);
@@ -628,7 +650,7 @@ final class TowerSelfTest {
         click(l, o.offset(3, 4, 1), Direction.EAST);
         t.scan();
         t.seconds(1);
-        boolean two = t.rate() > 0 && t.made().size() == 2 && !l.getBlockState(o.offset(3, 1, 1)).getValue(TowerBlock.Outlet.WRONG);
+        boolean two = t.rate() > 0 && t.made().size() == 2 && !t.out[0].getFluid().is(Job.fluid("stabilized_crude")) && !l.getBlockState(o.offset(3, 1, 1)).getValue(TowerBlock.Outlet.WRONG);
         check.accept("tower: one output is too few, two on one floor too near, two apart make two products; idle it uses no feed: " + single + stays + near + two + " " + said, single && stays && near && two);
         hold(new ItemStack(Units.OUTLET.get(), 6));
         for (int y : new int[]{6, 9, 11}) click(l, o.offset(3, y, 1), Direction.EAST);

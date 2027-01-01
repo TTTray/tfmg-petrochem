@@ -1,27 +1,32 @@
 # TFMG: Petrochemical Works
 
-Turn the crude oil your pumpjacks already pump into fuels, plastics, rubber, fertiliser and power. This add-on for **Create: The Factory Must Grow** adds a full refinery, the tanks and pipelines to feed it, and a control room to run it.
+Build a real refinery: towers up to 78 rings high, rows of cracking furnaces, cooling towers, pipelines, power lines and a control room that runs it all.
 
-- **No new ores and no world generation.** It works in worlds you already have, also the oil and gas you drill for.
-- **Everything can be automated.** Pipes in, pipes out. Catalysts never wear out.
-- **Made for servers.** Big tanks, long pipelines and flares cost next to nothing. See [Servers and config](Servers).
+![A whole ethylene plant: furnaces, two gas trains, cooling towers, a steam turbine and pipe racks](img/big_plant.webp)
 
-![A control room with a wall of screens and three desks](img/room.webp)
+## How it started
+
+**This started out as a few new recipes for Create: The Factory Must Grow. Then it spiraled.** The recipes wanted bigger machines, the machines wanted pipelines and power, and the power wanted a control room. The recipes for TFMG's own vats and tower are all still here, but by now they are the small way in. The big plant is what this mod is about.
+
+No support, and not one line of human code: everything was written by AI. It is more of a dream that could finally happen.
 
 ## Where to start
 
 | You want to | Read |
 |---|---|
-| Build your first refinery in survival | [Getting started](Getting-started) |
-| Look up a crafting recipe | [Crafting](Crafting) |
-| See the big refinery and the gas plant on one picture | [Flow chart](https://github.com/TTTray/tfmg-petrochem/blob/main/docs/flowchart.png) |
-| See every refining step | [Refining](Refining) |
-| Know which fuel to burn | [Fuels](Fuels) |
-| Bring oil home from far away | [Pipelines](Pipelines) |
-| Build the big units: furnace, towers, chillers | [Big units](Big-units) |
-| Sell fuel and fill orders for rare blocks | [Selling](Selling) |
-| Lay roads and dress up the plant | [Roads and dressing](Roads-and-dressing) |
+| **Build the refinery** | [Build the refinery](Getting-started) |
+| See all of it on one picture | [Flow chart](https://github.com/TTTray/tfmg-petrochem/blob/main/docs/flowchart.png) |
+| Know every tower, furnace and chiller | [Big units](Big-units) |
+| Drill your own wells, frack, make LNG | [Wells](Wells) and [Gas plant](Gas-plant) |
+| Power a whole plant | [Power for a plant](Plant-Power) |
 | Run it all from one room | [Control system](Control-system) |
+| Bring oil home from far away | [Pipelines](Pipelines) |
+| Look up a crafting recipe | [Crafting](Crafting) |
 | Find out why something stands still | [Troubleshooting](Troubleshooting) |
+| Start small, in TFMG's vats | [Starting small](Starting-small) |
+
+- **No new ores and no world generation.** It works in worlds you already have.
+- **Everything can be automated.** Pipes in, pipes out.
+- **Made for servers.** The plant on the picture takes about 0.7 ms of a 50 ms tick. See [Servers and config](Servers).
 
 Every block also has a Ponder scene in the game: hold **W** on it in your inventory.

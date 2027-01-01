@@ -8,6 +8,8 @@
 >
 > It is more of a dream that I could finally make happen. If you like it, take it, play with it and build on it.
 
+**This started out as a few new recipes for TFMG. Then it spiraled.** By now it is a whole refinery with its own towers, furnaces, pipelines, power lines and control room.
+
 **Build a real refinery in Create.** An add-on for **Create: The Factory Must Grow** on NeoForge 1.21.1: crude oil in at one end,
 ethylene, plastics, fuels and fertilizer out at the other, with towers, furnaces, pipelines, power lines and a control room in between.
 

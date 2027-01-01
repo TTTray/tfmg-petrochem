@@ -218,6 +218,10 @@ A distillation tower is made of real blocks, inside and out:
 
 With fewer outputs than a warm feed has products, what lies between two of them leaves with one of them, and some is lost. Leftovers up to 2 buckets are flushed out when the feed changes. **Hot Crude Oil** out of a Cabin Furnace runs a tower at twice the rate without burners; superheated burners give one and a half times, no heat half.
 
+**Stabilizer.** Raw crude in a tower with just **2 outputs**, one at the bottom and one above 4 layers of trays, is stabilized instead of split: 1,000 mB become 900 mB of Stabilized Crude Oil at the bottom and 300 mB of
+Associated Gas at the top. That is an easy job, so it runs four times as fast as a split: 80 mB per tick at 3 x 3, as much as a 5 x 5 crude tower takes. Stabilized crude then goes into a crude tower with 5 outputs,
+and the gas into a tower with 4: butane, propane, ethane and methane. Out of the same crude you get a fifth more in all, and ethane for the furnaces. It is optional.
+
 **Gas in small towers**, one after the other as in a real plant: natural gas with two outputs gives methane and Natural Gas Liquids; those give ethane and LPG in the next; LPG gives propane and butane. One tall tower with an output for everything does it at once.
 
 **Everything else** is put together from the parts one sees on it:

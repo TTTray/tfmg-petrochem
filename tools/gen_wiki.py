@@ -168,7 +168,7 @@ def refining():
     fuels = chain.index("### Fuels")
     body = chain[:fuels].replace("\n#### ", "\n### ").replace("\n### ", "\n## ")
     body = "## " + body[4:] if body.startswith("### ") else body
-    return ("# Refining\n\nAll amounts are in mB for one round. A vat runs a recipe as soon as heat, pressure, machines and catalyst fit. Extra ones do no harm, except the mixer "
+    return ("# Refining in TFMG's vats and tower\n\n**This is the small way.** The big units do the same jobs by the hundred mB: see [Build the refinery](Getting-started) and [Big units](Big-units).\n\nAll amounts are in mB for one round. A vat runs a recipe as soon as heat, pressure, machines and catalyst fit. Extra ones do no harm, except the mixer "
             "where it says so.\n\n" + pic("towers", "Tall splitter towers") + "\n## How the vat rules work\n\n" + section("How the vat rules work") + "\n\n" + body), chain[fuels + len("### Fuels"):].strip()
 
 
@@ -176,9 +176,9 @@ def pages():
     ref, fuels = refining()
     hand = lambda f: (WIKI / "pages" / f"{f}.md").read_text()
     pumps = section("Pumps").split("Config: ")[0].strip()
-    return [
+    rows = [
         ("Start", "Home", "Overview", hand("Home")),
-        ("Start", "Getting-started", "Getting started", hand("Getting-started")),
+        ("Start", "Getting-started", "Build the refinery", hand("Getting-started")),
         ("Start", "Crafting", "Crafting", crafting()),
         ("Start", "Troubleshooting", "Troubleshooting", hand("Troubleshooting")),
         ("Refinery", "Refining", "Refining", ref + "\n\n## How many vats?\n\n" + section("How many vats?")),
@@ -205,7 +205,15 @@ def pages():
         ("Running it", "Power-Grid", "Power Grid", "# Power Grid\n\n" + pic("power_map", "The Power Map in JEI") + "\n" + pic("power_machines", "The numbers of every machine") + "\n" + pic("wires", "Feeder breaker, battery, motors, electrolyzer and a light post on the wires of Power Grid") + "\n" + pic("wires_motor", "Wires go on the red and blue terminals") + "\n" + pic("feeder", "The Feeder Breaker shows what goes through it") + "\n" + pic("wires_dcs", "The POWER page: one breaker closed, one tripped, one open, and the motors behind them") + "\n" + pic("wires_ship", "Wires on a Sable ship and from the ship to the ground") + "\n" + pic("ponder_wires", "The Ponder scene, hold W on any of these machines") + "\n" + section("Power Grid")),
         ("Running it", "Fires", "Fires and firefighting", "# Fires and firefighting\n\n" + pic("fire", "Two monitors on a burning tank, one with water and one with foam") + "\n" + section("Fires and firefighting") + "\n\n" + pic("ponder_fire", "The Ponder scene of the Fire Monitor")),
         ("Running it", "Servers", "Servers and config", servers()),
+        ("Small way in TFMG's vats", "Starting-small", "Starting small", hand("Starting-small")),
     ]
+    # Our own plant first, TFMG's vats last.
+    groups = {"The big plant": ["Big-units", "Wells", "Gas-plant", "Plant-Power", "Control-system"], "Tanks, pipes and pumps": ["Tanks", "Pipelines", "Pumps-and-motors", "Valves-and-instruments", "Tank-farm", "Flares"],
+              "Power and safety": ["Power", "Power-Grid", "Fires", "Servers"], "Extras": ["Selling", "Roads-and-dressing"], "Small way in TFMG's vats": ["Starting-small", "Refining", "Fuels"]}
+    order = ["Home", "Getting-started", "Crafting", "Troubleshooting"] + [p for g in groups.values() for p in g]
+    where = {p: g for g, l in groups.items() for p in l}
+    assert sorted(order) == sorted(r[1] for r in rows), "a page is in no group"
+    return [(where.get(r[1], "Start"), *r[1:]) for r in sorted(rows, key=lambda r: order.index(r[1]))]
 
 
 CSS = """
@@ -254,8 +262,17 @@ for(const{p}of r){const a=document.createElement('a');a.href='#'+p.page+(p.sub?'
 def build():
     ps = pages()
     ids = {p[1] for p in ps}
+    side, last = ["**[Home](Home)**"], None
+    for group, pid, title, _ in pages():
+        if pid == "Home":
+            continue
+        if group != last:
+            side.append(f"\n**{group}**\n")
+            last = group
+        side.append(f"- [{title}]({pid})")
     for old in WIKI.glob("*.md"):
         old.unlink()
+    (WIKI / "_Sidebar.md").write_text("\n".join(side) + "\n")
     body, menu, group = [], [], None
     for g, pid, title, md in ps:
         for target in re.findall(r"\]\(([A-Z][\w-]*)\)", md):

@@ -585,6 +585,8 @@ public class TowerBlockEntity extends UnitBlockEntity {
         Job j = all.stream().filter(x -> x.out().size() == k).findFirst().orElse(null);
         // A warm feed can be cut more roughly: what lies between two outputs leaves with one of them.
         Job rough = kind != UnitKind.COLUMN ? null : all.stream().filter(x -> !x.cold() && x.out().size() > k).max(Comparator.comparingInt(x -> x.out().size())).orElse(null);
+        // Two outputs on crude stabilize it only with all the trays between them. Closer together they split it roughly, as they always did.
+        if (j != null && j.ease() > 1 && rough != null && taps.get(1).floor - taps.get(0).floor < j.blocks() / 3) j = null;
         if (j == null && k >= 2 && rough != null) j = rough.fewer(k);
         else if (j != null && j.blocks() > tall()) { Job r = k >= 2 && rough != null ? rough.fewer(k) : null; if (r == null) return new Fit(null, say("few_trays", name, (j.blocks() + 2) / 3, trays.cardinality()), List.of()); j = r; }
         if (j == null) {
@@ -976,7 +978,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
         // Crude that has been through a furnace flashes as it comes in: twice the rate, and no burners.
         double warm = j.cold() ? 1 : feed.getFluid().is(Job.fluid("hot_crude_oil")) ? 2 : heatNow <= 0 ? 0.5 : heatNow < 1 ? 0.75 : heatNow < 2 ? 1 : 1.5;
         if (warm < 1) hint(say("heat", size()));
-        return wide(size()) * warm;
+        return wide(size()) * warm * j.ease();
     }
     private int shownKinds = -1;
 

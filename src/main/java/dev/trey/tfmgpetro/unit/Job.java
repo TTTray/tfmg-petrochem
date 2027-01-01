@@ -38,6 +38,9 @@ public record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, 
         return new Job(feed, amount, List.copyOf(l), blocks, cold, like);
     }
 
+    /** How much faster than an ordinary split. Letting the gas out of crude is an easy one: a 3 x 3 tower keeps up with a 5 x 5 crude tower. */
+    public int ease() { return out.size() == 2 && out.getFirst().is(fluid("stabilized_crude")) ? 4 : 1; }
+
     private static TagKey<Fluid> tag(String ns, String path) { return TagKey.create(net.minecraft.core.registries.Registries.FLUID, ResourceLocation.fromNamespaceAndPath(ns, path)); }
 
     private static List<FluidStack> seen(FluidIngredient what, int n) { return java.util.Arrays.stream(what.getStacks()).filter(s -> s.getFluid().isSource(s.getFluid().defaultFluidState())).map(s -> s.copyWithAmount(n)).toList(); }
@@ -131,6 +134,12 @@ public record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, 
                     }
                 }
                 if (kind.furnace()) for (String s : new String[]{"tfmg:crude_oil", "preheated_crude_oil"}) jobs.add(fixed(s, 100, of("hot_crude_oil", 100)));
+                // Crude with two outputs: the gas that is dissolved in it leaves at the top, as in the stabilizing vat. Any other number splits the crude itself.
+                if (kind == UnitKind.COLUMN) {
+                    Fluid raw = fluid("tfmg:crude_oil"), warm = fluid("preheated_crude_oil");
+                    TagKey<Fluid> any = tag("c", "crude_oil");
+                    jobs.add(new Job(f -> f.is(any) || f.is(raw) || f.is(warm), 1000, List.of(of("stabilized_crude", 900), of("associated_gas", 300)), 12, false, List.of(new FluidStack(raw, 1000))));
+                }
                 // The tower with more products comes first where two split the same feed.
                 jobs.sort(java.util.Comparator.comparingInt((Job j) -> -j.out.size()));
             }

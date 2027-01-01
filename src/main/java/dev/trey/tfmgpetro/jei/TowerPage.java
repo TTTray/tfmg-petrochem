@@ -127,7 +127,7 @@ final class TowerPage {
         var kit = plan.kit(size);
         g.drawString(font, Component.translatable(k == UnitKind.COLUMN ? "tfmgpetro.jei.tray_count" : "tfmgpetro.jei.layer_count", plan.trays().size()), 1, 1, INK, false);
         g.drawString(font, Component.translatable("tfmgpetro.jei.ring_count", plan.rings()), 1, 11, INK, false);
-        int rate = k == UnitKind.COLUMN ? Config.unitColumnRate() : k == UnitKind.QUENCH ? Config.unitQuenchRate() / 2 : dev.trey.tfmgpetro.unit.Gear.of(k).rate();
+        int rate = k == UnitKind.COLUMN ? Config.unitColumnRate() * j.ease() : k == UnitKind.QUENCH ? Config.unitQuenchRate() / 2 : dev.trey.tfmgpetro.unit.Gear.of(k).rate();
         g.drawString(font, rate + " mB/t", 1, 21, INK, false);
         if (k == UnitKind.COLUMN && !j.cold()) {
             g.drawString(font, Component.translatable("tfmgpetro.jei.heat"), 1, 31, INK, false);

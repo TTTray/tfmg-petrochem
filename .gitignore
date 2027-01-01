@@ -12,3 +12,4 @@ libs/
 # made by tools/gen_wiki.py, all pages in one file
 docs/wiki/index.html
 docs/wiki/[A-Z]*.md
+docs/wiki/_Sidebar.md

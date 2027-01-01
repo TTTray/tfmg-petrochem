@@ -185,8 +185,12 @@ def build():
     U, P = "unit", "product"
     return {
         "crude": Box(P, "Crude oil", [("From pumpjacks or your own wells", [fl("tfmg:crude_oil")])]),
-        "ctower": Box(U, "Crude tower", [("Out, bottom to top", [fl("tfmg:heavy_oil"), fl("tfmg:diesel"), fl("tfmg:kerosene"), fl("tfmg:naphtha"), fl("tfmg:gasoline"), fl("tfmg:lpg")])],
-                      [size, layers(4), (None, "6 outputs"), water, motor]),
+        "stab": Box(U, "Stabilizer, if you like", [("Out, bottom to top", [fl("stabilized_crude"), fl("associated_gas")])],
+                    [(None, "3 x 3 is enough"), layers(4), (None, "2 outputs"), (None, "Burners"), water, motor], note="Lets the gas out first: a fifth more out of the same crude"),
+        "ctower": Box(U, "Crude tower", [("In", [fl("stabilized_crude")]), ("Out, bottom to top", [fl("tfmg:heavy_oil"), fl("tfmg:diesel"), fl("tfmg:kerosene"), fl("tfmg:naphtha"), fl("tfmg:gasoline")])],
+                      [layers(4), (None, "5 outputs"), water, motor], note="Or raw crude and 6 outputs: then LPG leaves at the top"),
+        "agas": Box(U, "Associated gas tower", [("In", [fl("associated_gas")]), ("Out, bottom to top", [fl("tfmg:butane"), fl("tfmg:propane"), fl("ethane"), fl("methane")])],
+                    [layers(4), (None, "4 outputs"), water, motor], note="Methane is fuel for the furnaces"),
         "feeds": Box(P, "What you can crack", [("Any one", [fl("ethane"), fl("tfmg:propane"), fl("tfmg:butane"), fl("tfmg:lpg"), fl("tfmg:naphtha"), fl("tfmg:diesel")])],
                      note="Light feeds make more ethylene, heavy ones more propylene and butadiene"),
         "crack": Box(U, "Cabin Furnaces, as many as you like in a row", [("Out", [fl("hot_light_charge_gas"), fl("hot_heavy_charge_gas")])],
@@ -239,8 +243,9 @@ def render(out):
     half = (W - 2 * M - 80) // 2
     heading("Oil to ethylene")
     place(["crude"], [620], [mid(620)])
-    place(["ctower"], [820], [mid(820)])
-    place(["feeds"], [760], [mid(760)])
+    place(["stab"], [820], [mid(820)])
+    place(["ctower", "agas"], [half, half], [M, W - M - half])
+    place(["feeds"], [620], [mid(620)])
     place(["crack"], [700], [mid(700)])
     place(["steam", "hx", "cool"], [350, 460, 370], [95, mid(460), W - 95 - 370])
     place(["quench"], [760], [mid(760)])
@@ -274,13 +279,17 @@ def render(out):
             t = B[t]
             arrow_path(d, [a.bottom, (a.bottom[0], m), (t.top[0], m), (t.top[0], t.y - 2)])
 
-    for a, b in (("crude", "ctower"), ("ctower", "feeds"), ("feeds", "crack"), ("crack", "hx"), ("hx", "quench"), ("quench", "cg"), ("well", "sep"), ("sep", "amine"), ("amine", "glycol"), ("glycol", "gas")):
+    for a, b in (("crude", "stab"), ("feeds", "crack"), ("crack", "hx"), ("hx", "quench"), ("quench", "cg"), ("well", "sep"), ("sep", "amine"), ("amine", "glycol"), ("glycol", "gas")):
         down(a, b)
     side("hx", "steam")
     side("expand", "gtower")
     side("gtower", "box")
     down("box", "vap")
     split("cg", ["c2", "c3"])
+    split("stab", ["ctower", "agas"])
+    f = B["feeds"]
+    for t, edge in ((B["ctower"], f.x - 2), (B["agas"], f.x + f.w + 2)):
+        arrow_path(d, [(t.top[0], t.y + t.h), (t.top[0], f.y + f.h / 2), (edge, f.y + f.h / 2)])
     c2, c3, cg, cr = B["c2"], B["c3"], B["cg"], B["crack"]
     m = max(c2.y + c2.h, c3.y + c3.h) + GAPY / 2
     for t in ("c4", "tail"):

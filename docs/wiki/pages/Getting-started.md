@@ -1,46 +1,85 @@
-# Getting started
+# Build the refinery
 
-This takes you from a pumpjack to a running plant. Each stage works by itself, so stop wherever you like.
+From crude oil to ethylene with the big units of this mod. Build it in this order: every stage is useful by itself, so stop wherever you like.
+
+![A whole ethylene plant](img/big_plant.webp)
 
 ## Before you begin
 
-You need the usual TFMG basics:
+- **Steel and heavy plates**, a lot of them. A heavy plate is a steel ingot pressed three times.
+- **Mechanical Crafters** for the foundations. Press **R** on a foundation in JEI for its pattern.
+- **Crude oil** from a pumpjack, or from [your own well](Wells).
+- **Rotation.** Every big unit wants a shaft in its brass bearing. Use a waterwheel or an engine at first, later [electric motors](Pumps-and-motors).
 
-- **Steel**, from TFMG's blast furnace. Most blocks here are steel.
-- **Heavy plates**: a steel ingot pressed three times. Put a press over a belt loop or line up three presses. You will use a lot of these.
-- **Crude oil** from a pumpjack.
-- **Blaze burners** for heat, and TFMG's **chemical vat** and **distillation tower**.
+**How everything is built:** put the foundation or the bases down, then click the parts on. Look at it with Engineer's Goggles and it names the next step. Press **U** on a Tower Tray in JEI for a drawing with the exact number of parts.
 
-## Stage 1: store it
+## Stage 1: the stabilizer
 
-Put a [Large Steel Tank](Tanks) next to your pumpjack. One block costs about one steel and holds 8 buckets. A 5 x 5 x 5 tank takes 125 blocks and holds 1,000 buckets.
+![The stabilizer on the left, the tower for its gas on the right, where the pipeline comes in](img/big_stabilizer.webp)
 
-![A dyed tank with a level gauge](img/tank.webp)
+Raw crude has gas dissolved in it. Let it out first and you get a fifth more out of every bucket, and ethane for the furnaces. It is optional: a crude tower also takes raw crude.
 
-## Stage 2: fuels
+**3 x 3 tower, 14 rings, 4 layers of trays, 2 outputs, three burning blaze burners under it, water for cooling.**
+Crude in at the bottom. One output goes below all the trays for the stabilized crude, the other above them for the gas. This small tower takes 80 mB per tick, enough for a full size crude tower.
 
-1. **Stabilize the crude.** Build a vat with a centrifuge and one burning blaze burner under it. 1000 mB of crude become 900 mB stabilized crude and 300 mB associated gas.
-2. **Split the stabilized crude** in a distillation tower with 5 outputs: heavy oil, diesel, kerosene, naphtha and gasoline.
-3. **Burn or flare the gas.** It heats fireboxes. If you do not need it, send it to a small [flare](Flares).
+## Stage 2: the crude tower
 
-You now have diesel for engines and burners.
+**5 x 5 tower, 14 rings, 4 layers of trays, 5 outputs, five burning blaze burners under it, water for cooling.**
+From bottom to top: heavy oil, diesel, kerosene, naphtha, gasoline. With raw crude give it 6 outputs, and LPG leaves at the top. Put a [Large Steel Tank](Tanks) at every output.
 
-## Stage 3: the first cracker
+The gas from stage 1 goes into a tower of its own, **4 x 4 with 4 layers, 4 outputs and four burners**: butane, propane, ethane, methane.
 
-1. Boil water into **steam** in a vat with heat 1.
-2. Pipe **naphtha and steam** into a **fireproof vat** with heat 2. Leave the industrial mixer off.
-3. Send the charge gas through the [tall towers](Refining) to get ethylene and propylene, which TFMG turns into plastic.
-4. Feed ethane and propane back into the cracker.
+## Stage 3: the furnaces
 
-![Steam cracking in a vat over burning blaze burners](img/cracking.webp)
+![Four cabin furnaces in a row](img/big_furnaces.webp)
 
-## Stage 4: bring oil from far away
+**Cabin Furnaces** crack ethane, propane, butane, LPG, naphtha or diesel. Each section takes 10 mB per tick and burns 5 mB of fuel, and one furnace has up to 5 sections. Line up as many furnaces as you like and lead them all into one pipe. They need fuel at the back, a little water, and rotation for the blower.
 
-Lay a [pipeline](Pipelines). 32 pipes cost 6 steel, and it runs while nobody is near. Each line needs two terminals and one Between-Bearings Pump for every 500 blocks.
+## Stage 4: cool it down
 
-## Stage 5: run it from one place
+Hot gas goes through a **Heat Exchanger**, which makes steam out of the waste heat, and then into the **Quench Tower**: built like any tower, but with **6 layers of Spray Rings** inside. One 5 x 5 quench tower takes 120 mB per tick, so it serves a whole row of furnaces.
 
-Place a [Control Computer](Control-system) and link your tanks, motors and valves to it. Start with one rule: stop the feed when the tank is full.
+## Stage 5: split the gas
+
+![Towers of two gas trains](img/big_towers.webp)
+
+| Tower | Layers of trays | From bottom to top |
+|---|---|---|
+| Charge gas tower | 14 | pyrolysis gasoline, butadiene, propylene mix, ethylene mix, tail gas |
+| C2 splitter | 20 | ethane, **ethylene** |
+| C3 splitter | 24 | propane, **propylene** |
+
+Ethane and propane go back to the furnaces. Tail gas burns in the furnaces or in a [flare](Flares). These towers want **chilled coolant** instead of water. When one line of towers is not enough, put a second one beside it.
+
+## Stage 6: cooling water and coolant
+
+**Cooling Towers** turn the warm water back into cold water, and lose 2 percent on the way. A **Chiller** makes the chilled coolant. Both run in closed loops, so you fill them once. Start the chiller with propane or ethane from stage 2; propylene gives it full power.
+
+## Stage 7: steam, power and a control room
+
+![A turbine on the steam of the plant](img/big_turbine.webp)
+
+- **Steam:** lead the steam of the Heat Exchanger into a Large Steel Tank, put a Steam Export Pipe of Create: Massive Turbines on it, and it [drives a turbine](Refining#steam-power).
+- **Power:** one Turbine Generator feeds the whole plant over [power lines and motors](Plant-Power).
+- **Control room:** link everything to a [Control Computer](Control-system). Start with one rule: stop the furnaces when the ethylene tank is full.
+
+![The whole plant on one screen](img/big_room.webp)
+
+## The plant on these pictures
+
+| Unit | Size | Runs at |
+|---|---|---|
+| Stabilizer | 3 x 3 | 80 mB per tick |
+| Crude tower | 5 x 5 | 72 |
+| 4 Cabin Furnaces | 2 sections each | 80 together |
+| Quench tower | 5 x 5 | 80 |
+| 2 charge gas towers | 4 x 4 | 40 each |
+| 2 C2 splitters | 4 x 4 | 30 each |
+| C3 splitter | 3 x 3 | 6 |
+| 2 Cooling Towers | 3 cells each | up to 300 each |
+| 2 Chiller Trains | 1 section each | up to 100 each |
+
+One Turbine Generator runs all of it, at less than half load.
 
 ## The harder parts
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A whole plant, built, piped, powered, run and judged without anybody at the keyboard. Needs the test build (tw commands) in the pack server.
-whole.py [name] [minutes]: crude through a pipeline with one pump out on the line > crude tower with its six products; ethane > four cabin furnaces in a row > exchanger > one quench tower > two trains of charge gas tower and C2 splitter > C3 splitter,
+whole.py [name] [minutes]: crude through a pipeline with one pump out on the line > stabilizer > crude tower with its five products, and the gas to a tower of its own; ethane > four cabin furnaces in a row > exchanger > one quench tower > two trains of charge gas tower and C2 splitter > C3 splitter,
 steam of the exchanger > large tank > a turbine of Create: Massive Turbines > the second cooling tower,
 cooling tower and chiller train in closed loops, one generator > transformer > wires > motors on every shaft. Pumps between machines are Creative Pumps, burners, the turbine and make-up water too."""
 import heapq,os,re,shutil,subprocess,sys,time
@@ -138,7 +138,7 @@ def one(name,sources,goals):
 B=[]; PLAN=[]; TOW={}
 def unit(name,kind,n,p,front,a,b): B.append(f"tw @unit {kind} {n} {t(p)} {front}"); PLAN.append(("U",name,p)); box(name,a,b)
 def tower(name,size,p,rings,outs):
-    B.append(f"tw @unit tower {size} {t(p)} {rings} 3 0 {outs} head"); PLAN.append(("U",name,p)); TOW[name]=(size,p); box(name,(p[0]-1,-60,p[2]-1),(p[0]+size,-60+rings+1,p[2]+size))
+    B.append(f"tw @unit tower {size} {t(p)} {rings} 3 0 {outs} head"); B.append(f"tw whole strict {t(p)}"); PLAN.append(("U",name,p)); TOW[name]=(size,p); box(name,(p[0]-1,-60,p[2]-1),(p[0]+size,-60+rings+1,p[2]+size))
 def motor(name,core,to,rpm=256):
     B.append(f"tw @w motor LARGE {t(core)} {to} {rpm}"); PLAN.append(("M",name,core)); b=go(core,BACK[to],2); side=(1,0,0) if to in("north","south") else (0,0,1)
     box(name,(min(core[0],b[0])-side[0],-60,min(core[2],b[2])-side[2]),(max(core[0],b[0])+side[0],-59,max(core[2],b[2])+side[2]))
@@ -152,7 +152,9 @@ def wall(name,side,ring): # a way in or back in the middle of a tower's wall
 def inlet(name): p=TANKS[name]; return ((p[0]+2,-58,p[2]+4),"south")
 def outlet(name,side="east"): p=TANKS[name]; return ((p[0]+4,-59,p[2]+2),"east") if side=="east" else ((p[0],-59,p[2]+2),"west")
 
-tower("CRUDE",5,(20,-60,20),14,6); B.append("fill 21 -61 21 23 -61 23 create:blaze_burner[blaze=kindled]{isCreative:1b,fuelLevel:1,burnTimeRemaining:5000}")
+tower("STAB",3,(4,-60,20),14,2); B.append("fill 4 -61 21 6 -61 21 create:blaze_burner[blaze=kindled]{isCreative:1b,fuelLevel:1,burnTimeRemaining:5000}"); shaft((4,-60,18),(4,-60,19),"z"); motor("M-STAB",(4,-60,17),"south")
+tower("GAS-0",4,(4,-60,34),14,4); B.append("fill 5 -61 35 6 -61 36 create:blaze_burner[blaze=kindled]{isCreative:1b,fuelLevel:1,burnTimeRemaining:5000}"); shaft((4,-60,32),(4,-60,33),"z"); motor("M-GAS-0",(4,-60,31),"south")
+tower("CRUDE",5,(20,-60,20),14,5); B.append("fill 21 -61 21 23 -61 23 create:blaze_burner[blaze=kindled]{isCreative:1b,fuelLevel:1,burnTimeRemaining:5000}")
 shaft((20,-60,18),(20,-60,19),"z"); motor("M-CRUDE",(20,-60,17),"south")
 FX=(44,57,70,83); FURN=["FURN-1","FURN-2","FURN-3","FURN-4"]
 for n,x in zip(FURN,FX): unit(n,"FURNACE",2,(x,-60,24),"south",(x,-60,22),(x+5,-39,24)); shaft((x,-60,25),(x,-60,26),"z"); B.append(f"setblock {x} -60 27 create:gearbox[axis=y]"); box("gear",(x,-60,27),(x,-60,27))
@@ -185,8 +187,8 @@ TURBINE+=["setblock 51 -57 63 create:shaft[axis=x]","setblock 50 -57 63 create:r
 TURBINE+=[f"setblock 56 -57 69 {MT}steam_export_pipe[facing=north]",f"setblock 56 -57 68 {MT}steam_gauge[axis=z]",f"setblock 56 -57 67 {MT}steam_pipe[north=true,south=true]"]
 box("turbine",(49,-60,60),(60,-54,66)); box("turbine",(50,-60,51),(50,-56,52)); box("turbine",(50,-56,53),(50,-56,59)); box("steam",(56,-57,67),(56,-57,69))
 tank("CRUDE-OIL",(-70,-60,20),"tfmg:crude_oil",95); tank("COOLANT",(185,-60,60),"tfmg:cooling_fluid",60); tank("STEAM",(54,-60,70))
-ROW=["HEAVY-OIL","DIESEL","KEROSENE","NAPHTHA","GASOLINE","LPG","FUEL-OIL","PYGAS","BUTADIENE","ETHANE","ETHYLENE","PROPANE","PROPYLENE"]
-AT_X=dict(zip(ROW,(4,14,24,34,44,54,120,130,140,74,176,206,216)))
+ROW=["HEAVY-OIL","DIESEL","KEROSENE","NAPHTHA","GASOLINE","BUTANE","METHANE","FUEL-OIL","PYGAS","BUTADIENE","ETHANE","ETHYLENE","PROPANE","PROPYLENE"]
+AT_X=dict(zip(ROW,(4,14,24,34,44,54,64,120,130,140,74,176,206,216)))
 START={"DIESEL":("tfmg:diesel",60),"ETHANE":("tfmgpetro:ethane",80)}
 for i,n in enumerate(ROW): tank(n,(AT_X[n],-60,-26),*START.get(n,()))
 B+=["setblock 151 -60 4 tfmgpetro:flare_base[facing=south]","fill 151 -59 4 151 -48 4 tfmgpetro:flare_stack","setblock 151 -47 4 tfmgpetro:flare_cap"]; box("flare",(151,-60,4),(151,-46,4))
@@ -203,7 +205,7 @@ def pole(name,x,z,along):
 LINE=[("A",80,84,"z"),("B",80,64,"z"),("C",80,42,"x"),("D",104,42,"x"),("E",134,42,"x"),("F",134,16,"z"),("G",134,4,"x"),("H",160,4,"x"),("I",188,4,"x"),("J",57,42,"x"),("K",38,42,"x"),("L",14,42,"x"),("M",14,15,"z"),("N",158,42,"x")]
 for q in LINE: pole(*q)
 HANG=[("A","B"),("B","C"),("C","D"),("D","E"),("E","F"),("F","G"),("G","H"),("H","I"),("C","J"),("J","K"),("K","L"),("L","M"),("E","N")]
-FEEDS={"M-CRUDE":"M","M-FURN12":"K","M-FURN34":"J","M-QUENCH":"F","M-GAS":"G","M-SPLIT":"H","M-C2-2":"I","M-COOL":"L","M-CHILLER-1":"N","M-CHILLER-2":"N"}
+FEEDS={"M-CRUDE":"M","M-STAB":"M","M-GAS-0":"L","M-FURN12":"K","M-FURN34":"J","M-QUENCH":"F","M-GAS":"G","M-SPLIT":"H","M-C2-2":"I","M-COOL":"L","M-CHILLER-1":"N","M-CHILLER-2":"N"}
 
 def main():
     s=None if DRY else Server()
@@ -222,20 +224,21 @@ def main():
     # ---- the nets, shortest and most cramped first
     C+=[f"tw @unit steel 0 {x} -60 22 east" for x in range(-65,-57)]
     TWO=("GAS-1","GAS-2"); COLD=(*TWO,"C2-1","C2-2","C3"); CH=("CHILLER-1","CHILLER-2")
-    net("crude",[((-4,-60,22),"east",None)],[wall("CRUDE","west",1)])
+    net("crude",[((-4,-60,22),"east",None)],[wall("STAB","west",1)]); net("stabilized",[outs["STAB"][0]],[wall("CRUDE","west",1)]); net("associated",[outs["STAB"][1]],[wall("GAS-0","west",1)])
     net("hot gas",[outs[n][0] for n in FURN[::-1]],[P["EXCHANGER"]["FEED"][0]])
     net("tempered",[outs["EXCHANGER"][0]],[wall("QUENCH","west",1)])
     net("charge gas",[outs["QUENCH"][1]],[wall(n,"west",1) for n in TWO])
     net("steam",[outs["EXCHANGER"][1]],[inlet("STEAM")])
-    net("water",[outs["COOLING"][0],((8,-60,44),"east"),outs["COOLING-2"][0]],[wall("CRUDE","north",2),*(P[n]["COOL"][0] for n in FURN),P["EXCHANGER"]["COOL"][0],wall("QUENCH","north",2),*(P[n]["COOL"][0] for n in CH)])
-    net("warm water",[wall("CRUDE","south",3),wall("QUENCH","south",3),*(P[n]["BACK"][0] for n in CH)],[P["COOLING"]["FEED"][0],P["COOLING-2"]["FEED"][0]])
+    net("water",[outs["COOLING"][0],((8,-60,44),"east"),outs["COOLING-2"][0]],[wall("STAB","north",2),wall("GAS-0","north",2),wall("CRUDE","north",2),*(P[n]["COOL"][0] for n in FURN),P["EXCHANGER"]["COOL"][0],wall("QUENCH","north",2),*(P[n]["COOL"][0] for n in CH)])
+    net("warm water",[wall("STAB","south",3),wall("GAS-0","south",3),wall("CRUDE","south",3),wall("QUENCH","south",3),*(P[n]["BACK"][0] for n in CH)],[P["COOLING"]["FEED"][0],P["COOLING-2"]["FEED"][0]])
     net("fuel",[outlet("DIESEL")],[P[n]["FUEL"][0] for n in FURN])
     net("ethane feed",[outlet("ETHANE","west")],[P[n]["FEED"][0] for n in FURN])
-    for i,n in enumerate(ROW[:6]): net(n.lower(),[outs["CRUDE"][i]],[inlet(n)])
+    net("butane",[outs["GAS-0"][0]],[inlet("BUTANE")]); net("methane",[outs["GAS-0"][3]],[inlet("METHANE")])
+    for i,n in enumerate(ROW[:5]): net(n.lower(),[outs["CRUDE"][i]],[inlet(n)])
     net("fuel oil",[outs["QUENCH"][0]],[inlet("FUEL-OIL")])
     net("c3",[outs[n][2] for n in TWO],[wall("C3","west",1)]); net("c2",[outs[n][3] for n in TWO],[wall("C2-1","west",1),wall("C2-2","west",1)])
     net("pygas",[outs[n][0] for n in TWO],[inlet("PYGAS")]); net("butadiene",[outs[n][1] for n in TWO],[inlet("BUTADIENE")]); net("tail gas",[outs[n][4] for n in TWO],[((151,-60,4),"north")])
-    net("ethane",[outs["C2-1"][0],outs["C2-2"][0]],[inlet("ETHANE")]); net("ethylene",[outs["C2-1"][1],outs["C2-2"][1]],[inlet("ETHYLENE")]); net("propane",[outs["C3"][0]],[inlet("PROPANE")]); net("propylene",[outs["C3"][1]],[inlet("PROPYLENE")])
+    net("ethane",[outs["C2-1"][0],outs["C2-2"][0],outs["GAS-0"][2]],[inlet("ETHANE")]); net("ethylene",[outs["C2-1"][1],outs["C2-2"][1]],[inlet("ETHYLENE")]); net("propane",[outs["C3"][0],outs["GAS-0"][1]],[inlet("PROPANE")]); net("propylene",[outs["C3"][1]],[inlet("PROPYLENE")])
     net("chilled",[outs[n][0] for n in CH],[wall(n,"north",2) for n in COLD])
     net("coolant back",[wall(n,"south",3) for n in COLD],[inlet("COOLANT")]); net("coolant",[outlet("COOLANT","west")],[P[n]["FEED"][0] for n in CH])
     # ---- wires: from the transformer's upper screws along the poles, and from the nearest pole down to every motor
@@ -266,7 +269,7 @@ def room():
     at=dict((n,p) for k,n,p in PLAN); c=lambda p:t(p).replace(" ",",")
     # name, block, place in the picture (thousandths of the page): the flow runs from left to right in the middle
     dev=[f"{name}@{c(at[n] if n in at else g(n[3:]))},{x*100},{y*200}" for name,n,x,y in (
-        ("HEAVY","TK-HEAVY-OIL",0,0),("DIESEL","TK-DIESEL",1,0),("KERO","TK-KEROSENE",2,0),("NAPH","TK-NAPHTHA",0,1),("GASO","TK-GASOLINE",1,1),("LPG","TK-LPG",2,1),
+        ("HEAVY","TK-HEAVY-OIL",0,0),("DIESEL","TK-DIESEL",1,0),("KERO","TK-KEROSENE",2,0),("NAPH","TK-NAPHTHA",0,1),("GASO","TK-GASOLINE",1,1),("BUTAN","TK-BUTANE",2,1),("METHAN","TK-METHANE",2,4),("STAB","STAB",0,3),("GAS-0","GAS-0",2,3),
         ("TK-CRUD","TK-CRUDE-OIL",0,2),("CRUDE","CRUDE",1,2),("M-CRUD","M-CRUDE",1,3),("ETHANE","TK-ETHANE",2,2),
         *((f"FURN-{i+1}",f"FURN-{i+1}",3,i) for i in range(4)),("M-FUR12","M-FURN12",3,4),("M-FUR34","M-FURN34",3,5),
         ("EXCH","EXCHANGER",4,2),("STEAM","TK-STEAM",4,1),("QUENCH","QUENCH",5,2),("M-QUEN","M-QUENCH",5,3),("FUEL","TK-FUEL-OIL",5,1),("PYGAS","TK-PYGAS",6,0),("BUTAD","TK-BUTADIENE",7,0),
@@ -274,7 +277,7 @@ def room():
         ("ETHYL","TK-ETHYLENE",8,1),("PROPY","TK-PROPYLENE",9,2),("PROPA","TK-PROPANE",9,3),
         ("CT-1","COOLING",0,4),("M-COOL","M-COOL",0,5),("CT-2","COOLING-2",1,4),("POWER","GENERATOR",1,5),("TRAFO","TRAFO",2,5),
         ("COOL","TK-COOLANT",5,5),("CH-1","CHILLER-1",6,5),("M-CH1","M-CHILLER-1",7,5),("CH-2","CHILLER-2",8,5),("M-CH2","M-CHILLER-2",9,5))]
-    dev+=["TK-CRUD>CRUDE","CRUDE>GASO","GASO>DIESEL","GASO>NAPH","GASO>LPG","DIESEL>HEAVY","DIESEL>KERO"]+[f"ETHANE>FURN-{i}" for i in range(1,5)]+[f"FURN-{i}>EXCH" for i in range(1,5)]+"EXCH>STEAM EXCH>QUENCH QUENCH>FUEL QUENCH>GAS-1 QUENCH>GAS-2 GAS-1>C2-1 GAS-2>C2-2 GAS-1>PYGAS C2-1>BUTAD C2-1>ETHYL C2-2>C3 C3>PROPY PROPY>PROPA POWER>TRAFO COOL>CH-1".split()
+    dev+=["TK-CRUD>STAB","STAB>CRUDE","STAB>GAS-0","GAS-0>METHAN","GAS-0>ETHANE","CRUDE>GASO","GASO>DIESEL","GASO>NAPH","DIESEL>HEAVY","DIESEL>KERO"]+[f"ETHANE>FURN-{i}" for i in range(1,5)]+[f"FURN-{i}>EXCH" for i in range(1,5)]+"EXCH>STEAM EXCH>QUENCH QUENCH>FUEL QUENCH>GAS-1 QUENCH>GAS-2 GAS-1>C2-1 GAS-2>C2-2 GAS-1>PYGAS C2-1>BUTAD C2-1>ETHYL C2-2>C3 C3>PROPY PROPY>PROPA POWER>TRAFO COOL>CH-1".split()
     tk=lambda n:{"ETHYLENE":"ETHYL","CRUDE-OIL":"TK-CRUD","GASOLINE":"GASO"}[n]
     rules=[f'rule "Ethylene full"|when {tk("ETHYLENE")} > 80|{"|".join(f"set FURN-{i}.on 0" for i in range(1,5))}|end',f'rule "Room again"|when {tk("ETHYLENE")} < 60|{"|".join(f"set FURN-{i}.on 1" for i in range(1,5))}|end',f'rule "Crude runs low"|when {tk("CRUDE-OIL")} < 10 for 3s|alarm high "Crude at {{{tk("CRUDE-OIL")}.level}}%"|end',f'rule "Gasoline nearly full"|when {tk("GASOLINE")} > 95|alarm high "Gasoline at {{{tk("GASOLINE")}.level}}%"|end']
     return f"tw ready {RX+5} -60 {RZ} Ethylene_plant {';'.join(dev)} "+"||".join(rules)
@@ -297,24 +300,27 @@ def show(a,b):
 RESULT=[]
 def ok(name,good,info=""): RESULT.append(good); print(("  ok    " if good else "  WRONG ")+name+(f": {info}" if info else ""),flush=True)
 AT=lambda n: dict((q,p) for k,q,p in PLAN)[n]
-FLOW=["CRUDE",*FURN,"EXCHANGER","QUENCH","GAS-1","GAS-2","C2-1","C2-2","C3","COOLING","COOLING-2","CHILLER-1","CHILLER-2"]
+FLOW=["STAB","GAS-0","CRUDE",*FURN,"EXCHANGER","QUENCH","GAS-1","GAS-2","C2-1","C2-2","C3","COOLING","COOLING-2","CHILLER-1","CHILLER-2"]
 def running(b,what="",least=90,but=()):
     for n in FLOW:
         if n not in but: q=b[n]; ok(f"{what}{n} works",float(q["share"])>=least and q["trips"]=="0",f"{q['share']}% of the time, {q['rate']} mB per tick"+("" if float(q["share"])>=least else f"; {q['why'][:160]}"))
-    no=[n for n in("CRUDE","QUENCH","GAS-1","GAS-2","C2-1","C2-2","C3") if n not in but and b[n]["cool"]=="-"]; ok(f"{what}every tower has its cooling",not no,", ".join(no))
+    no=[n for n in("STAB","GAS-0","CRUDE","QUENCH","GAS-1","GAS-2","C2-1","C2-2","C3") if n not in but and b[n]["cool"]=="-"]; ok(f"{what}every tower has its cooling",not no,", ".join(no))
     for n,q in b.items():
         if q["kind"]=="M" and n not in but: ok(f"{what}{n} turns",float(q["share"])>=least and q["trips"]=="0",f"{q['rpm']} RPM, load {q['load']}%, {q['low']} to {q['high']} V"+("" if float(q["share"])>=least else f"; {q['why'][:160]}"))
 def dry(b,what): z=b["leaks"]["raw"]; ok(f"{what}nothing leaks","n=0" in z,z)
-WANT=dict(zip(ROW,["tfmg:heavy_oil","tfmg:diesel","tfmg:kerosene","tfmg:naphtha","tfmg:gasoline","tfmg:lpg","pyrolysis_fuel_oil","pyrolysis_gasoline","butadiene","ethane","tfmg:ethylene","tfmg:propane","tfmg:propylene"]))
+WANT=dict(zip(ROW,["tfmg:heavy_oil","tfmg:diesel","tfmg:kerosene","tfmg:naphtha","tfmg:gasoline","tfmg:butane","methane","pyrolysis_fuel_oil","pyrolysis_gasoline","butadiene","ethane","tfmg:ethylene","tfmg:propane","tfmg:propylene"]))
 def judge(a,b,ticks):
     d={n:held(b[n])[1]-held(a[n])[1] for n in b if b[n]["kind"]=="T"}; fl={n:held(b[n])[0] for n in d}
-    want=dict(zip(ROW,["heavy_oil","diesel","kerosene","naphtha","gasoline","lpg","pyrolysis_fuel_oil","pyrolysis_gasoline","butadiene","ethane","ethylene","propane","propylene"]))
+    want=dict(zip(ROW,["heavy_oil","diesel","kerosene","naphtha","gasoline","butane","methane","pyrolysis_fuel_oil","pyrolysis_gasoline","butadiene","ethane","ethylene","propane","propylene"]))
     for n,f in want.items(): ok(f"tank {n} gets {f}",fl[n]==f and (d[n]>0 or n in("ETHANE","DIESEL")),f"{fl[n]} {d[n]:+,} mB")
     rate=lambda n: float(b[n]["rate"])*float(b[n]["share"])/100*ticks; each=lambda f: sum(f(n) for n in FURN)
     inside=lambda q,f: each(lambda n: int((re.search(r":(\d+)",q[n][f]) or [0,0])[1]))
-    crude=rate("CRUDE"); made=sum(d[n] for n in ROW[:6]); fuel=each(lambda n: 10*ticks*float(b[n]["share"])/100)+inside(b,"fuel")-inside(a,"fuel"); used=each(rate)+inside(b,"feed")-inside(a,"feed")
-    ok("crude in = products out",abs(made+fuel-crude)<0.01*crude,f"{crude:,.0f} mB crude; {made:,} in tanks + {fuel:,.0f} burned = {(made+fuel)/crude*100:.1f}%")
-    ok("ethylene to ethane is 3 to 1",2.8<d["ETHYLENE"]/max(1,d["ETHANE"]+used)<3.2,f"{d['ETHYLENE']/max(1,d['ETHANE']+used):.2f}, {used:,.0f} mB ethane cracked, {d['ETHANE']+used:,.0f} back")
+    raw,crude,gas=rate("STAB"),rate("CRUDE"),rate("GAS-0"); made=sum(d[n] for n in ROW[:5]); fuel=each(lambda n: 10*ticks*float(b[n]["share"])/100)+inside(b,"fuel")-inside(a,"fuel"); used=each(rate)+inside(b,"feed")-inside(a,"feed")
+    ok("the stabilizer gives nine tenths crude and three tenths gas",abs(crude-.9*raw)<.03*raw and abs(gas-.3*raw)<.02*raw,f"{raw:,.0f} mB raw, {crude:,.0f} into the crude tower, {gas:,.0f} into the gas tower")
+    ok("stabilized crude in = products out",abs(made+fuel-crude)<0.015*crude,f"{crude:,.0f} mB; {made:,} in tanks + {fuel:,.0f} burned = {(made+fuel)/crude*100:.1f}%")
+    ok("butane and methane of the gas",abs(d["BUTANE"]-.075*gas)<.01*gas and abs(d["METHANE"]-.55*gas)<.02*gas,f"{d['BUTANE']:,} and {d['METHANE']:,} of {gas:,.0f} mB")
+    back=d["ETHANE"]+used-.25*gas; d["PROPANE"]-=.125*gas
+    ok("ethylene to ethane is 3 to 1",2.8<d["ETHYLENE"]/max(1,back)<3.2,f"{d['ETHYLENE']/max(1,back):.2f}, {used:,.0f} mB ethane cracked, {back:,.0f} back, {.25*gas:,.0f} more out of the crude")
     ok("propylene to propane is 5.7 to 1",5.2<d["PROPYLENE"]/max(1,d["PROPANE"])<6.2,f"{d['PROPYLENE']/max(1,d['PROPANE']):.2f}")
     st=b["turbine"]["raw"]; ok("the steam turns the second cooling tower",float(b["COOLING-2"].get("speed","256") or 0)>=0 and "rpm=0.0" not in st and "steam=0.0" not in st,st)
     ok("the steam tank settles instead of filling up",held(b["STEAM"])[0]=="steam" and held(b["STEAM"])[1]<30000,f"{held(a['STEAM'])[1]:,} to {held(b['STEAM'])[1]:,} mB")
@@ -342,7 +348,7 @@ def main_run():
     phase(s,"no cooling: the fan stands and nobody adds water",[f"tw whole motor {t(AT('M-COOL'))} 0","setblock 8 -60 44 air"],3,[f"tw whole motor {t(AT('M-COOL'))} 256","setblock 8 -60 44 create:creative_fluid_tank","tw fluid 8 -60 44 minecraft:water 1000"],4,look=lambda a,b: ok("  the plant slows down and nothing trips",all(b[n]["trips"]=="0" for n in FLOW),f"crude {b['CRUDE']['rate']} mB per tick, {b['CRUDE']['now']}"))
     off=f"{PUMP[0]} -60 24"; phase(s,"the only pump of the pipeline stands still",[f"setblock {off} air","tick sprint 40"],5,[f"setblock {off} create:creative_motor[facing=north]{{ScrollValue:256}}"],3,look=lambda a,b: ok("  not a drop leaves the crude tank",held(b["CRUDE-OIL"])[1]==held(a["CRUDE-OIL"])[1],f"{held(a['CRUDE-OIL'])[1]:,} to {held(b['CRUDE-OIL'])[1]:,} mB"))
     p=AT("CRUDE-OIL")
-    phase(s,"the crude runs out",[f"tw whole level {t(p)} tfmg:crude_oil 0"],5,[f"tw whole level {t(p)} tfmg:crude_oil 95"],3,look=lambda a,b: ok("  pipeline and terminals run empty, some 300 buckets later the tower waits","crude_oil" not in b["CRUDE"]["feed"] or float(b["CRUDE"]["share"])<100,b["CRUDE"]["now"]))
+    phase(s,"the crude runs out",[f"tw whole level {t(p)} tfmg:crude_oil 0"],5,[f"tw whole level {t(p)} tfmg:crude_oil 95"],3,look=lambda a,b: ok("  pipeline and terminals run empty, some 300 buckets later the tower waits","crude_oil" not in b["STAB"]["feed"] or float(b["STAB"]["share"])<100,b["STAB"]["now"]))
     # the control room
     x=ROOMSAID[0]; print(); print("the control room"); ok("  computer linked, program runs","program runs" in x and "NOTHING" not in x,"; ".join(re.findall(r"ready[: ].*",x))[:200])
     p=AT("ETHYLENE"); phase(s,"ethylene over 80%: the rule stops the furnace",[f"tw whole level {t(p)} tfmg:ethylene 90"],1.5,[f"tw whole level {t(p)} tfmg:ethylene 20"],3,look=lambda a,b: ok("  the furnaces are held",all(float(b[n]["share"])<40 for n in FURN),b["FURN-1"]["now"]))
