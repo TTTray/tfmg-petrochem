@@ -1,5 +1,5 @@
 {
-  "parent": "tfmgpetro:block/steel_main/item",
+  "parent": "tfmgpetro:block/bigpipe_s_item",
   "display": {
     "gui": {
       "rotation": [
@@ -13,9 +13,9 @@
         0
       ],
       "scale": [
-        0.3,
-        0.3,
-        0.3
+        0.6,
+        0.6,
+        0.6
       ]
     },
     "ground": {
@@ -25,16 +25,16 @@
         0
       ],
       "scale": [
-        0.18,
-        0.18,
-        0.18
+        0.36,
+        0.36,
+        0.36
       ]
     },
     "fixed": {
       "scale": [
-        0.3,
-        0.3,
-        0.3
+        0.6,
+        0.6,
+        0.6
       ]
     },
     "thirdperson_righthand": {
@@ -44,9 +44,9 @@
         0
       ],
       "scale": [
-        0.18,
-        0.18,
-        0.18
+        0.36,
+        0.36,
+        0.36
       ]
     },
     "firstperson_righthand": {
@@ -56,9 +56,9 @@
         0
       ],
       "scale": [
-        0.18,
-        0.18,
-        0.18
+        0.36,
+        0.36,
+        0.36
       ]
     }
   }

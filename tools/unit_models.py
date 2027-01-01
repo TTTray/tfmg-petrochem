@@ -172,42 +172,58 @@ def add(out, P):
     for x in (-10, 8): p.box((x, 4, .6), (x + 2, 38, 2.4), "yellow", "worn")
     p.box((-8, 36, .6), (8, 38, 2.4), "yellow", "worn")
 
-    def blower(p, W):
-        """the big fan under the floor at the left end: a snail shell round the shaft, its throat going up into the air box of the burners.
-        Its eye is where the shaft goes in (x 4 in the left end: the end wall stands a quarter block in), so the wheel and the shaft stay where they were"""
-        cx, cy, z0, z1, n, eye = 4, 8, W - 12, W + 1.6, 16, 8.4
-        # radius grows clockwise from the bottom, as a fan's shell does
-        rad = lambda a: 7.9 + 5.6 * (((-90 - a) % 360) / 360)
-        out_ = [(cx + rad(a) * math.cos(math.radians(a)), cy + max(-7.9, rad(a) * math.sin(math.radians(a)))) for a in (-90 - 360 * i / n for i in range(n))]
-        inn = [(cx + eye * math.cos(math.radians(-90 - 360 * i / n)), cy + max(-eye, eye * math.sin(math.radians(-90 - 360 * i / n)))) for i in range(n)]
-        inn = [(x, max(y, .6)) for x, y in inn]
-        quad = lambda pts, mat, o, sty="coat": P.quad(p, P.skin(mat, 4, 14 if mat == "rim" else 4, sty), [V(q) for q in pts], V(o))
+    def blower(p, W, big):
+        """the forced-draft fan under the floor at the left end: a big snail housing that reaches back under the burners, its duct up into the air box.
+        The shaft still goes in at (4, 8), where the wheel turns behind the grille. It takes the place of the front left leg"""
+        cx, cy, z0, z1, n, eye, wide = 4, 8, 16 if big else 5.6, W + 1.6, 16, 7.8, 1.35 if big else 1
+        wx = lambda x: cx + (x - cx) * (wide if x > cx else 1)  # a big furnace has a wider one, all of it under the floor
+        shape = [(wx(x), y) for x, y in ((-5, 8), (-4.4, 13), (-1.5, 17), (4, 19.4), (11, 19.8), (18, 18.4), (23, 15.6), (26.2, 11.4), (26.8, 7), (25, 3), (20.5, .5), (15, .2), (-1, .2), (-4.4, 3.5))]
+        def edge(a):
+            """where a line from the shaft leaves the outline"""
+            dx, dy = math.cos(a), math.sin(a); best = 0
+            for (ax, ay), (bx, by) in zip(shape, shape[1:] + shape[:1]):
+                ex, ey = bx - ax, by - ay; den = dx * ey - dy * ex
+                if abs(den) < 1e-9: continue
+                t, u = ((ax - cx) * ey - (ay - cy) * ex) / den, ((ax - cx) * dy - (ay - cy) * dx) / den
+                if t > 0 and -1e-6 <= u <= 1 + 1e-6: best = max(best, t)
+            return (cx + dx * best, cy + dy * best)
+        angles = [math.radians(-90 - 360 * i / n) for i in range(n)]
+        out_, inn = [edge(a) for a in angles], [(cx + eye * math.cos(a), max(.6, cy + eye * math.sin(a))) for a in angles]
+        quad = lambda pts, mat, o, sty="coat": P.quad(p, P.skin(mat, 6, 16 if mat == "rim" else 4, sty), [V(q) for q in pts], V(o))
+        grow = lambda q, k: ((q[0] - cx) * k + cx, max(0, (q[1] - cy) * k + cy))
         for i in range(n):
             a, b, c, d = out_[i], out_[(i + 1) % n], inn[i], inn[(i + 1) % n]; m = ((a[0] + b[0]) / 2 - cx, (a[1] + b[1]) / 2 - cy, 0)
             quad([(*a, z0), (*b, z0), (*b, z1), (*a, z1)], "rim", m)
             for z, s in ((z1, 1), (z0, -1)): quad([(*a, z), (*b, z), (*d, z), (*c, z)], "rim", (0, 0, s))
-            quad([(*c, z0 + 2), (*d, z0 + 2), (*d, z1), (*c, z1)], "dark", (cx - c[0], cy - c[1], 0))
-            for z in (z0 - .5, z1 - .7):  # the folded seams round its edge
-                e = lambda q, k: ((q[0] - cx) * k + cx, max(0, (q[1] - cy) * k + cy))
-                quad([(*e(a, 1.07), z), (*e(b, 1.07), z), (*e(b, 1.07), z + 1.2), (*e(a, 1.07), z + 1.2)], "iron", m)
-                for zz, s in ((z, -1), (z + 1.2, 1)): quad([(*e(a, 1.07), zz), (*e(b, 1.07), zz), (*b, zz), (*a, zz)], "iron", (0, 0, s))
-        p.poly(P.skin("dark", 1, 1, "l1"), [V((*q, z0 + 2.1)) for q in inn], [(.5, .5)] * n, V((0, 0, 1)))
+            quad([(*c, z1 - 5), (*d, z1 - 5), (*d, z1), (*c, z1)], "dark", (cx - c[0], cy - c[1], 0))
+            for z in (z0 - .5, (z0 + z1) / 2 - .6, z1 - .7):  # the folded seams round it
+                quad([(*grow(a, 1.05), z), (*grow(b, 1.05), z), (*grow(b, 1.05), z + 1.2), (*grow(a, 1.05), z + 1.2)], "iron", m)
+                for zz, s in ((z, -1), (z + 1.2, 1)): quad([(*grow(a, 1.05), zz), (*grow(b, 1.05), zz), (*b, zz), (*a, zz)], "iron", (0, 0, s))
+        p.poly(P.skin("dark", 1, 1, "l1"), [V((*q, z1 - 4.9)) for q in inn], [(.5, .5)] * n, V((0, 0, 1)))
         p.poly(P.skin("dark", 1, 1, "l1"), [V((*q, z0)) for q in inn], [(.5, .5)] * n, V((0, 0, -1)))
-        ring(p, "z", z1 - .2, z1 + .8, eye - .2, eye + 1.2, "brass", (cx, cy), n=16)
+        ring(p, "z", z1 - .2, z1 + .8, eye - .2, eye + 1.1, "brass", (cx, cy), n=16)
         for t in (0, 45, 90, 135): p.box((cx - eye + .2, cy - .3, z1 + .2), (cx + eye - .2, cy + .3, z1 + .7), "brass", "worn", rot=(2, t, (cx, cy, 0))) if t % 90 else p.box((cx - (.3 if t else eye), cy - (min(eye, 7.6) if t else .3), z1 + .2), (cx + (.3 if t else eye), cy + (eye if t else .3), z1 + .7), "brass", "worn")
-        P.bolts(p, "z", z1, z1 + 1.2, eye + 2.3, (cx, cy + .9), 6)
-        # the throat, a bolted joint and the duct up into the burner air box
-        p.box((8, 8, z0 + .4), (17.2, 20, z1 - .4), "rim", "flat"); p.box((7, 18.6, z0 - .6), (18.2, 20.6, z1 + .6), "iron", "worn")
-        p.box((8.6, 20, z0 + 1), (16.6, 27, 16), "rim", "flat")
-        for x in (8.4, 16.8):
-            for y in (19.6,): P.hexa(p, "z", z1 + .6, z1 + 1.4, x, y, .8)
-        for x in (-4, 10): p.box((x, 0, z0 - .8), (x + 5, 1.4, z1 - 1), "andesite", "frame")
+        cyl(p, "z", z0 - 2, z0, 4.4, (cx, cy), "iron", 10); cyl(p, "z", z0 - 3, z0 - 2, 2, (cx, cy), "steel", 8)  # the far bearing
+        # the duct: a hood out of the scroll that widens into the air box along under all the burners, with a bolted flange at both ends
+        a, b, c, d, y0, y1, za, zb = wx(12), wx(24), wx(8), wx(33), 16, 20.4, 8.4, min(17.6, z1 - .6)
+        for z, s_ in ((za, -1), (zb, 1)): quad([(a, y0, z), (b, y0, z), (d, y1, z), (c, y1, z)], "rim", (0, 0, s_))
+        quad([(a, y0, za), (a, y0, zb), (c, y1, zb), (c, y1, za)], "rim", (-1, 0, 0)); quad([(b, y0, za), (b, y0, zb), (d, y1, zb), (d, y1, za)], "rim", (1, 0, 0))
+        p.box((c - .8, y1 - .4, 7.8), (d + .8, 21.6, zb + .8), "iron", "worn")
+        for i in range(5):
+            x = c + .8 + (d - c - 1.6) * i / 4; P.hexa(p, "z", zb + .8, zb + 1.5, x, 20.8, .65); P.hexa(p, "z", 7.1, 7.8, x, 20.8, .65)
+        a, b = wx(16), wx(24)  # a bolted hatch to get at the wheel
+        p.box((a, 4.5, z1 - .3), (b, 12, z1 + .5), "iron", "frame")
+        for x in (a + 1.2, b - 1.2):
+            for y in (5.7, 10.8): P.hexa(p, "z", z1 + .5, z1 + 1.1, x, y, .6)
+        # its frame on the ground, and a post from its back to the corner of the floor, in place of a leg
+        for x in (-3, wx(18)): p.box((x, 0, z0 - 1.4), (x + 5, 1.2, z1 - .8), "andesite", "frame")
+        p.box((3, 18.4, W - 7), (9, 19.8, W - 1), "iron", "worn"); beam(p, (4, 19.8, W - 6), (8, 30, W - 2), PIPE, 1, 4)
 
     # ---- cabin furnace: sections of three blocks along x, three deep, eleven high, burners under the floor
     for nm_, W, X, a, fires in (("furnace", 20, 24, 13, (-14, 0, 14)), ("big_furnace", 36, 40, 22, (-30, -15, 0, 15, 30))):
         p = out[f"unit_{nm_}_mid"] = Part()
         for x in (6 - X, X - 6):
-            for z in (-W + 4, W - 4): p.box((x - 3.5, 0, z - 3.5), (x + 3.5, 3, z + 3.5), "andesite", "frame"); beam(p, (x - 2, 3, z - 2), (x + 2, 30, z + 2), PIPE, 1, 4)
+            for z in (-W + 4, W - 4) if x > 0 else (-W + 4,): p.box((x - 3.5, 0, z - 3.5), (x + 3.5, 3, z + 3.5), "andesite", "frame"); beam(p, (x - 2, 3, z - 2), (x + 2, 30, z + 2), PIPE, 1, 4)
         slab(p, (-X, 30, -W), (X, 34, W)); slab(p, (-X, 34, -W + 1), (X, 100, W - 1))
         for i, x in enumerate(fires): p.at(f"p{i}"); cyl(p, "y", 16, 30, 4.4, (x, 0), "iron", 8); cyl(p, "y", 14, 17, 5.2, (x, 0), "brass", 8)
         p.at()
@@ -215,7 +231,7 @@ def add(out, P):
         for x in fires:  # a short riser with a union into every burner
             cyl(p, "y", 10, 14.4, 1.7, (x, 0), "copper", 8, ends=False); cyl(p, "y", 11, 13, 2.5, (x, 0), "brass", 8); cyl(p, "x", x - 2.6, x + 2.6, 3.2, (0, 8), "brass", 10)
         for x in (6 - X, X - 6):  # carried by a cross bar from leg to leg, held with a strap
-            beam(p, (x - 1.4, 2.8, -W + 4), (x + 1.4, 5.4, W - 4), PIPE, 2, 4)
+            beam(p, (x - 1.4, 2.8, -W + 4), (x + 1.4, 5.4, W - 4 if x > 0 else 3), PIPE, 2, 4)
             p.box((x - 1.2, 5.2, -4), (x + 1.2, 6.4, 4), "iron", "worn"); p.box((x - 1.2, 8.6, -3.4), (x + 1.2, 11.4, 3.4), "iron", "worn")
         p.box((-X, 21.6, 10), (X, 27.6, 16), "rim", "flat", skip=("east", "west"))  # the air from the fan, to every burner
         for i, x in enumerate(fires): p.box((x - 2, 22.4, 3.6), (x + 2, 26.8, 10), "rim", "flat", skip=("north", "south"))
@@ -239,7 +255,7 @@ def add(out, P):
             for y in (131, 159): p.box((min(0, s * 3), y, -a + 2), (max(0, s * 3), y + 14, a - 2), "iron", "frame"); [P.hexa(p, "x", *sorted((s * 3, s * 3.6)), z, y + h, .9) for z in (4 - a, a - 4) for h in (2, 12)]  # the tubes turn round in these
             cyl(p, "x", *sorted((0, s * 1.6)), 2.6, (0, 8), "copper", 10, ends=False); fl(p, "x", *sorted((s * 1.2, s * 3.2)), 4.2, (0, 8), 8, 6)  # the header ends in a blind flange
             slab(p, (min(0, s * 1.2), 21, 9.4), (max(0, s * 1.2), 28.2, 16.6))
-            if s < 0: blower(p, W)
+            if s < 0: blower(p, W, W > 20)
         p = out[f"unit_{nm_}_feed"] = Part(); d = 16 * (W // 16)  # from the fuel flange at the back (+z here) to the header; drawn at that flange
         cyl(p, "z", -d, 7, 2.6, (0, 8), "copper", 10, ends=False); cyl(p, "z", -d - 3.2, -d + 3.2, 3.4, (0, 8), "brass", 10); fl(p, "z", 2.4, 4.2, 4.2, (0, 8), 8, 6)
         p = out[f"unit_{nm_}_stack"] = Part(); sq = lambda w, d: [(-w, -d), (w, -d), (w, d), (-w, d)]; loft(p, sq(X - 6, a), 176, sq(9, 9), 192, "y", "rim", ends=False)

@@ -662,6 +662,7 @@ def parts():
         for a, b in (((-3, 8.2, -1.5), (3, 12.4, -1.4)), ((-3, 8.2, -8.8), (3, 12.4, -8.7)), ((3.6, 8.2, -8.1), (3.7, 12.4, -2.1)), ((-3.7, 8.2, -8.1), (-3.6, 12.4, -2.1))): p.box(a, b, "lcd", "flat")
         return p
     out["pipeline_tap"] = tap(False); out["pipeline_tap_upright"] = tap(True)
+    import bigpipe_models; out.update(bigpipe_models.parts(sys.modules[__name__]))
     p = out["pipeline_tap_wheel"] = Part(); wheel(p, V((0, 0, 0)), 3.4); p.box((-.5, -.8, -.5), (.5, 1.2, .5), "andesite", "flat")
     p = out["pipeline_tap_item"] = Part().add(out["pipeline_tap"]); p.add(out["pipeline_tap_wheel"], (0, 11, 1.5))
     # Control valve along z (flows to +z) with an actuator on top; manifold: a hub with six flanges, inlets get a green collar.
@@ -1058,7 +1059,7 @@ if __name__ == "__main__":
         for i in range(len(l)): all_[f"unit_{k}_p{i}"] = Part().add(all_["unit_cooling_fan"]) if k == "cooling" else all_["unit_" + name].piece(f"p{i}")
     import unit_models; unit_models.split(all_, sys.modules[__name__])
     for n in list(all_):
-        if n.startswith("pipe_") and n.endswith(("band", "_x", "_y", "_z")): continue
+        if n.startswith("bigpipe_") or n.startswith("pipe_") and n.endswith(("band", "_x", "_y", "_z")): continue
         rims, paint = any(f[0].startswith("rim_") for f in all_[n].f), any(f[0].startswith("paint_") for f in all_[n].f)
         if paint: all_[n + "_steel"] = steeled(all_[n], ("rim", "paint"))  # undyed; tools/gen_data.py picks it for color 0
         if rims or n.startswith("unit"): all_[n] = steeled(all_[n], ("rim", "copper"), True) if n.startswith("unit") else steeled(all_[n], ("rim",))
