@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).parent))
 import gen_chart as G  # noqa: E402
+import flow_art  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 FONT = "/usr/share/fonts/noto/NotoSans-Regular.ttf"
@@ -31,6 +32,7 @@ STYLES = {  # fill, border, title colour, label colour
 }
 ARROW = (140, 140, 140)
 ICON, SLOT = 40, 86
+ART, CUT = 104, 112  # room for the picture on the left of a box and for the cutaway on its right
 W = 1500
 
 
@@ -76,7 +78,10 @@ def chip_tower(key):
 
 
 class Box:
-    def __init__(self, style, title, rows=(), needs=(), note=None):
+    def __init__(self, style, title, rows=(), needs=(), note=None, art=None, cut=None):
+        """art: a machine of flow_art, or two. cut: (layers, what they look like, feed, cooling, products from below) for the cutaway of a tower."""
+        self.art, self.cut = [art] if isinstance(art, str) else list(art or ()), cut
+        self.left, self.right = ART if self.art else 0, CUT if cut else ART // 2 if self.art else 0
         self.style, self.title, self.rows, self.needs, self.note = style, title, rows, needs, note
         self.x = self.y = self.w = self.h = 0
 
@@ -89,24 +94,27 @@ class Box:
             h += 34 + 30 * len(self._chip_lines(d))
         if self.note:
             h += 6 + 18 * len(self._note_lines(d))
-        self.h = h + 12
+        self.h = max(h + 12, 250 if self.cut else 190 if self.art else 0)
         return self.h
 
+    def inner(self):
+        return self.w - self.left - self.right - 24
+
     def _per_row(self):
-        return max(1, (self.w - 40) // SLOT)
+        return max(1, self.inner() // SLOT)
 
     def _icon_rows(self, refs):
         return -(-len(refs) // self._per_row())
 
     def _note_lines(self, d):
         notes = [self.note] if isinstance(self.note, str) else self.note
-        return [ln for n in notes for ln in G.wrap(n, F_SMALL, self.w - 32, d)]
+        return [ln for n in notes for ln in G.wrap(n, F_SMALL, self.inner() - 16, d)]
 
     def _chip_lines(self, d):
         lines, cur, cw = [], [], 0
         for ic, text in self.needs:
             wdt = 30 + d.textlength(text, font=F_CHIP) + 22
-            if cur and cw + wdt > self.w - 40:
+            if cur and cw + wdt > self.inner() - (28 if self.cut else 0):
                 lines.append(cur)
                 cur, cw = [], 0
             cur.append((ic, text))
@@ -120,6 +128,8 @@ class Box:
         x, y, w = self.x, self.y, self.w
         d.rounded_rectangle((x, y, x + w, y + self.h), 14, fill=fill, outline=border, width=2)
         d.text((x + w / 2, y + 16), self.title, font=F_TITLE, fill=tcol, anchor="mt")
+        self._pictures(img, d, lcol)
+        x, w = x + self.left, w - self.left - self.right
         cy = y + 58
         for label, refs in self.rows:
             d.text((x + 20, cy), label, font=F_LABEL, fill=lcol)
@@ -145,7 +155,7 @@ class Box:
             cy += 30
             for line in self._chip_lines(d):
                 lw = sum(30 + d.textlength(t, font=F_CHIP) + 22 for _, t in line) - 22
-                cx = x + (w - lw) / 2
+                cx = x + (w - lw - (28 if self.cut else 0)) / 2
                 for ic, text in line:
                     if ic is not None:
                         img.alpha_composite(ic, (int(cx), int(cy)))
@@ -155,6 +165,42 @@ class Box:
         if self.note:
             for i, ln in enumerate(self._note_lines(d)):
                 d.text((x + w / 2, cy + 4 + i * 18), ln, font=F_SMALL, fill=lcol, anchor="mt")
+
+    def _pictures(self, img, d, lcol):
+        """The machine at the left edge, standing on the floor of the box, and the cutaway at the right one."""
+        floor, each = self.y + self.h - 14, (self.h - 74) // max(1, len(self.art))
+        for i, name in enumerate(reversed(self.art)):
+            im = flow_art.machine(name, ART - 8, each - 6)
+            img.alpha_composite(im, (int(self.x + 12 + (ART - 8 - im.width) / 2), int(floor - i * each - im.height)))
+        if not self.cut:
+            return
+        layers, look, feed, cool, outs = self.cut
+        x0, x1, y0, y1 = self.x + self.w - CUT + 8, self.x + self.w - 50, self.y + 64, floor - 4
+        steel, dark = (150, 156, 162), (35, 39, 42)
+        d.rounded_rectangle((x0, y0, x1, y1), 12, fill=dark, outline=steel, width=3)
+        d.rectangle((x0 - 4, y1 - 2, x1 + 4, y1 + 3), fill=steel)
+        # the trays between the lowest and the highest output; many of them are drawn close together, and their number stands under the picture
+        lo, hi = y1 - 24, y0 + 22
+        for i in range(layers):
+            ty = lo - (lo - hi) * (i + 1) / (layers + 1)
+            if look == "trays":
+                d.line((x0 + 5, ty, x1 - 5, ty), fill=(214, 122, 92), width=2)
+            elif look == "spray":
+                for sx in range(int(x0) + 9, int(x1) - 5, 9):
+                    d.line((sx, ty, sx - 3, ty + 7), fill=(110, 176, 232), width=2)
+                    d.line((sx, ty, sx + 3, ty + 7), fill=(110, 176, 232), width=2)
+            else:
+                d.rectangle((x0 + 5, ty - 7, x1 - 5, ty + 7), fill=(150, 126, 74))
+                for sx in range(int(x0) + 7, int(x1) - 8, 7):
+                    d.line((sx, ty + 6, sx + 6, ty - 6), fill=(196, 168, 104), width=1)
+        for i, out in enumerate(outs):
+            oy = lo + 8 - (lo + 8 - hi + 10) * i / max(1, len(outs) - 1)
+            d.line((x1 - 1, oy, x1 + 12, oy), fill=steel, width=5)
+            img.alpha_composite(icon_of(out, 24), (int(x1 + 13), int(oy - 13)))
+        for ref, oy in ((feed, y1 - 14), (cool, y1 - 40)):
+            if ref:
+                d.line((x0 - 9, oy, x0 + 1, oy), fill=steel, width=5)
+                img.alpha_composite(icon_of(ref, 20), (int(x0 - 28), int(oy - 11)))
 
     # anchors
     @property
@@ -186,37 +232,37 @@ def build():
     return {
         "crude": Box(P, "Crude oil", [("From pumpjacks or your own wells", [fl("tfmg:crude_oil")])]),
         "stab": Box(U, "Stabilizer, if you like", [("Out, bottom to top", [fl("stabilized_crude"), fl("associated_gas")])],
-                    [(None, "3 x 3 is enough"), layers(4), (None, "2 outputs"), (None, "Burners"), water, motor], note="Lets the gas out first: a fifth more out of the same crude"),
+                    [(None, "3 x 3 is enough"), layers(4), (None, "2 outputs"), (None, "Burners"), water, motor], note="Lets the gas out first: a fifth more out of the same crude", art="stab", cut=(4, "trays", fl("tfmg:crude_oil"), fl("minecraft:water"), [fl('stabilized_crude'), fl('associated_gas')])),
         "ctower": Box(U, "Crude tower", [("In", [fl("stabilized_crude")]), ("Out, bottom to top", [fl("tfmg:heavy_oil"), fl("tfmg:diesel"), fl("tfmg:kerosene"), fl("tfmg:naphtha"), fl("tfmg:gasoline")])],
-                      [layers(4), (None, "5 outputs"), water, motor], note="Or raw crude and 6 outputs: then LPG leaves at the top"),
+                      [layers(4), (None, "5 outputs"), water, motor], note="Or raw crude and 6 outputs: then LPG leaves at the top", art="crude", cut=(4, "trays", fl("stabilized_crude"), fl("minecraft:water"), [fl('tfmg:heavy_oil'), fl('tfmg:diesel'), fl('tfmg:kerosene'), fl('tfmg:naphtha'), fl('tfmg:gasoline')])),
         "agas": Box(U, "Associated gas tower", [("In", [fl("associated_gas")]), ("Out, bottom to top", [fl("tfmg:butane"), fl("tfmg:propane"), fl("ethane"), fl("methane")])],
-                    [layers(4), (None, "4 outputs"), water, motor], note="Methane is fuel for the furnaces"),
+                    [layers(4), (None, "4 outputs"), water, motor], note="Methane is fuel for the furnaces", art="agas", cut=(4, "trays", fl("associated_gas"), fl("minecraft:water"), [fl('tfmg:butane'), fl('tfmg:propane'), fl('ethane'), fl('methane')])),
         "feeds": Box(P, "What you can crack", [("Any one", [fl("ethane"), fl("tfmg:propane"), fl("tfmg:butane"), fl("tfmg:lpg"), fl("tfmg:naphtha"), fl("tfmg:diesel")])],
                      note="Light feeds make more ethylene, heavy ones more propylene and butadiene"),
         "crack": Box(U, "Cabin Furnaces, as many as you like in a row", [("Out", [fl("hot_light_charge_gas"), fl("hot_heavy_charge_gas")])],
-                     [(None, "Fuel: diesel, natural gas, tail gas"), water, motor]),
-        "hx": Box(U, "Heat Exchanger, if you like", [("Out", [fl("tempered_light_charge_gas"), fl("steam")])], [water], note="Waste heat makes steam"),
+                     [(None, "Fuel: diesel, natural gas, tail gas"), water, motor], art="furnace"),
+        "hx": Box(U, "Heat Exchanger, if you like", [("Out", [fl("tempered_light_charge_gas"), fl("steam")])], [water], note="Waste heat makes steam", art="exchanger"),
         "steam": Box(P, "Steam power", [("In", [fl("steam")])], [], note=["Steam Export Pipe on a large tank of steam,", "then a turbine of Create: Massive Turbines"]),
-        "cool": Box(U, "Cooling", [("Out", [fl("minecraft:water"), fl("chilled_coolant")])], [(None, "Cooling Tower: water"), (None, "Chiller: coolant")], note="Two closed loops"),
-        "quench": Box(U, "Quench tower", [("Out", [fl("light_charge_gas"), fl("heavy_charge_gas"), fl("pyrolysis_fuel_oil")])], [size, layers(6, "Spray Rings"), water, motor], note="One for all furnaces"),
-        "cg": Box(U, "Charge gas tower", [("Out, bottom to top", [fl("pyrolysis_gasoline"), fl("butadiene"), fl("c3_cut"), fl("c2_cut"), fl("tail_gas")])], [size, layers(14), cold, motor]),
-        "c2": Box(U, "C2 splitter", [("In", [fl("c2_cut")]), ("Out, bottom to top", [fl("ethane"), fl("tfmg:ethylene")])], [layers(20), cold, motor]),
-        "c3": Box(U, "C3 splitter", [("In", [fl("c3_cut")]), ("Out, bottom to top", [fl("tfmg:propane"), fl("tfmg:propylene")])], [layers(24), cold, motor]),
+        "cool": Box(U, "Cooling", [("Out", [fl("minecraft:water"), fl("chilled_coolant")])], [(None, "Cooling Tower: water"), (None, "Chiller: coolant")], note="Two closed loops", art=("cooling", "chiller")),
+        "quench": Box(U, "Quench tower", [("Out", [fl("light_charge_gas"), fl("heavy_charge_gas"), fl("pyrolysis_fuel_oil")])], [size, layers(6, "Spray Rings"), water, motor], note="One for all furnaces", art="quench", cut=(6, "spray", fl("tempered_light_charge_gas"), fl("minecraft:water"), [fl('pyrolysis_fuel_oil'), fl('light_charge_gas')])),
+        "cg": Box(U, "Charge gas tower", [("Out, bottom to top", [fl("pyrolysis_gasoline"), fl("butadiene"), fl("c3_cut"), fl("c2_cut"), fl("tail_gas")])], [size, layers(14), cold, motor], art="cg", cut=(14, "trays", fl("light_charge_gas"), fl("chilled_coolant"), [fl('pyrolysis_gasoline'), fl('butadiene'), fl('c3_cut'), fl('c2_cut'), fl('tail_gas')])),
+        "c2": Box(U, "C2 splitter", [("In", [fl("c2_cut")]), ("Out, bottom to top", [fl("ethane"), fl("tfmg:ethylene")])], [layers(20), cold, motor], art="c2", cut=(20, "trays", fl("c2_cut"), fl("chilled_coolant"), [fl('ethane'), fl('tfmg:ethylene')])),
+        "c3": Box(U, "C3 splitter", [("In", [fl("c3_cut")]), ("Out, bottom to top", [fl("tfmg:propane"), fl("tfmg:propylene")])], [layers(24), cold, motor], art="c3", cut=(24, "trays", fl("c3_cut"), fl("chilled_coolant"), [fl('tfmg:propane'), fl('tfmg:propylene')])),
         "ethylene": Box(P, "Ethylene", [("Out", [fl("tfmg:ethylene")])]),
         "c4": Box(P, "Butadiene, pygas", [("Out", [fl("butadiene"), fl("pyrolysis_gasoline")])]),
         "tail": Box(P, "Tail gas", [("Out", [fl("tail_gas")])], note="Burn it in the furnaces or in a Flare"),
         "propylene": Box(P, "Propylene", [("Out", [fl("tfmg:propylene")])]),
         "well": Box(P, "Raw gas", [("From your own wells", [fl("raw_gas")])]),
-        "sep": Box(U, "Gas Separator", [("Out", [fl("sour_gas"), fl("condensate"), fl("produced_water")])]),
-        "amine": Box(U, "Amine Tower", [("Out", [fl("sweet_gas"), fl("hydrogen_sulfide"), fl("tfmg:carbon_dioxide")])], [layers(5, "Packing"), (G.fluid_icon("amine_solution", 22), "Amine solution, once"), (G.fluid_icon("steam", 22), "Steam")]),
-        "treat": Box(U, "Water Treatment", [("In", [fl("produced_water")]), ("Out", [fl("minecraft:water")])], [motor]),
-        "glycol": Box(U, "Glycol Tower", [("Out", [fl("natural_gas")])], [layers(4, "Drying Packing"), (G.fluid_icon("ethylene_glycol", 22), "Glycol, once"), (G.fluid_icon("steam", 22), "Steam")]),
+        "sep": Box(U, "Gas Separator", [("Out", [fl("sour_gas"), fl("condensate"), fl("produced_water")])], art="separator"),
+        "amine": Box(U, "Amine Tower", [("Out, bottom to top", [fl("tfmg:carbon_dioxide"), fl("hydrogen_sulfide"), fl("sweet_gas")])], [layers(5, "Packing"), (G.fluid_icon("amine_solution", 22), "Amine solution, once"), (G.fluid_icon("steam", 22), "Steam")], art="amine", cut=(5, "packing", fl("sour_gas"), fl('steam'), [fl('tfmg:carbon_dioxide'), fl('hydrogen_sulfide'), fl('sweet_gas')])),
+        "treat": Box(U, "Water Treatment", [("In", [fl("produced_water")]), ("Out", [fl("minecraft:water")])], [motor], art="treatment"),
+        "glycol": Box(U, "Glycol Tower", [("Out, bottom to top", [fl("minecraft:water"), fl("natural_gas")])], [layers(4, "Drying Packing"), (G.fluid_icon("ethylene_glycol", 22), "Glycol, once"), (G.fluid_icon("steam", 22), "Steam")], art="glycol", cut=(4, "packing", fl("sweet_gas"), fl('steam'), [fl('minecraft:water'), fl('natural_gas')])),
         "gas": Box(P, "Natural gas", [("Out", [fl("natural_gas")])], note="Fuel for the furnaces"),
-        "expand": Box(U, "Turboexpander", [("Out", [fl("cold_gas")])], [], note="Cools the gas and gives rotation back"),
-        "gtower": Box(U, "Gas tower", [("Out", [fl("methane"), fl("ethane"), fl("tfmg:propane"), fl("tfmg:butane")])], [(None, "Trays"), cold, motor],
-                      note=["Ethane, propane and butane go to the furnaces", "Methane goes on to the cold box"]),
-        "box": Box(U, "Cold Box", [("Out", [fl("lng")])], [cold, motor], note="Ten of gas make one of LNG"),
-        "vap": Box(U, "LNG Vaporizer", [("In", [fl("lng")]), ("Out", [fl("methane")])], [], note="Back to gas where you need it"),
+        "expand": Box(U, "Turboexpander", [("Out", [fl("cold_gas")])], [], note="Cools the gas and gives rotation back", art="expander"),
+        "gtower": Box(U, "Gas tower", [("Out, bottom to top", [fl("tfmg:butane"), fl("tfmg:propane"), fl("ethane"), fl("methane")])], [layers(9), cold, motor],
+                      note=["Ethane, propane and butane go to the furnaces", "Methane goes on to the cold box"], art="agas", cut=(9, "trays", fl("cold_gas"), fl("chilled_coolant"), [fl('tfmg:butane'), fl('tfmg:propane'), fl('ethane'), fl('methane')])),
+        "box": Box(U, "Cold Box", [("Out", [fl("lng")])], [cold, (G.fluid_icon("mixed_refrigerant", 22), "Mixed refrigerant, once"), motor], note="Ten of gas make one of LNG", art="coldbox"),
+        "vap": Box(U, "LNG Vaporizer", [("In", [fl("lng")]), ("Out", [fl("methane")])], [], note="Turns it back into gas", art="vaporizer"),
     }
 
 
@@ -259,8 +305,8 @@ def render(out):
     place(["treat", "amine"], [340, 680], [M, mid(680)])
     place(["glycol"], [680], [mid(680)])
     place(["gas"], [480], [mid(480)])
-    place(["expand", "gtower", "box"], [380, 520, 400], [M, mid(520), W - M - 400])
-    place(["vap"], [400], [W - M - 400])
+    place(["expand", "gtower", "box"], [330, 620, 370], [M, 420, W - M - 370])
+    place(["vap"], [370], [W - M - 370])
 
     def down(a, b):
         a, b = B[a], B[b]
