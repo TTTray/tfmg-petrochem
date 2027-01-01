@@ -24,7 +24,7 @@ ethylene, plastics, fuels and fertilizer out at the other, with towers, furnaces
 | ![Extra Large Motor on its wires](docs/img/motors.webp) | ![Power poles along the furnaces](docs/img/power.webp) |
 | **Electric motors** from small to extra large, with real volts of Create: Power Grid or plain FE. | **Generators, transformers and power lines** to feed them. |
 | ![Pipe rack between towers and tanks](docs/img/rack.webp) | ![A big flare burning](docs/img/flare.webp) |
-| **Pipes, racks and overland pipelines** for thousands of blocks, also through chunks that are not loaded. | **Flares** burn what is left over. Size, color, sound and smoke are yours to set. |
+| **Pipes, racks and overland pipelines** for thousands of blocks, also through chunks that are not loaded. | **Flares** burn what is left over, and you see them from 8,000 blocks away. Size, color, sound and smoke are yours to set. |
 | ![Crude runs out of arrow holes in a tank](docs/img/leak.webp) | ![Two tanks and their spills on fire at night](docs/img/fire.webp) |
 | **Leaks.** Shoot a tank and it runs out. The more holes, the faster. | **Fires** spread along what was spilled. Foam, monitors and extinguishers put them out. |
 

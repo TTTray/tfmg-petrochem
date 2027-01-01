@@ -6,22 +6,23 @@ Every box is a big unit of this mod. The cutaway beside a tower shows what goes 
 
 [![All three units side by side](img/flow_all.webp)](https://github.com/TTTray/tfmg-petrochem/blob/main/docs/flowchart.png)
 
-**What goes from one unit to the other:** the crude unit and the gas unit send ethane, propane, butane, LPG and naphtha to the furnaces, and methane or natural gas to burn in them. The cracking unit makes steam out of waste heat, for the crude preheater and the gas towers.
+**What goes from one unit to the other:** the crude unit and the gas unit send ethane, propane, butane and naphtha to the furnaces, and methane or natural gas to burn in them. The cracking unit makes steam out of waste heat, for the crude preheater and the gas towers.
 
 ## Crude unit
 
 [![Crude unit](img/flow_crude.webp)](https://github.com/TTTray/tfmg-petrochem/blob/main/docs/flow_crude.png)
 
-**Two ways, take one:**
+Only the crude tower is a must. Everything else makes it better, so add it when you get there:
 
-| | A: stabilize | B: preheat |
+| Step | What it brings | Leave it out, and |
 |---|---|---|
-| How | The stabilizer lets the gas out, then the crude tower splits the rest | Steam warms the crude, a furnace makes it hot, then the crude tower splits it |
-| Good for | **A fifth more product**, and ethane for the furnaces | **Twice the rate** of the crude tower, and no burners under it |
-| Costs | Two more towers | A Heat Exchanger and a Cabin Furnace with fuel |
-| LPG | no, butane and propane instead | yes |
+| **Stabilizer** | A fifth more product, and ethane for the furnaces | the crude tower gets 6 outputs, LPG leaves at the top |
+| **Crude preheater** (Heat Exchanger) | The heater needs a third less fuel | the heater takes the crude cold |
+| **Crude heater** (Cabin Furnace) | The crude tower runs twice as fast, without burners | put burners under the tower |
 
-The Heat Exchanger takes half as much steam as crude. Preheated crude then needs a third less fuel in the furnace than cold crude. One furnace section heats 40 mB per tick and needs no water for it. Stabilized crude cannot go through the furnace.
+- The preheater takes half as much steam as crude, and gives the water back.
+- One furnace section heats 40 mB of crude per tick and needs no water for it. It can burn the methane of the stabilizer's own gas. **Give it a little fuel to start with**: there is no methane before it is warm.
+- Raw and stabilized crude both go this way. Crude oil of other mods does too, if it has the tag `c:crude_oil`.
 
 ## Cracking unit
 

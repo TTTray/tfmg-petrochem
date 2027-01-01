@@ -1066,7 +1066,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         int wants = Config.unitFurnaceFuel() * 20 * sections * kind.fires() / (waiting && heat >= 1 ? 5 : 1);
         if (limit < 100) wants = Math.max(wants / 5, wants * limit / 100);
         if (cool.getFluid().is(Job.fluid("steam"))) wants = wants * 4 / 5; // it does not have to boil its own
-        if (feed.getFluid().is(Job.fluid("preheated_crude_oil"))) wants = wants * 2 / 3; // the exchanger has done a part of the work
+        if (Job.preheated(feed.getFluid())) wants = wants * 2 / 3; // the exchanger has done a part of the work
         if (fuel.getFluidAmount() >= wants) {
             fuel.drain(wants, IFluidHandler.FluidAction.EXECUTE);
             heat = Math.min(1, heat + 1 / 60F);

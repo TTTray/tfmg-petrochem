@@ -441,6 +441,22 @@
       "resource": "tfmgpetro:fluid/preheated_crude_oil_flow"
     },
     {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/preheated_stabilized_crude_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/preheated_stabilized_crude_flow"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/hot_stabilized_crude_still"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "tfmgpetro:fluid/hot_stabilized_crude_flow"
+    },
+    {
       "type": "tfmgpetro:dyeable_tank"
     },
     {

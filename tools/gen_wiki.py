@@ -189,7 +189,7 @@ def pages():
         ("Oil and gas", "Gas-plant", "Gas plant and LNG", "# Gas plant and LNG\n\n" + pic("gas_plant", "Separator, amine tower, glycol tower, turboexpander, cold box, a tank for LNG and vaporizer") + "\n" + section("Gas plant and LNG") + "\n\n## Pictures\n\n" + pic("gas_lng", "Cold box and a tank for LNG, from the Ponder scene")),
         ("Refinery", "Fuels", "Fuels", "# Fuels\n\n" + fuels),
         ("Refinery", "Tanks", "Tanks", "# Large steel tanks\n\n" + pic("tank", "A dyed tank with a transmitter") + "\n" + section("Large steel tank") + "\n\n## TFMG's own steel tanks\n\n" + section("TFMG's own steel tanks")),
-        ("Refinery", "Flares", "Flares", "# Flares\n\n" + pic("flare", "A flare burning on a red and white stack") + "\n" + section("The big flare").split("The fire is made of")[0].strip()),
+        ("Refinery", "Flares", "Flares", "# Flares\n\n" + pic("flare_night", "A big flare at full blast, at night, from close up") + "\n" + pic("flare_far", "The same flare beside a whole plant, from 150 blocks away") + "\n" + pic("flare", "A flare by day on a red and white stack") + "\n" + section("The big flare").split("The fire is made of")[0].strip()),
         ("Moving things", "Pumps-and-motors", "Pumps and motors", "# Pumps and motors\n\n## Pumps\n\n" + pic("pumps", "A Utility Pump and a Boiler Feed Pump") + "\n" + pic("large_pump", "The Large Between-Bearings Pump")
          + "\n" + pumps + "\n\n## Electric motors\n\n" + pic("motors", "Small, medium and large motor") + "\n" + section("Electric motors")),
         ("Moving things", "Pipelines", "Pipelines", "# Pipelines\n\n" + pic("pipeline", "A pipeline between two tanks") + "\n" + section("Overland pipeline").replace(" Models are made by `tools/plant_models.py`.", "")

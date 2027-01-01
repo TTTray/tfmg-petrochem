@@ -976,7 +976,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
         if (kind != UnitKind.COLUMN) return wide(size());
         feel();
         // Crude that has been through a furnace flashes as it comes in: twice the rate, and no burners.
-        double warm = j.cold() ? 1 : feed.getFluid().is(Job.fluid("hot_crude_oil")) ? 2 : heatNow <= 0 ? 0.5 : heatNow < 1 ? 0.75 : heatNow < 2 ? 1 : 1.5;
+        double warm = j.cold() ? 1 : Job.hot(feed.getFluid()) ? 2 : heatNow <= 0 ? 0.5 : heatNow < 1 ? 0.75 : heatNow < 2 ? 1 : 1.5;
         if (warm < 1) hint(say("heat", size()));
         return wide(size()) * warm * j.ease();
     }

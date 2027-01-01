@@ -311,6 +311,21 @@ final class MachineSelfTest {
         int rate = dev.trey.tfmgpetro.Config.unitFurnaceRate() * Job.HEATS * 20;
         check.accept("machines: a furnace makes crude hot without water, " + made[0] + " and " + made[1] + " mB, and preheated crude takes a third less fuel: " + burnt[0] + " and " + burnt[1], dry && made[0] == made[1] && made[0] % rate == 0 && made[0] >= 15 * rate && Math.abs(burnt[1] * 3 - burnt[0] * 2) <= 3 * 80);
 
+        // stabilized crude goes the same way, and keeps what it is
+        StringBuilder way = new StringBuilder();
+        for (String[] s : new String[][]{{"stabilized_crude", "preheated_stabilized_crude"}, {"preheated_stabilized_crude", "hot_stabilized_crude"}, {"stabilized_crude", "hot_stabilized_crude"}}) {
+            boolean warms = s[1].startsWith("pre");
+            UnitBlockEntity u = machine(warms ? UnitKind.EXCHANGER : UnitKind.FURNACE, o);
+            for (int i = 0; i < 60 && u.out[0].isEmpty(); i++) {
+                u.feed.setFluid(Job.of(s[0], 8000));
+                if (warms) u.cool.setFluid(Job.of("steam", 4000)); else u.fuel.setFluid(Job.of("tail_gas", 16_000));
+                u.seconds(1);
+            }
+            way.append(s[0]).append(" > ").append(net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(u.out[0].getFluid().getFluid()).getPath()).append(u.out[0].getFluid().is(Job.fluid(s[1])) ? "; " : " WRONG; ");
+            clear(o);
+        }
+        check.accept("machines: stabilized crude is preheated and heated too: " + way, !way.toString().contains("WRONG"));
+
         UnitBlockEntity x = machine(UnitKind.EXCHANGER, o);
         x.feed.setFluid(Job.of("tfmg:crude_oil", 4800));
         x.cool.setFluid(Job.of("minecraft:water", 900)); // from what it did before

@@ -83,6 +83,8 @@ FLUIDS = [
     ("fire_foam",               "Firefighting Foam",         0xF2F6F8, False, 300, 600, 2500),
     ("chilled_coolant",         "Chilled Coolant",           0x9CE8F4, False, 230, 1050, 1400),
     ("preheated_crude_oil",     "Preheated Crude Oil",       0x3A2418, False, 450, 840, 2800),
+    ("preheated_stabilized_crude", "Preheated Stabilized Crude", 0x42301C, False, 450, 850, 2800),
+    ("hot_stabilized_crude",    "Hot Stabilized Crude",      0x553318, False, 640, 790, 1500),
 ]
 
 # Gas items are TFMG's own gas tank with this colour as its band (TFMG's tanks differ only in that band too).
@@ -110,7 +112,7 @@ FLUID_TAGS = {
     "tfmg:flammable": ["natural_gas_liquids", "methane", "ethane", "associated_gas", "tail_gas", "light_charge_gas", "heavy_charge_gas",
                        "tempered_light_charge_gas", "tempered_heavy_charge_gas", "hot_light_charge_gas", "hot_heavy_charge_gas",
                        "butadiene", "hydrogen_sulfide", "ammonia", "c2_cut", "c3_cut", "syngas", "ethylene_oxide",
-                       "ethylbenzene", "stabilized_crude", "hot_crude_oil", "preheated_crude_oil", "pyrolysis_gasoline",
+                       "ethylbenzene", "stabilized_crude", "hot_crude_oil", "preheated_crude_oil", "hot_stabilized_crude", "preheated_stabilized_crude", "pyrolysis_gasoline",
                        "pyrolysis_fuel_oil", "vacuum_gas_oil", "reformate", "benzene", "toluene", "xylene",
                        "raw_gas", "sour_gas", "sweet_gas", "natural_gas", "cold_gas", "condensate", "lng",
                        "styrene", "methanol", "ultra_low_sulfur_diesel", "jet_fuel", "premium_gasoline"],
@@ -125,7 +127,7 @@ FLUID_TAGS = {
 # What a fire does to a large tank of it. Entries starting with # are tags, a trailing ? means "if it exists".
 FLUID_TAGS["tfmgpetro:burns"] = [
     "tfmg:crude_oil", "tfmg:heavy_oil", "tfmg:diesel", "tfmg:kerosene", "tfmg:creosote", "tfmg:lubrication_oil",
-    "stabilized_crude", "hot_crude_oil", "preheated_crude_oil", "pyrolysis_fuel_oil", "vacuum_gas_oil", "vacuum_residue", "ultra_low_sulfur_diesel", "jet_fuel",
+    "stabilized_crude", "hot_crude_oil", "preheated_crude_oil", "hot_stabilized_crude", "preheated_stabilized_crude", "pyrolysis_fuel_oil", "vacuum_gas_oil", "vacuum_residue", "ultra_low_sulfur_diesel", "jet_fuel",
     "toluene", "xylene", "styrene", "ethylbenzene", "#c:diesel?", "#c:biodiesel?", "#c:plantoil?"]
 FLUID_TAGS["tfmgpetro:explosive"] = [
     "tfmg:gasoline", "tfmg:naphtha", "tfmg:lpg", "tfmg:butane", "tfmg:propane", "tfmg:hydrogen", "tfmg:ethylene",

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "tfmgpetro:block/hot_stabilized_crude"
+    }
+  }
+}

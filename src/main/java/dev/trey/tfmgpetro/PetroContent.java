@@ -62,7 +62,9 @@ public final class PetroContent {
             new FluidDef("warm_water", "Warm Water", 0x5C8CB0, false, 320, 990, 900),
             new FluidDef("fire_foam", "Firefighting Foam", 0xF2F6F8, false, 300, 600, 2500),
             new FluidDef("chilled_coolant", "Chilled Coolant", 0x9CE8F4, false, 230, 1050, 1400),
-            new FluidDef("preheated_crude_oil", "Preheated Crude Oil", 0x3A2418, false, 450, 840, 2800)
+            new FluidDef("preheated_crude_oil", "Preheated Crude Oil", 0x3A2418, false, 450, 840, 2800),
+            new FluidDef("preheated_stabilized_crude", "Preheated Stabilized Crude", 0x42301C, false, 450, 850, 2800),
+            new FluidDef("hot_stabilized_crude", "Hot Stabilized Crude", 0x553318, false, 640, 790, 1500)
     );
 
     /** Create: Flight Control thrusters: fluid id -> mB per minute at full thrust. */

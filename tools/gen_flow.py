@@ -108,7 +108,7 @@ class Box:
 
     def _slot(self, refs):
         """How wide each thing in this row may be: up to six stay beside each other, a little closer if they must."""
-        return min(SLOT, max(64, self.inner() // len(refs))) if len(refs) <= 6 else SLOT
+        return min(SLOT if len(refs) > 2 else 128, max(64, self.inner() // len(refs))) if len(refs) <= 6 else SLOT
 
     def _icon_rows(self, refs):
         return -(-len(refs) // max(1, self.inner() // self._slot(refs)))
@@ -242,20 +242,23 @@ def build():
         "crude": Box(P, "Crude oil", [("From pumpjacks or your own wells", [fl("tfmg:crude_oil")])]),
         "stab": Box(U, "1. Stabilizer", [("Out, bottom to top", [fl("stabilized_crude"), fl("associated_gas")])],
                     [(None, "3 x 3 is enough"), layers(4), (None, "2 outputs"), (None, "Burners"), water, motor], note="Lets the gas out first: a fifth more out of the same crude", art="stab", cut=(4, "trays", fl("tfmg:crude_oil"), fl("minecraft:water"), [fl('stabilized_crude'), fl('associated_gas')])),
-        "ctower": Box(U, "2. Crude tower", [("In", [fl("stabilized_crude")]), ("Out, bottom to top", [fl("tfmg:heavy_oil"), fl("tfmg:diesel"), fl("tfmg:kerosene"), fl("tfmg:naphtha"), fl("tfmg:gasoline")])],
-                      [layers(4), (None, "5 outputs"), water, motor], note="Burners under it. 5 x 5 takes all of one stabilizer", art="crude", cut=(4, "trays", fl("stabilized_crude"), fl("minecraft:water"), [fl('tfmg:heavy_oil'), fl('tfmg:diesel'), fl('tfmg:kerosene'), fl('tfmg:naphtha'), fl('tfmg:gasoline')])),
-        "agas": Box(U, "3. Associated gas tower", [("In", [fl("associated_gas")]), ("Out, bottom to top", [fl("tfmg:butane"), fl("tfmg:propane"), fl("ethane"), fl("methane")])],
+        "agas": Box(U, "5. Associated gas tower", [("In", [fl("associated_gas")]), ("Out, bottom to top", [fl("tfmg:butane"), fl("tfmg:propane"), fl("ethane"), fl("methane")])],
                     [layers(4), (None, "4 outputs"), (None, "Burners"), water, motor], art="agas", cut=(4, "trays", fl("associated_gas"), fl("minecraft:water"), [fl('tfmg:butane'), fl('tfmg:propane'), fl('ethane'), fl('methane')])),
-        "pre": Box(U, "1. Crude preheater: a Heat Exchanger", [("In", [fl("tfmg:crude_oil"), fl("steam")]), ("Out", [fl("preheated_crude_oil"), fl("minecraft:water")])], [(None, "Half as much steam as crude")],
+        "pre": Box(U, "2. Crude preheater: a Heat Exchanger", [("In", [fl("stabilized_crude"), fl("steam")]), ("Out", [fl("preheated_stabilized_crude"), fl("minecraft:water")])], [(None, "Half as much steam as crude")],
                    note="The steam comes from the cracking unit", art="exchanger"),
-        "heater": Box(U, "2. Crude heater: a Cabin Furnace", [("In", [fl("preheated_crude_oil")]), ("Out", [fl("hot_crude_oil")])], [(None, "Fuel"), motor],
+        "heater": Box(U, "3. Crude heater: a Cabin Furnace", [("In", [fl("preheated_stabilized_crude")]), ("Out", [fl("hot_stabilized_crude")])], [(None, "Fuel"), motor],
                       note=["40 mB per tick for each section, and no water", "Preheated crude takes a third less fuel than cold"], art="furnace"),
-        "htower": Box(U, "3. Crude tower on hot crude", [("In", [fl("hot_crude_oil")]), ("Out, bottom to top", [fl("tfmg:heavy_oil"), fl("tfmg:diesel"), fl("tfmg:kerosene"), fl("tfmg:naphtha"), fl("tfmg:gasoline"), fl("tfmg:lpg")])],
-                      [layers(4), (None, "6 outputs"), water, motor], note="Twice as fast, and no burners", art="crude",
-                      cut=(4, "trays", fl("hot_crude_oil"), fl("minecraft:water"), [fl("tfmg:heavy_oil"), fl("tfmg:diesel"), fl("tfmg:kerosene"), fl("tfmg:naphtha"), fl("tfmg:gasoline"), fl("tfmg:lpg")])),
+        "htower": Box(U, "4. Crude tower", [("In", [fl("hot_stabilized_crude")]), ("Out, bottom to top", [fl("tfmg:heavy_oil"), fl("tfmg:diesel"), fl("tfmg:kerosene"), fl("tfmg:naphtha"), fl("tfmg:gasoline")])],
+                      [layers(4), (None, "5 outputs"), water, motor], note="Hot crude: twice as fast, and no burners", art="crude",
+                      cut=(4, "trays", fl("hot_stabilized_crude"), fl("minecraft:water"), [fl("tfmg:heavy_oil"), fl("tfmg:diesel"), fl("tfmg:kerosene"), fl("tfmg:naphtha"), fl("tfmg:gasoline")])),
+        "ways": Box(P, "Start simple, add the rest later", note=[
+            "Only the crude tower is a must. It also takes raw crude, or crude that is not hot.", " ",
+            "Without the stabilizer: give the tower 6 outputs, and LPG leaves at the top. There is no gas and no ethane then.", " ",
+            "Without the heater: put burners under the tower. It does half as much.", " ",
+            "Without the preheater: the heater takes half as much fuel again."]),
         "fuels": Box(P, "Fuels", [("Out", [fl("tfmg:heavy_oil"), fl("tfmg:diesel"), fl("tfmg:kerosene"), fl("tfmg:gasoline")])], note="Burn, keep or sell them"),
-        "tocrack": Box(P, "To the cracking unit", [("Feed", [fl("ethane"), fl("tfmg:propane"), fl("tfmg:butane"), fl("tfmg:lpg"), fl("tfmg:naphtha")])], note="Ethane only if you stabilize, LPG only if you do not"),
-        "fuelgas": Box(P, "Fuel gas", [("Out", [fl("methane")])], note="For the furnaces"),
+        "tocrack": Box(P, "To the cracking unit", [("Feed", [fl("ethane"), fl("tfmg:propane"), fl("tfmg:butane"), fl("tfmg:naphtha")])], note="And diesel, if you have too much of it"),
+        "fuelgas": Box(P, "Fuel gas", [("Out", [fl("methane")])], note="For the crude heater and the furnaces"),
         "feeds": Box(P, "What you can crack", [("Any one", [fl("ethane"), fl("tfmg:propane"), fl("tfmg:butane"), fl("tfmg:lpg"), fl("tfmg:naphtha"), fl("tfmg:diesel")])],
                      note="Light feeds make more ethylene, heavy ones more propylene and butadiene"),
         "crack": Box(U, "1. Cabin Furnaces, as many as you like in a row", [("Out", [fl("hot_light_charge_gas"), fl("hot_heavy_charge_gas")])],
@@ -340,37 +343,24 @@ def crude_unit(c):
     c.heading("Crude unit", F_BIG)
     c.y += 70
     c.place(("crude", None, 620))
-    R = W - M - HALF
-    c.heading("A: stabilize it, a fifth more product", F_SUB, AMBER, M, HALF)
-    c.heading("B: preheat it, twice as fast", F_SUB, AMBER, R, HALF)
-    c.y += 44
-    top = c.y
-    c.place(("stab", M, HALF))
-    c.place(("ctower", M + 50, HALF - 50))
-    c.place(("agas", M + 50, HALF - 50))
+    c.place(("stab", None, 820))
+    R, top = W - M - HALF, c.y
+    c.place(("agas", M, HALF))
+    c.place(("ways", M, HALF))
     left, c.y = c.y, top
-    c.place(("pre", R, HALF))
-    c.place(("heater", R, HALF))
-    c.place(("htower", R, HALF))
+    for n in ("pre", "heater", "htower"):
+        c.place((n, R, HALF))
     c.y = max(left, c.y) + 20
-    c.place(("fuels", M, 440), ("tocrack", None, 500), ("fuelgas", W - M - 380, 380))
-    B, k = c.B, c.B["crude"]
-    for t in ("stab", "pre"):
-        t = B[t]
-        c.d.line(((k.x if t.top[0] < k.x else k.x + k.w, k.y + k.h / 2), (t.top[0], k.y + k.h / 2), (t.top[0], t.y - 54)), fill=ARROW, width=3)
-        c.line([(t.top[0], t.y - 16), (t.top[0], t.y - 2)])
+    c.place(("fuels", W - M - 440, 440), ("tocrack", None, 440), ("fuelgas", M, 380))
+    B = c.B
+    c.down("crude", "stab")
+    c.split("stab", "agas", "pre")
     c.down("pre", "heater", "htower")
-    s, t, g = B["stab"], B["ctower"], B["agas"]
-    c.line([(t.top[0], s.y + s.h), (t.top[0], t.y - 2)])
-    x = c.x0 + M + 18
-    c.line([(x, s.y + s.h), (x, g.y + g.h / 2), (g.x - 2, g.y + g.h / 2)])
-    # all products come together above the last row
-    bus = B["fuels"].y - 44
-    for a in (g, B["htower"]):
-        c.d.line((a.bottom, (a.bottom[0], bus)), fill=ARROW, width=3)
-    r0 = c.x0 + W / 2
-    c.d.line(((t.x + t.w, t.y + t.h / 2), (r0 - 14, t.y + t.h / 2)), fill=ARROW, width=3)
-    c.d.line(((r0 - 14, t.y + t.h / 2), (r0 - 14, bus)), fill=ARROW, width=3)
+    # what the gas tower gives passes the box below it on the inside
+    bus, g, t = B["fuels"].y - 44, B["agas"], B["htower"]
+    x = c.x0 + W / 2
+    c.d.line(((g.x + g.w, g.y + g.h - 40), (x, g.y + g.h - 40), (x, bus)), fill=ARROW, width=3)
+    c.d.line((t.bottom, (t.bottom[0], bus)), fill=ARROW, width=3)
     ends = [B[n].top[0] for n in ("fuels", "tocrack", "fuelgas")]
     c.d.line(((min(ends), bus), (max(ends), bus)), fill=ARROW, width=3)
     for n in ("fuels", "tocrack", "fuelgas"):
@@ -483,13 +473,13 @@ def whole(out):
 
     t, f, c, s = a["tocrack"], b["feeds"], b["crack"], b["steam"]
     # feeds: from the last row of the crude unit under the fuel gas, from the gas unit up its lane
-    under = t.y + max(t.h, a["fuelgas"].h) + 26
-    go([(t.x + t.w / 2, t.y + t.h), (t.x + t.w / 2, under), (l1 + 60, under), (l1 + 60, f.y + f.h / 2), (f.x - 2, f.y + f.h / 2)], AMBER, "Ethane, propane, butane, LPG, naphtha", (l1 + 26, f.y + 760))
+    under = t.y + max(t.h, a["fuels"].h) + 26
+    go([(t.x + t.w / 2, t.y + t.h), (t.x + t.w / 2, under), (l1 + 60, under), (l1 + 60, f.y + f.h / 2), (f.x - 2, f.y + f.h / 2)], AMBER, "Ethane, propane, butane, naphtha", (l1 + 26, f.y + 900))
     t2 = g["tocrack2"]
     go([(t2.x, t2.y + t2.h / 2), (l2 + 130, t2.y + t2.h / 2), (l2 + 130, f.y + f.h / 2), (f.x + f.w + 2, f.y + f.h / 2)], AMBER, "Ethane, propane, butane", (l2 + 138, f.y + 760))
     # fuel gas to the furnaces
     m = a["fuelgas"]
-    go([(m.x + m.w, m.y + m.h / 2), (l1 + 110, m.y + m.h / 2), (l1 + 110, c.y + 60), (c.x - 2, c.y + 60)], GAS, "Methane, as fuel", (l1 + 76, c.y + 620))
+    go([(m.x + m.w / 2, m.y + m.h), (m.x + m.w / 2, under + 30), (l1 + 110, under + 30), (l1 + 110, c.y + 60), (c.x - 2, c.y + 60)], GAS, "Methane, as fuel", (l1 + 76, c.y + 620))
     n = g["gas"]
     go([(n.x + 60, n.y + n.h), (n.x + 60, n.y + n.h + 24), (l2 + 80, n.y + n.h + 24), (l2 + 80, c.y + 60), (c.x + c.w + 2, c.y + 60)], GAS, "Natural gas, as fuel", (l2 + 88, c.y + 620))
     # steam: to the preheater, and over to the two gas towers
@@ -502,7 +492,7 @@ def whole(out):
     go([(l2 + 30, gl.y + 40), (gl.x - 2, gl.y + 40)], STEAM, "Steam", (l2 - 4, gl.y - 200))
     for box in cs[1].used + cs[2].used + cs[0].used:
         box.draw(img, d)
-    high = max(max(bottom), under + 60)
+    high = max(max(bottom), under + 90)
     legend(img, d, full / 2, high, ((AMBER, "Feed for the furnaces"), (GAS, "Fuel gas"), (STEAM, "Steam")))
     save(img, (full, int(high + 70)), out)
 

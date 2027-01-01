@@ -93,6 +93,18 @@ final class TowerSelfTest {
             told.append(outs).append(" outputs, ").append(t.trays()).append(" trays: ").append(t.out[0].getFluid().getHoverName().getString()).append(' ').append(low).append(" + ").append(t.out[1].getFluid().getHoverName().getString()).append(' ').append(high).append(" of ").append(used).append(" at ").append(t.rate()).append("; ");
             wipe(l, o);
         }
+        int[] rate = new int[2];
+        for (int i = 0; i < 2; i++) {
+            TowerBlockEntity t = TowerBlockEntity.raise(l, o, 4, 14, 3, false);
+            t.suits = false;
+            t.flanges(5);
+            t.feed.setFluid(Job.of(i == 0 ? "stabilized_crude" : "hot_stabilized_crude", 16_000));
+            t.cool.setFluid(Job.of("minecraft:water", 16_000));
+            t.seconds(3);
+            rate[i] = t.made().size() == 5 && t.out[0].getFluid().is(Job.fluid("tfmg:heavy_oil")) ? t.rate() : -1;
+            wipe(l, o);
+        }
+        check.accept("tower: hot stabilized crude gives the same five products without burners, and goes at twice the full rate: " + rate[0] + " cold, " + rate[1] + " hot", rate[0] == 20 && rate[1] == 80);
         check.accept("tower: crude with two outputs and four trays is stabilized, four times as fast as a split; with others it is split as ever: " + told, good);
     }
 

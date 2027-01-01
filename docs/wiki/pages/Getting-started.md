@@ -25,9 +25,11 @@ Crude in at the bottom. One output goes below all the trays for the stabilized c
 ## Stage 2: the crude tower
 
 **5 x 5 tower, 14 rings, 4 layers of trays, 5 outputs, five burning blaze burners under it, water for cooling.**
-From bottom to top: heavy oil, diesel, kerosene, naphtha, gasoline. In place of the stabilizer you can [preheat the crude](Flow-charts#crude-unit) for twice the rate. With raw crude give it 6 outputs, and LPG leaves at the top. Put a [Large Steel Tank](Tanks) at every output.
+From bottom to top: heavy oil, diesel, kerosene, naphtha, gasoline. With raw crude give it 6 outputs, and LPG leaves at the top. Put a [Large Steel Tank](Tanks) at every output.
 
 The gas from stage 1 goes into a tower of its own, **4 x 4 with 4 layers, 4 outputs and four burners**: butane, propane, ethane, methane.
+
+**Make it hot first, and the tower runs twice as fast without burners.** Send the crude through a **Cabin Furnace**: one section heats 40 mB per tick. A **Heat Exchanger** in front of it warms the crude with steam, and the furnace needs a third less fuel. Both take raw and stabilized crude. The methane from above is just right as fuel, but give the furnace a little of something else to start with. See the [flow chart](Flow-charts#crude-unit).
 
 ## Stage 3: the furnaces
 
@@ -70,7 +72,8 @@ Ethane and propane go back to the furnaces. Tail gas burns in the furnaces or in
 | Unit | Size | Runs at |
 |---|---|---|
 | Stabilizer | 3 x 3 | 80 mB per tick |
-| Crude tower | 5 x 5 | 72 |
+| Crude heater | Cabin Furnace, 2 sections | 72 |
+| Crude tower on hot crude | 4 x 4 | 72 |
 | 4 Cabin Furnaces | 2 sections each | 80 together |
 | Quench tower | 5 x 5 | 80 |
 | 2 charge gas towers | 4 x 4 | 40 each |

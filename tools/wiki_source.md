@@ -216,7 +216,7 @@ A distillation tower is made of real blocks, inside and out:
 | Packing | Amine Tower | 5 | 120 mB per tick at 4 x 4, twice that at 5 x 5, half at 3 x 3 |
 | Drying Packing | Glycol Tower | 4 | 120 mB per tick at 4 x 4, twice that at 5 x 5, half at 3 x 3 |
 
-With fewer outputs than a warm feed has products, what lies between two of them leaves with one of them, and some is lost. Leftovers up to 2 buckets are flushed out when the feed changes. **Hot Crude Oil** out of a Cabin Furnace runs a tower at twice the rate without burners; superheated burners give one and a half times, no heat half.
+With fewer outputs than a warm feed has products, what lies between two of them leaves with one of them, and some is lost. Leftovers up to 2 buckets are flushed out when the feed changes. **Hot crude** out of a Cabin Furnace, raw or stabilized, runs a tower at twice the rate without burners; superheated burners give one and a half times, no heat half.
 
 **Stabilizer.** Raw crude in a tower with just **2 outputs**, one at the bottom and one above 4 layers of trays, is stabilized instead of split: 1,000 mB become 900 mB of Stabilized Crude Oil at the bottom and 300 mB of
 Associated Gas at the top. That is an easy job, so it runs four times as fast as a split: 80 mB per tick at 3 x 3, as much as a 5 x 5 crude tower takes. Stabilized crude then goes into a crude tower with 5 outputs,

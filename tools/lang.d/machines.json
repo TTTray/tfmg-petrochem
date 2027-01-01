@@ -53,6 +53,7 @@
  "tfmgpetro.short.hot_heavy_charge_gas": "heavy gas",
  "tfmgpetro.short.pyrolysis_fuel_oil": "fuel oil",
  "tfmgpetro.short.hot_crude_oil": "hot crude for a tower",
+ "tfmgpetro.short.hot_stabilized_crude": "hot crude for a tower",
  "block.tfmgpetro.feed_heater": null,
  "tfmgpetro.heater.cold": null,
  "tfmgpetro.heater.full": null,

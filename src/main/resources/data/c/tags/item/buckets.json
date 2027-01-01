@@ -30,6 +30,8 @@
     "tfmgpetro:warm_water_bucket",
     "tfmgpetro:fire_foam_bucket",
     "tfmgpetro:chilled_coolant_bucket",
-    "tfmgpetro:preheated_crude_oil_bucket"
+    "tfmgpetro:preheated_crude_oil_bucket",
+    "tfmgpetro:preheated_stabilized_crude_bucket",
+    "tfmgpetro:hot_stabilized_crude_bucket"
   ]
 }

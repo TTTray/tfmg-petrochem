@@ -47,8 +47,22 @@ public record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, 
 
     /** How much more crude than cracking feed a furnace takes: it only has to get hot. Two sections keep a 4 x 4 tower going at twice its rate. */
     public static final int HEATS = 4;
+    /** By tag, so that the crude of other mods goes the same way. */
+    static final TagKey<Fluid> RAW = tag("c", "crude_oil"), STABLE = tag("c", "stabilized_crude");
+    private static boolean raw(FluidStack f) { return f.is(RAW) || f.is(fluid("tfmg:crude_oil")); }
+    private static boolean stable(FluidStack f) { return f.is(STABLE) || f.is(fluid("stabilized_crude")); }
+    /** Warmed up by a heat exchanger. */
+    public static boolean preheated(FluidStack f) { return f.is(fluid("preheated_crude_oil")) || f.is(fluid("preheated_stabilized_crude")); }
+    /** Straight out of a furnace. */
+    public static boolean hot(FluidStack f) { return f.is(fluid("hot_crude_oil")) || f.is(fluid("hot_stabilized_crude")); }
     /** What a furnace makes hot for a tower. */
-    public static boolean crude(FluidStack f) { return f.is(fluid("tfmg:crude_oil")) || f.is(fluid("preheated_crude_oil")); }
+    public static boolean crude(FluidStack f) { return raw(f) || stable(f) || preheated(f); }
+    /** Every fluid of a tag, ours or TFMG's first. */
+    private static List<FluidStack> shown(TagKey<Fluid> tag, String first, int n) {
+        List<FluidStack> l = new ArrayList<>(List.of(of(first, n)));
+        for (var h : BuiltInRegistries.FLUID.getTagOrEmpty(tag)) if (h.value() != l.getFirst().getFluid() && h.value().isSource(h.value().defaultFluidState())) l.add(new FluidStack(h.value(), n));
+        return List.copyOf(l);
+    }
 
     static Fluid fluid(String id) { return BuiltInRegistries.FLUID.get(ResourceLocation.parse(id.contains(":") ? id : "tfmgpetro:" + id)); }
     public static FluidStack of(String id, int n) { return new FluidStack(fluid(id), n); }
@@ -94,7 +108,8 @@ public record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, 
             case EXCHANGER -> {
                 jobs.add(fixed("hot_light_charge_gas", 200, of("tempered_light_charge_gas", 200), of("steam", 100)));
                 jobs.add(fixed("hot_heavy_charge_gas", 200, of("tempered_heavy_charge_gas", 200), of("steam", 100)));
-                jobs.add(fixed("tfmg:crude_oil", 200, of("preheated_crude_oil", 200), new FluidStack(Fluids.WATER, 50)));
+                jobs.add(new Job(Job::raw, 200, List.of(of("preheated_crude_oil", 200), new FluidStack(Fluids.WATER, 50)), 0, false, shown(RAW, "tfmg:crude_oil", 200)));
+                jobs.add(new Job(Job::stable, 200, List.of(of("preheated_stabilized_crude", 200), new FluidStack(Fluids.WATER, 50)), 0, false, shown(STABLE, "stabilized_crude", 200)));
             }
             case COOLING -> jobs.add(fixed("warm_water", 100, new FluidStack(Fluids.WATER, 98)));
             case SEPARATOR -> jobs.add(fixed("raw_gas", 1000, of("sour_gas", 880), of("condensate", 60), of("produced_water", 60)));
@@ -116,11 +131,11 @@ public record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, 
                         FluidStack like = what.getStacks().length == 0 ? FluidStack.EMPTY : what.getStacks()[0];
                         int space = TowerRules.spacing(like), outs = r.getFluidResults().size();
                         int high = (int) Math.round((3 * TowerRules.height(outs, space) - 24) * Config.columnTallness() / 3.0) * 3;
-                        Fluid hot = fluid("hot_crude_oil"), warm = fluid("preheated_crude_oil");
-                        boolean crude = what.test(of("tfmg:crude_oil", 1));
+                        boolean crude = what.test(of("tfmg:crude_oil", 1)), calm = what.test(of("stabilized_crude", 1));
+                        Fluid hot = fluid(calm ? "hot_stabilized_crude" : "hot_crude_oil"), warm = fluid(calm ? "preheated_stabilized_crude" : "preheated_crude_oil");
                         List<FluidStack> feeds = new ArrayList<>(seen(what, in.amount()));
-                        if (crude) { feeds.add(new FluidStack(warm, in.amount())); feeds.add(new FluidStack(hot, in.amount())); }
-                        jobs.add(new Job(f -> what.test(f) || crude && (f.is(hot) || f.is(warm)), in.amount(), r.getFluidResults().stream().map(FluidStack::copy).toList(), Math.clamp(high, 12, 72), space >= 4, List.copyOf(feeds)));
+                        if (crude || calm) { feeds.add(new FluidStack(warm, in.amount())); feeds.add(new FluidStack(hot, in.amount())); }
+                        jobs.add(new Job(f -> what.test(f) || calm && stable(f) || (crude || calm) && (f.is(hot) || f.is(warm)), in.amount(), r.getFluidResults().stream().map(FluidStack::copy).toList(), Math.clamp(high, 12, 72), space >= 4, List.copyOf(feeds)));
                     } else if (kind.furnace() && h.id().getPath().contains("cracking/") && h.id().getNamespace().equals("tfmgpetro")) {
                         // The vat's own recipe. Its steam the furnace makes itself, and the gas is still hot.
                         Fluid steam = fluid("steam");
@@ -133,12 +148,15 @@ public record Job(Predicate<FluidStack> feed, int amount, List<FluidStack> out, 
                         }).toList(), 0, false, seen(what, feed.amount())));
                     }
                 }
-                if (kind.furnace()) for (String s : new String[]{"tfmg:crude_oil", "preheated_crude_oil"}) jobs.add(fixed(s, 100, of("hot_crude_oil", 100)));
+                if (kind.furnace()) {
+                    jobs.add(new Job(Job::raw, 100, List.of(of("hot_crude_oil", 100)), 0, false, shown(RAW, "tfmg:crude_oil", 100)));
+                    jobs.add(fixed("preheated_crude_oil", 100, of("hot_crude_oil", 100)));
+                    jobs.add(new Job(Job::stable, 100, List.of(of("hot_stabilized_crude", 100)), 0, false, shown(STABLE, "stabilized_crude", 100)));
+                    jobs.add(fixed("preheated_stabilized_crude", 100, of("hot_stabilized_crude", 100)));
+                }
                 // Crude with two outputs: the gas that is dissolved in it leaves at the top, as in the stabilizing vat. Any other number splits the crude itself.
                 if (kind == UnitKind.COLUMN) {
-                    Fluid raw = fluid("tfmg:crude_oil"), warm = fluid("preheated_crude_oil");
-                    TagKey<Fluid> any = tag("c", "crude_oil");
-                    jobs.add(new Job(f -> f.is(any) || f.is(raw) || f.is(warm), 1000, List.of(of("stabilized_crude", 900), of("associated_gas", 300)), 12, false, List.of(new FluidStack(raw, 1000))));
+                    jobs.add(new Job(f -> raw(f) || f.is(fluid("preheated_crude_oil")), 1000, List.of(of("stabilized_crude", 900), of("associated_gas", 300)), 12, false, shown(RAW, "tfmg:crude_oil", 1000)));
                 }
                 // The tower with more products comes first where two split the same feed.
                 jobs.sort(java.util.Comparator.comparingInt((Job j) -> -j.out.size()));
