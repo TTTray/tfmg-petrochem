@@ -1,7 +1,7 @@
 """
 Builds the wiki: docs/wiki/*.md (links work on GitHub) and docs/wiki/index.html, one file with everything in it.
   python3 tools/gen_wiki.py
-Pages in docs/wiki/pages are written by hand. The others are cut from README.md, tools/content.py and Config.java, so they
+Pages in docs/wiki/pages are written by hand. The others are cut from docs/wiki/source.md, tools/content.py and Config.java, so they
 cannot say something else than the mod does.
 """
 import base64
@@ -19,7 +19,7 @@ import recipe_costs  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 WIKI = ROOT / "docs/wiki"
-README = (ROOT / "README.md").read_text()
+README = (ROOT / "docs/wiki/source.md").read_text()
 VERSION = re.search(r"mod_version=(\S+)", (ROOT / "gradle.properties").read_text()).group(1)
 LANG = json.loads((ROOT / "src/main/resources/assets/tfmgpetro/lang/en_us.json").read_text())
 
@@ -28,7 +28,7 @@ def section(title, level=2):
     """A section of the README without its heading."""
     m = re.search(rf"^{'#' * level} {re.escape(title)}\n(.*?)(?=^#{{1,{level}}} |\Z)", README, re.S | re.M)
     if not m:
-        raise SystemExit("README has no section " + title)
+        raise SystemExit("source.md has no section " + title)
     return m.group(1).strip()
 
 

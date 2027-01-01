@@ -653,6 +653,7 @@
   "tfmgpetro.large_tank.locked": "Only takes %s",
   "tfmgpetro.large_tank.need": "A full layer needs %s tanks, you have %s",
   "tfmgpetro.large_tank.size": "%s x %s, %s tall",
+  "tfmgpetro.large_tank.steam": "Steam for turbines: %s boiler levels",
   "tfmgpetro.large_tank.tip1": "Forms tanks up to 48 x 48 x 48",
   "tfmgpetro.large_tank.tip2": "Click a side to add a whole layer, sneak for one block",
   "tfmgpetro.large_tank.tip3": "Dye: panels. Sneak + dye: trim. Wet sponge: clean",

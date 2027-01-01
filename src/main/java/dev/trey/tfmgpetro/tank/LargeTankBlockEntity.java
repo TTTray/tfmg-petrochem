@@ -62,6 +62,8 @@ public class LargeTankBlockEntity extends BlockEntity implements IFluidHandler, 
     private int syncCooldown;
     /** Client only: the smoothly moving level the windows draw. */
     public float shownFill = -1, shownFire;
+    /** What a Steam Export Pipe on it gets. */
+    public final TankSteam.State steam = new TankSteam.State();
 
     public LargeTankBlockEntity(BlockPos pos, BlockState state) {
         super(LargeTanks.BLOCK_ENTITY.get(), pos, state);
@@ -341,6 +343,8 @@ public class LargeTankBlockEntity extends BlockEntity implements IFluidHandler, 
             return true;
         }
         containedFluidTooltip(tooltip, true, this);
+        if (level != null && dev.trey.tfmgpetro.SteamBoiler.isSteam(fluid) && net.neoforged.fml.ModList.get().isLoaded("create_massive_turbines"))
+            tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.large_tank.steam", String.format("%.1f", TankSteam.levels(level, this)))).withStyle(ChatFormatting.AQUA));
         if (!extras.lock().isEmpty()) tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.large_tank.locked", extras.lock().getHoverName()))
                 .withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.literal("    ").append(Component.translatable("tfmgpetro.large_tank.size", box.w(), box.d(), box.h()))

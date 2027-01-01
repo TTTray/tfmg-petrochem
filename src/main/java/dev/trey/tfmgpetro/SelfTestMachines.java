@@ -28,6 +28,7 @@ final class SelfTestMachines {
     static void run(ServerLevel level) throws Exception {
         burners(level);
         steamBoiler(level);
+        steamTanks(level);
         thrusterFuels();
         towers(level);
     }
@@ -170,6 +171,39 @@ final class SelfTestMachines {
         for (int t = 0; t < 80; t++) for (BlockPos p : tanks) tick(level, p);
         log("steam shut off: supply=" + supply(level, ex));
     }
+
+    /** A large tank with steam, a Steam Export Pipe on it, two steam pipes, and a second large tank at their end. */
+    private static void steamTanks(ServerLevel level) throws Exception {
+        Block export = block("create_massive_turbines:steam_export_pipe"), pipe = block("create_massive_turbines:steam_pipe");
+        if (export == null) return;
+        BlockPos o = new BlockPos(40, 100, 24), ex = o.offset(5, 1, 2);
+        dev.trey.tfmgpetro.pipeline.PipelineSelfTest.sceneTank(level, o, "tfmgpetro:steam", 50);
+        dev.trey.tfmgpetro.pipeline.PipelineSelfTest.sceneTank(level, o.offset(8, 0, 0), "tfmgpetro:steam", 0);
+        var from = dev.trey.tfmgpetro.tank.TankBuilder.find(level, o);
+        var to = dev.trey.tfmgpetro.tank.TankBuilder.find(level, o.offset(8, 0, 0));
+        BlockState s = export.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.EAST);
+        steam("the Steam Export Pipe of Massive Turbines holds on to a large tank, not to thin air", s.canSurvive(level, ex) && !s.canSurvive(level, ex.above(20)));
+        level.setBlock(ex, s, 3);
+        for (int i = 1; i < 3; i++) level.setBlock(ex.east(i), pipe.defaultBlockState(), 3);
+        for (int i = 1; i < 3; i++) level.setBlock(ex.east(i), net.minecraft.world.level.block.Block.updateFromNeighbourShapes(level.getBlockState(ex.east(i)), level, ex.east(i)), 3);
+        steam("a steam pipe reaches out to the large tank at its end: " + level.getBlockState(ex.east(2)), level.getBlockState(ex.east(2)).getValue(BlockStateProperties.EAST));
+        float full = supply(level, ex);
+        int a = from.fluid().getAmount(), b = to.fluid().getAmount();
+        for (int i = 0; i < 10; i++) supply(level, ex);
+        int gone = a - from.fluid().getAmount(), come = to.fluid().getAmount() - b;
+        steam("half a tank of steam is as good as five boilers: " + full, full == 90);
+        steam("the tank at the end takes one boiler's worth, and nothing is lost or made: " + gone + " out, " + come + " in over ten ticks", gone == 3600 && come == 3600);
+        dev.trey.tfmgpetro.tank.TankSteam.forget(from);
+        from.drain(from.fluid().getAmount() - from.getTankCapacity(0) / 50, FluidAction.EXECUTE);
+        float low = supply(level, ex);
+        steam("at two percent it gives a fifth: " + low, low >= 16 && low <= 18);
+        from.drain(Integer.MAX_VALUE, FluidAction.EXECUTE);
+        from.fill(new FluidStack(net.minecraft.world.level.material.Fluids.WATER, 50_000), FluidAction.EXECUTE);
+        dev.trey.tfmgpetro.tank.TankSteam.forget(from);
+        steam("water drives nothing, and none of it is lost: " + from.fluid().getAmount(), supply(level, ex) == 0 && from.fluid().getAmount() == 50_000);
+    }
+
+    private static void steam(String what, boolean ok) { dev.trey.tfmgpetro.TfmgPetro.LOG.info("[tfmgpetro selftest] {}: steam: {}", ok ? "pass" : "FAIL", what); }
 
     /** What the turbine pipe network would hand its turbines, straight from Massive Turbines. */
     private static float supply(ServerLevel level, BlockPos pipe) throws Exception {

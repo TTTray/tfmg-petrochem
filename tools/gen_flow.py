@@ -236,7 +236,7 @@ def build():
                    note=["Vacuum gas oil: heavy oil, Heat 2, compressor in reverse", "The propylene mix goes to the C3 splitter"])
     B["boiler"] = Box("product", "Steam power",
                       [("In", [fl("steam")])], [],
-                      note="Pipe into a boiler tank with a turbine Steam Export Pipe on it")
+                      note="Steam Export Pipe on a large tank of steam, then a turbine")
     B["hc"] = Box("vat", "Hydrocracking",
                   [("In", [fl("vacuum_gas_oil"), fl("tfmg:heavy_oil"), fl("tfmg:hydrogen")]),
                    ("Out", [fl("tfmg:diesel"), fl("tfmg:kerosene"), fl("tfmg:naphtha"), fl("tfmg:lpg")])],
