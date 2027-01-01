@@ -80,6 +80,7 @@ final class MachineSelfTest {
             crude(o, check);
             shapes(o, check);
             words(o, check);
+            refusals(o, check);
         } finally {
             clear(o);
             UnitBlockEntity.testing = false;
@@ -288,7 +289,7 @@ final class MachineSelfTest {
         check.accept("machines: the stack goes when the furnace is taken apart", gone);
         p.setGameMode(GameType.SURVIVAL);
         clear(o);
-        check.accept("machines: smoke is 1 unless set, more with a higher setting and less far away", dev.trey.tfmgpetro.ClientConfig.smoke() == 1 && dev.trey.tfmgpetro.ClientConfig.smokePerTick(0, 0, false) == 0 && dev.trey.tfmgpetro.ClientConfig.smokePerTick(3, 0, false) > dev.trey.tfmgpetro.ClientConfig.smokePerTick(1, 0, false) && dev.trey.tfmgpetro.ClientConfig.smokePerTick(1, 100 * 100, false) < dev.trey.tfmgpetro.ClientConfig.smokePerTick(1, 0, false));
+        check.accept("machines: smoke is 2 unless set, clearly more at 5, more with a higher setting and less far away", dev.trey.tfmgpetro.ClientConfig.smoke() == 2 && dev.trey.tfmgpetro.ClientConfig.smokePerTick(5, 0, false) >= 2 * dev.trey.tfmgpetro.ClientConfig.smokePerTick(3, 0, false) && dev.trey.tfmgpetro.ClientConfig.smokeMost(5) > dev.trey.tfmgpetro.ClientConfig.smokeMost(2) && dev.trey.tfmgpetro.ClientConfig.smokePerTick(0, 0, false) == 0 && dev.trey.tfmgpetro.ClientConfig.smokePerTick(3, 0, false) > dev.trey.tfmgpetro.ClientConfig.smokePerTick(1, 0, false) && dev.trey.tfmgpetro.ClientConfig.smokePerTick(1, 100 * 100, false) < dev.trey.tfmgpetro.ClientConfig.smokePerTick(1, 0, false));
     }
 
     private static void crude(BlockPos o, BiConsumer<String, Boolean> check) {
@@ -369,6 +370,40 @@ final class MachineSelfTest {
         VoxelShape touch = l.getBlockState(o).getShape(l, o, CollisionContext.empty());
         boolean studs = !dev.trey.tfmgpetro.power.Wires.ON || !Shapes.joinIsNotEmpty(bump(o), touch, net.minecraft.world.phys.shapes.BooleanOp.ONLY_FIRST) && volume(touch) > volume(bump(o));
         check.accept("machines: the electrolyzer is no longer one big block, " + Math.round(sum * 10) / 10.0 + " of 24 blocks, and its terminals can still be clicked", sum > 3 && sum < 16 && studs);
+        clear(o);
+    }
+
+    /** Trey pumped Natural Gas into the top of the big furnace: the goggles have to say why nothing happens. */
+    private static void refusals(BlockPos o, BiConsumer<String, Boolean> check) {
+        clear(o);
+        UnitBlockEntity u = machine(UnitKind.BIG_FURNACE, o);
+        UnitPort in = flange(u, UnitPort.Role.FEED, 0), burner = u.ports().stream().filter(x -> x.role() == UnitPort.Role.FUEL).findFirst().orElseThrow();
+        var top = l.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, u.at(in), u.side(in.face()));
+        var back = l.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, u.at(burner), u.side(burner.face()));
+        var run = net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+        int gas = top.fill(Job.of("natural_gas", 1000), run);
+        List<Component> shortBox = GoggleSelfTest.read(u);
+        String read = shortBox.stream().map(Component::getString).collect(java.util.stream.Collectors.joining(" | "));
+        check.accept("refused: natural gas into the feed is named, with what the furnace takes: " + gas + " " + read, gas == 0 && GoggleSelfTest.fits(shortBox)
+                && read.contains("Natural Gas cannot be cracked") && read.contains("Takes ") && read.contains("Ethane") && read.contains("Diesel") && !read.contains("…"));
+        int fuel = back.fill(Job.of("natural_gas", 1000), run), feed = top.fill(Job.of("ethane", 1000), run);
+        check.accept("refused: the same gas burns at the back, ethane goes in on top: " + fuel + " " + feed, fuel == 1000 && feed == 1000);
+        back.fill(Job.of("minecraft:water", 1000), run);
+        check.accept("refused: water as fuel is said too: " + GoggleSelfTest.read(u), GoggleSelfTest.read(u).toString().contains("refused.burn"));
+        // what a player's client gets
+        UnitBlockEntity seen = new UnitBlockEntity(o, l.getBlockState(o));
+        seen.setLevel(l);
+        seen.handleUpdateTag(u.getUpdateTag(l.registryAccess()), l.registryAccess());
+        List<Component> still = new ArrayList<>(), turns = new ArrayList<>();
+        still.add(Component.literal("name"));
+        seen.details(still, seen.refusal());
+        boolean ours = seen.ownStress();
+        seen.setSpeed(256);
+        turns.add(Component.literal("name"));
+        seen.details(turns, seen.refusal());
+        String a = still.toString(), b = turns.toString();
+        check.accept("goggles: In comes first, and the stress is there once, standing or turning: " + still.stream().map(Component::getString).toList(), still.get(1).toString().contains("goggles.in_")
+                && a.contains("refused.burn") && ours && a.contains("unit.needs") && !seen.ownStress() && !b.contains("unit.needs"));
         clear(o);
     }
 

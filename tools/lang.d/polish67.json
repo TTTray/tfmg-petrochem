@@ -1,0 +1,18 @@
+{
+ "tooltip.tfmgpetro.frac_pump.2": "50 mB per tick and 8,192 SU each at 256 RPM. Takes Frac Fluid from a Basin or tank that touches a head, or from a pipe into one",
+ "tooltip.tfmgpetro.frac_mixer.1": "Old, no longer made. Mix Frac Fluid in a Basin under a Mechanical Mixer instead",
+ "tooltip.tfmgpetro.frac_mixer.2": "This one still works: water, Ethylene Glycol and sand from what touches it",
+ "tfmgpetro.frac.supply": "Frac Fluid: from a Basin, tank or pipe",
+ "tfmgpetro.smoke.set": "Smoke is now %s of 5",
+ "tfmgpetro.refused.crack": "%s cannot be cracked",
+ "tfmgpetro.refused.use": "%s cannot be used here",
+ "tfmgpetro.refused.burn": "%s does not burn",
+ "tfmgpetro.refused.flange": "%s cannot go in here",
+ "tfmgpetro.refused.takes": "Takes %s",
+ "tfmgpetro.refused.takes_more": "Takes %s and more",
+ "tfmgpetro.refused.takes_fuel": "Takes firebox fuel, such as gas or diesel",
+ "tfmgpetro.refused.goes_fuel": "As fuel it goes in at the fuel flange",
+ "tfmgpetro.goggles.in_rate": "In: %s %s mB (%s mB per tick)",
+ "tfmgpetro.goggles.in_none": "In: nothing yet",
+ "tooltip.tfmgpetro.frac_pump.3": "A skid drinks faster than one mixer makes it: mix into a big tank before the frack"
+}

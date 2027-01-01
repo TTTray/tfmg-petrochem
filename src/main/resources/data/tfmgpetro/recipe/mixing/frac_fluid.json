@@ -12,7 +12,7 @@
     {
       "type": "neoforge:single",
       "fluid": "tfmgpetro:ethylene_glycol",
-      "amount": 10
+      "amount": 5
     }
   ],
   "results": [
@@ -20,5 +20,6 @@
       "id": "tfmgpetro:frac_fluid",
       "amount": 1000
     }
-  ]
+  ],
+  "processing_time": 10
 }

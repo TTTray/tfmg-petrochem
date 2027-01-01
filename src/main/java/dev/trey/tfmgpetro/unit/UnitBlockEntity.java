@@ -67,6 +67,11 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     private double owedBack;
     /** Client: which of its blocks the goggles are on. */
     @Nullable BlockPos lookedAt;
+    /** What it split last, for the goggles: a fast machine is empty most of the time. */
+    private FluidStack fed = FluidStack.EMPTY;
+    public final Refused refused = new Refused();
+    /** Client: where the fluids end in the long goggle box. */
+    int afterFluids;
 
     public UnitBlockEntity(BlockPos p, BlockState s) {
         super(Units.ENTITY.get(), p, s);
@@ -441,7 +446,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         if (t == null && stack.getItem() instanceof net.minecraft.world.item.BlockItem) return false; // a full tank one wants to put down here
         if (level.isClientSide) return true; // never on the floor
         Component name = f.getHoverName();
-        MutableComponent no = t == null ? Component.translatable("tfmgpetro.bucket.no_use", name) : !whole ? Component.translatable("tfmgpetro.bucket.build_first")
+        if (t == null) refuse(f, UnitPort.Role.FEED);
+        MutableComponent no = t == null ? turnedAway(f, UnitPort.Role.FEED.ordinal()) : !whole ? Component.translatable("tfmgpetro.bucket.build_first")
                 : lip() != null ? Component.translatable("tfmgpetro.bucket.door") : !in(t, f) ? Component.translatable("tfmgpetro.bucket.other", t.getFluid().getHoverName(), name)
                 : t.getSpace() < f.getAmount() ? Component.translatable("tfmgpetro.bucket.full", name) : null;
         if (no != null) { player.displayClientMessage(no.withStyle(ChatFormatting.YELLOW), true); return true; }
@@ -1025,6 +1031,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             for (int i = 0; i < j.out().size() && i < OUTS; i++) if (out[i].getSpace() < 20) return stop("full", out[i].getFluid().getHoverName());
             return stop("no_feed");
         }
+        fed = feed.getFluid().copyWithAmount(1);
         feed.drain(take, IFluidHandler.FluidAction.EXECUTE);
         if (kind == UnitKind.ELECTROLYZER) power = Math.max(0, power - (int) Math.ceil(take * perWater()));
         if (water > 0) {
@@ -1085,7 +1092,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     FluidTank tankFor(FluidStack f, boolean behind) { return belongs(f, behind) instanceof FluidTank t && in(t, f) ? t : null; }
     /** The same, whatever is in that tank now. */
     @Nullable
-    private FluidTank belongs(FluidStack f, boolean behind) {
+    FluidTank belongs(FluidStack f, boolean behind) {
         if (f.isEmpty()) return null;
         boolean plain = f.isComponentsPatchEmpty();
         if (Gear.of(kind) instanceof Gear g) {
@@ -1198,6 +1205,7 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         @Override public int fill(FluidStack f, FluidAction a) {
             // Hot water of CROWNS is water with a note on it. Only if the owner wants it.
             if (u.kind == UnitKind.COOLING && f.is(Job.WATER) && Config.unitCrowns() && crowns(f)) f = Job.of("warm_water", f.getAmount());
+            if (!u.isRemoved() && !f.isEmpty() && !u.gives(port) && u.belongs(f, port.role() == UnitPort.Role.FUEL) != tank()) u.refuse(f, port.role());
             if (u.isRemoved() || !isFluidValid(0, f)) return 0;
             int n = tank().fill(f, a);
             if (n > 0 && a.execute()) u.setChanged();
@@ -1245,6 +1253,39 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
 
     // ---- what it says
 
+    void refuse(FluidStack f, UnitPort.Role role) {
+        if (level != null && !level.isClientSide && refused.note(level, f, role.ordinal())) { setChanged(); sendData(); }
+    }
+
+    private MutableComponent turnedAway(FluidStack f, int how) {
+        UnitPort.Role role = UnitPort.Role.values()[how];
+        String key = role == UnitPort.Role.FEED ? kind.furnace() ? "crack" : "use" : role == UnitPort.Role.FUEL ? "burn" : "flange";
+        return Component.translatable("tfmgpetro.refused." + key, f.getHoverName());
+    }
+
+    /** "Natural Gas cannot be cracked", what it takes instead, and for gas at a furnace where that would go. */
+    public List<Component> refusal() {
+        if (!refused.on(level)) return List.of();
+        FluidStack f = refused.what();
+        UnitPort.Role role = UnitPort.Role.values()[refused.how()];
+        List<Component> l = new ArrayList<>();
+        l.add(turnedAway(f, refused.how()).withStyle(ChatFormatting.RED));
+        if (role == UnitPort.Role.FEED) {
+            List<FluidStack> takes = new ArrayList<>();
+            for (Job j : Job.all(level, kind)) for (FluidStack x : j.like()) if (!kind.furnace() || !Job.crude(x)) takes.add(x);
+            if (!takes.isEmpty()) l.add(Refused.takes(takes).copy().withStyle(ChatFormatting.GOLD));
+            if (kind.furnace() && f.is(Job.FUEL)) l.add(Component.translatable("tfmgpetro.refused.goes_fuel").withStyle(ChatFormatting.GRAY));
+        } else if (role == UnitPort.Role.FUEL) l.add(Component.translatable("tfmgpetro.refused.takes_fuel").withStyle(ChatFormatting.GOLD));
+        return l;
+    }
+
+    /** "In: fluid mB (rate)", also while it has just taken all there was. */
+    private Component inLine() {
+        FluidStack f = feed.isEmpty() ? fed : feed.getFluid();
+        return f.isEmpty() ? Component.translatable("tfmgpetro.goggles.in_none").withStyle(ChatFormatting.GRAY)
+                : Component.translatable("tfmgpetro.goggles.in_rate", f.getHoverName(), feed.getFluidAmount(), runs ? rate : 0).withStyle(ChatFormatting.AQUA);
+    }
+
     /** Complete, but with nothing in it. */
     MutableComponent waits() { return Component.translatable("tfmgpetro.unit.no_feed"); }
 
@@ -1282,10 +1323,12 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         Component shaft = shaftHint();
         boolean chiller = kind == UnitKind.CHILLER || kind == UnitKind.TRAIN;
         boolean fill = chiller && sections > 0 && charge.getFluidAmount() < filling();
-        if (all || !fill || shaft == null) t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
+        List<Component> no = refusal();
+        if ((all || !fill || shaft == null) && (all || no.isEmpty())) t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
         if (!all) {
             dev.trey.tfmgpetro.leak.Shown.tell(t, box()); // first, or the short form cuts it off
-            if (fill && !burns() && !tripped() && !held() && lacks() == null)
+            if (!no.isEmpty()) for (Component c : no) t.add(Component.literal("     ").append(c));
+            else if (fill && !burns() && !tripped() && !held() && lacks() == null)
                 t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.goggles.fill", buckets(filling())).withStyle(ChatFormatting.YELLOW)));
             else t.add(Component.literal("     ").append(dev.trey.tfmgpetro.GoggleText.action(status())));
         }
@@ -1295,6 +1338,31 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
             dev.trey.tfmgpetro.GoggleText.compact(t);
             return true;
         }
+        details(t, no);
+        // one stress line: Create's own once it turns, ours (at 256 RPM) while it stands
+        if (!ownStress()) super.addToGoggleTooltip(t, sneaking);
+        dev.trey.tfmgpetro.GoggleText.wrap(t);
+        return true;
+    }
+    boolean ownStress() { return needs > 0 && getTheoreticalSpeed() == 0; }
+    /** The long box, Create's own numbers left out: a server cannot make those. */
+    void details(List<Component> t, List<Component> no) {
+        // what goes in comes first, then the cooling, then what comes out
+        if (sections > 0 && !(this instanceof ElectricBlockEntity) || this instanceof TowerBlockEntity) {
+            t.add(Component.literal("     ").append(inLine()));
+            line(t, cool.getFluid().is(Job.fluid("steam")) || kind == UnitKind.VAPORIZER ? "heating" : kind.furnace() || kind == UnitKind.EXCHANGER || kind == UnitKind.ELECTROLYZER ? "water" : "cooling", cool);
+            line(t, "fuel", fuel);
+            line(t, "charge", charge);
+            for (int i = 0; i < OUTS; i++) if (!out[i].isEmpty()) {
+                line(t, "out", out[i]);
+                int up = up(i);
+                if (up > 0) t.set(t.size() - 1, t.getLast().copy().append(Component.translatable("tfmgpetro.unit.up", up).withStyle(ChatFormatting.DARK_GRAY)));
+            }
+            line(t, "return", back);
+        }
+        dev.trey.tfmgpetro.GoggleText.wrap(t);
+        afterFluids = t.size();
+        for (Component c : no) t.add(Component.literal("     ").append(c));
         if (!(this instanceof TowerBlockEntity) && flange(eye.get()) instanceof UnitPort p) t.add(Component.literal("     ").append(label(p).copy().withStyle(gives(p) ? ChatFormatting.AQUA : ChatFormatting.GOLD)));
         if (kind.most > 1 && sections > 0) t.add(Component.literal("     ").append(Component.translatable(kind.tower ? "tfmgpetro.unit.tall" : "tfmgpetro.unit.long", sections, kind.most, kind.tower ? sections * kind.high : sections * kind.wide).withStyle(ChatFormatting.GRAY)));
         if (layers > 0 && sections > 0) t.add(Component.literal("     ").append(say("next", layers, kind.high).withStyle(ChatFormatting.GRAY)));
@@ -1304,24 +1372,12 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         dev.trey.tfmgpetro.leak.Shown.tell(t, box());
         if (runs && !why.getString().isEmpty()) t.add(Component.literal("     ").append(why.copy().withStyle(ChatFormatting.YELLOW)));
         if (kind.furnace() && sections > 0) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.heat", Math.round(heat * 100)).withStyle(ChatFormatting.GOLD)));
-        if (needs > 0) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.needs", String.format("%,d", needs)).withStyle(ChatFormatting.GRAY)));
+        if (ownStress()) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.needs", String.format("%,d", needs)).withStyle(ChatFormatting.GRAY)));
         if (limit < 100) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.limit", limit).withStyle(ChatFormatting.GRAY)));
         if (ready < 1) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.ready", ready()).withStyle(ChatFormatting.GOLD)));
-        line(t, "in", feed);
-        line(t, cool.getFluid().is(Job.fluid("steam")) || kind == UnitKind.VAPORIZER ? "heating" : kind.furnace() || kind == UnitKind.EXCHANGER || kind == UnitKind.ELECTROLYZER ? "water" : "cooling", cool);
-        line(t, "fuel", fuel);
-        line(t, "charge", charge);
-        for (int i = 0; i < OUTS; i++) if (!out[i].isEmpty()) {
-            line(t, "out", out[i]);
-            int up = up(i);
-            if (up > 0) t.set(t.size() - 1, t.getLast().copy().append(Component.translatable("tfmgpetro.unit.up", up).withStyle(ChatFormatting.DARK_GRAY)));
-        }
-        line(t, "return", back);
         if (!runs && !(this instanceof TowerBlockEntity) && !(this instanceof ElectricBlockEntity) && sections > 0) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.unit.does." + kind.name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GRAY)));
         if (kind.furnace() && sections > 0 && feed.isEmpty()) recipes(t);
-        super.addToGoggleTooltip(t, sneaking);
         dev.trey.tfmgpetro.GoggleText.wrap(t);
-        return true;
     }
     /** Before anything is in it: what it makes of what, a line for each feed. */
     private void recipes(List<Component> t) {
@@ -1368,6 +1424,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
         ListTag l = new ListTag();
         for (FluidTank x : tanks()) l.add(x.writeToNBT(r, new CompoundTag()));
         t.put("Tanks", l);
+        if (!fed.isEmpty()) t.put("Fed", fed.save(r));
+        refused.write(t, r);
         if (client) {
             t.putInt("Rate", rate);
             t.putInt("Needs", Math.round(calculateStressApplied() * 256));
@@ -1383,6 +1441,8 @@ public class UnitBlockEntity extends GeneratingKineticBlockEntity {
     @Override
     protected void read(CompoundTag t, HolderLookup.Provider r, boolean client) {
         super.read(t, r, client);
+        fed = t.contains("Fed") ? FluidStack.parseOptional(r, t.getCompound("Fed")) : FluidStack.EMPTY;
+        refused.read(t, r);
         int had = (sections * 100 + layers) * 64 + pieces;
         sections = Math.clamp(t.getInt("Sections"), 0, kind.most);
         store = t.getInt("Store");

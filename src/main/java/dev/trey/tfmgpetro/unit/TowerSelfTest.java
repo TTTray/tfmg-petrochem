@@ -597,6 +597,16 @@ final class TowerSelfTest {
         boolean warm = in != null && in.drain(200, IFluidHandler.FluidAction.EXECUTE).is(Job.fluid("warm_water"));
         check.accept("tower: a pipe on the wall and a pump against it let feed and water in and warm water out: " + fed + " " + wet + " " + warm, fed == 100 && wet == 100 && warm && t.feed.getFluidAmount() == 100 && t.cool.getFluidAmount() == 100);
 
+        // something that cannot go in, pumped at the same way in
+        int turned = in.fill(Job.of("minecraft:lava", 100), IFluidHandler.FluidAction.SIMULATE);
+        t.feed.setFluid(FluidStack.EMPTY);
+        List<Component> box = new java.util.ArrayList<>(List.of(Component.literal("name")));
+        t.details(box, t.refusal());
+        String first = box.size() > 1 ? box.get(1).toString() : "";
+        check.accept("tower: the long box starts with In, and a fluid it does not take is named: " + turned + " " + box.stream().map(Component::getString).toList(),
+                turned == 0 && first.contains("goggles.in_") && box.stream().anyMatch(c -> c.getString().contains("cannot be used here")) && box.stream().anyMatch(c -> c.getString().contains("Takes ")));
+        t.feed.setFluid(crude.copyWithAmount(100));
+
         // the wrong number: it stands still, says so, and uses nothing up
         ItemStack tool = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("create:wrench")));
         hold(tool);

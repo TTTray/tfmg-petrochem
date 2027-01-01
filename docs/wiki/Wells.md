@@ -17,8 +17,8 @@ Drilling Rigs from before 0.8.45 still work with the pipes and casing they have,
 
 **Fracking.** A well in shale gives nothing until the rock is cracked. For that you **build a skid** and haul it from well to well, on a Sable ship or truck, or just on the ground. Three blocks do the work, everything round them is up to you:
 - **Frac Pump Heads:** line them up on one shaft. Each moves 50 mB per tick at 256 RPM for 8,192 SU. The rock cracks from 150 mB per tick on, so it takes three or more; with less most of it leaks away.
-- **Frac Mixer:** put it in the same row. It takes water and ethylene glycol from tanks, and sand from vaults and barrels that touch it: a block of sand and 5 mB of glycol a bucket. One mixer feeds four pump heads.
-  You can also mix Frac Fluid at home and put a tank of it against a pump head.
+- **Frac Fluid:** a Create **Mechanical Mixer** over a **Basin** makes it from 1000 mB water, one sand and 5 mB ethylene glycol. The pump heads take it from a tank or Basin that touches one of them, or from a pipe into one. A skid drinks faster than one mixer makes it, so pump it into a big tank first and put that against a head.
+  Worlds that have the old Frac Mixer block keep it working, it is only no longer made.
 - **Frac Interface:** works like Create's Portable Fluid Interface, only for a wellhead. Put it against the row so that it looks at the well, for example out of the bottom of a ship. Hold still with a wellhead within 8 blocks in front of it, and a copper arm comes out,
   leans over if it has to and locks on; the job starts by itself. Move off and it lets go. Click it to stop, redstone stops it too. An **empty tank against it** takes the dirty water back.
 
@@ -36,4 +36,4 @@ Nothing leaks, explodes or shakes. Everything is in the config under `[wells]`: 
 
 ![A frac skid on a ship, locked on to a well](img/well_frac.webp)
 
-![Five pump heads and a mixer in a row. Everything else is ordinary Create](img/well_frac_near.webp)
+![Pump heads in a row. The Frac Fluid comes from a Basin under a Mechanical Mixer, everything else is ordinary Create](img/well_frac_near.webp)

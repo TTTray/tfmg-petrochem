@@ -42,9 +42,10 @@ for x in range(3, 12):  # somebody's skid: a deck, a shaft with pump heads and a
     for z in range(7, 12): g[x, 5, z] = "spruce_planks"
 g[6, 5, 7] = P + "frac_interface[facing=down]"
 for x in (4, 5, 6, 7): g[x, 6, 7] = P + "frac_pump[facing=north]"
-g[8, 6, 7] = P + "frac_mixer[facing=north]"; g[9, 6, 7] = "create:shaft[axis=x,waterlogged=false]"; g[10, 6, 7] = "create:creative_motor[facing=west]"
+g[8, 6, 7] = "create:shaft[axis=x,waterlogged=false]"; g[9, 6, 7] = "create:shaft[axis=x,waterlogged=false]"; g[10, 6, 7] = "create:creative_motor[facing=west]"
 tank = lambda x, z, high: {(x, 6 + y, z): "create:fluid_tank[bottom=%s,light_level=0,shape=window,top=%s]" % (str(y == 0).lower(), str(y == high - 1).lower()) for y in range(high)}
-g.update(tank(8, 8, 3)); g[8, 7, 7] = "barrel[facing=up,open=false]"
+g.update(tank(7, 8, 2))
+g[10, 6, 9] = "create:basin[facing=down]"; g[10, 8, 9] = "create:mechanical_mixer"
 save("fracking", (15, 10), g)
 def tower(x0, y0, z0, n, inside, block, core, ports=(), every=2):
     """A finished tower with so many layers inside; its corner stands at the north west."""

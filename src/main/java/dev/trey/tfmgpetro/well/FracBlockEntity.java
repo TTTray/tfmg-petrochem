@@ -29,6 +29,7 @@ public class FracBlockEntity extends KineticBlockEntity {
     /** Mixer: water and glycol. Pump head: what it is to pump. */
     final FluidTank main = tank(ROOM), extra = tank(1000);
     int sand;
+    public final dev.trey.tfmgpetro.unit.Refused refused = new dev.trey.tfmgpetro.unit.Refused();
     private double grit;
 
     public FracBlockEntity(BlockPos p, BlockState s) {
@@ -102,10 +103,16 @@ public class FracBlockEntity extends KineticBlockEntity {
         @Override public FluidStack getFluidInTank(int i) { return (i == 0 ? main : extra).getFluid(); }
         @Override public int getTankCapacity(int i) { return (i == 0 ? main : extra).getCapacity(); }
         @Override public boolean isFluidValid(int i, FluidStack f) { return of(f) == (i == 0 ? main : extra); }
-        @Override public int fill(FluidStack f, FluidAction a) { FluidTank t = of(f); return t == null ? 0 : t.fill(f, a); }
+        @Override public int fill(FluidStack f, FluidAction a) { FluidTank t = of(f); if (t == null && !f.isEmpty() && level != null && !level.isClientSide && refused.note(level, f, 0)) sendData(); return t == null ? 0 : t.fill(f, a); }
         @Override public FluidStack drain(FluidStack f, FluidAction a) { return FluidStack.EMPTY; }
         @Override public FluidStack drain(int n, FluidAction a) { return FluidStack.EMPTY; }
     };
+
+    private List<Component> refusal() {
+        if (!refused.on(level)) return List.of();
+        List<FluidStack> takes = mixer ? List.of(Job.of("minecraft:water", 1), Job.of("ethylene_glycol", 1)) : List.of(Job.of("frac_fluid", 1));
+        return List.of(Component.translatable("tfmgpetro.refused.use", refused.what().getHoverName()).withStyle(ChatFormatting.RED), dev.trey.tfmgpetro.unit.Refused.takes(takes).copy().withStyle(ChatFormatting.GOLD));
+    }
 
     Component status() {
         if (getSpeed() == 0) return Component.translatable("tfmgpetro.frac.no_rotation").withStyle(ChatFormatting.YELLOW);
@@ -116,12 +123,19 @@ public class FracBlockEntity extends KineticBlockEntity {
     public boolean addToGoggleTooltip(List<Component> t, boolean sneaking) {
         t.add(Component.literal("    ").append(getBlockState().getBlock().getName()));
         if (!dev.trey.tfmgpetro.GoggleText.all(sneaking)) {
+            if (!refusal().isEmpty()) {
+                for (Component c : refusal()) dev.trey.tfmgpetro.GoggleText.line(t, c);
+                dev.trey.tfmgpetro.GoggleText.compact(t);
+                return true;
+            }
             dev.trey.tfmgpetro.GoggleText.line(t, dev.trey.tfmgpetro.GoggleText.action(status()));
             if (getSpeed() == 0) dev.trey.tfmgpetro.GoggleText.shaft(t, this, "side");
             dev.trey.tfmgpetro.GoggleText.compact(t);
             return true;
         }
         t.add(Component.literal("     ").append(status()));
+        if (!mixer) t.add(Component.literal("     ").append(Component.translatable("tfmgpetro.frac.supply").withStyle(ChatFormatting.GRAY)));
+        for (Component c : refusal()) t.add(Component.literal("     ").append(c));
         super.addToGoggleTooltip(t, sneaking);
         return true;
     }
@@ -132,6 +146,7 @@ public class FracBlockEntity extends KineticBlockEntity {
         t.put("Main", main.writeToNBT(r, new CompoundTag()));
         t.put("Extra", extra.writeToNBT(r, new CompoundTag()));
         t.putInt("Sand", sand);
+        refused.write(t, r);
     }
 
     @Override
@@ -140,5 +155,6 @@ public class FracBlockEntity extends KineticBlockEntity {
         main.readFromNBT(r, t.getCompound("Main"));
         extra.readFromNBT(r, t.getCompound("Extra"));
         sand = t.getInt("Sand");
+        refused.read(t, r);
     }
 }

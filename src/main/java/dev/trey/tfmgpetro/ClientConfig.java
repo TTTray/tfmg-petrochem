@@ -12,8 +12,8 @@ public final class ClientConfig {
             .comment("FULL = modelled fire with a big glow. LOW = plain Minecraft fire without the glow,", "for computers without a graphics card.")
             .defineEnum("flameGraphics", FlareGraphics.FULL);
     private static final ModConfigSpec.IntValue SMOKE = B
-            .comment("Smoke over furnace stacks: 0 none, 1 normal, 2 more, 3 a lot.")
-            .defineInRange("smoke", 1, 0, 3);
+            .comment("How much smoke comes out of furnace stacks. 0 = none, 2 = normal, 5 = very thick.", "You can also type /petro smoke 0 to 5 in the game.")
+            .defineInRange("smokeAmount", 2, 0, 5); // a new name, so the old file's 1 does not keep it thin
     static { B.pop(); B.comment("How much of towers and machines is drawn. All of it is only on your screen.").push("detail"); }
     private static final ModConfigSpec.BooleanValue HIDE = B
             .comment("Leave out the inside of a tower while nobody can see it: no window, the door shut and you outside.")
@@ -36,10 +36,16 @@ public final class ClientConfig {
 
     public static FlareGraphics flames() { return SPEC.isLoaded() ? FLAMES.get() : FlareGraphics.FULL; }
 
-    public static int smoke() { return SPEC.isLoaded() ? SMOKE.get() : 1; }
+    public static int smoke() { return SPEC.isLoaded() ? SMOKE.get() : 2; }
+    public static void setSmoke(int to) {
+        SMOKE.set(to);
+        SMOKE.save();
+    }
+    /** Puffs a tick from one stack at most, at this setting. */
+    public static int smokeMost(int amount) { return amount >= 4 ? 12 : amount == 3 ? 6 : 4; }
     /** Puffs a tick from one stack: fewer from 48 blocks away and on weak computers. */
     public static double smokePerTick(int amount, double distanceSqr, boolean low) {
-        return new double[]{0, 0.4, 0.8, 1.4}[Math.max(0, Math.min(3, amount))] * (distanceSqr > 48 * 48 ? 0.35 : 1) * (low ? 0.35 : 1);
+        return new double[]{0, 0.4, 0.8, 1.6, 3, 5}[Math.max(0, Math.min(5, amount))] * (distanceSqr > 48 * 48 ? 0.35 : 1) * (low ? 0.35 : 1);
     }
 
     public static boolean hideInsides() { return !SPEC.isLoaded() || HIDE.get(); }
