@@ -47,7 +47,7 @@ CC: Tweaked, Create: Propulsion, Create: Flight Control, Sable.
 
 Everything else is on the **[wiki](../../wiki)**: getting started, every machine and recipe, power, control room, server settings.
 
-[Flow chart of the whole chain](docs/flowchart.png) · [All recipes on one chart](docs/refining_chart.png)
+[Flow chart of the refinery and the gas plant](docs/flowchart.png) · [All recipes on one chart](docs/refining_chart.png)
 
 ## License
 **GNU Affero General Public License, version 3 or later** ([AGPL-3.0-or-later](LICENSE)). It covers the code, the models, the textures and the texts.

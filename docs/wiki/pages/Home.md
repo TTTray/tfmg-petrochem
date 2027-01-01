@@ -14,6 +14,7 @@ Turn the crude oil your pumpjacks already pump into fuels, plastics, rubber, fer
 |---|---|
 | Build your first refinery in survival | [Getting started](Getting-started) |
 | Look up a crafting recipe | [Crafting](Crafting) |
+| See the big refinery and the gas plant on one picture | [Flow chart](https://github.com/TTTray/tfmg-petrochem/blob/main/docs/flowchart.png) |
 | See every refining step | [Refining](Refining) |
 | Know which fuel to burn | [Fuels](Fuels) |
 | Bring oil home from far away | [Pipelines](Pipelines) |
