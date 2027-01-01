@@ -72,15 +72,18 @@ final class Lcd {
             else out.put(d.tag(), new int[]{x + mx + px * Math.max(1, w - 2 * mx) / 1000, y + top + py * Math.max(1, h - top - low) / 1000});
         }
         // Those nobody has put anywhere take the free spots, row by row.
-        int across = Math.max(1, (w - 6) / 58), cell = 0;
+        // Many of them move closer together, so the last rows do not fall off the page.
+        int across = Math.max(1, (w - 6) / 58), most = Math.max(across, (w - 6) / 42), tall = Math.max(1, h - top - low), cell = 0;
+        while (across < most && (loose.size() + across - 1) / across > tall / 48 + 1) across++;
+        int rows = (loose.size() + across - 1) / across, pitch = rows > tall / 48 + 1 ? Math.max(34, tall / (rows - 1)) : 48, near = Math.min(50, w / across - 2);
         for (Live.Dev d : loose) {
             int[] p;
             boolean taken;
             do {
-                p = new int[]{x + w * (2 * (cell % across) + 1) / (2 * across), y + top + cell / across * 48};
+                p = new int[]{x + w * (2 * (cell % across) + 1) / (2 * across), y + top + cell / across * pitch};
                 cell++;
                 taken = false;
-                for (int[] q : out.values()) if (Math.abs(q[0] - p[0]) < 50 && Math.abs(q[1] - p[1]) < 42) taken = true;
+                for (int[] q : out.values()) if (Math.abs(q[0] - p[0]) < near && Math.abs(q[1] - p[1]) < Math.min(42, pitch - 2)) taken = true;
             } while (taken && cell < 400);
             out.put(d.tag(), p);
         }
@@ -101,10 +104,16 @@ final class Lcd {
             seg(c, m, a[1], m, b[1], k);
             seg(c, m, b[1], b[0], b[1], k);
         }
+        int missing = 0;
         for (Live.Dev d : live.devices.values()) {
             int[] p = at.get(d.tag());
-            if (p[1] + 24 > y + h) continue; // no room
+            if (p[1] + 24 > y + h) { missing++; continue; } // no room
             symbol(c, d, p[0], p[1], d.tag().equals(chosen));
+        }
+        if (missing > 0) {
+            String more = cut(c, missing + " more: bigger screen", w - 4);
+            c.rect(x + 1, y + h - 11, x + 5 + c.width(more), y + h, PANEL);
+            c.text(more, x + 3, y + h - 9, AMBER);
         }
         if (live.devices.isEmpty()) {
             centre(c, "No devices yet", x + w / 2, y + h / 2 - 10, TEXT);

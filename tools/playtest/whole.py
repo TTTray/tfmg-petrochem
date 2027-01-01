@@ -198,14 +198,21 @@ def main():
 WIRE="insulated_copper_wire"
 RX,RZ=92,98; g=lambda n:(TANKS[n][0]+1,-59,TANKS[n][2]+5)
 ROOM=[f"fill {RX-6} -61 {RZ-1} {RX+6} -61 {RZ+5} minecraft:polished_andesite",f"fill {RX-6} -60 {RZ-1} {RX+6} -56 {RZ-1} minecraft:deepslate_tiles",f"fill {RX-6} -60 {RZ} {RX-6} -57 {RZ+4} minecraft:light_gray_stained_glass",f"fill {RX+6} -60 {RZ} {RX+6} -57 {RZ+4} minecraft:light_gray_stained_glass",f"fill {RX-6} -56 {RZ-1} {RX+6} -56 {RZ+5} minecraft:smooth_stone_slab[type=top]",f"fill {RX-3} -56 {RZ+2} {RX+3} -56 {RZ+2} minecraft:sea_lantern"]
-ROOM+=[f"setblock {RX+i} {-60+h} {RZ} tfmgpetro:lcd_panel[facing=south]" for i in (-2,-1,1,2) for h in (0,1)]
+ROOM+=[f"setblock {RX+i} {-60+h} {RZ} tfmgpetro:lcd_panel[facing=south]" for i in range(-5,4) for h in range(4)] # one wall of 9 x 4, the computer to the right of it
 GAUGED=["CRUDE-OIL",*ROW,"COOLANT"]; ROOM+=[f"setblock {t(g(n))} tfmgpetro:tank_level_gauge[facing=south]" for n in GAUGED]
 def room():
-    at=dict((n,p) for k,n,p in PLAN); c=lambda p:t(p).replace(" ",","); u=["CRUDE","FURNACE","EXCHANGER","QUENCH","GAS","C2","C3","COOLING","CHILLER"]; m=[n for k,n,p in PLAN if k=="M"]
-    dev=[f"U-{i+1}@{c(at[n])}" for i,n in enumerate(u)]+[f"M-{i+1}@{c(at[n])}" for i,n in enumerate(m)]+[f"TK-{i+1}@{c(g(n))}" for i,n in enumerate(GAUGED)]+[f"G-1@{c(at['GENERATOR'])}",f"TR-1@{c(at['TRAFO'])}"]
-    tk=lambda n:f"TK-{GAUGED.index(n)+1}"
-    rules=[f'rule "Ethylene full"|when {tk("ETHYLENE")} > 80|set U-2.on 0|end',f'rule "Room again"|when {tk("ETHYLENE")} < 60|set U-2.on 1|end',f'rule "Crude runs low"|when {tk("CRUDE-OIL")} < 10 for 3s|alarm high "Crude at {{{tk("CRUDE-OIL")}.level}}%"|end',f'rule "Gasoline nearly full"|when {tk("GASOLINE")} > 95|alarm high "Gasoline at {{{tk("GASOLINE")}.level}}%"|end']
-    return f"tw ready {RX} -60 {RZ} Ethylene_plant {';'.join(dev)} "+"||".join(rules)
+    at=dict((n,p) for k,n,p in PLAN); c=lambda p:t(p).replace(" ",",")
+    # name, block, place in the picture (thousandths of the page): the flow runs from left to right in the middle
+    dev=[f"{name}@{c(at[n] if n in at else g(n[3:]))},{x*125},{y*250}" for name,n,x,y in (
+        ("TK-CRUD","TK-CRUDE-OIL",0,2),("CRUDE","CRUDE",1,2),("ETHANE","TK-ETHANE",2,2),("FURN","FURNACE",3,2),("EXCH","EXCHANGER",4,2),("QUENCH","QUENCH",5,2),("GASTWR","GAS",6,2),("C2","C2",7,2),("C3","C3",8,2),
+        ("HEAVY","TK-HEAVY-OIL",0,0),("DIESEL","TK-DIESEL",1,0),("KERO","TK-KEROSENE",2,0),("NAPH","TK-NAPHTHA",0,1),("GASO","TK-GASOLINE",1,1),("LPG","TK-LPG",2,1),("STEAM","TK-STEAM",4,1),("FUEL","TK-FUEL-OIL",5,1),("PYGAS","TK-PYGAS",5,0),("BUTAD","TK-BUTADIENE",6,1),
+        ("ETHYL","TK-ETHYLENE",7,1),("PROPY","TK-PROPYLENE",8,1),("PROPA","TK-PROPANE",8,0),
+        ("M-CRUD","M-CRUDE",1,3),("M-FURN","M-FURN",3,3),("M-QUEN","M-QUENCH",5,3),("M-GAS","M-GAS",6,3),("M-SPLT","M-SPLIT",7,3),
+        ("COOLTW","COOLING",0,4),("M-COOL","M-COOL",1,4),("POWER","GENERATOR",3,4),("TRAFO","TRAFO",4,4),("COOL","TK-COOLANT",6,4),("CHILL","CHILLER",7,4),("M-CHIL","M-CHILL",8,4))]
+    dev+=["TK-CRUD>CRUDE"]+[f"CRUDE>{q}" for q in ("DIESEL","GASO")]+["GASO>NAPH","GASO>LPG","DIESEL>HEAVY","DIESEL>KERO"]+"ETHANE>FURN FURN>EXCH EXCH>QUENCH EXCH>STEAM QUENCH>GASTWR QUENCH>FUEL FUEL>PYGAS GASTWR>BUTAD GASTWR>C2 C2>C3 C2>ETHYL C3>PROPY PROPY>PROPA POWER>TRAFO COOL>CHILL".split()
+    tk=lambda n:{"ETHYLENE":"ETHYL","CRUDE-OIL":"TK-CRUD","GASOLINE":"GASO"}[n]
+    rules=[f'rule "Ethylene full"|when {tk("ETHYLENE")} > 80|set FURN.on 0|end',f'rule "Room again"|when {tk("ETHYLENE")} < 60|set FURN.on 1|end',f'rule "Crude runs low"|when {tk("CRUDE-OIL")} < 10 for 3s|alarm high "Crude at {{{tk("CRUDE-OIL")}.level}}%"|end',f'rule "Gasoline nearly full"|when {tk("GASOLINE")} > 95|alarm high "Gasoline at {{{tk("GASOLINE")}.level}}%"|end']
+    return f"tw ready {RX+5} -60 {RZ} Ethylene_plant {';'.join(dev)} "+"||".join(rules)
 def read(x,label):
     r={}
     for k,n,v in re.findall(rf"whole {label} (\w) (\S+) (.*)",x): r[n]={"kind":k,**dict(q.split("=",1) for q in v.split("|") if "=" in q),"raw":v}
