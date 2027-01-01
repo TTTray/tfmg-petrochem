@@ -24,11 +24,19 @@ public final class TankSteam {
     /** The levels it offered last, and the part of a mB that is still owed. */
     public static final class State {
         float levels, owed, wants, due;
-        long at = Long.MIN_VALUE, askedAt = Long.MIN_VALUE;
+        long at = Long.MIN_VALUE, askedAt = Long.MIN_VALUE, holds = Long.MIN_VALUE;
+        private boolean loaded;
+        /** What it gave when the world was saved. */
+        void load(float was) { levels = was; loaded = true; }
     }
 
     /** The network of steam pipes, which the mixin makes remember the tanks at its ends. */
-    public interface Net { void tfmgpetro$ends(BlockPos wall); }
+    public interface Net {
+        void tfmgpetro$ends(BlockPos wall);
+        void tfmgpetro$feed(BlockPos machine, net.minecraft.core.Direction side);
+        /** Whether anything but turbines and engines hangs on it. */
+        boolean tfmgpetro$feeds();
+    }
 
     /** For tests, where no time goes by. */
     public static void forget(LargeTankBlockEntity tank) { tank.steam.at = tank.steam.askedAt = Long.MIN_VALUE; }
@@ -45,6 +53,9 @@ public final class TankSteam {
         long now = level.getGameTime();
         if (s.at != Long.MIN_VALUE && now >= s.at && now - s.at < 20) return s.levels;
         s.at = now;
+        // Create counts a shaft twice that changes its speed while it is still put together, and it stands for good: nothing changes in the first ten seconds.
+        if (s.loaded) { s.loaded = false; s.holds = now + 200; }
+        if (s.levels > 0 && now < s.holds && now >= s.holds - 200) return s.levels;
         float part = Math.min(1, tank.fillFraction() / FULL_FROM);
         // Squared: a small flow keeps a cushion many times what an exchanger hands over at once, or the turbine would stall between two batches.
         float raw = MOST * part * part, step = raw < 10 ? 0.5F : raw < 30 ? 1 : 5;

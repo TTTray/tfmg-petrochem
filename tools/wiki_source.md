@@ -37,13 +37,30 @@ The wiki is cut from this file by `tools/gen_wiki.py`.
 | Pressure-swing adsorption | 500 tail gas | 300 hydrogen, 200 methane | vat, pressure 1, **lapis** |
 
 #### Steam power
-**With Create: Massive Turbines** its steam pipes and our steam meet at a **Large Steel Tank**. 20 mB of steam per tick is one boiler level.
+**With Create: Massive Turbines: one boiler for the whole plant.** This is the way to make steam in quantity, and it needs no turbine.
 
-- **Our steam to their turbines:** put a **Steam Export Pipe** on the wall of a large tank with steam in it, and lay steam pipes to
-  the turbine. No boiler, water or heat. A tank more than a tenth full gives up to 90 levels, as much as the largest turbine takes.
-  Below that it gives less and less, so the turbine settles at what your plant makes. The turbine takes its steam out of the tank.
-- **Their boilers to our recipes:** end a steam pipe at a large tank that is empty or holds steam. It fills like one more turbine on
-  the line, up to 18 levels or 360 mB per tick. Pump the steam from there to furnaces, towers and vats.
+1. Build a boiler: a Create **Fluid Tank** with blaze burners under it, as for Steam Engines. Give it **water of its own**: it uses up 10 mB per tick for every level, 180 when full.
+   Do not hang it on the cooling water, or the chillers run dry.
+2. Put a **Steam Export Pipe** on its side.
+3. Lay Create fluid pipes from there. They turn into **Steam Pipes**. Lead them **right into the machines**.
+
+![Steam pipes from one boiler into the preheater and four cabin furnaces](img/steam_boiler.webp)
+
+| Steam pipes go straight into | At | What it does there |
+|---|---|---|
+| Heat Exchanger with crude | the cooling flange | preheats the crude |
+| Cabin Furnace | the water flange, in place of water | a fifth less fuel |
+| Amine Tower, Glycol Tower | anywhere on a flat piece of wall | they need it to work |
+| Chemical vats of TFMG | any side | every recipe with steam |
+| Large Steel Tank | any wall | stores it: pump it on from there, or through Big Pipes |
+| Machines of other mods | wherever they take our steam | |
+
+One boiler level is 20 mB of steam per tick, so a full boiler of 18 levels gives 360. Each machine takes only what it uses. When everybody together wants more than the boiler makes, all get the same share,
+turbines and engines too. A furnace or exchanger that still has water in it takes no steam: let it use that up first.
+
+**The other way round, our steam drives their turbines:** put a **Steam Export Pipe** on the wall of a large tank with steam in it, and lay steam pipes to
+the turbine. No boiler, water or heat. A tank more than a tenth full gives up to 90 levels, as much as the largest turbine takes.
+Below that it gives less and less, so the turbine settles at what your plant makes. The turbine takes its steam out of the tank.
 
 Goggles and sneak on the tank show the levels. What a plant makes for free: a **Heat Exchanger** behind the furnaces, half as much steam as gas goes through.
 

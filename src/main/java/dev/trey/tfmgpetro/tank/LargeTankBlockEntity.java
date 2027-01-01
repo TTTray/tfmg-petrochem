@@ -303,7 +303,7 @@ public class LargeTankBlockEntity extends BlockEntity implements IFluidHandler, 
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        steam.levels = tag.getFloat("SteamLevels"); // the same as before, or the turbine changes speed while Create still puts its shafts together, and counts them twice
+        if (tag.contains("SteamLevels")) steam.load(tag.getFloat("SteamLevels")); // the same as before, or the turbine changes speed while Create still puts its shafts together, and counts them twice
         super.loadAdditional(tag, registries);
         TankBox oldBox = box;
         int oldBody = body, oldAccent = accent;

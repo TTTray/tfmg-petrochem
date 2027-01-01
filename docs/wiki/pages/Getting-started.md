@@ -61,7 +61,7 @@ Ethane and propane go back to the furnaces. Tail gas burns in the furnaces or in
 
 ![A turbine on the steam of the plant](img/big_turbine.webp)
 
-- **Steam:** lead the steam of the Heat Exchanger into a Large Steel Tank, put a Steam Export Pipe of Create: Massive Turbines on it, and it [drives a turbine](Refining#steam-power).
+- **Steam:** build a boiler of Create: Massive Turbines and lead its [steam pipes right into the machines](Steam): preheater, furnaces, amine and glycol towers. The Heat Exchanger behind the furnaces makes some too, and with a Steam Export Pipe on its tank that can drive a turbine.
 - **Power:** one Turbine Generator feeds the whole plant over [power lines and motors](Plant-Power).
 - **Control room:** link everything to a [Control Computer](Control-system). Start with one rule: stop the furnaces when the ethylene tank is full.
 

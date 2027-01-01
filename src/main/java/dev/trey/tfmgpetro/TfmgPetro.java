@@ -58,6 +58,7 @@ public final class TfmgPetro {
         dev.trey.tfmgpetro.site.Site.register(modBus);
         modBus.addListener(PetroRegistry::registerCapabilities);
         if (dev.trey.tfmgpetro.power.Wires.ON) dev.trey.tfmgpetro.wire.Mender.listen();
+        if (net.neoforged.fml.ModList.get().isLoaded("create_massive_turbines")) dev.trey.tfmgpetro.tank.SteamFeeds.listen();
         if (SelfTest.ENABLED) NeoForge.EVENT_BUS.addListener(SelfTest::onServerStarted);
     }
 }

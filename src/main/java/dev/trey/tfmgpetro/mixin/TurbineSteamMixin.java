@@ -1,6 +1,7 @@
 package dev.trey.tfmgpetro.mixin;
 
 import dev.trey.tfmgpetro.tank.LargeTankBlockEntity;
+import dev.trey.tfmgpetro.tank.SteamFeeds;
 import dev.trey.tfmgpetro.tank.TankSteam;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -39,6 +40,14 @@ abstract class TurbineSteamMixin implements TankSteam.Net {
         tfmgpetro$ends.add(wall);
     }
 
+    @Unique private Map<BlockPos, SteamFeeds.End> tfmgpetro$machines;
+    @Override
+    public void tfmgpetro$feed(BlockPos machine, net.minecraft.core.Direction side) {
+        if (tfmgpetro$machines == null) tfmgpetro$machines = new java.util.HashMap<>();
+        tfmgpetro$machines.putIfAbsent(machine.immutable(), new SteamFeeds.End(machine, side));
+    }
+    @Override public boolean tfmgpetro$feeds() { return tfmgpetro$machines != null || tfmgpetro$ends != null; }
+
     @Inject(method = "refresh", at = @At("TAIL"), require = 0)
     private void tfmgpetro$largeTanks(Level level, CallbackInfo ci) {
         Map<LargeTankBlockEntity, Float> from = new IdentityHashMap<>(2), to = new IdentityHashMap<>(2);
@@ -56,12 +65,15 @@ abstract class TurbineSteamMixin implements TankSteam.Net {
             to.put(tank, levels);
             demand += levels;
         }
-        if (from.isEmpty() && to.isEmpty()) return;
+        boolean machines = tfmgpetro$machines != null && !level.isClientSide;
+        if (machines) for (SteamFeeds.End e : tfmgpetro$machines.values()) demand += e.wants(level);
+        if (from.isEmpty() && to.isEmpty() && !machines) return;
         ratio = demand <= 0 ? 0 : Math.min(1, supply / demand);
         if (level.isClientSide || supply <= 0) return;
         // steam engines only run on a real boiler, so they use none of it
         float used = Math.max(0, demand - engines.size() - vents.size()) * ratio;
         for (var e : from.entrySet()) if (e.getValue() > 0) TankSteam.use(e.getKey(), used * e.getValue() / supply);
         for (var e : to.entrySet()) TankSteam.give(e.getKey(), e.getValue() * ratio);
+        if (machines) for (SteamFeeds.End e : tfmgpetro$machines.values()) e.give(level, e.wants(level) * ratio);
     }
 }

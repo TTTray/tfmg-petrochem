@@ -281,6 +281,7 @@ public abstract class TowerBlock extends Block implements IWrenchable, IProxyHov
         static boolean meets(Level level, BlockPos p, Direction to) {
             if (!level.isLoaded(p)) return false;
             BlockState o = level.getBlockState(p);
+            if (Steamed.pipe(o.getBlock())) return Steamed.arm(o, to);
             return BigPipeBlock.is(o) ? o.getValue(BigPipeBlock.ARM.get(to)) : o.getBlock() instanceof PumpBlock && o.getValue(PumpBlock.FACING).getAxis() == to.getAxis();
         }
         static boolean pipe(Block b) { return b instanceof FluidPipeBlock || b instanceof PumpBlock || b instanceof com.simibubi.create.content.fluids.pipes.AxisPipeBlock || b instanceof com.simibubi.create.content.fluids.pipes.SmartFluidPipeBlock || b instanceof com.simibubi.create.content.fluids.pipes.valve.FluidValveBlock; }

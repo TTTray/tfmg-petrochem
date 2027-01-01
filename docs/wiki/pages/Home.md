@@ -18,6 +18,7 @@ No support, and not one line of human code: everything was written by AI. It is 
 | See all of it on one picture | [Flow charts](Flow-charts) |
 | Know every tower, furnace and chiller | [Big units](Big-units) |
 | Drill your own wells, frack, make LNG | [Wells](Wells) and [Gas plant](Gas-plant) |
+| Make steam for all of it with one boiler | [Steam](Steam) |
 | Power a whole plant | [Power for a plant](Plant-Power) |
 | Run it all from one room | [Control system](Control-system) |
 | Bring oil home from far away | [Pipelines](Pipelines) |

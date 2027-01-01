@@ -29,6 +29,7 @@ final class SelfTestMachines {
         burners(level);
         steamBoiler(level);
         steamTanks(level);
+        if (block("create_massive_turbines:steam_pipe") != null) try { dev.trey.tfmgpetro.unit.SteamSelfTest.run(level, new BlockPos(600, 100, 0), SelfTestMachines::steam); } catch (Throwable e) { steam("it runs: " + e, false); dev.trey.tfmgpetro.TfmgPetro.LOG.error("steam test", e); }
         thrusterFuels();
         towers(level);
     }

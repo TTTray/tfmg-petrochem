@@ -6,7 +6,7 @@ Every box is a big unit of this mod. The cutaway beside a tower shows what goes 
 
 [![All three units side by side](img/flow_all.webp)](https://github.com/TTTray/tfmg-petrochem/blob/main/docs/flowchart.png)
 
-**What goes from one unit to the other:** the crude unit and the gas unit send ethane, propane, butane and naphtha to the furnaces, and methane or natural gas to burn in them. The cracking unit makes steam out of waste heat, for the crude preheater and the gas towers.
+**What goes from one unit to the other:** the crude unit and the gas unit send ethane, propane, butane and naphtha to the furnaces, and methane or natural gas to burn in them. Steam for the crude preheater, the furnaces and the gas towers comes from [a boiler of Create: Massive Turbines](Steam) through its steam pipes, and out of the waste heat of the cracking unit.
 
 ## Crude unit
 
