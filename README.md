@@ -16,15 +16,19 @@ ethylene, plastics, fuels and fertilizer out at the other, with towers, furnaces
 | | |
 |---|---|
 | ![Four cabin furnaces feed one quench tower](docs/img/furnaces.webp) | ![Towers of both gas trains](docs/img/towers.webp) |
-| **Cabin furnaces** crack ethane, propane, LPG, naphtha or diesel. Put as many as you like in front of one quench tower. | **Towers up to 78 rings high**, built by hand. What you put inside decides what the tower does. |
+| **Cabin furnaces** crack ethane, propane, LPG, naphtha or diesel. Line up as many as you like in front of one quench tower. | **Towers up to 78 rings high**, built by hand. What you put inside decides what the tower does. |
 | ![A 5 x 5 turbine of Massive Turbines on recovered steam](docs/img/turbine.webp) | ![Control room with the whole plant on one screen](docs/img/room.webp) |
 | **Steam and turbines.** Waste heat makes steam, and steam drives turbines of Create: Massive Turbines. | **Control room.** Link every machine, draw your plant, set rules and alarms, or write a program. |
-| ![Pipe rack between towers and tanks](docs/img/rack.webp) | ![Power poles along the furnaces](docs/img/power.webp) |
-| **Pipes and overland pipelines** for thousands of blocks, also through chunks that are not loaded. | **Electric motors, transformers and power lines** with real volts of Create: Power Grid, or plain FE. |
+| ![Extra Large Motor on its wires](docs/img/motors.webp) | ![Power poles along the furnaces](docs/img/power.webp) |
+| **Electric motors** from small to extra large, with real volts of Create: Power Grid or plain FE. | **Generators, transformers and power lines** to feed them. |
+| ![Pipe rack between towers and tanks](docs/img/rack.webp) | ![A big flare burning](docs/img/flare.webp) |
+| **Pipes, racks and overland pipelines** for thousands of blocks, also through chunks that are not loaded. | **Flares** burn what is left over. Size, color, sound and smoke are yours to set. |
+| ![Crude runs out of arrow holes in a tank](docs/img/leak.webp) | ![Two tanks and their spills on fire at night](docs/img/fire.webp) |
+| **Leaks.** Shoot a tank and it runs out. The more holes, the faster. | **Fires** spread along what was spilled. Foam, monitors and extinguishers put them out. |
 
 - **No new ores, no world generation**, and everything can be automated.
 - **Small or large:** every step runs in TFMG's own vats and tower, or in big units you build by hand.
-- **Leaks, fires and explosions**, if you turn them on.
+- **Leaks, fires and explosions are off** until you turn them on in the config.
 
 ![Big Steel Pipe and Big Copper Pipe: bends, tees, crosses, dyes and windows](docs/img/pipes.webp)
 

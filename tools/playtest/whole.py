@@ -322,7 +322,7 @@ def judge(a,b,ticks):
     ok("coolant loop loses and gains nothing",abs(loop(b)-loop(a))<=0.002*loop(a)+200,f"{loop(a):,} to {loop(b):,} mB")
     low=[n for n,q in b.items() if q["kind"]=="M" and float(q["low"])<0.93*float(q["high"])]; ok("volts hold still",not low,", ".join(low))
 def phase(s,title,do,mins,undo=(),after=3,but=(),look=None):
-    print(f"\n{title}"); s.do([f"tw whole level {t(AT('CRUDE-OIL'))} tfmg:crude_oil 95"]+[f"tw whole level {t(AT(n))} {f} {60 if n in("ETHANE","DIESEL") else 10}" for n,f in WANT.items()]+list(do)); a,b,ms=run(s,"p",mins); look(a,b); dry(b,"  meanwhile ")
+    print(f"\n{title}"); s.do([f"tw whole level {t(AT('CRUDE-OIL'))} tfmg:crude_oil 95"]+[f"tw whole level {t(AT(n))} {f} {95 if n in("ETHANE","DIESEL") else 10}" for n,f in WANT.items()]+list(do)); a,b,ms=run(s,"p",mins); look(a,b); dry(b,"  meanwhile ")
     s.do(list(undo)); run(s,"q",after); a,b,ms=run(s,"r",1.5); bad0=len([x for x in RESULT if not x]); running(b,"  afterwards ",80,but); dry(b,"  afterwards ")
 ROOMSAID=[]
 def main_run():

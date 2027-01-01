@@ -45,7 +45,9 @@ public final class TankSteam {
         long now = level.getGameTime();
         if (s.at != Long.MIN_VALUE && now >= s.at && now - s.at < 20) return s.levels;
         s.at = now;
-        float raw = MOST * Math.min(1, tank.fillFraction() / FULL_FROM), step = raw < 10 ? 0.5F : raw < 30 ? 1 : 5;
+        float part = Math.min(1, tank.fillFraction() / FULL_FROM);
+        // Squared: a small flow keeps a cushion many times what an exchanger hands over at once, or the turbine would stall between two batches.
+        float raw = MOST * part * part, step = raw < 10 ? 0.5F : raw < 30 ? 1 : 5;
         if (raw >= MOST || raw < 0.5F || Math.abs(raw - s.levels) >= step) s.levels = raw >= MOST ? MOST : (float) Math.floor(raw / step) * step;
         return s.levels;
     }

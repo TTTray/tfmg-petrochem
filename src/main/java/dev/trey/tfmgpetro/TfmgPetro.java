@@ -57,6 +57,7 @@ public final class TfmgPetro {
         dev.trey.tfmgpetro.trade.Trade.register(modBus);
         dev.trey.tfmgpetro.site.Site.register(modBus);
         modBus.addListener(PetroRegistry::registerCapabilities);
+        if (dev.trey.tfmgpetro.power.Wires.ON) dev.trey.tfmgpetro.wire.Mender.listen();
         if (SelfTest.ENABLED) NeoForge.EVENT_BUS.addListener(SelfTest::onServerStarted);
     }
 }

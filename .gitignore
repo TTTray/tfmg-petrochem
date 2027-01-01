@@ -9,6 +9,6 @@ __pycache__/
 dist/
 libs/
 
-# made by tools/gen_wiki.py, lives on the GitHub wiki
-docs/wiki/[A-Z]*.md
+# made by tools/gen_wiki.py, all pages in one file
 docs/wiki/index.html
+docs/wiki/[A-Z]*.md

@@ -196,7 +196,7 @@ final class SelfTestMachines {
         dev.trey.tfmgpetro.tank.TankSteam.forget(from);
         from.drain(from.fluid().getAmount() - from.getTankCapacity(0) / 50, FluidAction.EXECUTE);
         float low = supply(level, ex);
-        steam("at two percent it gives a fifth: " + low, low >= 16 && low <= 18);
+        steam("at two percent it gives a little: " + low, low >= 3 && low <= 4);
         from.drain(Integer.MAX_VALUE, FluidAction.EXECUTE);
         from.fill(new FluidStack(net.minecraft.world.level.material.Fluids.WATER, 50_000), FluidAction.EXECUTE);
         dev.trey.tfmgpetro.tank.TankSteam.forget(from);
