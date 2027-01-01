@@ -25,7 +25,7 @@ Crude in at the bottom. One output goes below all the trays for the stabilized c
 ## Stage 2: the crude tower
 
 **5 x 5 tower, 14 rings, 4 layers of trays, 5 outputs, five burning blaze burners under it, water for cooling.**
-From bottom to top: heavy oil, diesel, kerosene, naphtha, gasoline. With raw crude give it 6 outputs, and LPG leaves at the top. Put a [Large Steel Tank](Tanks) at every output.
+From bottom to top: heavy oil, diesel, kerosene, naphtha, gasoline. In place of the stabilizer you can [preheat the crude](Flow-charts#crude-unit) for twice the rate. With raw crude give it 6 outputs, and LPG leaves at the top. Put a [Large Steel Tank](Tanks) at every output.
 
 The gas from stage 1 goes into a tower of its own, **4 x 4 with 4 layers, 4 outputs and four burners**: butane, propane, ethane, methane.
 

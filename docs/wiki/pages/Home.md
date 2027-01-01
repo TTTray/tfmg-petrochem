@@ -15,7 +15,7 @@ No support, and not one line of human code: everything was written by AI. It is 
 | You want to | Read |
 |---|---|
 | **Build the refinery** | [Build the refinery](Getting-started) |
-| See all of it on one picture | [Flow chart](https://github.com/TTTray/tfmg-petrochem/blob/main/docs/flowchart.png) |
+| See all of it on one picture | [Flow charts](Flow-charts) |
 | Know every tower, furnace and chiller | [Big units](Big-units) |
 | Drill your own wells, frack, make LNG | [Wells](Wells) and [Gas plant](Gas-plant) |
 | Power a whole plant | [Power for a plant](Plant-Power) |

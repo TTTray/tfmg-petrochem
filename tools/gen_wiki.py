@@ -179,6 +179,7 @@ def pages():
     rows = [
         ("Start", "Home", "Overview", hand("Home")),
         ("Start", "Getting-started", "Build the refinery", hand("Getting-started")),
+        ("Start", "Flow-charts", "Flow charts", hand("Flow-charts")),
         ("Start", "Crafting", "Crafting", crafting()),
         ("Start", "Troubleshooting", "Troubleshooting", hand("Troubleshooting")),
         ("Refinery", "Refining", "Refining", ref + "\n\n## How many vats?\n\n" + section("How many vats?")),
@@ -210,7 +211,7 @@ def pages():
     # Our own plant first, TFMG's vats last.
     groups = {"The big plant": ["Big-units", "Wells", "Gas-plant", "Plant-Power", "Control-system"], "Tanks, pipes and pumps": ["Tanks", "Pipelines", "Pumps-and-motors", "Valves-and-instruments", "Tank-farm", "Flares"],
               "Power and safety": ["Power", "Power-Grid", "Fires", "Servers"], "Extras": ["Selling", "Roads-and-dressing"], "Small way in TFMG's vats": ["Starting-small", "Refining", "Fuels"]}
-    order = ["Home", "Getting-started", "Crafting", "Troubleshooting"] + [p for g in groups.values() for p in g]
+    order = ["Home", "Getting-started", "Flow-charts", "Crafting", "Troubleshooting"] + [p for g in groups.values() for p in g]
     where = {p: g for g, l in groups.items() for p in l}
     assert sorted(order) == sorted(r[1] for r in rows), "a page is in no group"
     return [(where.get(r[1], "Start"), *r[1:]) for r in sorted(rows, key=lambda r: order.index(r[1]))]

@@ -49,7 +49,11 @@ CC: Tweaked, Create: Propulsion, Create: Flight Control, Sable.
 
 Everything else is on the **[wiki](../../wiki)**: getting started, every machine and recipe, power, control room, server settings.
 
-[Flow chart of the refinery and the gas plant](docs/flowchart.png) · [All recipes on one chart](docs/refining_chart.png)
+## The whole refinery on one chart
+
+[![Crude unit, cracking unit and gas unit, and what goes from one to the other](docs/flowchart.png)](docs/flowchart.png)
+
+Click it to read it. Each unit by itself: [crude unit](docs/flow_crude.png) · [cracking unit](docs/flow_cracking.png) · [gas unit](docs/flow_gas.png)
 
 ## License
 **GNU Affero General Public License, version 3 or later** ([AGPL-3.0-or-later](LICENSE)). It covers the code, the models, the textures and the texts.
