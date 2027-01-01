@@ -1,0 +1,11 @@
+newmtl steel
+Kd 1 1 1
+map_Kd tfmgpetro:block/plant
+
+newmtl steel_glass_fluid_pipe
+Kd 1 1 1
+map_Kd tfmg:block/steel_glass_fluid_pipe
+
+newmtl steel_pipes
+Kd 1 1 1
+map_Kd tfmg:block/steel_pipes

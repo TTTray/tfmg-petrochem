@@ -71,9 +71,10 @@ public class BigPipeBlock extends Block implements EntityBlock, IWrenchable {
         int k = 0;
         for (Direction d : Direction.values()) if (s.getValue(ARM.get(d))) k |= 1 << d.ordinal();
         if (SHAPES[k] == null) {
-            VoxelShape v = box(1, 1, 1, 15, 15, 15);
+            double a = 1.4, b = 14.6; // as thick as it looks, see tools/bigpipe_models.py
+            VoxelShape v = box(a, a, a, b, b, b);
             for (Direction d : Direction.values()) if ((k >> d.ordinal() & 1) == 1)
-                v = Shapes.or(v, box(d == Direction.WEST ? 0 : 1, d == Direction.DOWN ? 0 : 1, d == Direction.NORTH ? 0 : 1, d == Direction.EAST ? 16 : 15, d == Direction.UP ? 16 : 15, d == Direction.SOUTH ? 16 : 15));
+                v = Shapes.or(v, box(d == Direction.WEST ? 0 : a, d == Direction.DOWN ? 0 : a, d == Direction.NORTH ? 0 : a, d == Direction.EAST ? 16 : b, d == Direction.UP ? 16 : b, d == Direction.SOUTH ? 16 : b));
             SHAPES[k] = v.optimize();
         }
         return SHAPES[k];
