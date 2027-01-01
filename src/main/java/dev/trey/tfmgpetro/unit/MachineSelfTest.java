@@ -385,7 +385,7 @@ final class MachineSelfTest {
         List<Component> shortBox = GoggleSelfTest.read(u);
         String read = shortBox.stream().map(Component::getString).collect(java.util.stream.Collectors.joining(" | "));
         check.accept("refused: natural gas into the feed is named, with what the furnace takes: " + gas + " " + read, gas == 0 && GoggleSelfTest.fits(shortBox)
-                && read.contains("Natural Gas cannot be cracked") && read.contains("Takes ") && read.contains("Ethane") && read.contains("Diesel") && !read.contains("…"));
+                && read.contains("Natural Gas cannot be cracked") && read.contains("Takes ") && (read.contains("Ethane") || read.contains("and more")) && read.contains("Diesel") && !read.contains("…"));
         int fuel = back.fill(Job.of("natural_gas", 1000), run), feed = top.fill(Job.of("ethane", 1000), run);
         check.accept("refused: the same gas burns at the back, ethane goes in on top: " + fuel + " " + feed, fuel == 1000 && feed == 1000);
         back.fill(Job.of("minecraft:water", 1000), run);

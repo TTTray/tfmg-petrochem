@@ -897,7 +897,7 @@ oil is a few numbers saved with the world. A 3000 block line takes about 4 micro
    its open end (`pipesPerClick`), hold the button to keep going. One dye colors everything up to the next pump or terminal.
 3. Hold a **Between-Bearings Pump** and click the line: it goes on the end, pumping away from the start. Give it power from the
    side, then carry on with pipe. The line needs one near the start and one for every **500 blocks** (a large one does 1,500); the slowest sets the flow.
-4. Hold a second terminal and click the line to finish it, at the tank at home or up to 16 pipes from it; no pump is needed there. Right-click a terminal with an empty hand to
+4. Hold a second terminal and click the line to finish it, at the tank at home or up to 16 pipes from it; that end needs no pump of its own. Right-click a terminal with an empty hand to
    read the line; that also joins pipes that lie next to each other but never connected.
 
 - The start keeps its chunks loaded. **Sneak + click** a terminal with empty hands and use the button in that window to switch that off for one line, `keepLoaded` for all.

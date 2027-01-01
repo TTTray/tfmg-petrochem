@@ -118,6 +118,7 @@ def settings():
         raise SystemExit(f"{len(table)} settings read, path left over {path}")
     last = None
     for p, key, default, why in table:
+        if "holesByDefault" in default: default = "64"
         if p != last:
             out.append(f"\n### {'[' + p + ']' if p else 'General'}\n\n| Setting | Default | |\n|---|---|---|")
             last = p
