@@ -226,6 +226,32 @@ public final class WellSelfTest {
         var ready = l.getCapability(Capabilities.FluidHandler.BLOCK, k.east(2).above(), Direction.DOWN);
         while (sw.pressure < 0.95 && seconds < 2000) { ready.fill(Job.of("frac_fluid", 8000), FluidAction.EXECUTE); reel.second(); sw.second(); dirt.drain(100_000, FluidAction.EXECUTE); seconds++; }
         check.accept("shale: never runs dry, and a second frack with fluid from a tank brings it back: " + tired + " to " + sw.pressure, Math.abs(tired - Config.declineTo()) < 0.01 && sw.pressure > 0.99);
+        // his way: Frac Fluid out of a Basin under a Mechanical Mixer, right beside a pump head
+        BlockPos h = k.offset(2, 0, 6);
+        l.setBlock(h, Wells.PUMP.get().defaultBlockState(), 3);
+        l.setBlock(h.east(), BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:basin")).defaultBlockState(), 3);
+        l.setBlock(h.east().above(2), BuiltInRegistries.BLOCK.get(ResourceLocation.parse("create:mechanical_mixer")).defaultBlockState(), 3);
+        var basin = (com.simibubi.create.content.processing.basin.BasinBlockEntity) l.getBlockEntity(h.east());
+        var mixer = (com.simibubi.create.content.kinetics.mixer.MechanicalMixerBlockEntity) l.getBlockEntity(h.east().above(2));
+        var intoFluid = l.getCapability(Capabilities.FluidHandler.BLOCK, h.east(), Direction.UP);
+        var intoItems = l.getCapability(Capabilities.ItemHandler.BLOCK, h.east(), Direction.UP);
+        FracBlockEntity head = (FracBlockEntity) l.getBlockEntity(h);
+        mixer.setSpeed(256);
+        int took = 0, ticks = 0;
+        for (; ticks < 2000 && took < 4000; ticks++) {
+            intoFluid.fill(Job.of("minecraft:water", 1000), FluidAction.EXECUTE);
+            intoFluid.fill(Job.of("ethylene_glycol", 5), FluidAction.EXECUTE);
+            if (ticks % 5 == 0) net.neoforged.neoforge.items.ItemHandlerHelper.insertItem(intoItems, new ItemStack(Items.SAND), false);
+            basin.tick();
+            mixer.setSpeed(256); // no shaft here, and a kinetic block forgets a speed nothing gives it
+            mixer.tick();
+            if (ticks % 20 == 0) { head.help(); took += head.give(8000); }
+        }
+        var wrong = head.pipes.fill(Job.of("minecraft:water", 100), FluidAction.EXECUTE);
+        check.accept("frac: a basin and a Mechanical Mixer make the fluid and the pump head beside it takes it: " + took + " mB in " + ticks + " ticks; water at the head: " + wrong + " " + head.refused.what().getHoverName().getString(),
+                took >= 4000 && wrong == 0 && !head.refused.what().isEmpty());
+        check.accept("frac: the old mixer is not made or offered any more", l.getServer().getRecipeManager().byKey(ResourceLocation.fromNamespaceAndPath("tfmgpetro", "crafting/frac_mixer")).isEmpty() && !Wells.items().contains(Wells.MIXER_ITEM.get()));
+        for (BlockPos p : new BlockPos[]{h, h.east(), h.east().above(2)}) l.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
         long h0 = System.nanoTime();
         for (int i = 0; i < 20_000; i++) reel.second();
         TfmgPetro.LOG.info("[tfmgpetro selftest] a hooked up reel with three pump heads costs {} ns once a second", (System.nanoTime() - h0) / 20_000);

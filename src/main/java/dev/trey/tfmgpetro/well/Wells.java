@@ -76,7 +76,7 @@ public final class Wells {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FracBlockEntity>> FRAC_ENTITY = ENTITIES.register("frac", () -> BlockEntityType.Builder.of(FracBlockEntity::new, PUMP.get(), MIXER.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<InterfaceBlockEntity>> INTERFACE_ENTITY = ENTITIES.register("frac_interface", () -> BlockEntityType.Builder.of(InterfaceBlockEntity::new, INTERFACE.get()).build(null));
 
-    public static List<Item> items() { return List.of(SCANNER.get(), STEM_ITEM.get(), HEAD_ITEM.get(), TABLE_ITEM.get(), WELLHEAD_ITEM.get(), PUMP_ITEM.get(), MIXER_ITEM.get(), INTERFACE_ITEM.get()); }
+    public static List<Item> items() { return List.of(SCANNER.get(), STEM_ITEM.get(), HEAD_ITEM.get(), TABLE_ITEM.get(), WELLHEAD_ITEM.get(), PUMP_ITEM.get(), INTERFACE_ITEM.get()); } // not the old Frac Mixer: a Basin does that now
 
     /** Air if TFMG has no such block. */
     static Block deposit() { return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("tfmg", "oil_deposit")); }

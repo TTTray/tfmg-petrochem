@@ -64,16 +64,6 @@ Cost: 4 copper, 3 steel, 2 iron
 
 Cost: 2.5 steel, 1 copper, 0.5 wood, 0.11 iron
 
-### Frac Mixer
-
-| | | |
-|---|---|---|
-| Heavy Plate | Hopper | Heavy Plate |
-| Shaft | Whisk | Shaft |
-| Steel Ingot | Steel Ingot | Steel Ingot |
-
-Cost: 8 wood, 7.2 iron, 5 steel
-
 ### Frac Interface
 
 | | | |

@@ -840,6 +840,7 @@ public class TowerBlockEntity extends UnitBlockEntity {
         @Override public int getTankCapacity(int i) { return ROOM; }
         @Override public boolean isFluidValid(int i, FluidStack f) { return t.gives(p) == 0 && t.tankFor(f, false) != null; }
         @Override public int fill(FluidStack f, FluidAction a) {
+            if (!t.isRemoved() && !f.isEmpty() && t.gives(p) == 0 && t.belongs(f, false) == null) t.refuse(f, UnitPort.Role.FEED);
             FluidTank x = t.isRemoved() || t.gives(p) != 0 ? null : t.tankFor(f, false);
             int n = x == null ? 0 : x.fill(f, a);
             if (n > 0 && a.execute()) t.setChanged();
@@ -1017,7 +1018,9 @@ public class TowerBlockEntity extends UnitBlockEntity {
             else wayIn(mine);
         }
         if (loose) mine.add(line(say("loose").withStyle(ChatFormatting.YELLOW)));
-        t.addAll(Math.min(1, t.size()), mine);
+        // behind the fluids; in the short box nothing goes between the lines of a refusal
+        if (all) t.addAll(Math.min(afterFluids, t.size()), mine);
+        else if (refusal().isEmpty()) t.addAll(Math.min(1, t.size()), mine);
         dev.trey.tfmgpetro.GoggleText.wrap(t);
         return true;
     }

@@ -18,7 +18,7 @@ import static dev.trey.tfmgpetro.client.PartScenes.*;
 final class WellScenes {
     static void register(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.forComponents(id("drill_head"), id("drill_stem"), id("rotary_table"), id("wellhead"), id("seismic_scanner")).addStoryBoard("drilling", WellScenes::drilling).addStoryBoard("fracking", WellScenes::fracking);
-        helper.forComponents(id("frac_pump"), id("frac_mixer"), id("frac_interface"), id("water_treatment")).addStoryBoard("fracking", WellScenes::fracking).addStoryBoard("drilling", WellScenes::drilling);
+        helper.forComponents(id("frac_pump"), id("frac_interface"), id("water_treatment")).addStoryBoard("fracking", WellScenes::fracking).addStoryBoard("drilling", WellScenes::drilling);
         helper.forComponents(id("gas_separator"), id("packing"), id("drying_packing"), id("turboexpander")).addStoryBoard("gas_plant", WellScenes::gas).addStoryBoard("lng", WellScenes::lng);
         helper.forComponents(id("cold_box"), id("lng_vaporizer")).addStoryBoard("lng", WellScenes::lng).addStoryBoard("gas_plant", WellScenes::gas);
     }
@@ -94,11 +94,13 @@ final class WellScenes {
         s.world().showSectionAndMerge(u.select().fromTo(4, 6, 7, 7, 6, 7), Direction.DOWN, deck);
         s.idle(15);
         say(s, "Line up Frac Pump Heads on one shaft. Each moves 50 mB per tick, and rock cracks from 150 on: three or more", u.vector().topOf(8, 6, 10));
-        s.world().showSectionAndMerge(u.select().fromTo(8, 6, 7, 8, 8, 8), Direction.DOWN, deck);
+        s.world().showSectionAndMerge(u.select().fromTo(7, 6, 8, 7, 7, 8), Direction.DOWN, deck);
+        s.world().showSectionAndMerge(u.select().position(10, 6, 9).add(u.select().position(10, 8, 9)), Direction.DOWN, deck);
         s.idle(15);
-        say(s, "Put a Frac Mixer in the row. It takes water, sand and a little Ethylene Glycol out of tanks and barrels that touch it", u.vector().centerOf(11, 7, 10));
+        say(s, "Mix Frac Fluid in a Basin under a Mechanical Mixer: water, sand, Ethylene Glycol. Pump it into a tank ahead of time", u.vector().centerOf(13, 7, 12));
+        say(s, "The pump heads take it from a tank or Basin that touches one of them, or from a pipe into one", u.vector().centerOf(10, 7, 11));
         s.world().showSectionAndMerge(u.select().position(arm), Direction.UP, deck);
-        s.world().showSectionAndMerge(u.select().fromTo(9, 6, 7, 10, 6, 7), Direction.DOWN, deck);
+        s.world().showSectionAndMerge(u.select().fromTo(8, 6, 7, 10, 6, 7), Direction.DOWN, deck);
         s.world().setKineticSpeed(u.select().fromTo(4, 6, 7, 10, 6, 7), 128);
         s.idle(15);
         say(s, "A Frac Interface against the row runs it all. It works like a Portable Fluid Interface and has to look at the well, here out of the bottom", u.vector().centerOf(9, 5, 10));

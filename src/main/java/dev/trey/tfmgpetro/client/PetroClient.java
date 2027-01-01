@@ -95,6 +95,18 @@ public final class PetroClient {
         event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) VoxelFire::load);
     }
 
+    /** /petro smoke 0..5: only this player's screen, so the server need not know. */
+    @SubscribeEvent
+    static void commands(net.neoforged.neoforge.client.event.RegisterClientCommandsEvent event) {
+        event.getDispatcher().register(net.minecraft.commands.Commands.literal("petro").then(net.minecraft.commands.Commands.literal("smoke")
+                .then(net.minecraft.commands.Commands.argument("amount", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 5)).executes(c -> {
+                    int n = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "amount");
+                    dev.trey.tfmgpetro.ClientConfig.setSmoke(n);
+                    c.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.translatable("tfmgpetro.smoke.set", n), false);
+                    return 1;
+                }))));
+    }
+
     @SubscribeEvent
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(LargeTanks.BLOCK_ENTITY.get(), c -> new LargeTankRenderer());

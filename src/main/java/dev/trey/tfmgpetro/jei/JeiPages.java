@@ -43,7 +43,7 @@ public final class JeiPages implements IModPlugin {
         r.addRecipes(PowerMapCategory.TYPE, List.of(new PowerMapCategory.Map()));
         r.addRecipes(PowerCategory.TYPE, dev.trey.tfmgpetro.power.Worth.machines());
         for (ItemLike i : List.of(dev.trey.tfmgpetro.trade.Trade.METER_ITEM.get(), dev.trey.tfmgpetro.site.Site.FERTILIZER.get(), dev.trey.tfmgpetro.site.Site.ROAD.get(), dev.trey.tfmgpetro.dcs.Dcs.TABLET.get(),
-                dev.trey.tfmgpetro.well.Wells.SCANNER.get(), dev.trey.tfmgpetro.well.Wells.RIG_ITEM.get(), dev.trey.tfmgpetro.well.Wells.CASING_ITEM.get(), dev.trey.tfmgpetro.well.Wells.PIPE.get(), dev.trey.tfmgpetro.well.Wells.BIT.get(), dev.trey.tfmgpetro.well.Wells.PUMP_ITEM.get(), dev.trey.tfmgpetro.well.Wells.MIXER_ITEM.get(), dev.trey.tfmgpetro.well.Wells.INTERFACE_ITEM.get(), Units.PIPE_ITEM.get(), Units.STEEL_PIPE_ITEM.get())) info(r, i.asItem());
+                dev.trey.tfmgpetro.well.Wells.SCANNER.get(), dev.trey.tfmgpetro.well.Wells.RIG_ITEM.get(), dev.trey.tfmgpetro.well.Wells.CASING_ITEM.get(), dev.trey.tfmgpetro.well.Wells.PIPE.get(), dev.trey.tfmgpetro.well.Wells.BIT.get(), dev.trey.tfmgpetro.well.Wells.PUMP_ITEM.get(), dev.trey.tfmgpetro.well.Wells.INTERFACE_ITEM.get(), Units.PIPE_ITEM.get(), Units.STEEL_PIPE_ITEM.get())) info(r, i.asItem());
         for (UnitKind k : UnitKind.values()) info(r, Units.of(k).item().get());
     }
 

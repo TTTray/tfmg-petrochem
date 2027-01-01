@@ -662,7 +662,6 @@ _shaped("rotary_table", ["PRP", "SMS", "PCP"], {"C": iin("create:cogwheel"), "R"
 _shaped("wellhead", [" F ", "FVF", "PSP"], {"F": iin("create:fluid_pipe"), "V": iin("create:fluid_valve")})
 _T, _F, _SH = iin("tfmg:steel_fluid_tank"), iin("create:fluid_pipe"), iin("create:shaft")
 _shaped("frac_pump", ["PFP", "CUC", "SSS"], {"F": _F, "C": _SH, "U": iin("create:mechanical_pump")}, 2)
-_shaped("frac_mixer", ["PHP", "CWC", "SSS"], {"H": iin("minecraft:hopper"), "C": _SH, "W": iin("create:whisk")})
 _shaped("frac_interface", [" F ", "PRP", "SCS"], {"F": _F, "R": iin("create:portable_fluid_interface"), "C": iin("create:copper_casing")})
 # the parts the machines are put together from; the foundations themselves are cheap
 _shaped("compressor", ["PCP", "RMR", "PPP"], {"C": _SH, "R": iin("create:propeller")})
@@ -719,7 +718,7 @@ _shaped("packing", ["III", "I I", "III"], {"I": _IR}, 12)
 _shaped("drying_packing", ["AIA", "IAI", "AIA"], {"A": iin("packing"), "I": _IR}, 5)  # the same, packed closer
 _shaped("tube_bundle", ["CCC", "PFP", "CCC"], {"C": _CU, "F": _F}, 2)
 mixing("drilling_mud", fluids_in=[(WATER, 1000)], items_in=["minecraft:clay_ball", "minecraft:clay_ball"], fluids_out=[("drilling_mud", 1000)])
-mixing("frac_fluid", fluids_in=[(WATER, 1000), ("ethylene_glycol", 10)], items_in=["#minecraft:sand"], fluids_out=[("frac_fluid", 1000)])
+mixing("frac_fluid", fluids_in=[(WATER, 1000), ("ethylene_glycol", 5)], items_in=["#minecraft:sand"], fluids_out=[("frac_fluid", 1000)], time=10)  # short: a skid drinks fast
 # Straight from the mixer, like a road crew does it.
 mixing("road", fluids_in=[("tfmg:liquid_asphalt", 1000)], items_in=["minecraft:gravel"], items_out=[("road", 2)])
 DYES = ["white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"]

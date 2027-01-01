@@ -338,7 +338,7 @@ final class UnitRenderer implements BlockEntityRenderer<UnitBlockEntity>, Moving
             double much = dev.trey.tfmgpetro.ClientConfig.smokePerTick(dev.trey.tfmgpetro.ClientConfig.smoke(), mc.player.distanceToSqr(u.getBlockPos().getCenter().add(0, 16, 0)), low)
                     * switch (mc.options.particles().get()) { case ALL -> 1; case DECREASED -> 0.5; case MINIMAL -> 0.15; };
             if (smoked != level.getGameTime()) { smoked = level.getGameTime(); puffs = 0; }
-            for (int i = (int) (much + r.nextDouble()); i > 0 && puffs < 4; i--, puffs++) { // never more than four a tick, however many stacks
+            for (int i = (int) (much + r.nextDouble()); i > 0 && puffs < dev.trey.tfmgpetro.ClientConfig.smokeMost(dev.trey.tfmgpetro.ClientConfig.smoke()); i--, puffs++) { // a few a tick, however many stacks
                 Vec3 p = o.add(right.scale((u.sections() * u.kind.wide - 1) / 2.0)).add(r.nextDouble() * 0.6 - 0.3, 20.1, r.nextDouble() * 0.6 - 0.3);
                 level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, p.x, p.y, p.z, r.nextDouble() * 0.03 - 0.01, 0.07 + r.nextDouble() * 0.04, r.nextDouble() * 0.02 - 0.01);
             }
