@@ -2,7 +2,7 @@
 
 **What it does.** Long line that also works in unloaded chunks. A terminal at each end is all it needs: the sending one draws by itself from a tank up to 16 blocks of ordinary pipe away (Create, TFMG, Big Steel Pipe, or right at its face). Pumps are for speed and long ways.
 
-**Supply (0.8.65, `pipeline/Booster.java`).** Trey, December 31: "as long as its within 16 blocks it can pull and no pump is needed". This overrides "liquids only move with rotation" for this terminal only. The search walks pipes and pumps that face the terminal, on change of the line and every 5 seconds, cached. Server config `[pipeline] inputRange` 16, `inputRate` 1024 mB per tick (through a valve or meter 512, as before). A faster pump pushing in wins. A shut Create valve or a filter on the way holds the fluid back. A tank the far end also reaches is never drawn. Nothing found: "No pump or tank within input range (16 blocks)". `FAR` and `HIGH` states are kept only because the order is saved.
+**Supply (0.8.67, `pipeline/Booster.java`).** Nothing moves without a pump that turns. Trey, December 31: "It won't work without a pump [...] I wanted it to be wherever in the line, and the terminal has to be somewhat close to the tank for the pump to pull from the tank." So the sending terminal finds a tank up to 16 blocks of ordinary pipe away (`inputRange`), and one turning pump moves it: between tank and terminal, or a Between-Bearings Pump anywhere on the line, which draws out of the tank through the terminal. 0.8.65 and 0.8.66 pulled for free; that was a misreading and is gone, `inputRate` with it. A tank and no pump says "No pump turns in this line".
 
 **Which end sends, without pumps on the line (`PipelineData.leads`).** A pump or pumpjack pushing into one end decides. Else a line that has had fluid keeps its way (saved; lines from before keep theirs). A line that never had any goes from the end that finds a full tank, and if both or neither do, from the terminal placed first. A wrench on a terminal turns it round.
 
@@ -22,7 +22,7 @@
 
 **December 31 (0.8.64), frac skid (145), `tools/create_look.py`.** Pump head: a triplex pump (crank case with the shaft through it, three plungers over an open gap moved by `FracRenderer`, copper fluid end with brass covers, suction and discharge headers that run on into the next head). The arm is one size, Create's banded pipe (`pipe()` helper, one texel a pixel) with a flange every block; `frac_arm_wide` is gone. Mixer: brass rim, heaped sand, outlet flange. Not seen in the game.
 
-**Stopping a line (0.8.65).** A pump that stands still between tank and terminal shuts the way, as in Create: clutch it off and the line stops. Without any pump the terminal draws by itself; redstone or the control room stops it.
+**Stopping a line (0.8.65).** A pump that stands still between tank and terminal shuts the way, as in Create: clutch it off and the line stops. Redstone or the control room stops it.
 
 **0.8.64 static review, December 31.** Clicks and terminal transfers skip unloaded positions and keep remembered joints. A feed pump's five-second check now precedes dispatch. The old inline pump path still draws directly. PipelineSelfTest covers a distant unloaded end and FeedSelfTest checks the tick a stopped pump is detected. Game tests pending.
 

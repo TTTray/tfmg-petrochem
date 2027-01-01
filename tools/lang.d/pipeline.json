@@ -34,7 +34,6 @@
  "tfmgpetro.pipeline.brief_sends": "Sends %s mB per tick",
  "tfmgpetro.pipeline.brief_receives": "Receives %s mB per tick",
  "tfmgpetro.pipeline.brief_most": "At most %s, over %s blocks",
- "tfmgpetro.pipeline.tip3": "Needs a terminal at both ends and a tank within 16 blocks of pipe at the sending one. No pump needed",
  "tfmgpetro.tap.slack": "No pressure here: the pump is further down",
  "tfmgpetro.tap.slack2": "the line. Put the tap behind it",
  "tfmgpetro.tap.branch": "The branch from here is not finished:",
@@ -42,9 +41,7 @@
  "tfmgpetro.tap.branch_full": "Full: the branch from here does not flow",
  "tooltip.tfmgpetro.pipeline_tap.1": "Goes on the side of a pipeline, behind a pump, and takes part of what passes",
  "tooltip.tfmgpetro.pipeline_tap.3": "Pipes and tanks connect to it. A pipeline laid from it is a branch, with a pump and a terminal of its own",
- "tooltip.tfmgpetro.pipeline_terminal.1": "Start: a tank up to 16 blocks of pipe away, or a pump that pushes in",
  "tooltip.tfmgpetro.pipeline_terminal.2": "Sneak + click it with pipeline in hand. Click the end of the line with a second one to finish",
- "tooltip.tfmgpetro.pipeline_terminal.3": "Wrench: the other end sends. Pumps on the line are for speed and long ways",
  "block.tfmgpetro.pipe_trestle": null,
  "tooltip.tfmgpetro.pipe_trestle.1": null,
  "tooltip.tfmgpetro.pipe_trestle.2": null,
@@ -58,7 +55,5 @@
  "tfmgpetro.pipeline.follows_pump": "Flows from the end a pump pushes into. Move that pump",
  "tfmgpetro.pipeline.slower": "Slower: %s blocks without a pump",
  "tfmgpetro.pipeline.no_pressure": null,
- "tfmgpetro.pipeline.brief_no_pressure": null,
- "tfmgpetro.pipeline.no_pump": null,
- "tfmgpetro.pipeline.no_supply": "No pump or tank within input range (%s blocks)"
+ "tfmgpetro.pipeline.brief_no_pressure": null
 }

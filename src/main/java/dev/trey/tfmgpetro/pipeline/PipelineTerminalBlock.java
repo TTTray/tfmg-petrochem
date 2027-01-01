@@ -279,7 +279,7 @@ public class PipelineTerminalBlock extends Block implements IWrenchable, EntityB
         PipelineData.Line l = data.line(terminal);
         if (l == null || !l.whole) return false;
         Booster.State s = (l.pumps.isEmpty() ? data.feed(l) : data.booster(BlockPos.of(l.start))).state();
-        return s != Booster.State.OK && s != Booster.State.FED && s != Booster.State.TANK;
+        return s != Booster.State.OK && s != Booster.State.FED && (s != Booster.State.TANK || l.pumps.isEmpty());
     }
 
     public static void remoteStop(ServerLevel level, BlockPos terminal, boolean stop) { PipelineData.of(level).stop(terminal, stop); }
@@ -341,7 +341,8 @@ public class PipelineTerminalBlock extends Block implements IWrenchable, EntityB
     private static List<Component> booster(PipelineData data, PipelineData.Line l, int flow) {
         Booster b = l.pumps.isEmpty() ? data.feed(l) : data.booster(BlockPos.of(l.start));
         return switch (b.state()) {
-            case FED, TANK -> List.of();
+            case FED -> List.of();
+            case TANK -> l.pumps.isEmpty() ? List.of(line("no_pump").withStyle(ChatFormatting.RED), line("no_pump2").withStyle(ChatFormatting.GRAY)) : List.of();
             case NONE, FAR, HIGH -> List.of(noSupply().withStyle(ChatFormatting.RED));
             case STILL -> List.of(line("booster_still").withStyle(ChatFormatting.RED));
             case OK -> flow <= 0 ? List.of() : l.pumps.isEmpty() ? List.of(line("booster", b.rate()).withStyle(ChatFormatting.GRAY)) : List.of(line("booster", b.rate()).withStyle(ChatFormatting.GRAY), line(b.rate() < flow ? "booster_holds" : "line_holds").withStyle(ChatFormatting.GRAY));

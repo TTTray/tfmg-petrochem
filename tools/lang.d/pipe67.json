@@ -1,0 +1,8 @@
+{
+ "tfmgpetro.pipeline.no_pump": "No pump turns in this line",
+ "tfmgpetro.pipeline.no_pump2": "One is enough, anywhere from tank to far end",
+ "tfmgpetro.pipeline.no_supply": "No tank or pump within %s blocks of pipe",
+ "tfmgpetro.pipeline.tip3": "Needs a terminal at both ends, a tank within 16 blocks of pipe, and one turning pump anywhere in the line",
+ "tooltip.tfmgpetro.pipeline_terminal.1": "The tank may be up to 16 blocks of pipe away, no pump needed right at it",
+ "tooltip.tfmgpetro.pipeline_terminal.3": "A turning pump moves it: between tank and terminal, or anywhere on the line. Wrench: the other end sends"
+}

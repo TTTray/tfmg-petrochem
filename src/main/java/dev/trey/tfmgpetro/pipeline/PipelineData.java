@@ -659,7 +659,7 @@ public final class PipelineData extends SavedData {
     /** mB per tick it brings, 0 if there is none or it does not work. */
     private int feedRate(Line l) {
         Booster b = feed(l);
-        return b.state() == Booster.State.OK || b.state() == Booster.State.TANK ? b.rate() : b.state() == Booster.State.FED ? ITS_OWN : 0;
+        return b.state() == Booster.State.OK ? b.rate() : b.state() == Booster.State.FED ? ITS_OWN : 0;
     }
 
     private static int thinned(int rate, long reach, int length) { return rate <= 0 || reach >= length ? rate : Math.max(1, (int) (rate * reach / length)); }
@@ -767,10 +767,10 @@ public final class PipelineData extends SavedData {
         return FluidStack.EMPTY;
     }
 
-    /** mB this second that a booster pump or a tank brings on top of what the pumps of the line move. */
+    /** mB this second that a pump at the terminal brings on top of what the pumps of the line move. */
     private int spare(Line l) {
         Booster b = booster(BlockPos.of(l.start));
-        return b.state() != Booster.State.OK && b.state() != Booster.State.TANK ? 0 : Math.max(0, b.rate() * PERIOD - l.moved - l.tapped);
+        return b.state() != Booster.State.OK ? 0 : Math.max(0, b.rate() * PERIOD - l.moved - l.tapped);
     }
 
     /** Whether there is any pressure at this pipe: a pump before it, or a booster with something to spare. True as well if it is on no line. */
@@ -948,7 +948,8 @@ public final class PipelineData extends SavedData {
     }
 
     /**
-     * mB per tick. Pumps on the line are not needed: the pump at the sending terminal carries it alone, slower over a long way.
+     * mB per tick. One pump that turns is enough, wherever it is: on the line, where it draws out of the tank through the terminal, or before the
+     * terminal, where it carries the line alone, slower over a long way. None, and nothing moves.
      * Pumps on the line, the weakest deciding, take it further. Never nothing for the length alone.
      */
     int flow(ServerLevel level, Line l) {

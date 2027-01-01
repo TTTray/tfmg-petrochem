@@ -31,8 +31,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * What supplies the terminal a line starts at: a tank up to so many blocks of ordinary pipe away, which the terminal draws from by itself,
- * or a pump that pushes into it. Looked for every few seconds and only where it is loaded, so it costs next to nothing.
+ * What supplies the terminal a line starts at: a tank up to so many blocks of ordinary pipe away, and the pump that moves it. That pump may
+ * stand anywhere, between the tank and the terminal or out on the line; without one that turns nothing moves (Trey, December 31). Looked for every few seconds and only where it is loaded, so it costs next to nothing.
  * @param rate mB per tick it brings
  */
 record Booster(State state, int rate) {
@@ -43,7 +43,7 @@ record Booster(State state, int rate) {
         /** Only a pump that does not turn. */ STILL,
         /** Something that pushes by itself: a pumpjack, a tap, or a valve with a pump somewhere behind it. */ FED,
         /** A pump that turns and pushes in. */ OK,
-        /** A tank in range, drawn from without a pump. */ TANK
+        /** A tank in range and no pump this side of the terminal: one on the line has to draw. */ TANK
     }
 
     static final Booster NOTHING = new Booster(State.NONE, 0);
@@ -143,10 +143,8 @@ record Booster(State state, int rate) {
             else if (s.getBlock() instanceof BigPipeBlock) for (Direction d : Direction.values()) if (s.getValue(BigPipeBlock.ARM.get(d))) out.add(d);
             for (Direction d : out) if (d != null) x.step(n.at(), d, n.far(), new Way(n.at(), d, n.way()), false);
         }
-        // through a valve or meter as much as ever; its own settings hold it back
-        int own = x.valve ? PipelineData.ITS_OWN : Config.pipelineInputRate();
-        Booster b = x.pump > 0 ? new Booster(State.OK, x.tanks.isEmpty() ? x.pump : Math.max(x.pump, own))
-                : x.fed ? new Booster(State.FED, 0) : !x.tanks.isEmpty() ? new Booster(State.TANK, own) : x.pump == 0 ? new Booster(State.STILL, 0) : NOTHING;
+        Booster b = x.pump > 0 ? new Booster(State.OK, x.pump)
+                : x.fed ? new Booster(State.FED, 0) : !x.tanks.isEmpty() ? new Booster(State.TANK, 0) : x.pump == 0 ? new Booster(State.STILL, 0) : NOTHING;
         return new Found(b, x.tanks);
     }
 }

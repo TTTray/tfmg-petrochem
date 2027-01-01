@@ -401,11 +401,8 @@ public final class Config {
                     "set it to true to switch it on.")
             .define("flowFallsWithLength", lossesByDefault(fileAsItWas()));
     private static final ModConfigSpec.IntValue PL_INPUT_RANGE = B
-            .comment("How many blocks of ordinary pipe a sending Pipeline Terminal reaches to a tank, which it then draws from without a pump.")
+            .comment("How many blocks of ordinary pipe a sending Pipeline Terminal may be away from the tank. A pump that turns has to be somewhere between them or on the line.")
             .defineInRange("inputRange", 16, 0, 64);
-    private static final ModConfigSpec.IntValue PL_INPUT_RATE = B
-            .comment("mB per tick a terminal draws by itself. A faster pump pushing into it, or pumps on the line, move more.")
-            .defineInRange("inputRate", 1024, 1, 4096);
     private static final ModConfigSpec.IntValue PL_SPEED = B
             .comment("How fast the oil travels, in blocks per second.").defineInRange("blocksPerSecond", 40, 1, 10_000);
     private static final ModConfigSpec.BooleanValue PL_KEEP = B
@@ -429,8 +426,6 @@ public final class Config {
     /** Self-test only. */
     public static void pipelineBlocksPerPump(int n) { PL_PER_PUMP.set(n); }
     public static int pipelineInputRange() { return PL_INPUT_RANGE.get(); }
-    public static int pipelineInputRate() { return testInputRate > 0 ? testInputRate : PL_INPUT_RATE.get(); }
-    public static int testInputRate;
     public static int pipelineSpeed() { return PL_SPEED.get(); }
     public static int pipelineKeepRadius() { return PL_KEEP.get() ? PL_RADIUS.get() : -1; }
     public static int pipelineKeepLimit() { return PL_LIMIT.get(); }
