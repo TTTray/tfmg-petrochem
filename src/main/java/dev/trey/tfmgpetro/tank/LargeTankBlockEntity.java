@@ -293,6 +293,7 @@ public class LargeTankBlockEntity extends BlockEntity implements IFluidHandler, 
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        if (steam.levels > 0) tag.putFloat("SteamLevels", steam.levels);
         super.saveAdditional(tag, registries);
         write(tag, registries);
         // Relative, so they survive the tank being moved.
@@ -302,6 +303,7 @@ public class LargeTankBlockEntity extends BlockEntity implements IFluidHandler, 
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        steam.levels = tag.getFloat("SteamLevels"); // the same as before, or the turbine changes speed while Create still puts its shafts together, and counts them twice
         super.loadAdditional(tag, registries);
         TankBox oldBox = box;
         int oldBody = body, oldAccent = accent;
